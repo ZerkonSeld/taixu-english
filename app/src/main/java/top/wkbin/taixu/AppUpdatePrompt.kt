@@ -148,11 +148,11 @@ internal fun AppUpdatePrompt(
                                                 installError = outcome.message
                                             }
                                         }.onFailure { err ->
-                                            installError = err.message ?: "安装包校验或安装失败"
+                                            installError = err.message ?: "Package verification or installation failed"
                                         }
                                 }
                             }.onFailure {
-                                installError = "下载失败，请检查网络或前往 GitHub 手动下载"
+                                installError = "Download failed. Check your network or download manually from GitHub"
                             }
                         }
                     },

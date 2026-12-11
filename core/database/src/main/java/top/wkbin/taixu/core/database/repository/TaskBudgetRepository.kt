@@ -23,12 +23,12 @@ class RoomTaskBudgetRepository(private val dao: TaskBudgetDao) : TaskBudgetRepos
         dao.settleBudgetRequest(requestId, if (known) "settled" else "unknown", tokens)
     }
     override suspend fun setDefault(groupId: String, tokens: Long) {
-        require(tokens in 0..TaskBudgetState.MAX_LIMIT) { "预算超出允许范围" }
+        require(tokens in 0..TaskBudgetState.MAX_LIMIT) { "Budget is out of the allowed range" }
         dao.setDefaultBudget(groupId, tokens)
     }
     override suspend fun setLimit(groupId: String, id: String, tokens: Long) {
-        require(tokens in 0..TaskBudgetState.MAX_LIMIT) { "预算超出允许范围" }
-        check(dao.setBudgetLimit(id, groupId, tokens) == 1) { "预算不存在或不属于当前群" }
+        require(tokens in 0..TaskBudgetState.MAX_LIMIT) { "Budget is out of the allowed range" }
+        check(dao.setBudgetLimit(id, groupId, tokens) == 1) { "Budget does not exist or does not belong to this group" }
     }
     override suspend fun forSession(sessionId: String): TaskBudgetState? = dao.budgetTaskForSession(sessionId)?.let {
         dao.budgetState(dao.ensureBudget(it).id)

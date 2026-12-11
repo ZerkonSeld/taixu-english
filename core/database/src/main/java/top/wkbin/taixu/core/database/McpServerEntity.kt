@@ -212,7 +212,7 @@ internal fun McpServerEntity.toModel(json: Json, decrypt: (String) -> String?): 
             ?.let { plaintext -> runCatching { json.decodeFromString<Map<String, String>>(plaintext) }.getOrDefault(emptyMap()) }
             .orEmpty(),
         headers = headersResult.getOrDefault(emptyMap()),
-        headersReadError = if (headersResult.isFailure) "MCP 请求头无法读取，请编辑服务并重新填写请求头后保存" else null,
+        headersReadError = if (headersResult.isFailure) "Unable to read MCP request headers; edit the service, re-enter the headers and save" else null,
         serverUrl = serverUrl,
         authMode = runCatching { McpAuthMode.valueOf(authMode) }.getOrDefault(McpAuthMode.NONE),
         oauthClientId = oauthClientId,

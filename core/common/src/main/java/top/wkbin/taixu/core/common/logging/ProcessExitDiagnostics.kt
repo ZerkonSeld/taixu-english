@@ -95,41 +95,41 @@ object ProcessExitDiagnostics {
     }
 
     fun reasonLabel(reasonCode: Int): String = when (reasonCode) {
-        REASON_EXIT_SELF -> "进程主动退出"
-        REASON_SIGNALED -> "系统信号终止"
-        REASON_LOW_MEMORY -> "系统低内存强杀 (LMK)"
-        REASON_CRASH -> "JVM 未捕获崩溃"
-        REASON_CRASH_NATIVE -> "Native 层崩溃"
-        REASON_ANR -> "主线程无响应 (ANR)"
-        REASON_INITIALIZATION_FAILURE -> "启动初始化失败"
-        REASON_PERMISSION_CHANGE -> "权限变更重启"
-        REASON_EXCESSIVE_RESOURCE_USAGE -> "后台资源超限被杀"
-        REASON_USER_REQUESTED -> "用户手动结束"
-        REASON_USER_STOPPED -> "系统限制后台强停"
-        REASON_DEPENDENCY_DIED -> "依赖进程退出"
-        REASON_FREEZER -> "系统冻结态终止"
-        REASON_OTHER -> "其他系统终止"
-        else -> "未知原因 ($reasonCode)"
+        REASON_EXIT_SELF -> "Process exited voluntarily"
+        REASON_SIGNALED -> "Terminated by system signal"
+        REASON_LOW_MEMORY -> "Killed by system low memory killer (LMK)"
+        REASON_CRASH -> "Uncaught JVM crash"
+        REASON_CRASH_NATIVE -> "Native crash"
+        REASON_ANR -> "Main thread not responding (ANR)"
+        REASON_INITIALIZATION_FAILURE -> "Startup initialization failed"
+        REASON_PERMISSION_CHANGE -> "Restarted due to permission change"
+        REASON_EXCESSIVE_RESOURCE_USAGE -> "Killed for exceeding background resource limits"
+        REASON_USER_REQUESTED -> "Stopped manually by user"
+        REASON_USER_STOPPED -> "Force-stopped by system background restrictions"
+        REASON_DEPENDENCY_DIED -> "Dependent process exited"
+        REASON_FREEZER -> "Terminated while frozen by system"
+        REASON_OTHER -> "Other system termination"
+        else -> "Unknown reason ($reasonCode)"
     }
 
     fun importanceLabel(importance: Int): String = when (importance) {
-        RunningAppProcessInfo.IMPORTANCE_FOREGROUND -> "前台"
-        RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE -> "前台服务"
-        RunningAppProcessInfo.IMPORTANCE_VISIBLE -> "可见窗口"
-        RunningAppProcessInfo.IMPORTANCE_PERCEPTIBLE -> "可感知"
-        RunningAppProcessInfo.IMPORTANCE_SERVICE -> "后台服务"
-        RunningAppProcessInfo.IMPORTANCE_CACHED -> "缓存后台"
-        RunningAppProcessInfo.IMPORTANCE_GONE -> "已回收"
-        else -> "未知 ($importance)"
+        RunningAppProcessInfo.IMPORTANCE_FOREGROUND -> "Foreground"
+        RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE -> "Foreground service"
+        RunningAppProcessInfo.IMPORTANCE_VISIBLE -> "Visible window"
+        RunningAppProcessInfo.IMPORTANCE_PERCEPTIBLE -> "Perceptible"
+        RunningAppProcessInfo.IMPORTANCE_SERVICE -> "Background service"
+        RunningAppProcessInfo.IMPORTANCE_CACHED -> "Cached background"
+        RunningAppProcessInfo.IMPORTANCE_GONE -> "Reclaimed"
+        else -> "Unknown ($importance)"
     }
 
     fun formatSummary(snapshot: ProcessExitSnapshot): String {
-        if (!snapshot.supported) return "当前系统版本低于 Android 11，不支持进程退出原因历史查询。"
-        if (!snapshot.available) return "进程退出原因查询不可用。"
-        if (snapshot.records.isEmpty()) return "暂无最近进程退出记录。"
+        if (!snapshot.supported) return "This Android version is below Android 11; process exit reason history is not supported."
+        if (!snapshot.available) return "Process exit reason query unavailable."
+        if (snapshot.records.isEmpty()) return "No recent process exit records."
         val formatter = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
         return buildString {
-            appendLine("TaiXu 最近进程退出历史（共 ${snapshot.records.size} 条，仅无敏感元数据）：")
+            appendLine("TaiXu recent process exit history (${snapshot.records.size} entries, non-sensitive metadata only):")
             snapshot.records.forEachIndexed { index, r ->
                 val pssMb = "%.1f".format(Locale.US, r.pssKb / 1024.0)
                 val rssMb = "%.1f".format(Locale.US, r.rssKb / 1024.0)

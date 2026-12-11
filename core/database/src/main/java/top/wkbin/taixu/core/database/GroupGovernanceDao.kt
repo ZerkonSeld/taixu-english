@@ -44,7 +44,7 @@ interface GroupGovernanceDao : GroupTeamDao {
     suspend fun governanceTeam(groupId: String): GroupTeam = effectiveTeam(groupId)
 
     @Transaction suspend fun saveGovernance(groupId: String, policy: GroupGovernance) {
-        require(linkedTeamId(groupId) == null) { "审议规则请在团队组中修改" }
+        require(linkedTeamId(groupId) == null) { "Edit review rules in the team group" }
         policy.validate(governanceTeam(groupId))
         putGovernance(GroupGovernanceEntity(groupId, Json.encodeToString(policy)))
     }
@@ -53,34 +53,34 @@ interface GroupGovernanceDao : GroupTeamDao {
         proposalId: String, expectedVersion: Int, content: String, rootWorkId: String? = null): GroupProposal {
         val team = governanceTeam(groupId)
         val policy = governance(groupId).also { it.validate(team) }
-        val rule = requireNotNull(policy.rules.find { it.id == ruleId }) { "审议规则不存在" }
-        require(callerId == rule.authorId) { "只有指定起草成员可提交方案" }
-        require(content.isNotBlank() && content.length <= 32_000) { "方案须为1至32000字" }
+        val rule = requireNotNull(policy.rules.find { it.id == ruleId }) { "Review rule does not exist" }
+        require(callerId == rule.authorId) { "Only the designated drafting member can submit proposals" }
+        require(content.isNotBlank() && content.length <= 32_000) { "Proposal must be 1 to 32000 characters" }
         val old = proposal(proposalId)
-        require(old?.groupId == null || old.groupId == groupId) { "方案不属于本群" }
-        require((old?.version ?: 0) == expectedVersion) { "方案版本已变化，请重新读取" }
-        require(old == null || old.rule == rule && old.teamGroupId == linkedTeamId(groupId) && old.teamVersion == linkedVersion(groupId)) { "规则已变化，请新建方案" }
-        require(old == null || old.decision in setOf(ProposalDecision.REJECTED, ProposalDecision.APPROVED)) { "只有已驳回或已批准的方案可以修改，新版本须重新审核" }
+        require(old?.groupId == null || old.groupId == groupId) { "Proposal does not belong to this group" }
+        require((old?.version ?: 0) == expectedVersion) { "Proposal version has changed, please reload" }
+        require(old == null || old.rule == rule && old.teamGroupId == linkedTeamId(groupId) && old.teamVersion == linkedVersion(groupId)) { "Rules have changed, please create a new proposal" }
+        require(old == null || old.decision in setOf(ProposalDecision.REJECTED, ProposalDecision.APPROVED)) { "Only rejected or approved proposals can be edited; the new version must be reviewed again" }
         val next = GroupProposal(proposalId, groupId, rule, expectedVersion + 1, content,
             if (expectedVersion >= rule.maxRevisions) ProposalDecision.ESCALATED else ProposalDecision.PENDING, teamGroupId = linkedTeamId(groupId), teamVersion = linkedVersion(groupId), rootWorkId = old?.rootWorkId ?: rootWorkId)
-        require(next.version <= rule.maxRevisions + 1) { "已达修改上限，请提交主控裁决" }
+        require(next.version <= rule.maxRevisions + 1) { "Revision limit reached, please submit to the lead for a ruling" }
         putProposal(GroupProposalEntity(next.id, next.version, groupId, Json.encodeToString(next)))
         return next
     }
 
     @Transaction suspend fun decideProposal(groupId: String, callerId: String, id: String, version: Int,
         decision: ProposalDecision, reason: String): GroupProposal {
-        val current = requireNotNull(proposal(id)) { "方案不存在" }
+        val current = requireNotNull(proposal(id)) { "Proposal does not exist" }
         val team = governanceTeam(groupId)
         val policy = governance(groupId).also { it.validate(team) }
-        require(current.groupId == groupId && current.version == version) { "方案不属于本群或版本已变化" }
-        require(current.rule in policy.rules && current.teamGroupId == linkedTeamId(groupId) && current.teamVersion == linkedVersion(groupId)) { "规则已变化，请重新提交方案" }
+        require(current.groupId == groupId && current.version == version) { "Proposal does not belong to this group or its version has changed" }
+        require(current.rule in policy.rules && current.teamGroupId == linkedTeamId(groupId) && current.teamVersion == linkedVersion(groupId)) { "Rules have changed, please resubmit the proposal" }
         require(callerId in team.memberIds && (callerId == current.rule.reviewerId ||
-            (callerId == team.adminBotId && current.decision == ProposalDecision.ESCALATED))) { "无权审核或裁决此方案" }
-        require(current.decision in setOf(ProposalDecision.PENDING, ProposalDecision.ESCALATED)) { "本版已裁决，不得覆盖" }
-        require(current.decision != ProposalDecision.ESCALATED || callerId == team.adminBotId) { "修改次数已达上限，请由群主控裁决" }
+            (callerId == team.adminBotId && current.decision == ProposalDecision.ESCALATED))) { "Not authorized to review or rule on this proposal" }
+        require(current.decision in setOf(ProposalDecision.PENDING, ProposalDecision.ESCALATED)) { "This version has already been ruled on and cannot be overridden" }
+        require(current.decision != ProposalDecision.ESCALATED || callerId == team.adminBotId) { "Revision limit reached, the group lead must make a ruling" }
         require(decision in setOf(ProposalDecision.APPROVED, ProposalDecision.REJECTED, ProposalDecision.ESCALATED))
-        require(reason.isNotBlank() && reason.length <= 4000) { "须提供审核依据（最多4000字）" }
+        require(reason.isNotBlank() && reason.length <= 4000) { "A review reason is required (max 4000 characters)" }
         val next = current.copy(decision = decision, reason = reason, decidedBy = callerId)
         putProposal(GroupProposalEntity(id, version, groupId, Json.encodeToString(next)))
         return next

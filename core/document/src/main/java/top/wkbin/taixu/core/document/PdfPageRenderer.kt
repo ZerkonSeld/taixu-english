@@ -64,7 +64,7 @@ class PdfPageRenderer : AutoCloseable {
     ): Result<ByteArray> = withContext(dispatcher) {
         runCatching {
             val doc = ensureOpen(file)
-            require(pageIndex in 0 until doc.pageCount) { "PDF 页码越界：$pageIndex / ${doc.pageCount}" }
+            require(pageIndex in 0 until doc.pageCount) { "PDF page out of range: $pageIndex / ${doc.pageCount}" }
             doc.openPage(pageIndex).use { page ->
                 val (w, h) = pdfPageBitmapSize(page.width, page.height, requestedWidth)
                 val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -72,7 +72,7 @@ class PdfPageRenderer : AutoCloseable {
                     bitmap.eraseColor(Color.WHITE)
                     page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                     ByteArrayOutputStream().use { out ->
-                        check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) { "PNG 编码失败" }
+                        check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) { "PNG encoding failed" }
                         out.toByteArray()
                     }
                 } finally {
@@ -91,7 +91,7 @@ class PdfPageRenderer : AutoCloseable {
         runCatching {
             val doc = ensureOpen(file)
             val limit = doc.pageCount.coerceAtMost(maxPages.coerceIn(1, 12))
-            check(outputDir.exists() || outputDir.mkdirs()) { "无法创建预览输出目录" }
+            check(outputDir.exists() || outputDir.mkdirs()) { "Unable to create preview output directory" }
             val prefix = file.nameWithoutExtension.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "pdf" }
             val files = ArrayList<File>(limit)
             for (idx in 0 until limit) {
@@ -103,7 +103,7 @@ class PdfPageRenderer : AutoCloseable {
                         bitmap.eraseColor(Color.WHITE)
                         page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                         target.outputStream().use { out ->
-                            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) { "PNG 编码失败" }
+                            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) { "PNG encoding failed" }
                         }
                     } finally {
                         if (!bitmap.isRecycled) bitmap.recycle()
@@ -132,7 +132,7 @@ class PdfPageRenderer : AutoCloseable {
             if (openPath == canonical) return existing
         }
         closeDocOnly()
-        require(file.isFile && file.length() > 0L) { "PDF 文件不存在或为空" }
+        require(file.isFile && file.length() > 0L) { "PDF file does not exist or is empty" }
         val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
         return try {
             val created = PdfRenderer(descriptor)

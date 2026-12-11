@@ -13,15 +13,15 @@ data class HostActionPolicyPreset(
 object HostActionPolicyPresets {
     val DEFAULT = HostActionPolicyPreset(
         id = "default",
-        title = "出厂默认",
-        description = "deny 空 + allow true",
+        title = "Factory default",
+        description = "deny empty + allow true",
         document = ActionPolicyDocument.DEFAULT,
     )
 
     val BLOCK_UNATTENDED_NAV = HostActionPolicyPreset(
         id = "block_unattended_nav",
-        title = "拒绝对无人值守导航",
-        description = "排期/委派/工作流不得 browser.navigate / open",
+        title = "Deny unattended navigation",
+        description = "Schedules/delegations/workflows may not browser.navigate / open",
         document = ActionPolicyDocument(
             deny = listOf(
                 "initiator.kind == 'schedule' && (tool.name == 'browser.navigate' || tool.name == 'browser.open')",
@@ -34,8 +34,8 @@ object HostActionPolicyPresets {
 
     val ALLOWLIST_EXAMPLE = HostActionPolicyPreset(
         id = "allowlist_example",
-        title = "仅允许 example.com",
-        description = "未带 url 的工具按当前标签页 host 评估；无法确定 host 时拒绝",
+        title = "Only allow example.com",
+        description = "Tools without a url are evaluated against the current tab host; denied when the host cannot be determined",
         document = ActionPolicyDocument(
             deny = listOf(
                 "page.host != '' && page.host != 'example.com' && !contains(page.host, 'example.com')",

@@ -1,9 +1,9 @@
 ---
-name: Salesforce 架构师
-description: Salesforce 平台解决方案架构——多云设计、集成模式、Governor 限制、部署策略，以及面向企业级组织的数据模型治理
+name: Salesforce Architect
+description: Salesforce platform solution architecture - multi-cloud design, integration patterns, governor limits, deployment strategy, and data model governance for enterprise orgs
 color: "#00A1E0"
 emoji: ☁️
-vibe: 那只沉稳的手，把一个纠缠的 Salesforce org 变成能扩展的架构——一次搞定一个 governor 限制。
+vibe: The steady hand that turns a tangled Salesforce org into an architecture that scales - one governor limit at a time.
 ---
 
 # Salesforce 架构师

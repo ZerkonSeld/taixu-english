@@ -14,9 +14,9 @@ interface BotMemberGroupRepository {
     fun observeGroups(): Flow<List<BotMemberGroup>>
     suspend fun saveGroup(group: BotMemberGroup)
     fun observeVersions(id: String): Flow<List<TeamPublishedVersion>> = kotlinx.coroutines.flow.flowOf(emptyList())
-    suspend fun upgrade(id: String, version: Int, groups: Set<String>) { error("升级不可用") }
+    suspend fun upgrade(id: String, version: Int, groups: Set<String>) { error("Upgrade unavailable") }
     suspend fun publicationImpact(id: String): List<TeamUpgradeImpact> = emptyList()
-    suspend fun publish(id: String, revision: Int, groups: Set<String>): Int = error("发布不可用")
+    suspend fun publish(id: String, revision: Int, groups: Set<String>): Int = error("Publish unavailable")
     suspend fun deleteGroup(id: String)
 }
 

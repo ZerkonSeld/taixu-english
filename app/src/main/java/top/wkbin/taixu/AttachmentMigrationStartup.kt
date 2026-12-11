@@ -36,7 +36,7 @@ internal fun Application.migrateLegacyAttachments() {
             migrator.migrate(references)
             migrator.markReferencesScanned()
         }
-    }.onFailure { Log.w(TAG, "附件迁移失败，保持原布局以便排查", it) }
+    }.onFailure { Log.w(TAG, "Attachment migration failed; keeping original layout for troubleshooting", it) }
 }
 
 private suspend fun attachmentReferences(
@@ -60,7 +60,7 @@ private fun attachmentNames(
     if (payloadOrPointer.startsWith(HarnessBlobStore.BLOB_PREFIX)) {
         val file = blobs.existingBlob(payloadOrPointer) ?: return emptySet()
         return runCatching { AttachmentMigrator.referencedAttachmentNames(file, limitTo) }
-            .onFailure { Log.w(TAG, "读取附件引用失败，忽略该载荷", it) }
+            .onFailure { Log.w(TAG, "Failed to read attachment reference; ignoring this payload", it) }
             .getOrDefault(emptySet())
     }
     return AttachmentMigrator.referencedAttachmentNames(payloadOrPointer, limitTo)

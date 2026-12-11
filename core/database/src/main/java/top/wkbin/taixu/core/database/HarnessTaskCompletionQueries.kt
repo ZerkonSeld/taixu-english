@@ -6,7 +6,7 @@ import androidx.room.Query
 interface HarnessTaskCompletionQueries {
     @Query("""
         UPDATE agent_tasks SET status = 'COMPLETED', completedAt = :now, updatedAt = :now,
-            progress = 1.0, statusDetail = '已完成', errorMessage = NULL, nextRunAt = NULL
+            progress = 1.0, statusDetail = 'Completed', errorMessage = NULL, nextRunAt = NULL
         WHERE id = :taskId AND sessionId = :sessionId AND operationId = :operationId
             AND status IN ('RUNNING', 'RECOVERING', 'WAITING_APPROVAL')
     """)

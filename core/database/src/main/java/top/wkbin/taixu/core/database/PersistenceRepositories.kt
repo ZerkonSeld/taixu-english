@@ -97,7 +97,7 @@ class RoomBuildScriptRepository(
     override suspend fun upsertScript(script: BuildScriptEntity) = dao.upsertScript(script)
     override suspend fun deleteScript(id: String) = dao.deleteScriptAndBindings(id)
     override suspend fun bind(projectName: String, scriptId: String) {
-        requireNotNull(findScript(scriptId)) { "构建脚本不存在：$scriptId" }
+        requireNotNull(findScript(scriptId)) { "Build script does not exist: $scriptId" }
         dao.upsertBinding(ProjectBuildScriptBindingEntity(projectName, scriptId, System.currentTimeMillis()))
     }
     override suspend fun unbind(projectName: String) = dao.deleteBinding(projectName)
@@ -108,8 +108,8 @@ class RoomBuildScriptRepository(
         val builtins = listOf(
             BuildScriptEntity(
                 id = "builtin-android",
-                name = "标准 Android",
-                description = "太墟内置 Android 构建脚本，可复制后适配旧版或新版依赖。",
+                name = "Standard Android",
+                description = "TaiXu built-in Android build script; copy it to adapt to older or newer dependencies.",
                 projectType = "ANDROID",
                 content = androidScript.ifBlank { DEFAULT_BUILTIN_ANDROID_SCRIPT },
                 isBuiltin = true,
@@ -118,8 +118,8 @@ class RoomBuildScriptRepository(
             ),
             BuildScriptEntity(
                 id = "builtin-flutter",
-                name = "标准 Flutter",
-                description = "太墟内置 Flutter APK 构建脚本，可复制后定制。",
+                name = "Standard Flutter",
+                description = "TaiXu built-in Flutter APK build script; copy it to customize.",
                 projectType = "FLUTTER",
                 content = flutterScript.ifBlank { DEFAULT_BUILTIN_FLUTTER_SCRIPT },
                 isBuiltin = true,
@@ -143,10 +143,10 @@ class RoomBuildScriptRepository(
 
     companion object {
         const val DEFAULT_BUILTIN_ANDROID_SCRIPT =
-            "#!/bin/sh\n# 太墟标准 Android 构建脚本入口\n# 默认调度 /opt/taixu/scripts/taixu-build.sh 执行完整环境加载、AAPT2 架构对齐与 Gradle 编译\nset -eu\n\nPROJECT_DIR=\"\${1:-.}\"\nTASK=\"\${2:-assembleDebug}\"\n\nexec /bin/sh /opt/taixu/scripts/taixu-build.sh android \"\$PROJECT_DIR\" \"\$TASK\"\n"
+            "#!/bin/sh\n# TaiXu standard Android build script entry\n# By default dispatches /opt/taixu/scripts/taixu-build.sh for full environment loading, AAPT2 architecture alignment and Gradle compilation\nset -eu\n\nPROJECT_DIR=\"\${1:-.}\"\nTASK=\"\${2:-assembleDebug}\"\n\nexec /bin/sh /opt/taixu/scripts/taixu-build.sh android \"\$PROJECT_DIR\" \"\$TASK\"\n"
 
         const val DEFAULT_BUILTIN_FLUTTER_SCRIPT =
-            "#!/bin/sh\n# 太墟标准 Flutter 构建脚本入口\n# 默认调度 /opt/taixu/scripts/taixu-build.sh 执行完整跨端工具链校验与 Flutter APK 构建\nset -eu\n\nPROJECT_DIR=\"\${1:-.}\"\nTARGET=\"\${2:-apk --debug --target-platform android-arm64}\"\n\nexec /bin/sh /opt/taixu/scripts/taixu-build.sh flutter \"\$PROJECT_DIR\" \$TARGET\n"
+            "#!/bin/sh\n# TaiXu standard Flutter build script entry\n# By default dispatches /opt/taixu/scripts/taixu-build.sh for full cross-platform toolchain checks and Flutter APK build\nset -eu\n\nPROJECT_DIR=\"\${1:-.}\"\nTARGET=\"\${2:-apk --debug --target-platform android-arm64}\"\n\nexec /bin/sh /opt/taixu/scripts/taixu-build.sh flutter \"\$PROJECT_DIR\" \$TARGET\n"
     }
 }
 
@@ -268,9 +268,9 @@ class RoomQuickPhraseRepository(
         val defaultQuickPhrases = listOf(
             QuickPhrase(
                 id = "builtin_run",
-                title = "运行代码",
+                title = "Run Code",
                 content = "/run ",
-                description = "执行当前工作区的入口代码（如 python main.py / npm start）",
+                description = "Run the current Workspace's entry code (e.g. python main.py / npm start)",
                 iconName = "Play",
                 targetProjectType = null,
                 isEnabled = true,
@@ -279,9 +279,9 @@ class RoomQuickPhraseRepository(
             ),
             QuickPhrase(
                 id = "builtin_install",
-                title = "安装依赖",
+                title = "Install Dependencies",
                 content = "/install ",
-                description = "在 Linux 沙箱中安装系统或语言依赖（apt / pip / npm）",
+                description = "Install system or language dependencies in the Linux Sandbox (apt / pip / npm)",
                 iconName = "Package",
                 targetProjectType = null,
                 isEnabled = true,
@@ -290,9 +290,9 @@ class RoomQuickPhraseRepository(
             ),
             QuickPhrase(
                 id = "builtin_init",
-                title = "初始化项目",
+                title = "Initialize Project",
                 content = "/init ",
-                description = "创建新的项目骨架模板（Python, Node.js, C/C++, HTML）",
+                description = "Create a new project skeleton template (Python, Node.js, C/C++, HTML)",
                 iconName = "Plus",
                 targetProjectType = null,
                 isEnabled = true,
@@ -301,9 +301,9 @@ class RoomQuickPhraseRepository(
             ),
             QuickPhrase(
                 id = "builtin_git",
-                title = "Git 状态",
+                title = "Git Status",
                 content = "/git status",
-                description = "查看状态、提交或拉取版本控制仓库",
+                description = "View status, commit or pull the version control repository",
                 iconName = "Code",
                 targetProjectType = null,
                 isEnabled = true,
@@ -312,9 +312,9 @@ class RoomQuickPhraseRepository(
             ),
             QuickPhrase(
                 id = "builtin_test",
-                title = "运行测试",
+                title = "Run Tests",
                 content = "/test ",
-                description = "执行单元测试与代码验证",
+                description = "Run unit tests and code verification",
                 iconName = "Check",
                 targetProjectType = null,
                 isEnabled = true,
@@ -323,9 +323,9 @@ class RoomQuickPhraseRepository(
             ),
             QuickPhrase(
                 id = "builtin_help",
-                title = "环境与帮助",
+                title = "Environment & Help",
                 content = "/help",
-                description = "查看当前 Linux PRoot 沙箱环境与 Agent 工具说明",
+                description = "View the current Linux PRoot Sandbox environment and Agent Tool docs",
                 iconName = "Alert",
                 targetProjectType = null,
                 isEnabled = true,
@@ -334,9 +334,9 @@ class RoomQuickPhraseRepository(
             ),
             QuickPhrase(
                 id = "builtin_android_check",
-                title = "检查 Android 工程",
-                content = "请检查当前 Android 工程结构、Gradle 配置、Manifest、包名和构建环境；发现问题直接编辑文件修复并验证。",
-                description = "检查 Gradle、Manifest、包名和当前构建环境",
+                title = "Check Android Project",
+                content = "Please check the current Android project structure, Gradle config, Manifest, package name and Build environment; if you find issues, edit the files directly to fix and verify.",
+                description = "Check Gradle, Manifest, package name and current Build environment",
                 iconName = "Check",
                 targetProjectType = "ANDROID",
                 isEnabled = true,
@@ -345,9 +345,9 @@ class RoomQuickPhraseRepository(
             ),
             QuickPhrase(
                 id = "builtin_android_build",
-                title = "编译并安装到手机",
-                content = "请构建当前 Android 工程，成功后将 APK 导出到手机并调起安装器；优先使用当前工作区的构建脚本和 taixu-host install-apk。",
-                description = "构建 Debug APK，导出并调起手机安装器",
+                title = "Build and Install to Phone",
+                content = "Please build the current Android project; on success export the APK to the phone and launch the installer. Prefer the current Workspace's build script and taixu-host install-apk.",
+                description = "Build Debug APK, export and launch the phone installer",
                 iconName = "Play",
                 targetProjectType = "ANDROID",
                 isEnabled = true,
@@ -356,9 +356,9 @@ class RoomQuickPhraseRepository(
             ),
             QuickPhrase(
                 id = "builtin_android_debug",
-                title = "排查 Android 构建",
-                content = "请读取最近一次 Android 构建日志，定位真实错误并直接编辑脚本或工程文件修复，然后重新验证。",
-                description = "定位 Gradle、Kotlin、AAPT2 或安装问题",
+                title = "Troubleshoot Android Build",
+                content = "Please read the latest Android build log, locate the real error, edit the script or project files directly to fix it, then verify again.",
+                description = "Locate Gradle, Kotlin, AAPT2 or install issues",
                 iconName = "Alert",
                 targetProjectType = "ANDROID",
                 isEnabled = true,
@@ -367,9 +367,9 @@ class RoomQuickPhraseRepository(
             ),
             QuickPhrase(
                 id = "builtin_flutter_check",
-                title = "检查 Flutter 工程",
-                content = "请检查当前 Flutter 工程的 pubspec.yaml、Dart 入口和 Android Gradle 配置，发现问题直接修复并验证。",
-                description = "检查 pubspec、Dart 入口和 Android 宿主配置",
+                title = "Check Flutter Project",
+                content = "Please check the current Flutter project's pubspec.yaml, Dart entry point and Android Gradle config; fix any issues directly and verify.",
+                description = "Check pubspec, Dart entry point and Android Host config",
                 iconName = "Check",
                 targetProjectType = "FLUTTER",
                 isEnabled = true,
@@ -378,9 +378,9 @@ class RoomQuickPhraseRepository(
             ),
             QuickPhrase(
                 id = "builtin_flutter_build",
-                title = "编译并安装 Flutter",
-                content = "请执行 Flutter 依赖检查和 Debug APK 构建，成功后将 APK 导出到手机并调起 taixu-host install-apk。",
-                description = "拉取依赖、构建 APK 并调起安装器",
+                title = "Build and Install Flutter",
+                content = "Please run Flutter dependency checks and a Debug APK build; on success export the APK to the phone and invoke taixu-host install-apk.",
+                description = "Fetch dependencies, build APK and launch installer",
                 iconName = "Play",
                 targetProjectType = "FLUTTER",
                 isEnabled = true,
@@ -389,9 +389,9 @@ class RoomQuickPhraseRepository(
             ),
             QuickPhrase(
                 id = "builtin_flutter_debug",
-                title = "排查 Flutter 构建",
-                content = "请读取 Flutter 最近一次构建错误，定位依赖、Gradle 或 AAPT2 根因，直接修改工程并重新验证。",
-                description = "定位依赖、Gradle 或 AAPT2 错误",
+                title = "Troubleshoot Flutter Build",
+                content = "Please read the latest Flutter build error, locate the root cause in dependencies, Gradle or AAPT2, modify the project directly and verify again.",
+                description = "Locate dependency, Gradle or AAPT2 errors",
                 iconName = "Alert",
                 targetProjectType = "FLUTTER",
                 isEnabled = true,
@@ -400,9 +400,9 @@ class RoomQuickPhraseRepository(
             ),
             QuickPhrase(
                 id = "builtin_reverse_analyze",
-                title = "分析 APK 工程",
-                content = "请读取当前逆向工程的 apk-info.properties 和 REVERSE.md，使用 jadx/apktool 分析 APK 并汇报关键发现。",
-                description = "读取清单、DEX、资源和加固特征",
+                title = "Analyze APK Project",
+                content = "Please read the current reverse-engineering project's apk-info.properties and REVERSE.md, analyze the APK with jadx/apktool and report key findings.",
+                description = "Read manifest, DEX, resources and packer/protection signatures",
                 iconName = "Search",
                 targetProjectType = "REVERSE",
                 isEnabled = true,
@@ -411,9 +411,9 @@ class RoomQuickPhraseRepository(
             ),
             QuickPhrase(
                 id = "builtin_reverse_decode",
-                title = "解包并反编译",
-                content = "请对当前工程内的原始 APK 执行安全解包和反编译，保留原始文件并把产物写入新的输出目录。",
-                description = "执行 JADX 或 apktool 解包流程",
+                title = "Unpack and Decompile",
+                content = "Please safely unpack and decompile the original APK in the current project, keep the original file and write the output to a new output directory.",
+                description = "Run the JADX or apktool unpack workflow",
                 iconName = "Code",
                 targetProjectType = "REVERSE",
                 isEnabled = true,

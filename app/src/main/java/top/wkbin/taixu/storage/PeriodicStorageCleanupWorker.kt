@@ -44,7 +44,7 @@ class PeriodicStorageCleanupWorker(
             val safeResult = storageManager.quickSafeClean()
             if (safeResult.isFailure) {
                 val msg = safeResult.errorOrNull()?.message.orEmpty()
-                Log.w(TAG, "周期存储维护暂缓：$msg")
+                Log.w(TAG, "Periodic storage maintenance deferred: $msg")
                 return if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.success()
             }
             var totalFreed = safeResult.getOrNull() ?: 0L
@@ -65,15 +65,15 @@ class PeriodicStorageCleanupWorker(
             }
             val stamp = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(now))
             val summary = buildString {
-                append(stamp).append(" 自动维护：释放 ").append(formatBytes(totalFreed))
-                if (expiredBatches > 0) append("（含到期回收站 $expiredBatches 批）")
+                append(stamp).append(" Auto maintenance: freed ").append(formatBytes(totalFreed))
+                if (expiredBatches > 0) append(" (including $expiredBatches expired trash batches)")
             }
             preferences.setLastRunSummary(summary)
             Result.success()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            Log.w(TAG, "周期存储维护异常：${error.message}")
+            Log.w(TAG, "Periodic storage maintenance error: ${error.message}")
             if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.success()
         }
     }

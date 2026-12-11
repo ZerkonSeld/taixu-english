@@ -138,9 +138,9 @@ internal object TwinPhonePip {
         // 复用应用图标作为占位；文案走硬编码短标签，避免再引 string 资源耦合。
         val icon = activity.applicationInfo.icon
         return listOf(
-            action(CONTROL_PAUSE, icon, "暂停"),
-            action(CONTROL_RESUME, icon, "继续"),
-            action(CONTROL_STOP, icon, "停止"),
+            action(CONTROL_PAUSE, icon, "Pause"),
+            action(CONTROL_RESUME, icon, "Resume"),
+            action(CONTROL_STOP, icon, "Stop"),
         )
     }
 }

@@ -56,17 +56,17 @@ class AdbNotificationManager(
         runCatching {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "无线 ADB 与调试",
+                "Wireless ADB & Debugging",
                 NotificationManager.IMPORTANCE_LOW,
             ).apply {
-                description = "用于在手机开发者选项中直接下拉输入配对码并快捷连接无线 ADB 的通知助手"
+                description = "Notification helper for entering the pairing code from the pull-down shade in Developer options and quickly connecting wireless ADB"
                 enableVibration(false)
                 setSound(null, null)
                 setShowBadge(false)
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             }
             notificationManager.createNotificationChannel(channel)
-        }.onFailure { Log.w(TAG, "创建无线 ADB 通知渠道失败", it) }
+        }.onFailure { Log.w(TAG, "Failed to create wireless ADB notification channel", it) }
     }
 
     /** 开启与 EmbeddedAdbManager 状态的自动同步。进入无线 ADB 页面或需要配对时调用。 */
@@ -116,13 +116,13 @@ class AdbNotificationManager(
     fun showPairingPrompt(pairingEndpointsCount: Int = 0, connectEndpointsCount: Int = 0) {
         isManuallyDismissed = false
         val contentText = when {
-            pairingEndpointsCount > 0 -> "已发现配对端口 · 请在下方输入 6 位配对码"
-            connectEndpointsCount > 0 -> "已发现连接端口 · 可直接点击「连接」或输入配对码"
-            else -> "已开启 mDNS 端口探测 · 请在系统无线调试中点击「使用配对码配对设备」"
+            pairingEndpointsCount > 0 -> "Pairing port found · Enter the 6-digit pairing code below"
+            connectEndpointsCount > 0 -> "Connection port found · Tap \"Connect\" or enter a pairing code"
+            else -> "mDNS port discovery enabled · In system Wireless debugging, tap \"Pair device with pairing code\""
         }
 
         val notif = buildNotification(
-            title = "太墟 · 无线 ADB 快捷配对",
+            title = "TaiXu · Wireless ADB quick pairing",
             contentText = contentText,
             isOngoing = true,
             actions = listOf(
@@ -138,8 +138,8 @@ class AdbNotificationManager(
     fun showPairingInProgress() {
         isManuallyDismissed = false
         val notif = buildNotification(
-            title = "太墟 · 正在配对无线 ADB…",
-            contentText = "正在与发现的端口进行安全握手 (TLS + SPAKE2)…",
+            title = "TaiXu · Pairing wireless ADB…",
+            contentText = "Performing secure handshake with the discovered port (TLS + SPAKE2)…",
             isOngoing = true,
             showProgress = true,
             actions = listOf(buildDismissAction()),
@@ -151,8 +151,8 @@ class AdbNotificationManager(
     fun showConnectingInProgress() {
         isManuallyDismissed = false
         val notif = buildNotification(
-            title = "太墟 · 正在建立 ADB 连接…",
-            contentText = "正在完成 RSA 密钥认证…",
+            title = "TaiXu · Establishing ADB connection…",
+            contentText = "Completing RSA key authentication…",
             isOngoing = true,
             showProgress = true,
             actions = listOf(buildDismissAction()),
@@ -164,8 +164,8 @@ class AdbNotificationManager(
     fun showConnected(host: String, port: Int) {
         isManuallyDismissed = false
         val notif = buildNotification(
-            title = "太墟 · 无线 ADB 已连接",
-            contentText = "已连接到 $host:$port · 点击返回工作台",
+            title = "TaiXu · Wireless ADB connected",
+            contentText = "Connected to $host:$port · Tap to return to Workbench",
             isOngoing = false,
             actions = listOf(
                 buildOpenWorkbenchAction(),
@@ -179,7 +179,7 @@ class AdbNotificationManager(
     fun showFailed(errorMessage: String) {
         isManuallyDismissed = false
         val notif = buildNotification(
-            title = "太墟 · 无线 ADB 连接/配对异常",
+            title = "TaiXu · Wireless ADB connection/pairing error",
             contentText = errorMessage,
             isOngoing = false,
             actions = listOf(
@@ -255,12 +255,12 @@ class AdbNotificationManager(
         )
 
         val remoteInput = RemoteInput.Builder(KEY_PAIRING_CODE)
-            .setLabel("输入 6 位配对码 (例如 123456)")
+            .setLabel("Enter 6-digit pairing code (e.g. 123456)")
             .build()
 
         return NotificationCompat.Action.Builder(
             R.drawable.taixu_notification,
-            if (isRetry) "重试输入配对码" else "输入配对码",
+            if (isRetry) "Retry pairing code" else "Enter pairing code",
             pairPendingIntent,
         ).addRemoteInput(remoteInput).build()
     }
@@ -277,7 +277,7 @@ class AdbNotificationManager(
         )
         return NotificationCompat.Action.Builder(
             R.drawable.taixu_notification,
-            "连接",
+            "Connect",
             connectPendingIntent,
         ).build()
     }
@@ -294,7 +294,7 @@ class AdbNotificationManager(
         )
         return NotificationCompat.Action.Builder(
             R.drawable.taixu_notification,
-            "断开",
+            "Disconnect",
             disconnectPendingIntent,
         ).build()
     }
@@ -311,7 +311,7 @@ class AdbNotificationManager(
         )
         return NotificationCompat.Action.Builder(
             R.drawable.taixu_notification,
-            "关闭通知",
+            "Dismiss notification",
             dismissPendingIntent,
         ).build()
     }
@@ -330,7 +330,7 @@ class AdbNotificationManager(
         )
         return NotificationCompat.Action.Builder(
             R.drawable.taixu_notification,
-            "打开工作台",
+            "Open Workbench",
             openPendingIntent,
         ).build()
     }
@@ -338,7 +338,7 @@ class AdbNotificationManager(
     private fun safeNotify(notification: Notification) {
         runCatching {
             notificationManager.notify(NOTIFICATION_ID, notification)
-        }.onFailure { Log.w(TAG, "发布无线 ADB 通知失败", it) }
+        }.onFailure { Log.w(TAG, "Failed to post wireless ADB notification", it) }
     }
 
     companion object {

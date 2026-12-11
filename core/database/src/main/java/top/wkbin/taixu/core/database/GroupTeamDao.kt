@@ -28,7 +28,7 @@ interface GroupTeamDao {
     suspend fun effectiveTeam(groupId: String): GroupTeam {
         val rows = teamMembers(groupId)
         if (linkedTeamId(groupId) != null) {
-            val definition = kotlinx.serialization.json.Json.decodeFromString<BotTeamDefinition>(requireNotNull(linkedDefinition(groupId)) { "团队组定义缺失" })
+            val definition = kotlinx.serialization.json.Json.decodeFromString<BotTeamDefinition>(requireNotNull(linkedDefinition(groupId)) { "Team group definition is missing" })
             return definition.team(rows.map { it.botId })
         }
         return GroupTeam(requireNotNull(teamAdmin(groupId)), rows.map { it.botId }.toSet(), rows.mapNotNull { row -> row.supervisorBotId?.let { row.botId to it } }.toMap())
@@ -51,8 +51,8 @@ interface GroupTeamDao {
 
     @Transaction
     suspend fun saveTeam(groupId: String, supervisors: Map<String, String>) {
-        require(linkedTeamId(groupId) == null) { "上下级关系请在团队组中修改" }
-        val admin = requireNotNull(teamAdmin(groupId)) { "群聊不存在" }
+        require(linkedTeamId(groupId) == null) { "Edit reporting relationships in the team group" }
+        val admin = requireNotNull(teamAdmin(groupId)) { "Group chat does not exist" }
         val rows = teamMembers(groupId)
         GroupTeam(admin, rows.map { it.botId }.toSet(), supervisors).validate()
         rows.forEach { updateSupervisor(groupId, it.botId, supervisors[it.botId]?.takeUnless { id -> id == admin }) }

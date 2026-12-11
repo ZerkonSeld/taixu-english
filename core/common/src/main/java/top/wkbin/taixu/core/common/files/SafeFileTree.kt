@@ -79,7 +79,7 @@ object SafeFileTree {
                 }
             }
         }
-        throw lastError ?: IllegalStateException("无法删除目录：$file")
+        throw lastError ?: IllegalStateException("Cannot delete directory: $file")
     }
 
     private fun walkDelete(path: Path) {

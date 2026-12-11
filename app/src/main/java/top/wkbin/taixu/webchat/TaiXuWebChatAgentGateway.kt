@@ -56,7 +56,7 @@ class TaiXuWebChatAgentGateway(
         sessions.upsert(
             HarnessSessionEntity(
                 id = id,
-                title = title.trim().ifBlank { "新会话" },
+                title = title.trim().ifBlank { "New session" },
                 createdAt = now,
                 updatedAt = now,
                 modelId = defaultModel?.id,
@@ -110,10 +110,10 @@ class TaiXuWebChatAgentGateway(
             is PromptSubmission.Accepted -> WebChatInputReceipt(
                 result.disposition.name.lowercase(), result.taskId, result.queue?.id, result.queueItemId)
             is PromptSubmission.Rejected -> throw IllegalArgumentException(when (result.reason) {
-                PromptSubmission.Rejection.INVALID_SESSION -> "会话 ID 不能为空"
-                PromptSubmission.Rejection.EMPTY_INPUT -> "消息不能为空"
-                PromptSubmission.Rejection.SESSION_NOT_FOUND -> "会话不存在"
-                PromptSubmission.Rejection.LAUNCH_REJECTED -> "会话启动失败"
+                PromptSubmission.Rejection.INVALID_SESSION -> "Session ID cannot be empty"
+                PromptSubmission.Rejection.EMPTY_INPUT -> "Message cannot be empty"
+                PromptSubmission.Rejection.SESSION_NOT_FOUND -> "Session does not exist"
+                PromptSubmission.Rejection.LAUNCH_REJECTED -> "Failed to start session"
             })
         }
 
@@ -127,7 +127,7 @@ class TaiXuWebChatAgentGateway(
     override fun cancel(sessionId: String) = harnessLoop.cancel(sessionId)
 
     override suspend fun setMessageFeedback(sessionId: String, messageId: String, rating: String, note: String?) =
-        requireNotNull(feedback) { "反馈服务未初始化" }.set(sessionId, messageId, rating, note)
+        requireNotNull(feedback) { "Feedback service not initialized" }.set(sessionId, messageId, rating, note)
 
     override suspend fun messageFeedbacks(sessionId: String) =
         feedback?.listForSession(sessionId) ?: emptyList()
@@ -180,7 +180,7 @@ class TaiXuWebChatAgentGateway(
                     putJsonArray("attachments") {
                         message.imageUrls.forEachIndexed { index, url ->
                             add(buildJsonObject {
-                                put("name", "图片 ${index + 1}")
+                                put("name", "Image ${index + 1}")
                                 put("dataUrl", url)
                                 put("isImage", true)
                             })
@@ -219,7 +219,7 @@ class TaiXuWebChatAgentGateway(
             type = 2,
             content = buildJsonObject {
                 put("type", "agent_tool_summary")
-                put("toolTitle", "工具结果")
+                put("toolTitle", "Tool result")
                 put("toolType", "tool")
                 put("status", when {
                     message.awaitingApproval -> "waiting_approval"
@@ -252,7 +252,7 @@ class TaiXuWebChatAgentGateway(
             type = 2,
             content = buildJsonObject {
                 put("type", "agent_tool_summary")
-                put("toolTitle", "技能建议: ${message.skillName}")
+                put("toolTitle", "Skill suggestion: ${message.skillName}")
                 put("toolType", "skill_suggestion")
                 put("status", message.status)
                 put("action", message.action)
@@ -263,9 +263,9 @@ class TaiXuWebChatAgentGateway(
         is TaskDelivery -> WebChatMessage(
             id = message.id, user = 0, type = 2,
             content = buildJsonObject {
-                put("type", "agent_tool_summary"); put("toolTitle", "任务交付记录（行为未验证）")
+                put("type", "agent_tool_summary"); put("toolTitle", "Task delivery record (behavior unverified)")
                 put("toolType", "task_delivery"); put("status", "unverified")
-                put("details", "${message.report.observations.size} 条工具记录 · ${message.report.artifacts.size} 份产物记录")
+                put("details", "${message.report.observations.size} tool records · ${message.report.artifacts.size} artifact records")
                 put("report", Json.encodeToJsonElement(TaskDeliveryReport.serializer(), message.report))
             }, createAt = message.createdAt,
         )
@@ -291,10 +291,10 @@ class TaiXuWebChatAgentGateway(
             type = 2,
             content = buildJsonObject {
                 put("type", "agent_tool_summary")
-                put("toolTitle", "本轮文件改动")
+                put("toolTitle", "Files changed this turn")
                 put("toolType", "turn_changes")
                 put("status", "success")
-                put("details", (message.created + message.modified + message.touched).joinToString("、"))
+                put("details", (message.created + message.modified + message.touched).joinToString(", "))
             },
             createAt = message.createdAt,
         )

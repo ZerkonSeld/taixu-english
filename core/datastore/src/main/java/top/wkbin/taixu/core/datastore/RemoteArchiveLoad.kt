@@ -7,4 +7,4 @@ internal data class RemoteArchiveLoad<T>(val snapshot: T?, val error: String?)
 /** Unreadable is different from empty: callers must keep execution disabled. */
 internal fun <T> loadRemoteArchive(read: () -> String, decode: (String) -> T): RemoteArchiveLoad<T> =
     try { RemoteArchiveLoad(decode(read()), null) }
-    catch (_: Exception) { RemoteArchiveLoad(null, "连接档案无法读取或解密，执行已停用。请明确选择本地系统后重新添加连接，原存档会保留。") }
+    catch (_: Exception) { RemoteArchiveLoad(null, "Connection profile cannot be read or decrypted; execution disabled. Explicitly choose the local system and re-add the connection; the original archive is kept.") }

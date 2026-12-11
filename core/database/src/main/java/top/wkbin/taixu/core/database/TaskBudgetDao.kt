@@ -68,7 +68,7 @@ interface TaskBudgetDao {
         val visited = mutableSetOf(task.id)
         while (root.parentAssignmentId != null) {
             val parent = byId[root.parentAssignmentId] ?: break
-            check(visited.add(parent.id)) { "父任务关系存在循环" }
+            check(visited.add(parent.id)) { "Parent task relationship contains a cycle" }
             root = parent
         }
         val owner = root.budgetId?.let { budget(it) } ?: rootBudget(root)
@@ -90,9 +90,9 @@ interface TaskBudgetDao {
         val task = budgetTaskForSession(sessionId) ?: return false
         val owner = ensureBudget(task)
         val state = requireNotNull(budgetState(owner.id))
-        check(task.status == "RUNNING") { "任务已停止，不能继续请求模型" }
+        check(task.status == "RUNNING") { "Task has stopped; cannot continue requesting the Model" }
         if (state.limitTokens != 0L && tokens > state.availableTokens) throw TaskBudgetExceededException(
-            "任务树预算不足：剩余 ${state.availableTokens}，本次需预留 $tokens tokens；请在群信息的任务预算中调整额度，再继续原任务。")
+            "Task tree budget insufficient: ${state.availableTokens} remaining, this request needs to reserve $tokens tokens; adjust the quota in Task Budget under group info, then continue the original task.")
         check(insertBudgetRequest(BudgetRequestEntity(requestId, owner.id, sessionId, tokens, "reserved", System.currentTimeMillis())) != -1L)
         clearBudgetBlock(sessionId)
         return true

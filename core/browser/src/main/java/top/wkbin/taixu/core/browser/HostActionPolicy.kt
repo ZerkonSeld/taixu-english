@@ -43,14 +43,14 @@ object HostActionPolicy {
     fun validateAndParse(raw: String): Result<ActionPolicyDocument> = runCatching {
         val trimmed = raw.trim()
         if (trimmed.length > MAX_JSON_CHARS) {
-            error("策略 JSON 超过 ${MAX_JSON_CHARS} 字符上限")
+            error("Policy JSON exceeds the ${MAX_JSON_CHARS} character limit")
         }
         val doc = if (trimmed.isEmpty()) {
             ActionPolicyDocument.DEFAULT
         } else {
             json.decodeFromString(ActionPolicyDocument.serializer(), trimmed).normalized()
         }
-        if (doc.allow.isEmpty()) error("allow 不能为空（失败封闭会导致全部拒绝）")
+        if (doc.allow.isEmpty()) error("allow cannot be empty (fail-closed would deny everything)")
         val sample = ActionContext(
             toolName = "browser.navigate",
             pageUrl = "https://example.com/",
@@ -59,11 +59,11 @@ object HostActionPolicy {
         ).toVars()
         for (rule in doc.deny) {
             runCatching { CelLite.eval(rule, sample) }
-                .getOrElse { error("deny 规则无效「$rule」：${it.message}") }
+                .getOrElse { error("Invalid deny rule \"$rule\": ${it.message}") }
         }
         for (rule in doc.allow) {
             runCatching { CelLite.eval(rule, sample) }
-                .getOrElse { error("allow 规则无效「$rule」：${it.message}") }
+                .getOrElse { error("Invalid allow rule \"$rule\": ${it.message}") }
         }
         doc
     }
@@ -99,25 +99,25 @@ object HostActionPolicy {
 
         for (rule in policy.deny) {
             val matched = runCatching { CelLite.eval(rule, vars) }
-                .getOrElse { return PolicyDecision.Deny("策略 deny 规则无效（已拒绝）：${it.message}") }
+                .getOrElse { return PolicyDecision.Deny("Invalid policy deny rule (denied): ${it.message}") }
             if (matched) {
-                return PolicyDecision.Deny("策略拒绝（deny）：$rule")
+                return PolicyDecision.Deny("Policy denied (deny): $rule")
             }
         }
 
         if (policy.allow.isEmpty()) {
-            return PolicyDecision.Deny("策略 allow 为空（失败封闭）")
+            return PolicyDecision.Deny("Policy allow is empty (fail-closed)")
         }
 
         for (rule in policy.allow) {
             val matched = runCatching { CelLite.eval(rule, vars) }.getOrNull() ?: continue
             if (matched) return PolicyDecision.Allow
         }
-        return PolicyDecision.Deny("策略未命中任何 allow 规则")
+        return PolicyDecision.Deny("Policy matched no allow rule")
     }
 
     fun refuseMessage(decision: PolicyDecision.Deny): String =
-        "${decision.reason}。请调整主机动作策略或改用允许的目标。"
+        "${decision.reason}. Adjust the host action policy or use an allowed target."
 
     /** 从 URL 抽取 host（JVM 侧，不依赖 android.net.Uri）。 */
     fun hostOf(url: String): String {
@@ -138,7 +138,7 @@ object HostActionPolicy {
         val h = host.lowercase()
         val u = url.lowercase()
         if (h in HARD_DENY_HOSTS || HARD_DENY_HOSTS.any { u.contains(it) }) {
-            return "拒绝访问云元数据地址（$h）"
+            return "Access to cloud metadata address denied ($h)"
         }
         return null
     }

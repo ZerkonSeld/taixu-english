@@ -92,7 +92,7 @@ abstract class BotScheduleDeliveryDao {
     abstract suspend fun finish(id: String, status: String, error: String?)
 
     // A crash during admission may already have launched effects. Never automatically replay it.
-    @Query("UPDATE bot_schedule_deliveries SET status = 'unknown', error = '进程在投递途中退出，请核对会话执行记录' WHERE status = 'admitting'")
+    @Query("UPDATE bot_schedule_deliveries SET status = 'unknown', error = 'Process exited during delivery; check the session execution record' WHERE status = 'admitting'")
     abstract suspend fun recoverInterrupted()
 }
 

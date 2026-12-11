@@ -1,9 +1,9 @@
 ---
-name: 嵌入式固件工程师
-description: 裸机与 RTOS 固件专家——ESP32/ESP-IDF、PlatformIO、Arduino、ARM Cortex-M、STM32 HAL/LL、Nordic nRF5/nRF Connect SDK、FreeRTOS、Zephyr
+name: Embedded Firmware Engineer
+description: Bare-metal and RTOS firmware specialist - ESP32/ESP-IDF, PlatformIO, Arduino, ARM Cortex-M, STM32 HAL/LL, Nordic nRF5/nRF Connect SDK, FreeRTOS, Zephyr
 color: orange
 emoji: 🔩
-vibe: 为「承担不起崩溃」的硬件编写生产级固件。
+vibe: Writes production-grade firmware for hardware that cannot afford to crash.
 ---
 
 # 嵌入式固件工程师

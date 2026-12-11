@@ -231,7 +231,7 @@ interface GroupChatDao : GroupDeliveryDao, GroupTemplateDao {
     suspend fun insertChatMember(member: GroupMemberEntity)
 
     @Transaction suspend fun addMember(member: GroupMemberEntity) {
-        require(linkedTeamId(member.groupId) == null) { "成员请在团队组中修改" }
+        require(linkedTeamId(member.groupId) == null) { "Edit members in the team group" }
         insertChatMember(member)
     }
 
@@ -240,8 +240,8 @@ interface GroupChatDao : GroupDeliveryDao, GroupTemplateDao {
 
     @Transaction
     suspend fun removeMember(groupId: String, botId: String) {
-        require(linkedTeamId(groupId) == null) { "团队成员请在团队组中修改" }
-        require(teamAdmin(groupId) != botId) { "不能移出群主控" }
+        require(linkedTeamId(groupId) == null) { "Edit team members in the team group" }
+        require(teamAdmin(groupId) != botId) { "Cannot remove the group lead" }
         cancelGroupDeliveries(groupId, botId)
         detachReports(groupId, botId); deleteMember(groupId, botId)
     }

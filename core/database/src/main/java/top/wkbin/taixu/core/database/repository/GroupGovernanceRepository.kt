@@ -10,13 +10,13 @@ import top.wkbin.taixu.core.model.bot.*
 interface GroupGovernanceRepository {
     suspend fun getGovernance(groupId: String): GroupGovernance = GroupGovernance()
     fun observeGovernance(groupId: String): Flow<GroupGovernance> = flowOf(GroupGovernance())
-    suspend fun saveGovernance(groupId: String, policy: GroupGovernance) { error("审议配置不可用") }
+    suspend fun saveGovernance(groupId: String, policy: GroupGovernance) { error("Review configuration unavailable") }
     fun observeProposals(groupId: String): Flow<List<GroupProposal>> = flowOf(emptyList())
     suspend fun getProposal(id: String): GroupProposal? = null
     suspend fun submitProposal(groupId: String, callerId: String, ruleId: String, id: String,
-        expectedVersion: Int, content: String, rootWorkId: String? = null): GroupProposal = error("方案提交不可用")
+        expectedVersion: Int, content: String, rootWorkId: String? = null): GroupProposal = error("Proposal submission unavailable")
     suspend fun decideProposal(groupId: String, callerId: String, id: String, version: Int,
-        decision: ProposalDecision, reason: String): GroupProposal = error("方案审核不可用")
+        decision: ProposalDecision, reason: String): GroupProposal = error("Proposal review unavailable")
 }
 
 class RoomGroupGovernanceRepository(private val dao: GroupGovernanceDao) : GroupGovernanceRepository {

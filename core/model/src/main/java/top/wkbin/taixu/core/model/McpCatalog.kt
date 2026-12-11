@@ -121,10 +121,10 @@ data class McpCatalogEntry(
     val componentDescription: String
         get() = buildString {
             append(summary)
-            append("。风险等级：$risk；出厂固定版本 $pinnedVersion")
-            if (installable) append("；可在装配弹窗内「检查更新」升级，升级后用「重新安装」可回落到出厂版本")
-            if (requiresWorkspaceIndex) append("；装配后需在工作区建立索引才可用")
-            if (notes.isNotBlank()) append("。").append(notes)
+            append(". Risk level: $risk; factory-pinned version $pinnedVersion")
+            if (installable) append("; you can upgrade via \"Check for updates\" in the install dialog; after upgrading, \"Reinstall\" rolls back to the factory version")
+            if (requiresWorkspaceIndex) append("; after installing, an index must be built in the Workspace before it can be used")
+            if (notes.isNotBlank()) append(".").append(notes)
         }
 }
 
@@ -148,10 +148,10 @@ data class McpUpdateStatus(
     val summary: String
         get() = when {
             error.isNotBlank() -> error
-            installedVersion.isBlank() -> "尚未安装"
-            latestVersion.isBlank() -> "上游版本未知"
-            updateAvailable -> "可更新到 v$latestVersion"
-            else -> "已是最新 v$installedVersion"
+            installedVersion.isBlank() -> "Not installed"
+            latestVersion.isBlank() -> "Upstream version unknown"
+            updateAvailable -> "Update available: v$latestVersion"
+            else -> "Up to date: v$installedVersion"
         }
 }
 
@@ -176,8 +176,8 @@ object McpCatalog {
     val entries: List<McpCatalogEntry> = listOf(
         McpCatalogEntry(
             id = "mcp_websearch",
-            name = "Web 搜索（Open-WebSearch）",
-            summary = "免 API Key 的多引擎网络搜索与网页正文抓取",
+            name = "Web Search (Open-WebSearch)",
+            summary = "Multi-engine web search and page content fetching, no API key required",
             channel = McpCatalogChannel.NPM,
             packageSpec = "open-websearch@2.2.0",
             packageName = "open-websearch",
@@ -189,12 +189,12 @@ object McpCatalog {
             dependsOnComponentIds = listOf("nodejs-core"),
             available = true,
             risk = "medium",
-            notes = "新版不再内置 Playwright，网页正文抓取仅走 request 模式；需要浏览器渲染或带 Cookie 的页面会失败",
+            notes = "New versions no longer bundle Playwright; page content fetching uses request mode only, so pages that need browser rendering or cookies will fail",
         ),
         McpCatalogEntry(
             id = "mcp_codegraph",
-            name = "CodeGraph 代码知识图谱",
-            summary = "tree-sitter 解析 + SQLite 索引，提供符号检索、调用链与影响面",
+            name = "CodeGraph Code Knowledge Graph",
+            summary = "tree-sitter parsing + SQLite index, providing symbol search, call chains and impact analysis",
             channel = McpCatalogChannel.NPM,
             packageSpec = "@colbymchenry/codegraph@1.6.2",
             packageName = "@colbymchenry/codegraph",
@@ -207,12 +207,12 @@ object McpCatalog {
             available = true,
             risk = "medium",
             requiresWorkspaceIndex = true,
-            notes = "better-sqlite3 是原生模块，ARM64 未命中预编译产物时会回落 WASM（可用但更慢）",
+            notes = "better-sqlite3 is a native module; on ARM64 without a matching prebuilt binary it falls back to WASM (works, but slower)",
         ),
         McpCatalogEntry(
             id = "mcp_memory",
             name = "Knowledge Graph Memory",
-            summary = "跨会话持久化的实体 / 关系知识图谱，本地 JSON 存储",
+            summary = "Cross-session persistent entity / relation knowledge graph, stored as local JSON",
             channel = McpCatalogChannel.NPM,
             packageSpec = "@modelcontextprotocol/server-memory@1.0.0",
             packageName = "@modelcontextprotocol/server-memory",
@@ -224,12 +224,12 @@ object McpCatalog {
             dependsOnComponentIds = listOf("nodejs-core"),
             available = true,
             risk = "low",
-            notes = "与工程记忆（Room 的 agent_memories）职责分离：本能力是模型自管的知识图谱，不回写工程记忆",
+            notes = "Separate from project memory (Room agent_memories): this capability is a Model-managed knowledge graph and does not write back to project memory",
         ),
         McpCatalogEntry(
             id = "mcp_sequential_thinking",
             name = "Sequential Thinking",
-            summary = "显式多步推理链，纯计算无副作用",
+            summary = "Explicit multi-step reasoning chain, pure computation with no side effects",
             channel = McpCatalogChannel.NPM,
             packageSpec = "@modelcontextprotocol/server-sequential-thinking@1.0.0",
             packageName = "@modelcontextprotocol/server-sequential-thinking",
@@ -240,12 +240,12 @@ object McpCatalog {
             dependsOnComponentIds = listOf("nodejs-core"),
             available = true,
             risk = "low",
-            notes = "无 IO，审批策略可作为免审批只读能力",
+            notes = "No IO; the approval policy can treat it as an approval-free read-only capability",
         ),
         McpCatalogEntry(
             id = "mcp_context7",
-            name = "Context7 库文档检索",
-            summary = "按库名拉取最新官方文档片段，降低 SDK 用法幻觉",
+            name = "Context7 library docs lookup",
+            summary = "Fetches the latest official doc snippets by library name, reducing SDK usage hallucinations",
             channel = McpCatalogChannel.NPM,
             packageSpec = "@upstash/context7-mcp@4.3.0",
             packageName = "@upstash/context7-mcp",
@@ -256,12 +256,12 @@ object McpCatalog {
             dependsOnComponentIds = listOf("nodejs-core"),
             available = true,
             risk = "medium",
-            notes = "依赖境外 SaaS 端点，国内网络可能不可达；失败只应降级为不可用，不得阻塞会话",
+            notes = "Depends on an overseas SaaS endpoint that may be unreachable from mainland China networks; failures should only degrade to unavailable and must not block the Session",
         ),
         McpCatalogEntry(
             id = "mcp_github",
-            name = "GitHub 平台集成",
-            summary = "Issues / PR / 搜索 / 文件操作",
+            name = "GitHub platform integration",
+            summary = "Issues / PR / search / file operations",
             channel = McpCatalogChannel.NPM,
             packageSpec = "@modelcontextprotocol/server-github@2025.4.8",
             packageName = "@modelcontextprotocol/server-github",
@@ -273,7 +273,7 @@ object McpCatalog {
             dependsOnComponentIds = listOf("nodejs-core"),
             // 需要用户凭证：必须先接入加密凭证仓库，未配置凭证时不得安装（否则每个工具调用都失败）。
             available = false,
-            unavailableReason = "需要 GitHub 个人访问令牌；凭证仓库接入后再开放安装",
+            unavailableReason = "Requires a GitHub personal access token; installation will open once the credential store is integrated",
             risk = "high",
         ),
         // ---------- PyPI 通道（当前未启用） ----------
@@ -281,8 +281,8 @@ object McpCatalog {
         // 成本高于 npm 通道；在 pip 通道落地前这些条目只作为可见的规划项，不入开发套件。
         McpCatalogEntry(
             id = "mcp_fetch",
-            name = "Fetch 网页抓取（官方）",
-            summary = "把给定 URL 的 HTML 转 Markdown 并返回正文",
+            name = "Fetch web page fetching (official)",
+            summary = "Converts the HTML of a given URL to Markdown and returns the body text",
             channel = McpCatalogChannel.PYPI,
             packageSpec = "mcp-server-fetch==2026.10.10",
             packageName = "mcp-server-fetch",
@@ -292,13 +292,13 @@ object McpCatalog {
             serverArgs = listOf("-m", "mcp_server_fetch"),
             installComponentId = "mcp_fetch",
             available = false,
-            unavailableReason = "pip 通道未启用（需要 python3-pip 与每包独立 venv）",
+            unavailableReason = "pip channel not enabled (requires python3-pip and a separate venv per package)",
             risk = "low",
         ),
         McpCatalogEntry(
             id = "mcp_time",
-            name = "Time 时区工具（官方）",
-            summary = "时区换算与当前时间",
+            name = "Time timezone Tool (official)",
+            summary = "Timezone conversion and current time",
             channel = McpCatalogChannel.PYPI,
             packageSpec = "mcp-server-time==2026.10.10",
             packageName = "mcp-server-time",
@@ -308,13 +308,13 @@ object McpCatalog {
             serverArgs = listOf("-m", "mcp_server_time"),
             installComponentId = "mcp_time",
             available = false,
-            unavailableReason = "pip 通道未启用（需要 python3-pip 与每包独立 venv）",
+            unavailableReason = "pip channel not enabled (requires python3-pip and a separate venv per package)",
             risk = "low",
         ),
         McpCatalogEntry(
             id = "mcp_pandoc",
-            name = "Pandoc 文档格式转换",
-            summary = "Office / Markdown / HTML / PDF 等格式互转",
+            name = "Pandoc document format conversion",
+            summary = "Converts between Office / Markdown / HTML / PDF and other formats",
             channel = McpCatalogChannel.PYPI,
             packageSpec = "mcp-pandoc==0.11.1",
             packageName = "mcp-pandoc",
@@ -324,7 +324,7 @@ object McpCatalog {
             serverArgs = listOf("-m", "mcp_pandoc"),
             installComponentId = "mcp_pandoc",
             available = false,
-            unavailableReason = "pip 通道未启用，且需要沙箱内 pandoc 二进制",
+            unavailableReason = "pip channel not enabled, and requires a pandoc binary inside the Sandbox",
             risk = "low",
         ),
     )

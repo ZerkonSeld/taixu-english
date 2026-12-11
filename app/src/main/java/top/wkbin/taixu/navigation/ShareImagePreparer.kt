@@ -159,7 +159,7 @@ object ShareImagePreparer {
     private fun safeTargetFile(cacheRoot: File, canonicalRoot: String, ext: String): File {
         val name = "share-${UUID.randomUUID().toString().replace("-", "").take(12)}.$ext"
         val candidate = File(cacheRoot, name)
-        check(candidate.canonicalPath.startsWith(canonicalRoot)) { "非法缓存目标路径" }
+        check(candidate.canonicalPath.startsWith(canonicalRoot)) { "Invalid cache target path" }
         return candidate
     }
 
@@ -171,7 +171,7 @@ object ShareImagePreparer {
                 val read = input.read(buf)
                 if (read <= 0) break
                 total += read
-                check(total <= maxBytes) { "分享图片体积超出上限（${maxBytes / (1024 * 1024)} MiB）" }
+                check(total <= maxBytes) { "Shared image exceeds the size limit (${maxBytes / (1024 * 1024)} MiB)" }
                 out.write(buf, 0, read)
             }
         }

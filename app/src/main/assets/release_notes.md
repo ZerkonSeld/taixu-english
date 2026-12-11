@@ -1,30 +1,30 @@
-# 太墟 · TaiXu v0.17.0 更新说明
+# TaiXu v0.17.0 Release Notes
 
-> **当前版本**：v0.17.0  
-> **运行环境**：Android 10+ · arm64-v8a（PRoot Linux 沙箱 + AI 结对）
+> **Current version**: v0.17.0  
+> **Environment**: Android 10+ · arm64-v8a (PRoot Linux sandbox + AI pairing)
 
 ---
 
-### ✨ 新特性
+### ✨ New features
 
-- **端侧离线翻译**：深度集成 Google ML Kit 端侧离线翻译能力，支持自动语言识别与模型离线下载进度展示，无需 API Key 即可进行精准双向翻译。
-- **Material You 壁纸动态取色**：深度支持 Android 系统壁纸动态取色与实时刷新，保留“澄明 (Liquid Glass)”毛玻璃与“Material You”原生质感双主题自由切换。
-- **Agent Harness 架构进化**：
-  - 吸收业界最佳实践，提供容错编辑、Prompt Caching、视觉直通与干净重试机制。
-  - 补齐 `.agents/skills` 发现机制、停止保留内容与 Prompt Cache 开关与 TTL 自定义。
-  - 实装 Split-Turn 角色桥接与机械摘要文件足迹，补齐可选工程能力。
-  - 消除压缩快照内嵌转义与全分支加载引起的 512MB 内存溢出（OOM）。
-  - 始终规范输出 `content` 字段并智能过滤 UI-only 技能建议。
-  - 简化 `history_read` 工具参数 Schema 并与历史检索精确对齐。
+- **On-device offline translation**: deep integration of Google ML Kit on-device offline translation, with automatic language detection and offline model download progress; accurate two-way translation with no API key.
+- **Material You wallpaper colors**: full support for Android dynamic wallpaper colors with live refresh, while keeping free switching between the "Liquid Glass" frosted theme and the native "Material You" theme.
+- **Agent Harness architecture upgrade**:
+  - Adopts industry best practices: fault-tolerant editing, Prompt Caching, vision passthrough and clean retries.
+  - Adds `.agents/skills` discovery, content retention on stop, and a Prompt Cache toggle with custom TTL.
+  - Implements Split-Turn role bridging and mechanical summary file footprints, filling in optional engineering capabilities.
+  - Fixes the 512MB out-of-memory (OOM) caused by embedded escaping in compaction snapshots and loading all branches.
+  - Always outputs a normalized `content` field and smartly filters UI-only skill suggestions.
+  - Simplifies the `history_read` tool parameter schema and aligns it precisely with history search.
 
-### 🐛 问题修复
+### 🐛 Bug fixes
 
-- **终端与通信**：切换 mDNS 为按需发现，彻底杜绝在 Android 17 系统上频繁弹出 `NSD_PICKER` 异常弹窗。
-- **智枢聊天体验**：消息气泡支持长按选中文本与一键复制；优化模型用量进度条的圆角贴合度与内边距间隙。
-- **UI 布局稳定性**：排查并消除多处列表项异常撑高与文本折行挤压问题，保障紧凑屏与折叠屏排版协调。
-- **模型配置**：移除思考语言强制配置约束，由大模型根据指令语境自主适配。
+- **Terminal and connectivity**: mDNS switched to on-demand discovery, eliminating the frequent `NSD_PICKER` error popup on Android 17.
+- **Chat experience**: message bubbles support long-press text selection and one-tap copy; refined corner fit and padding of the model usage progress bar.
+- **UI layout stability**: found and fixed several list items growing abnormally tall and text wrapping/squeezing, keeping layouts balanced on compact and foldable screens.
+- **Model config**: removed the forced thinking-language setting; the model now adapts to the instruction context on its own.
 
-### ⚡ 构建与工程
+### ⚡ Build and engineering
 
-- Debug 构建在配置签名密钥时自动复用 Release 签名参数，避免调试与正式签名不一致。
-- 架构分层治理：将 Markdown 渲染引擎全面下沉至通用组件层，更新弹窗与关于日志全面支持富文本预览。
+- Debug builds automatically reuse Release signing parameters when a signing key is configured, avoiding mismatched debug and release signatures.
+- Architecture layering: the Markdown rendering engine moved down to the shared components layer; the update dialog and About log now fully support rich text preview.

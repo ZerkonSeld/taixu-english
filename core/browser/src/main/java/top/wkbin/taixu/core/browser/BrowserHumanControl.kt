@@ -52,9 +52,9 @@ object BrowserHumanControl {
     }
 
     fun refuseMessage(): String =
-        "用户正在接管浏览器（共浏览已暂停）。页面动作已拒绝、未排队；" +
-            "请等待用户交还控制权（重新开启共浏览）后再试。" +
-            "只读观测（snapshot / url / title 等）仍可用。"
+        "User is taking over the browser (co-browsing paused). Page action rejected, not queued; " +
+            "Please wait for the user to hand back control (re-enable co-browsing) and try again." +
+            "Read-only observation (snapshot / url / title, etc.) is still available."
 
     private val READ_ONLY_WHILE_HUMAN_DRIVES = setOf(
         "list_tabs",

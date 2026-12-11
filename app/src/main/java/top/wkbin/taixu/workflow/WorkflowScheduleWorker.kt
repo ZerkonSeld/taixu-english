@@ -25,16 +25,16 @@ class WorkflowScheduleWorker(
     override suspend fun doWork(): Result {
         val scheduleId = inputData.getString(KEY_SCHEDULE_ID)
         if (scheduleId == null) {
-            Log.w(TAG, "缺少 scheduleId 输入，丢弃本次触发")
+            Log.w(TAG, "Missing scheduleId input; discarding this trigger")
             return Result.failure()
         }
         val schedule = scheduleRepository.findSchedule(scheduleId)
-            ?: return Result.failure().also { Log.w(TAG, "计划不存在（可能已删除）：$scheduleId") }
+            ?: return Result.failure().also { Log.w(TAG, "Schedule not found (may have been deleted): $scheduleId") }
         if (!schedule.enabled) return Result.success()
 
         val definition = scheduleRepository.findDefinition(schedule.workflowId)
         if (definition == null) {
-            Log.w(TAG, "工作流定义缺失：${schedule.workflowId}")
+            Log.w(TAG, "Workflow definition missing: ${schedule.workflowId}")
             return Result.failure()
         }
 
@@ -49,12 +49,12 @@ class WorkflowScheduleWorker(
             // updateRunInfo 会把 ONCE 计划 setEnabled(false) + cancel，若此处照样调用，
             // 一次性计划会在一次失败后被永久停用且不再重试，而用户只会看到计划「消失」。
             // 故失败时只记日志、不推进 nextRunAt；由 WorkManager 按重试策略再次投递。
-            Log.w(TAG, "定时计划 ${schedule.name} 启动失败：${result.failureReason}（保留下次触发，不回写运行信息）")
+            Log.w(TAG, "Schedule ${schedule.name} failed to start: ${result.failureReason} (keeping next trigger, not writing back run info)")
             // Result.retry() 无上限（退避最长可达 5 小时），沙箱长期未就绪时会无限重试、反复落失败日志。
             // 触顶后：ONCE 计划自动停用（UI 可见、可手动重启），周期计划保持启用、由下个周期自愈。
             if (runAttemptCount >= MAX_START_RETRIES) {
                 if (schedule.repeatType == WorkflowScheduleRepeat.ONCE.name) {
-                    Log.e(TAG, "定时计划 ${schedule.name} 重试 $MAX_START_RETRIES 次仍未启动成功，自动停用")
+                    Log.e(TAG, "Schedule ${schedule.name} still failed to start after $MAX_START_RETRIES retries; auto-disabled")
                     scheduleRepository.setEnabled(scheduleId, false)
                 }
                 return Result.failure()

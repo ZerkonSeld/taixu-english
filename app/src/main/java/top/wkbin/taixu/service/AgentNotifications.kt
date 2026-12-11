@@ -64,8 +64,8 @@ internal class AgentNotifications(private val context: Context) {
         .setPublicVersion(publicFallback(publicTitle, publicText, summary = sessionId == null))
 
     fun running(sessionId: String?, title: String, text: String, startedAt: Long, waiting: Boolean = false): Notification {
-        val publicTitle = if (waiting) "太墟 · 等待你的审批" else "太墟 · 任务运行中"
-        val publicText = "解锁屏幕后查看任务执行详情"
+        val publicTitle = if (waiting) "TaiXu · Awaiting your approval" else "TaiXu · Task running"
+        val publicText = "Unlock the screen to view task details"
         val locked = isDeviceLocked()
         val shownTitle = if (locked) publicTitle else title
         val shownText = if (locked) publicText else text
@@ -93,12 +93,12 @@ internal class AgentNotifications(private val context: Context) {
 
     fun settled(sessionId: String, title: String, state: SessionRunState, status: String?, allowReply: Boolean = true): Notification {
         val outcome = when (state) {
-            SessionRunState.COMPLETED -> "任务已完成"
-            SessionRunState.FAILED -> "执行失败"
-            else -> "已停止，结果待核对"
+            SessionRunState.COMPLETED -> "Task completed"
+            SessionRunState.FAILED -> "Execution failed"
+            else -> "Stopped, results need review"
         }
-        val publicTitle = "太墟 · $outcome"
-        val publicText = "解锁屏幕后查看完整结果"
+        val publicTitle = "TaiXu · $outcome"
+        val publicText = "Unlock the screen to view the full result"
         val locked = isDeviceLocked()
         val shownTitle = if (locked) publicTitle else "$title · $outcome"
         val shownText = if (locked) publicText else (status?.safeTake(240)?.takeIf { it.isNotBlank() } ?: outcome)

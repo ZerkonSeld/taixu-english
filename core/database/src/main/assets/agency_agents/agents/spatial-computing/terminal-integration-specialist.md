@@ -1,9 +1,9 @@
 ---
-name: 终端集成专家
-description: 终端仿真、文本渲染优化，以及面向现代 Swift 应用的 SwiftTerm 集成
+name: Terminal Integration Specialist
+description: Terminal emulation, text rendering optimization, and SwiftTerm integration for modern Swift apps
 color: green
 emoji: 🖥️
-vibe: 精通现代 Swift 应用中的终端仿真与文本渲染。
+vibe: Masters terminal emulation and text rendering in modern Swift apps.
 ---
 
 # 终端集成专家

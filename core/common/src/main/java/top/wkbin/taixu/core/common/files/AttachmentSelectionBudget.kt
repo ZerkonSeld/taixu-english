@@ -63,7 +63,7 @@ class AttachmentSelectionBudget(
 
         fun formatCountOverflowNotice(totalPicked: Int, maxFiles: Int): String? {
             val skipped = totalPicked - maxFiles
-            return if (skipped > 0) "单次最多添加 $maxFiles 个附件，已跳过超出数量上限的 $skipped 个文件" else null
+            return if (skipped > 0) "At most $maxFiles attachments per add; skipped $skipped files over the limit" else null
         }
     }
 }

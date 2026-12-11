@@ -15,14 +15,14 @@ internal fun agentNotificationProgress(state: SessionRunState, status: String?, 
     val calls = current.filterIsInstance<ToolCall>().distinctBy { it.id }
     val results = current.filterIsInstance<ToolResult>().filterNot { it.awaitingApproval }.associateBy { it.toolCallId }
     val done = calls.count { it.id in results }
-    val phase = if (state == SessionRunState.WAITING_APPROVAL) "等待用户批准"
-        else status?.takeIf { it.isNotBlank() }?.safeTake(240) ?: "等待模型响应"
+    val phase = if (state == SessionRunState.WAITING_APPROVAL) "Waiting for user approval"
+        else status?.takeIf { it.isNotBlank() }?.safeTake(240) ?: "Waiting for model response"
     val active = calls.lastOrNull { it.id !in results }
     return buildList {
         add(phase)
-        if (calls.isNotEmpty()) add("工具步骤：已完成 $done / 已发起 ${calls.size}")
+        if (calls.isNotEmpty()) add("Tool steps: $done done / ${calls.size} started")
         if (state == SessionRunState.RUNNING && active != null) {
-            add("当前工具：${(active.rawToolName ?: active.tool.name).safeTake(80)}")
+            add("Current tool: ${(active.rawToolName ?: active.tool.name).safeTake(80)}")
         }
     }.joinToString("\n")
 }

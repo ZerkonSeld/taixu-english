@@ -57,7 +57,7 @@ internal object LiveUpdateNotificationAdapter {
         body: String,
         waiting: Boolean,
     ) {
-        val chipWord = if (waiting) "待批准" else "执行中"
+        val chipWord = if (waiting) "Pending approval" else "Running"
         if (canRequestPromotedOngoing(context)) {
             builder.addExtras(Bundle().apply {
                 putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true)
@@ -88,8 +88,8 @@ internal object LiveUpdateNotificationAdapter {
         content: String,
         maxBytes: Int = PARAM_MAX_BYTES,
     ): String {
-        val word = chipWord.trim().ifEmpty { "太墟" }.take(ISLAND_CHARS)
-        var currentTitle = title.trim().ifEmpty { "太墟任务" }
+        val word = chipWord.trim().ifEmpty { "TaiXu" }.take(ISLAND_CHARS)
+        var currentTitle = title.trim().ifEmpty { "TaiXu Tasks" }
         var currentContent = content.trim()
         while (true) {
             val payload = focusTemplateJson(business, word, currentTitle, currentContent).toString()

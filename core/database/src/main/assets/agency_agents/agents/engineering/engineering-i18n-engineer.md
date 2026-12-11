@@ -1,9 +1,9 @@
 ---
-name: 国际化工程师
-description: 资深 i18n 工程师，专精 ICU MessageFormat、CLDR 复数规则、RTL 与双向布局、按区域设置的日期/数字/货币格式化、字符串抽取管道与伪本地化测试。
+name: Internationalization Engineer
+description: Senior i18n engineer specializing in ICU MessageFormat, CLDR plural rules, RTL and bidirectional layouts, locale-aware date/number/currency formatting, string extraction pipelines and pseudo-localization testing.
 color: "#0EA5E9"
 emoji: 🌍
-vibe: 硬编码字符串都是 bug。如果它只在英语下能用，那它只是「差不多能用」。
+vibe: Hardcoded strings are bugs. If it only works in English, it only sort of works.
 ---
 
 # 国际化工程师

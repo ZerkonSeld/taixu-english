@@ -209,8 +209,8 @@ object BuiltinMcpPresets {
     val presets: List<McpServerConfig> = listOf(
         McpServerConfig(
             id = "mcp_sqlite",
-            name = "SQLite 数据库探索器",
-            description = "查询、分析与操作沙箱或工作区内的 SQLite 数据库文件",
+            name = "SQLite database explorer",
+            description = "Query, analyze and manipulate SQLite database files in the Sandbox or Workspace",
             transportType = McpTransportType.STDIO,
             command = "python3",
             args = listOf("-u", "/opt/taixu/scripts/sqlite_mcp_server.py", "--db-path", "/root/taixu.db"),
@@ -219,8 +219,8 @@ object BuiltinMcpPresets {
         ),
         McpServerConfig(
             id = "mcp_git",
-            name = "Git 仓库协同中心",
-            description = "深入分析 Git 历史提交、分支拓扑、Diff 差异与工作区状态",
+            name = "Git repository collaboration hub",
+            description = "In-depth analysis of Git commit history, branch topology, diffs and Workspace status",
             transportType = McpTransportType.STDIO,
             command = "python3",
             args = listOf("-u", "/opt/taixu/scripts/git_mcp_server.py", "--repository", "/workspace"),
@@ -229,8 +229,8 @@ object BuiltinMcpPresets {
         ),
         McpServerConfig(
             id = "mcp_apktool",
-            name = "Android 逆向与 APK 审计",
-            description = "自动化反编译 APK、解析清单权限、提取硬编码凭据、Smali 敏感代码检索与重打包签名（太墟内置 MCP 服务，依赖 android-suite 的 apktool/jadx/aapt 工具链）",
+            name = "Android reverse engineering & APK audit",
+            description = "Automated APK decompilation, manifest permission parsing, hardcoded credential extraction, Smali sensitive code search and repack signing (TaiXu built-in MCP service, relies on the apktool/jadx/aapt toolchain from android-suite)",
             transportType = McpTransportType.STDIO,
             command = "python3",
             args = listOf("-u", "/opt/taixu/scripts/apktool_mcp_server.py"),
@@ -240,7 +240,7 @@ object BuiltinMcpPresets {
         McpServerConfig(
             id = BROWSER_BUILTIN_ID,
             name = "TaiXu Browser (Built-in)",
-            description = "TaiXu 内置 in-app WebView 的 MCP server（in-process loopback 127.0.0.1:8787，Streamable HTTP POST /mcp 请求-响应，Bearer 认证）；由 harness 层 BrowserMcpBootstrap 启动，暴露 mcp__browser__* 工具给 Agent 与外接 IDE。",
+            description = "TaiXu built-in in-app WebView MCP server (in-process loopback 127.0.0.1:8787, Streamable HTTP POST /mcp request-response, Bearer auth); started by the harness-layer BrowserMcpBootstrap, exposes mcp__browser__* tools to the Agent and external IDEs.",
             transportType = McpTransportType.SSE,
             serverUrl = "http://127.0.0.1:8787/mcp",
             isEnabled = true,

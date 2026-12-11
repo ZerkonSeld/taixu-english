@@ -21,7 +21,7 @@ interface RemoteServerRepository {
     val configurationError: StateFlow<String?> get() = MutableStateFlow(null)
     suspend fun credentials(id: String): SshCredentials
     suspend fun connection(id: String): Pair<RemoteServer, SshCredentials> =
-        checkNotNull(servers.value.singleOrNull { it.id == id }) { "服务器配置已移除" } to credentials(id)
+        checkNotNull(servers.value.singleOrNull { it.id == id }) { "Server configuration removed" } to credentials(id)
     suspend fun save(server: RemoteServer, credentials: SshCredentials)
     suspend fun select(id: String?)
     suspend fun remove(id: String)
@@ -56,18 +56,18 @@ class EncryptedRemoteServerRepository internal constructor(private val file: Ato
         snapshot.entries.single { it.server.id == id }.credentials
     }
     override suspend fun connection(id: String) = mutex.withLock {
-        val entry = snapshot.entries.singleOrNull { it.server.id == id } ?: error("服务器配置已移除")
+        val entry = snapshot.entries.singleOrNull { it.server.id == id } ?: error("Server configuration removed")
         entry.server to entry.credentials
     }
     override suspend fun save(server: RemoteServer, credentials: SshCredentials) = mutate {
         server.validate()
-        require(server.fingerprint.startsWith("SHA256:")) { "请先验证服务器主机指纹" }
-        require(credentials.secret.isNotBlank()) { "请输入密码或私钥" }
+        require(server.fingerprint.startsWith("SHA256:")) { "Please verify the server host fingerprint first" }
+        require(credentials.secret.isNotBlank()) { "Please enter a password or private key" }
         copy(entries = entries.filterNot { it.server.id == server.id } + Entry(server, credentials), active = null)
     }
     /** Only local primary is allowed (`id == null`). Remote chats bind per session from the sidebar. */
     override suspend fun select(id: String?) = mutate(recover = id == null) {
-        require(id == null) { "主系统固定为本机；请在聊天侧边栏为服务器新建对话" }
+        require(id == null) { "The main system is fixed to this device; create a new chat for the server in the chat sidebar" }
         copy(active = null)
     }
     override suspend fun remove(id: String) = mutate {
@@ -81,7 +81,7 @@ class EncryptedRemoteServerRepository internal constructor(private val file: Ato
     }
     private fun writeSnapshot(next: Snapshot) {
         val bytes = encrypt(json.encodeToString(Snapshot.serializer(), next)).toByteArray(Charsets.UTF_8)
-        require(bytes.size <= 2 * 1024 * 1024) { "连接存档超过大小上限" }
+        require(bytes.size <= 2 * 1024 * 1024) { "Connection archive exceeds size limit" }
         val stream = file.startWrite()
         try {
             stream.write(bytes)
@@ -93,7 +93,7 @@ class EncryptedRemoteServerRepository internal constructor(private val file: Ato
     }
     private suspend fun mutate(recover: Boolean = false, update: Snapshot.() -> Snapshot) = withContext(Dispatchers.IO) {
         mutex.withLock {
-            check(errorState.value == null || recover) { "连接存档不可用，请先明确选择本地系统" }
+            check(errorState.value == null || recover) { "Connection archive unavailable; please explicitly choose the local system first" }
             if (errorState.value != null) {
                 // An explicit local selection unlocks recovery; preserve the damaged encrypted archive.
                 if (file.baseFile.exists()) file.baseFile.copyTo(File(file.baseFile.path + ".unreadable-${System.nanoTime()}"))

@@ -42,7 +42,7 @@ class AgentReplyReceiver : BroadcastReceiver(), KoinComponent {
             try {
                 routeReply(reply, targetSessionId)
             } catch (failure: Exception) {
-                Log.e(TAG, "回复路由执行失败，降级回退到默认会话提交", failure)
+                Log.e(TAG, "Reply routing failed; falling back to default session submission", failure)
                 harnessLoop.send(reply, targetSessionId)
             } finally {
                 pendingResult.finish()

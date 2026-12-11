@@ -11,6 +11,6 @@ internal suspend fun BotAssignmentDao.stageUnbatchedChildResult(child: BotAssign
         !deliveryMember(requireNotNull(parent.groupId), parent.botId)) return
     enqueueRequest(BotAssignmentRequestEntity(
         id = childResultReceiptId(child.id, child.revision, status), assignmentId = parent.id,
-        instruction = content + "\n这是原任务的直属下级交付，请在原会话核验后再向上级交付。", createdAt = now,
+        instruction = content + "\nThis is a delivery from a direct subordinate of the original task. Verify it in the original session before delivering to your superior.", createdAt = now,
     ))
 }

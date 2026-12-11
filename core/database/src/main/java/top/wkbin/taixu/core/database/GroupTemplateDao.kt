@@ -15,22 +15,22 @@ interface GroupTemplateDao : GroupGovernanceDao, TeamDefinitionDao {
         val current = templateGroup(group.id)
         if (current?.teamGroupId != null) publishTemplateGroup(group.copy(adminBotId = current.adminBotId, teamGroupId = current.teamGroupId, teamVersion = current.teamVersion))
         else {
-            require(group.teamGroupId == null) { "请使用团队组引用入口建群" }
+            require(group.teamGroupId == null) { "Please create the group via the team group reference entry" }
             publishTemplateGroup(group)
         }
     }
 
     /** 群管理员移交：不允许留无管理员的群，也不允许移交给非成员。 */
     @Transaction suspend fun transferAdmin(groupId: String, newAdminBotId: String) {
-        val current = requireNotNull(templateGroup(groupId)) { "群聊不存在" }
-        require(current.teamGroupId == null) { "团队组的管理员由团队定义，不能单独移交" }
-        require(current.adminBotId != newAdminBotId) { "该成员已是本群管理员" }
-        require(teamMembers(groupId).any { it.botId == newAdminBotId }) { "新管理员必须是本群成员" }
+        val current = requireNotNull(templateGroup(groupId)) { "Group chat does not exist" }
+        require(current.teamGroupId == null) { "A team group's admin is defined by the team and cannot be transferred separately" }
+        require(current.adminBotId != newAdminBotId) { "This member is already the group admin" }
+        require(teamMembers(groupId).any { it.botId == newAdminBotId }) { "The new admin must be a member of this group" }
         publishTemplateGroup(current.copy(adminBotId = newAdminBotId))
     }
 
     @Transaction suspend fun createReferencedGroup(group: GroupChatEntity, teamId: String) {
-        require(templateGroup(group.id) == null) { "群聊已存在" }
+        require(templateGroup(group.id) == null) { "Group chat already exists" }
         publishTemplateGroup(group.copy(teamGroupId = null, teamVersion = null))
         syncDefinitionToChat(group.id, teamId)
     }
@@ -39,7 +39,7 @@ interface GroupTemplateDao : GroupGovernanceDao, TeamDefinitionDao {
     suspend fun installTeamTemplate(group: GroupChatEntity, members: List<String>, supervisors: Map<String, String>,
         policy: GroupGovernance, createNew: Boolean) {
         val existing = templateGroup(group.id)
-        require(if (createNew) existing == null else existing?.adminBotId == group.adminBotId) { "群聊状态已变化" }
+        require(if (createNew) existing == null else existing?.adminBotId == group.adminBotId) { "Group chat state has changed" }
         if (createNew) publishTemplateGroup(group)
         val oldMembers = teamMembers(group.id)
         members.forEachIndexed { index, id -> insertTemplateMember(GroupMemberEntity(group.id, id, oldMembers.size + index, System.currentTimeMillis())) }

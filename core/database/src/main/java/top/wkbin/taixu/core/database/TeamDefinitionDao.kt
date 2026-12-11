@@ -8,7 +8,7 @@ import top.wkbin.taixu.core.model.bot.BotTeamDefinition
 @Dao
 interface TeamDefinitionDao : TeamVersionDao {
     @Transaction suspend fun installIndependentDefinition(group: BotMemberGroupEntity, members: List<BotMemberGroupMemberEntity>) {
-        require(definitionGroup(group.id) == null) { "团队组已存在" }
+        require(definitionGroup(group.id) == null) { "Team group already exists" }
         saveDefinition(group, members)
         publishDefinition(group.id, requireNotNull(definitionGroup(group.id)).draftRevision, emptySet())
     }
@@ -34,19 +34,19 @@ interface TeamDefinitionDao : TeamVersionDao {
         require(group.name.isNotBlank() && members.map { it.botId }.distinct().size == members.size)
         val definition = group.definitionJson?.let { Json.decodeFromString<BotTeamDefinition>(it) }
         definition?.validate(members.map { it.botId })
-        require(definition != null || linkedChats(group.id).isEmpty()) { "被群聊引用的团队组必须保留组织定义" }
+        require(definition != null || linkedChats(group.id).isEmpty()) { "A team group referenced by group chats must keep its organization definition" }
         val current = definitionGroup(group.id)
-        require(current == null || current.draftRevision == group.draftRevision) { "团队草稿已被修改，请重新打开后编辑" }
+        require(current == null || current.draftRevision == group.draftRevision) { "The team draft has been modified; reopen it before editing" }
         writeDefinitionGroup(group.copy(publishedVersion = current?.publishedVersion ?: 0, draftRevision = (current?.draftRevision ?: 0) + 1))
         clearDefinitionMembers(group.id)
         members.forEach { insertDefinitionMember(it.copy(memberGroupId = group.id)) }
     }
 
     @Transaction suspend fun publishDefinition(teamId: String, expectedRevision: Int, upgradeGroups: Set<String>): Int {
-        val group = requireNotNull(definitionGroup(teamId)) { "团队组不存在" }
-        require(group.draftRevision == expectedRevision) { "团队草稿已变化，请刷新发布预览" }
-        require(upgradeGroups.all { it in linkedChats(teamId) }) { "群聊引用已变化，请刷新发布预览" }
-        val definition = Json.decodeFromString<BotTeamDefinition>(requireNotNull(group.definitionJson) { "请先保存完整团队草稿" })
+        val group = requireNotNull(definitionGroup(teamId)) { "Team group does not exist" }
+        require(group.draftRevision == expectedRevision) { "The team draft has changed; refresh the publish preview" }
+        require(upgradeGroups.all { it in linkedChats(teamId) }) { "Group chat references have changed; refresh the publish preview" }
+        val definition = Json.decodeFromString<BotTeamDefinition>(requireNotNull(group.definitionJson) { "Please save the complete team draft first" })
         val members = definitionMembers(teamId).map { it.botId }
         definition.validate(members)
         val latest = teamVersion(teamId, group.publishedVersion)?.model()
@@ -63,23 +63,23 @@ interface TeamDefinitionDao : TeamVersionDao {
     }
 
     @Transaction suspend fun upgradeTeamGroups(teamId: String, version: Int, groups: Set<String>) {
-        requireNotNull(teamVersion(teamId, version)) { "发布版本不存在" }
-        require(groups.all { linkedTeamId(it) == teamId }) { "群聊引用已变化，请刷新" }
+        requireNotNull(teamVersion(teamId, version)) { "Published version does not exist" }
+        require(groups.all { linkedTeamId(it) == teamId }) { "Group chat references have changed, please refresh" }
         groups.forEach { syncVersionToChat(it, teamId, version) }
     }
 
     @Transaction suspend fun syncDefinitionToChat(groupId: String, teamId: String) {
-        val group = requireNotNull(definitionGroup(teamId)) { "团队组不存在" }
-        require(group.publishedVersion > 0) { "请先在团队组中发布版本" }
+        val group = requireNotNull(definitionGroup(teamId)) { "Team group does not exist" }
+        require(group.publishedVersion > 0) { "Please publish a version in the team group first" }
         syncVersionToChat(groupId, teamId, group.publishedVersion)
     }
 
     @Transaction suspend fun syncVersionToChat(groupId: String, teamId: String, version: Int) {
-        requireNotNull(teamAdmin(groupId)) { "群聊不存在" }
-        val snapshot = requireNotNull(teamVersion(teamId, version)) { "团队发布版本不存在" }.model()
+        requireNotNull(teamAdmin(groupId)) { "Group chat does not exist" }
+        val snapshot = requireNotNull(teamVersion(teamId, version)) { "Team published version does not exist" }.model()
         if (linkedTeamId(groupId) == teamId && linkedVersion(groupId) == version) return
         require(unfinishedTeamTasks(groupId) == 0 && pendingTeamWork(groupId) == 0) {
-            "群聊有未结束任务或待处理消息，请完成、核对或取消后再升级团队版本"
+            "The group chat has unfinished Tasks or pending messages; complete, verify or cancel them before upgrading the team version"
         }
         snapshot.definition.validate(snapshot.memberIds)
         val ids = snapshot.memberIds.toSet()

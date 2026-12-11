@@ -55,7 +55,7 @@ class RuntimeForegroundService : Service() {
             getString(R.string.taixu_runtime_notification_channel),
             NotificationManager.IMPORTANCE_HIGH,
         ).apply {
-            description = "用于展示 Linux 沙箱后台运行状态的常驻通知"
+            description = "Persistent notification showing the Linux Sandbox background status"
             enableVibration(false)
             setSound(null, null)
             setShowBadge(true)
@@ -76,7 +76,7 @@ class RuntimeForegroundService : Service() {
             cleanupScope.launch {
                 recoveryJob?.cancelAndJoin()
                 networkPolicyMonitor.stop()
-                runCatching { persistentServices.disableAll() }.onFailure { Log.w(TAG, "关闭服务自启动失败", it) }
+                runCatching { persistentServices.disableAll() }.onFailure { Log.w(TAG, "Failed to disable service auto-start", it) }
                 runCatching { localServiceLauncher.stopAll() }
                 runCatching { processRegistry.stopAll() }
                 runCatching { ftpServiceManager.stop() }
@@ -92,7 +92,7 @@ class RuntimeForegroundService : Service() {
             while (true) {
                 try { lifeCycleSupervisor.refreshActiveLeases(); persistentServices.check() }
                 catch (cancelled: CancellationException) { throw cancelled }
-                catch (failure: Exception) { Log.w(TAG, "服务恢复检查失败", failure) }
+                catch (failure: Exception) { Log.w(TAG, "Service recovery check failed", failure) }
                 delay(5_000)
             }
         }
@@ -146,7 +146,7 @@ class RuntimeForegroundService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.taixu_notification)
-            .setContentTitle("Linux 沙箱")
+            .setContentTitle("Linux Sandbox")
             .setContentText(getString(R.string.taixu_runtime_running))
             .setOngoing(true)
             .setOnlyAlertOnce(true)

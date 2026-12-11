@@ -2,7 +2,7 @@ package top.wkbin.taixu.core.database
 
 import kotlinx.serialization.json.Json
 
-internal const val DEPENDENCY_BLOCK_REASON = "前置任务尚未完成，或方案版本/审议未通过；请核验依赖、审议规则及已批准版本后继续原任务。"
+internal const val DEPENDENCY_BLOCK_REASON = "Prerequisite task not finished, or plan version/review not approved; verify dependencies, review rules and the approved version, then continue the original task."
 
 /** Snapshot checks belong to the same transaction as admission/claim, not just the model-facing tool. */
 internal suspend fun BotAssignmentDao.hasCompletedDependencies(task: BotAssignmentEntity): Boolean {

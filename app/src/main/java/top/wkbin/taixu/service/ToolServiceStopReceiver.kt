@@ -29,7 +29,7 @@ class ToolServiceStopReceiver : BroadcastReceiver(), KoinComponent {
             try {
                 tools.stopGateway(toolId)
             } catch (failure: Exception) {
-                Log.w(TAG, "停止网关服务失败：$toolId", failure)
+                Log.w(TAG, "Failed to stop gateway service: $toolId", failure)
             } finally {
                 pendingResult.finish()
             }

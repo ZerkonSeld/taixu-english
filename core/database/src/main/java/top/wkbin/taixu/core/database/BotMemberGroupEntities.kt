@@ -67,7 +67,7 @@ interface BotMemberGroupDao : TeamDefinitionDao {
     suspend fun deleteRecord(id: String)
 
     @Transaction suspend fun deleteById(id: String) {
-        require(linkedChats(id).isEmpty()) { "团队组仍被群聊引用，请先更换群聊引用或删除群聊" }
+        require(linkedChats(id).isEmpty()) { "Team group is still referenced by a group chat; change the group chat reference or delete the group chat first" }
         deleteRecord(id)
     }
 

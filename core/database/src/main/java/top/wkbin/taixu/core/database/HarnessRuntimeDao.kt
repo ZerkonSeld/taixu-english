@@ -225,7 +225,7 @@ interface HarnessRuntimeDao : HarnessQueueEditQueries, HarnessBranchQueries, Har
     @Query("""
         UPDATE agent_tasks SET status = 'RUNNING', operationId = :operationId,
             startedAt = COALESCE(startedAt, :now), updatedAt = :now,
-            attemptCount = attemptCount + 1, statusDetail = '任务已受理',
+            attemptCount = attemptCount + 1, statusDetail = 'Task accepted',
             errorMessage = NULL, completedAt = NULL, nextRunAt = NULL
         WHERE id = :taskId AND sessionId = :sessionId AND status = 'QUEUED'
     """)

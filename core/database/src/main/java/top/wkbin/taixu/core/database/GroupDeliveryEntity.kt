@@ -212,9 +212,9 @@ interface GroupDeliveryDao {
         // 失联租约由运行中 TTL reclaim（claimedAt）处理。
         interruptedLocalGroupDeliveries().forEach {
             if (settleInterruptedGroupDelivery(it.id, GroupDelivery.UNKNOWN,
-                    "进程在处理群消息时退出，结果待核对；未自动重新执行") == 1) {
+                    "Process exited while handling group messages; result needs review, not re-run automatically") == 1) {
                 annotateTerminalDelivery(it.id, GroupDelivery.UNKNOWN,
-                    "进程在处理群消息时退出，结果待核对；未自动重新执行")
+                    "Process exited while handling group messages; result needs review, not re-run automatically")
             }
         }
     }
@@ -222,16 +222,16 @@ interface GroupDeliveryDao {
     private suspend fun annotateTerminalDelivery(id: String, status: String, error: String?) {
         if (status != GroupDelivery.UNKNOWN && status != GroupDelivery.REJECTED) return
         val receipt = findGroupDelivery(id) ?: return
-        val notice = "⚠️ ${error ?: "消息处理结果待核对，请检查会话记录"}"
+        val notice = "⚠️ ${error ?: "Message processing result needs verification; please check the session log"}"
         interruptDeliveryReply("delivery-reply:$id", notice)
         insertDeliverySource(GroupMessageEntity(
-            id = "delivery-status:$id", groupId = receipt.groupId, senderId = "system", senderName = "系统通知",
+            id = "delivery-status:$id", groupId = receipt.groupId, senderId = "system", senderName = "System notice",
             senderType = "SYSTEM", content = notice, timestamp = System.currentTimeMillis(), isStreaming = false, delegatedTaskId = null,
             seq = nextMessageSeq(receipt.groupId),
         ))
     }
 
-    @Query("UPDATE group_deliveries SET status = 'cancelled', error = '用户停止或成员已移出' WHERE groupId = :groupId " +
+    @Query("UPDATE group_deliveries SET status = 'cancelled', error = 'Stopped by user or member removed' WHERE groupId = :groupId " +
         "AND (:botId IS NULL OR botId = :botId) AND status IN ('pending', 'submitting', 'admitted')")
     suspend fun cancelGroupDeliveries(groupId: String, botId: String? = null)
 

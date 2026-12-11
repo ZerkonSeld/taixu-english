@@ -74,7 +74,7 @@ internal object PluginBundleScripts {
             }
         val steps = preparationSteps()
         selected.flatMap { it.postUninstallSteps }.distinct().forEach { step ->
-            require(safePostUninstall.matches(step)) { "拒绝执行未登记的卸载命令" }
+            require(safePostUninstall.matches(step)) { "Refused to run an unregistered uninstall command" }
             steps.add(step)
         }
         steps.addAll(
@@ -133,15 +133,15 @@ internal object PluginBundleScripts {
     }
 
     private fun requirePackage(name: String): String {
-        require(packageName.matches(name)) { "拒绝卸载软件包：$name" }
+        require(packageName.matches(name)) { "Refused to uninstall package: $name" }
         return name
     }
 
     private fun requireDirectory(path: String) {
-        require(safeDirectory.matches(path)) { "拒绝删除目录：$path" }
+        require(safeDirectory.matches(path)) { "Refused to delete directory: $path" }
     }
 
     private fun requireFile(path: String) {
-        require(safeFile.matches(path)) { "拒绝删除文件：$path" }
+        require(safeFile.matches(path)) { "Refused to delete file: $path" }
     }
 }

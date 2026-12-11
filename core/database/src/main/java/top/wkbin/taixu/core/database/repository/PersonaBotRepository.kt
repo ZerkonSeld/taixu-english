@@ -57,17 +57,17 @@ interface PersonaBotRepository {
 
 interface GroupChatRepository : GroupDeliveryRepository, GroupRoundRepository, GroupGovernanceRepository {
     suspend fun getTeam(groupId: String): GroupTeam {
-        val group = requireNotNull(getGroup(groupId)) { "群聊不存在" }
+        val group = requireNotNull(getGroup(groupId)) { "Group chat does not exist" }
         return GroupTeam(group.adminBotId, getMembers(groupId).map { it.id }.toSet())
     }
     fun observeTeam(groupId: String): Flow<GroupTeam> =
         observeMembers(groupId).map { getTeam(groupId) }
-    suspend fun saveTeam(groupId: String, supervisors: Map<String, String>) { error("团队结构保存不可用") }
-    suspend fun saveIndependentTeam(team: BotMemberGroup) { error("团队组保存不可用") }
-    suspend fun attachTeam(groupId: String, teamId: String) { error("团队组引用不可用") }
-    suspend fun createReferencedGroup(group: GroupChat, teamId: String) { error("团队建群不可用") }
+    suspend fun saveTeam(groupId: String, supervisors: Map<String, String>) { error("Team structure saving unavailable") }
+    suspend fun saveIndependentTeam(team: BotMemberGroup) { error("Team group saving unavailable") }
+    suspend fun attachTeam(groupId: String, teamId: String) { error("Team group reference unavailable") }
+    suspend fun createReferencedGroup(group: GroupChat, teamId: String) { error("Team group creation unavailable") }
     suspend fun installTeamTemplate(group: GroupChat, members: List<String>, supervisors: Map<String, String>,
-        policy: GroupGovernance, createNew: Boolean) { error("团队模板导入不可用") }
+        policy: GroupGovernance, createNew: Boolean) { error("Team template import unavailable") }
     fun observeGroups(): Flow<List<GroupChat>>
     fun observeGroupsForBot(botId: String): Flow<List<GroupChat>>
     suspend fun getGroup(id: String): GroupChat?
@@ -183,7 +183,7 @@ class RoomGroupChatRepository(
     override suspend fun installTeamTemplate(group: GroupChat, members: List<String>, supervisors: Map<String, String>,
         policy: GroupGovernance, createNew: Boolean) = dao.installTeamTemplate(group.toEntity(), members, supervisors, policy, createNew)
     override suspend fun saveIndependentTeam(team: BotMemberGroup) {
-        val definition = requireNotNull(team.definition) { "团队组缺少组织定义" }
+        val definition = requireNotNull(team.definition) { "Team group is missing its organization definition" }
         definition.validate(team.memberIds)
         dao.installIndependentDefinition(BotMemberGroupEntity(team.id, team.name, team.createdAt,
             json.encodeToString(definition)), team.memberIds.mapIndexed { index, id ->

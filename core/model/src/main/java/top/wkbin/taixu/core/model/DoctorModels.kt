@@ -16,10 +16,10 @@ enum class DoctorStatus {
 }
 
 enum class DoctorCategory(val displayName: String) {
-    SANDBOX("沙箱与存储"),
-    NETWORK_SSL("网络与安全"),
-    PACKAGE_MANAGER("包管理与源"),
-    DEV_RUNTIMES("核心开发环境"),
+    SANDBOX("Sandbox & Storage"),
+    NETWORK_SSL("Network & Security"),
+    PACKAGE_MANAGER("Packages & Sources"),
+    DEV_RUNTIMES("Core Dev Environment"),
 }
 
 @Serializable

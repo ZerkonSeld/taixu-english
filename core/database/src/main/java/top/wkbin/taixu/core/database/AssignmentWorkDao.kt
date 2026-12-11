@@ -24,13 +24,13 @@ interface AssignmentWorkDao {
         val rows = stageAssignments(requireNotNull(task.groupId), work, stage)
         val existing = rows.firstOrNull { it.workItemId == item }
         if (existing != null) {
-            require(existing.teamBinding == task.teamBinding) { "原工作项属于其他团队版本，请先核验旧任务" }
-            require(existing.proposalId == task.proposalId && existing.proposalVersion == task.proposalVersion) { "原工作项绑定的方案版本不一致" }
-            require(existing.botId == task.botId) { "该工作项已交给 ${existing.botName}，请核对原任务 ${existing.id}" }
+            require(existing.teamBinding == task.teamBinding) { "The original work item belongs to another team version; verify the old task first" }
+            require(existing.proposalId == task.proposalId && existing.proposalVersion == task.proposalVersion) { "The plan version bound to the original work item does not match" }
+            require(existing.botId == task.botId) { "This work item was already assigned to ${existing.botName}; check the original task ${existing.id}" }
             return existing.id
         }
         require(rows.isEmpty() || rows.first().reportToBotId == task.reportToBotId) {
-            "本阶段已由 ${rows.first().reportToBotId} 负责派单，请向原负责人汇报，不能另开工作项"
+            "This stage is dispatched by ${rows.first().reportToBotId}; report to the original owner instead of opening a new work item"
         }
         return null
     }

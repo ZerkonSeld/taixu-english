@@ -41,7 +41,7 @@ interface HarnessQueueEditQueries {
     @Query("UPDATE harness_queue_items SET queueType = 'next_run', operationId = NULL WHERE operationId = :operationId AND queueType = :queueType")
     suspend fun preserveEditedOperationQueue(operationId: String, queueType: String)
 
-    @Query("""UPDATE agent_tasks SET status = 'CANCELLED', statusDetail = '已转为修正指令',
+    @Query("""UPDATE agent_tasks SET status = 'CANCELLED', statusDetail = 'Converted to correction instruction',
         updatedAt = :now, completedAt = :now WHERE id = :taskId AND sessionId = :sessionId AND status = 'QUEUED' AND operationId IS NULL""")
     suspend fun cancelSteeredTask(taskId: String, sessionId: String, now: Long): Int
 

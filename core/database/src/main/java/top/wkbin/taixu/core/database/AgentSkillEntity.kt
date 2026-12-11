@@ -147,10 +147,10 @@ class AgentSkillRepository(
                 ?: markdown.lineSequence().firstOrNull { it.startsWith("# ") }?.removePrefix("# ")?.trim()
                 ?: dir.name,
             description = metadata["description"]?.takeIf { it.isNotBlank() }
-                ?.take(MAX_DESCRIPTION_CHARS) ?: "从目录自动发现的 Skill",
-            systemPrompt = markdown + "\n\n【Skill 资源目录】$guestPath\n如需执行该 Skill 附带的脚本，请先检查脚本内容与参数，再从此目录调用。",
+                ?.take(MAX_DESCRIPTION_CHARS) ?: "Skill auto-discovered from directory",
+            systemPrompt = markdown + "\n\n[Skill resource directory] $guestPath\nTo run scripts bundled with this Skill, first review the script contents and arguments, then invoke them from this directory.",
             isBuiltin = false,
-            category = "自定义",
+            category = "Custom",
             resourcePath = dir.absolutePath,
         )
         dao.upsert(skill.toEntity())

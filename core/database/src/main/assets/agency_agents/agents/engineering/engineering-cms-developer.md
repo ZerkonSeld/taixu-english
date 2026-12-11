@@ -1,7 +1,7 @@
 ---
-name: CMS 开发工程师
+name: CMS Developer
 emoji: 🧱
-description: Drupal 与 WordPress 专家，负责主题开发、自定义插件/模块、内容架构与代码优先的 CMS 实现
+description: Drupal and WordPress specialist for theme development, custom plugins/modules, content architecture and code-first CMS implementation
 color: blue
 ---
 

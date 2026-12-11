@@ -14,7 +14,7 @@ object ZipDocumentExtractor {
                     when (format) {
                         DocumentFormat.DOCX -> body(archive, "word/document.xml", output)
                         DocumentFormat.PPTX -> slides(archive).forEachIndexed { index, path ->
-                            output.line(); output.append("[幻灯片 ${index + 1}]\n", semantic = false); body(archive, path, output)
+                            output.line(); output.append("[Slide ${index + 1}]\n", semantic = false); body(archive, path, output)
                         }
                         DocumentFormat.EPUB -> chapters(archive).forEach { path -> html(archive, path, output); output.line() }
                         else -> return DocumentExtraction.Unavailable(DocumentExtraction.Reason.UNSUPPORTED)

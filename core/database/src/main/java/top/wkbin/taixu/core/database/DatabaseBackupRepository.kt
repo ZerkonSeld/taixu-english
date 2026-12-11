@@ -18,12 +18,12 @@ class RoomDatabaseBackupRepository(private val database: AppDatabase) : Database
 
     override suspend fun snapshot(): BackupRecords = database.withTransaction {
         check(sql.query("SELECT COUNT(*) FROM harness_operations").use { it.moveToFirst(); it.getLong(0) == 0L }) {
-            "请先停止正在运行的智能体任务，再执行备份或恢复"
+            "Stop running Agent tasks before backing up or restoring"
         }
         BackupRecords(BackupRecordPolicy.tables.associateWith { table ->
             sql.query("SELECT * FROM `$table`").use { cursor -> buildList {
                 while (cursor.moveToNext()) {
-                    check(size < 100_000) { "记录数量超过备份上限" }
+                    check(size < 100_000) { "Record count exceeds the backup limit" }
                     add(JsonObject(cursor.columnNames.mapIndexed { index, name -> name to cursor.value(index) }.toMap()))
                 }
             } }
@@ -31,26 +31,26 @@ class RoomDatabaseBackupRepository(private val database: AppDatabase) : Database
     }
 
     override suspend fun validate(records: BackupRecords) {
-        require(records.tables.keys == BackupRecordPolicy.tables.toSet()) { "备份数据分类不完整或不兼容" }
-        require(records.tables.values.sumOf { it.size } <= 100_000) { "记录数量超过备份上限" }
+        require(records.tables.keys == BackupRecordPolicy.tables.toSet()) { "Backup data categories incomplete or incompatible" }
+        require(records.tables.values.sumOf { it.size } <= 100_000) { "Record count exceeds the backup limit" }
         records.tables.forEach { (table, rows) ->
             val columns = sql.query("PRAGMA table_info(`$table`)").use { cursor -> buildList {
                 while (cursor.moveToNext()) add(Column(cursor.getString(1), cursor.getString(2), cursor.getInt(3) != 0))
             } }
             val keys = mutableSetOf<String>()
             rows.forEach { row ->
-                require(row.keys == columns.map { it.name }.toSet()) { "备份字段与当前版本不兼容" }
+                require(row.keys == columns.map { it.name }.toSet()) { "Backup fields incompatible with the current version" }
                 columns.forEach { column ->
                     val value = row.getValue(column.name)
-                    require(value is JsonPrimitive && !(column.required && value == JsonNull)) { "备份字段类型无效" }
+                    require(value is JsonPrimitive && !(column.required && value == JsonNull)) { "Invalid backup field type" }
                     if (value != JsonNull) require(when (column.type) {
                         "INTEGER" -> !value.jsonPrimitive.isString && (value.jsonPrimitive.longOrNull != null || value.jsonPrimitive.booleanOrNull != null)
                         "REAL" -> !value.jsonPrimitive.isString && value.jsonPrimitive.doubleOrNull?.isFinite() == true
                         "TEXT" -> value.jsonPrimitive.isString
                         else -> false
-                    }) { "备份字段类型无效" }
+                    }) { "Invalid backup field type" }
                 }
-                require(keys.add(BackupRecordPolicy.key(table, row))) { "备份存在重复记录" }
+                require(keys.add(BackupRecordPolicy.key(table, row))) { "Backup contains duplicate records" }
             }
         }
         validateLinks(records)
@@ -58,7 +58,7 @@ class RoomDatabaseBackupRepository(private val database: AppDatabase) : Database
 
     override suspend fun merge(expected: BackupRecords, records: BackupRecords, operationId: String, prepare: suspend () -> Unit): Int =
         database.withTransaction {
-            check(snapshot() == expected) { "数据已变化，请重新选择备份并预览" }
+            check(snapshot() == expected) { "Data changed; select the backup again and preview" }
             validate(records)
             var count = 0
             BackupRecordPolicy.tables.forEach { table ->
@@ -89,19 +89,19 @@ class RoomDatabaseBackupRepository(private val database: AppDatabase) : Database
         val sessions = records.tables["harness_sessions"].orEmpty().mapTo(mutableSetOf()) { it["id"] }
         val entries = records.tables["harness_entries"].orEmpty().associateBy { it["id"] }
         BackupRecordPolicy.sessionChildren.forEach { table -> records.tables[table].orEmpty().forEach { row ->
-            require(row["sessionId"] in sessions) { "备份会话关联不完整" }
+            require(row["sessionId"] in sessions) { "Backup session links incomplete" }
         } }
         entries.values.forEach { row ->
             val parent = row["parentId"]
-            require(parent == JsonNull || (parent in entries && entries[parent]?.get("sessionId") == row["sessionId"])) { "备份消息链不完整" }
+            require(parent == JsonNull || (parent in entries && entries[parent]?.get("sessionId") == row["sessionId"])) { "Backup message chain incomplete" }
         }
         records.tables["harness_lanes"].orEmpty().forEach { row ->
             val leaf = row["leafId"]
-            require(leaf == JsonNull || entries[leaf]?.get("sessionId") == row["sessionId"]) { "备份会话分支不完整" }
+            require(leaf == JsonNull || entries[leaf]?.get("sessionId") == row["sessionId"]) { "Backup session branches incomplete" }
         }
         val groups = records.tables["model_groups"].orEmpty().mapTo(mutableSetOf()) { it["id"] }
         records.tables["model_group_members"].orEmpty().forEach { row ->
-            require(row["groupId"] in groups) { "备份模型组成员关联不完整" }
+            require(row["groupId"] in groups) { "Backup model group member links incomplete" }
         }
     }
 
@@ -111,6 +111,6 @@ class RoomDatabaseBackupRepository(private val database: AppDatabase) : Database
         Cursor.FIELD_TYPE_INTEGER -> JsonPrimitive(getLong(index))
         Cursor.FIELD_TYPE_FLOAT -> JsonPrimitive(getDouble(index))
         Cursor.FIELD_TYPE_STRING -> JsonPrimitive(getString(index))
-        else -> error("此数据类型不支持备份")
+        else -> error("This data type does not support backup")
     }
 }

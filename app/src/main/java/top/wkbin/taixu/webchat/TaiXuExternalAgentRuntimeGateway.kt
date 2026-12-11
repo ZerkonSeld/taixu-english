@@ -104,12 +104,12 @@ class TaiXuExternalAgentRuntimeGateway(
     }
 
     override suspend fun postMessage(rawToken: String, groupId: String, content: String): String {
-        val principal = runtime.authorize(rawToken) ?: throw SecurityException("令牌无效或已撤销")
+        val principal = runtime.authorize(rawToken) ?: throw SecurityException("Token invalid or revoked")
         return runtime.postMessage(principal, groupId, content)
     }
 
     override suspend fun listGroups(rawToken: String): List<ExternalAgentRuntimeGroupSummary> {
-        val principal = runtime.authorize(rawToken) ?: throw SecurityException("令牌无效或已撤销")
+        val principal = runtime.authorize(rawToken) ?: throw SecurityException("Token invalid or revoked")
         return runtime.listGroups(principal).map { ExternalAgentRuntimeGroupSummary(it.id, it.name) }
     }
 
@@ -118,7 +118,7 @@ class TaiXuExternalAgentRuntimeGateway(
         groupId: String,
         limit: Int,
     ): List<ExternalAgentRuntimeGroupMessage> {
-        val principal = runtime.authorize(rawToken) ?: throw SecurityException("令牌无效或已撤销")
+        val principal = runtime.authorize(rawToken) ?: throw SecurityException("Token invalid or revoked")
         return runtime.groupContext(principal, groupId, limit).map {
             ExternalAgentRuntimeGroupMessage(
                 id = it.id,

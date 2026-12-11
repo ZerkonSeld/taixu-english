@@ -11,9 +11,9 @@ import kotlinx.coroutines.flow.map
 import top.wkbin.taixu.core.security.SecretManager
 
 enum class VadSensitivity(val id: String, val label: String) {
-    SENSITIVE("sensitive", "灵敏"),
-    BALANCED("balanced", "均衡"),
-    STRICT("strict", "抗噪"),
+    SENSITIVE("sensitive", "Sensitive"),
+    BALANCED("balanced", "Balanced"),
+    STRICT("strict", "Noise-resistant"),
     ;
 
     companion object {

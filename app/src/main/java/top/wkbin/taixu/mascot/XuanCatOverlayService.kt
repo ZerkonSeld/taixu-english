@@ -54,7 +54,7 @@ class XuanCatOverlayService : Service() {
 
     private var currentConfig by mutableStateOf(XuanCatConfig())
     private var currentState by mutableStateOf(
-        XuanCatState(mood = XuanCatMood.IDLE, statusText = "待命中"),
+        XuanCatState(mood = XuanCatMood.IDLE, statusText = "Standing by"),
     )
     private var islandExpanded by mutableStateOf(false)
     private var petDockedOnLeft by mutableStateOf(false)

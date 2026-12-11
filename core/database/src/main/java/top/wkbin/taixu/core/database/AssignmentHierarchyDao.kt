@@ -11,7 +11,7 @@ interface AssignmentHierarchyDao : GroupTeamDao {
     @Query("SELECT COUNT(*) FROM bot_assignments WHERE parentAssignmentId = :parentId AND batchId IS NULL AND status IN ('QUEUED','RUNNING','WAITING_CHILDREN')")
     suspend fun waitingUnbatchedChildren(parentId: String): Int
 
-    @Query("UPDATE bot_assignment_requests SET status = 'received', summary = '下级结果已由原任务的同步工具接收，仍待原任务验收；未另起执行轮次' WHERE id = :id AND status = 'pending'")
+    @Query("UPDATE bot_assignment_requests SET status = 'received', summary = 'Subordinate result received via the original task sync tool, still pending acceptance by the original task; no new execution round started' WHERE id = :id AND status = 'pending'")
     suspend fun consumePendingChildResult(id: String)
 
     @Query("SELECT * FROM bot_assignments WHERE parentAssignmentId = :parentId")
@@ -26,7 +26,7 @@ internal suspend fun BotAssignmentDao.resumeParent(batch: BotWorkBatchEntity, ch
         enqueueRequest(BotAssignmentRequestEntity(
             id = "child-batch:${batch.id}:${batch.revision}", assignmentId = parent.id,
             instruction = buildBatchReport(batch, children) +
-                "\n这是原任务的受派成员交付。请核验产物与证据，处理失败与受阻；尚有子任务时继续等待，验收后向原上级简要交付，不能把成员声明直接当作完成。",
+                "\nThis is a delivery from an assigned member of the original task. Verify artifacts and evidence, handle failures and blockers; keep waiting if subtasks remain, and after acceptance deliver a brief report to the original superior. Do not treat a member's claim as completion.",
             createdAt = now,
         ))
     }
@@ -64,15 +64,15 @@ internal suspend fun BotAssignmentDao.cancelLiveDescendants(task: BotAssignmentE
 
 internal suspend fun BotAssignmentDao.cancelTaskNode(task: BotAssignmentEntity, now: Long) {
     if (!task.independent) {
-        finish(task.id, "CANCELLED", now, null, "用户取消")
+        finish(task.id, "CANCELLED", now, null, "Cancelled by user")
         return
     }
     cancelAssignmentRequests(task.id)
     if (task.status == "CANCELLED") return
-    settleAssignment(task.id, "CANCELLED", now, task.summary, "用户取消")
+    settleAssignment(task.id, "CANCELLED", now, task.summary, "Cancelled by user")
     if (task.batchId != null) settleBatchIfIdle(task.batchId, now)
     else {
         val lastRequest = assignmentRequests(task.id).firstOrNull()?.id.orEmpty()
-        stageAssignmentReport(task.copy(activeRequestId = "cancel:$lastRequest"), "CANCELLED", now, null, "用户取消")
+        stageAssignmentReport(task.copy(activeRequestId = "cancel:$lastRequest"), "CANCELLED", now, null, "Cancelled by user")
     }
 }

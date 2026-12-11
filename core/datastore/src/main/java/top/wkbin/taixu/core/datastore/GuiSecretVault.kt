@@ -22,10 +22,10 @@ data class GuiSecretMeta(
 ) {
     fun validate() {
         require(SECRET_ID_PATTERN.matches(id)) {
-            "凭据 ID 需为 1..48 位字母、数字、下划线或连字符（如 login_pwd）"
+            "Credential ID must be 1..48 letters, digits, underscores or hyphens (e.g. login_pwd)"
         }
         require(label.length <= MAX_LABEL_CHARS && '\u0000' !in label) {
-            "备注不超过 $MAX_LABEL_CHARS 字符"
+            "Note must not exceed $MAX_LABEL_CHARS characters"
         }
     }
 
@@ -96,12 +96,12 @@ class EncryptedGuiSecretVault internal constructor(
         val cleanLabel = label.trim()
         val meta = GuiSecretMeta(id = cleanId, label = cleanLabel, updatedAt = clock()).also { it.validate() }
         require(secret.isNotEmpty() && secret.length <= GuiSecretMeta.MAX_SECRET_CHARS && '\u0000' !in secret) {
-            "凭据内容需为 1..${GuiSecretMeta.MAX_SECRET_CHARS} 字符且不含 NUL"
+            "Credential content must be 1..${GuiSecretMeta.MAX_SECRET_CHARS} characters and contain no NUL"
         }
         mutex.withLock {
             val remaining = snapshot.entries.filterNot { it.meta.id == cleanId }
             require(remaining.size < GuiSecretMeta.MAX_ENTRIES) {
-                "最多保存 ${GuiSecretMeta.MAX_ENTRIES} 条 GUI 凭据"
+                "At most ${GuiSecretMeta.MAX_ENTRIES} GUI credentials can be saved"
             }
             val next = Snapshot((remaining + StoredEntry(meta, secret)).sortedBy { it.meta.id })
             writeSnapshot(next)
@@ -128,7 +128,7 @@ class EncryptedGuiSecretVault internal constructor(
             require(stream.available() <= MAX_ARCHIVE_BYTES)
             String(stream.readBytes(), Charsets.UTF_8)
         }
-        val plaintext = checkNotNull(decrypt(encrypted)) { "解密 GUI 凭据存档失败" }
+        val plaintext = checkNotNull(decrypt(encrypted)) { "Failed to decrypt GUI credential archive" }
         json.decodeFromString(Snapshot.serializer(), plaintext).also { decoded ->
             require(decoded.entries.size <= GuiSecretMeta.MAX_ENTRIES)
             require(decoded.entries.map { it.meta.id }.distinct().size == decoded.entries.size)
@@ -139,7 +139,7 @@ class EncryptedGuiSecretVault internal constructor(
     private fun writeSnapshot(next: Snapshot) {
         file.baseFile.parentFile?.mkdirs()
         val bytes = encrypt(json.encodeToString(Snapshot.serializer(), next)).toByteArray(Charsets.UTF_8)
-        require(bytes.size <= MAX_ARCHIVE_BYTES) { "GUI 凭据存档超过大小上限" }
+        require(bytes.size <= MAX_ARCHIVE_BYTES) { "GUI credential archive exceeds size limit" }
         val stream = file.startWrite()
         try {
             stream.write(bytes)

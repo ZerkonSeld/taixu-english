@@ -18,22 +18,22 @@ class BackupPreferences(private val context: Context) : BackupPreferenceStore {
     override suspend fun snapshot(): JsonObject = portable(store.data.first())
 
     override fun validate(values: JsonObject) {
-        require(values.keys.all { it in strings || it in booleans || it in integers || it == "app_font_scale" }) { "备份包含不支持的偏好设置" }
+        require(values.keys.all { it in strings || it in booleans || it in integers || it == "app_font_scale" }) { "Backup contains unsupported preferences" }
         values.forEach { (name, value) ->
-            require(value is JsonPrimitive) { "偏好设置类型无效" }
+            require(value is JsonPrimitive) { "Invalid preference type" }
             if (value != JsonNull) require(when {
                 name in strings -> value.isString && value.content.length <= 262_144
                 name in booleans -> !value.isString && value.booleanOrNull != null
                 name in integers -> !value.isString && value.intOrNull in integers.getValue(name)
                 else -> !value.isString && value.floatOrNull?.let { it.isFinite() && it in 0.8f..1.3f } == true
-            }) { "偏好设置类型或范围无效" }
+            }) { "Invalid preference type or range" }
         }
     }
 
     override suspend fun replace(expected: JsonObject, values: JsonObject, operationId: String) {
         validate(values)
         store.edit { prefs ->
-            check(portable(prefs) == expected) { "偏好设置已变化，请重新预览" }
+            check(portable(prefs) == expected) { "Preferences have changed, please preview again" }
             names.forEach { write(prefs, it, values[it] ?: JsonNull) }
             prefs[operationKey] = operationId
         }

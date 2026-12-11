@@ -37,7 +37,7 @@ data class PluginBundle(
     val summary: String,
     val description: String,
     val iconName: String = "Code",
-    val category: String = "开发套件",
+    val category: String = "Dev Kits",
     val components: List<PluginComponent> = emptyList(),
     /**
      * 引导流程是否默认勾选本套件。
@@ -58,16 +58,16 @@ object BuiltinPluginBundles {
     val bundles: List<PluginBundle> = listOf(
         PluginBundle(
             id = "android-suite",
-            name = "Android & 移动全栈开发套件",
-            summary = "Gradle 8.14、ARM64 AAPT2/NDK 与可选 Flutter、逆向审计",
-            description = "集成 OpenJDK 17、Gradle 8.14.2、固定摘要的 ARM64 AAPT2 与 lzhiyong/termux-ndk，并提供可选 Flutter、C/C++ 和 JADX/APKTool 工具链。构建期禁止自动下载官方 x86_64 主机工具。",
+            name = "Android & Mobile Full-Stack Dev Kit",
+            summary = "Gradle 8.14, ARM64 AAPT2/NDK plus optional Flutter and reverse-engineering audit",
+            description = "Integrates OpenJDK 17, Gradle 8.14.2, digest-pinned ARM64 AAPT2 and lzhiyong/termux-ndk, plus optional Flutter, C/C++ and JADX/APKTool toolchains. Automatic download of official x86_64 host tools is forbidden during builds.",
             iconName = "Android",
-            category = "移动开发",
+            category = "Mobile Dev",
             components = listOf(
                 PluginComponent(
                     id = "android-core",
-                    name = "Android 核心基础环境",
-                    description = "OpenJDK 17、Android 34、Build Tools 35、Gradle 8.14.2、不可变 ARM64 AAPT2、lzhiyong NDK r29、ADB 与国内 Maven 镜像，全部在装配期一次性就位",
+                    name = "Android Core Base Environment",
+                    description = "OpenJDK 17, Android 34, Build Tools 35, Gradle 8.14.2, immutable ARM64 AAPT2, lzhiyong NDK r29, ADB and China Maven mirrors, all set up in one go at install time",
                     isRequired = true,
                     // aapt/zipalign/apksigner come from the downloaded Google
                     // Build-Tools archive. Installing Ubuntu's similarly named
@@ -106,8 +106,8 @@ object BuiltinPluginBundles {
                 ),
                 PluginComponent(
                     id = "flutter",
-                    name = "Flutter 跨平台开发环境",
-                    description = "Flutter ARM64 SDK、Dart 运行时与 Android APK 构建依赖（需要 Android 核心基础环境）",
+                    name = "Flutter Cross-Platform Dev Environment",
+                    description = "Flutter ARM64 SDK, Dart runtime and Android APK build dependencies (requires Android Core Base Environment)",
                     isRequired = false,
                     dependsOn = listOf("android-core"),
                     // Archives are extracted by the setup script (Python/BusyBox);
@@ -132,8 +132,8 @@ object BuiltinPluginBundles {
                 ),
                 PluginComponent(
                     id = "android-ndk",
-                    name = "C/C++ & NDK 原生构建链",
-                    description = "lzhiyong/termux-ndk r29 Linux AArch64 工具链，以及 CMake、Ninja、GCC/G++、Clang 等原生构建辅助工具",
+                    name = "C/C++ & NDK Native Build Chain",
+                    description = "lzhiyong/termux-ndk r29 Linux AArch64 toolchain, plus native build helpers such as CMake, Ninja, GCC/G++ and Clang",
                     isRequired = false,
                     aptPackages = listOf("cmake", "ninja-build", "gcc", "g++", "clang", "make", "pkg-config", "util-linux"),
                     postInstallSteps = listOf(
@@ -153,8 +153,8 @@ object BuiltinPluginBundles {
                 ),
                 PluginComponent(
                     id = "android-re",
-                    name = "Android 逆向分析与代码审计",
-                    description = "APKTool 资源回编译、JADX-CLI Java 源码反编译器与内置 APK 逆向 MCP 服务（python3 为其运行依赖）",
+                    name = "Android Reverse Engineering & Code Audit",
+                    description = "APKTool resource rebuilding, JADX-CLI Java decompiler and built-in APK reverse-engineering MCP service (requires python3)",
                     isRequired = false,
                     aptPackages = listOf("openjdk-17-jdk-headless", "curl", "apktool", "python3"),
                     postInstallSteps = listOf(
@@ -179,8 +179,8 @@ object BuiltinPluginBundles {
                 ),
                 PluginComponent(
                     id = "rust-dev",
-                    name = "Rust 系统与 Android JNI 交叉编译链",
-                    description = "Rust 1.85+ ARM64 独立开发工具链、Cargo 包管理、Android ARM64 原生架构交叉编译标准库及 NDK Clang 链接器绑定",
+                    name = "Rust Systems & Android JNI Cross-Compile Chain",
+                    description = "Rust 1.85+ standalone ARM64 toolchain, Cargo package manager, Android ARM64 native cross-compile standard library and NDK Clang linker binding",
                     isRequired = false,
                     aptPackages = listOf("curl", "ca-certificates", "build-essential"),
                     postInstallSteps = listOf(
@@ -205,16 +205,16 @@ object BuiltinPluginBundles {
         ),
         PluginBundle(
             id = "code-search-suite",
-            name = "代码检索与终端效率套件",
-            summary = "rg、fd、fzf、bat 代码检索四件套",
-            description = "集成 ripgrep 全文检索、fd 文件查找、fzf 模糊筛选与 bat 语法高亮预览，并统一 Debian/Ubuntu 下的命令名称。",
+            name = "Code Search & Terminal Productivity Kit",
+            summary = "rg, fd, fzf, bat code search quartet",
+            description = "Integrates ripgrep full-text search, fd file finding, fzf fuzzy filtering and bat syntax-highlighted preview, with unified command names on Debian/Ubuntu.",
             iconName = "Search",
-            category = "开发效率",
+            category = "Productivity",
             components = listOf(
                 PluginComponent(
                     id = "code-search-toolkit",
-                    name = "代码检索四件套 (rg / fd / fzf / bat)",
-                    description = "高速全文检索、文件发现、交互式模糊筛选与带语法高亮的源码预览",
+                    name = "Code Search Quartet (rg / fd / fzf / bat)",
+                    description = "Fast full-text search, file discovery, interactive fuzzy filtering and syntax-highlighted source preview",
                     isRequired = true,
                     aptPackages = listOf("ripgrep", "fd-find", "fzf", "bat"),
                     checkCommand = "(command -v rg >/dev/null 2>&1 || test -x /opt/taixu/bin/rg) && (command -v fd >/dev/null 2>&1 || command -v fdfind >/dev/null 2>&1 || test -x /usr/local/bin/fd) && (command -v fzf >/dev/null 2>&1 || test -x /usr/bin/fzf) && (command -v bat >/dev/null 2>&1 || command -v batcat >/dev/null 2>&1 || test -x /usr/local/bin/bat)",
@@ -232,24 +232,24 @@ object BuiltinPluginBundles {
         ),
         PluginBundle(
             id = "python-suite",
-            name = "Python & AI 开发者套件",
-            summary = "Python 3 运行时、pip、venv 虚拟环境与 AI 科学计算编译依赖",
-            description = "包含完整的 Python 3 运行环境、pip 包管理、venv 隔离环境以及编译 Python C 扩展轮子所需的 build-essential 基础库。",
+            name = "Python & AI Developer Kit",
+            summary = "Python 3 runtime, pip, venv virtual environments and AI scientific-computing build dependencies",
+            description = "Includes a full Python 3 runtime, pip package management, venv isolated environments and the build-essential libraries needed to compile Python C extension wheels.",
             iconName = "Code",
-            category = "AI 与脚本",
+            category = "AI & Scripting",
             components = listOf(
                 PluginComponent(
                     id = "python-core",
-                    name = "Python 3 核心运行基座",
-                    description = "Python 3 解释器、pip 包管理器与 venv 虚拟环境工具",
+                    name = "Python 3 Core Runtime",
+                    description = "Python 3 interpreter, pip package manager and venv virtual environment tool",
                     isRequired = true,
                     aptPackages = listOf("python3", "python3-pip", "python3-venv"),
                     checkCommand = "command -v python3 && command -v pip3",
                 ),
                 PluginComponent(
                     id = "python-ai-dev",
-                    name = "AI 科学计算与 C 扩展编译库",
-                    description = "python3-dev、build-essential、pkg-config 与底层系统头文件",
+                    name = "AI Scientific Computing & C Extension Build Libraries",
+                    description = "python3-dev, build-essential, pkg-config and low-level system headers",
                     isRequired = false,
                     aptPackages = listOf("python3-dev", "build-essential", "pkg-config", "libffi-dev"),
                     checkCommand = "dpkg -s python3-dev 2>/dev/null || test -f /usr/include/python3*/Python.h",
@@ -258,24 +258,24 @@ object BuiltinPluginBundles {
         ),
         PluginBundle(
             id = "nodejs-suite",
-            name = "Node.js & Web 全栈套件",
-            summary = "Node.js 运行时、npm、pnpm 与现代前端全栈生态",
-            description = "集成 Node.js 现代 LTS 运行时、npm 包管理器，支持 pnpm 等现代包管理与 JavaScript / TypeScript 全栈开发。",
+            name = "Node.js & Web Full-Stack Kit",
+            summary = "Node.js runtime, npm, pnpm and the modern front-end full-stack ecosystem",
+            description = "Integrates a modern Node.js LTS runtime and npm package manager, supporting modern package managers like pnpm and JavaScript / TypeScript full-stack development.",
             iconName = "Globe",
-            category = "全栈开发",
+            category = "Full-Stack Dev",
             components = listOf(
                 PluginComponent(
                     id = "nodejs-core",
-                    name = "Node.js 核心运行时",
-                    description = "Node.js 运行时与 npm 包管理器",
+                    name = "Node.js Core Runtime",
+                    description = "Node.js runtime and npm package manager",
                     isRequired = true,
                     aptPackages = listOf("nodejs", "npm"),
                     checkCommand = "command -v node && command -v npm",
                 ),
                 PluginComponent(
                     id = "nodejs-pkg",
-                    name = "现代包管理器与编译加速 (pnpm / yarn)",
-                    description = "pnpm 与 yarn 高性能本地包缓存管理器",
+                    name = "Modern Package Managers & Build Acceleration (pnpm / yarn)",
+                    description = "pnpm and yarn high-performance local package cache managers",
                     isRequired = false,
                     dependsOn = listOf("nodejs-core"),
                     postInstallSteps = listOf(
@@ -296,13 +296,13 @@ object BuiltinPluginBundles {
         ),
         PluginBundle(
             id = McpCatalog.BUNDLE_ID,
-            name = "MCP 能力仓库",
-            summary = "按需安装的上游 MCP 服务（Node 通道，固定版本 + 校验和）",
-            description = "把可外置的 MCP 能力从 APK 里搬出来，改为按需安装：每条能力固定上游版本号，" +
-                "装配期与 npm 镜像比对 sha512 摘要，落位后写标记文件作为唯一状态探针。" +
-                "安装即代表能力就绪；未安装的能力不会进入 Agent 的工具发现，也不会在启动期造成超时等待。",
+            name = "MCP Capability Repository",
+            summary = "On-demand upstream MCP services (Node channel, pinned versions + checksums)",
+            description = "Moves externalizable MCP capabilities out of the APK into on-demand installs: each capability pins an upstream version," +
+                "verifies sha512 digests against the npm mirror at install time, and writes a marker file after placement as the sole status probe." +
+                "Installed means the capability is ready; uninstalled capabilities never enter the Agent's tool discovery and cause no timeouts at startup.",
             iconName = "Extension",
-            category = "MCP 能力",
+            category = "MCP Capabilities",
             // 引导流程不默认勾选：MCP 属于按需能力，首次进入 App 不应强制走一次 npm 下载。
             defaultSelected = false,
             components = McpCatalog.installable.map { McpCatalog.component(it) },

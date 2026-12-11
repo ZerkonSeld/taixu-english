@@ -64,7 +64,7 @@ interface BotSecretRepository {
                 .removePrefix(ENV_PREFIX)
                 .removePrefix("DSH_SECRET_")
             require(SECRET_NAME_REGEX.matches(cleaned)) {
-                "密钥名称须以大写字母开头，仅含大写字母、数字或下划线（2–48 位），如 GITHUB_TOKEN"
+                "Secret name must start with an uppercase letter and contain only uppercase letters, digits or underscores (2-48 chars), e.g. GITHUB_TOKEN"
             }
             return cleaned
         }
@@ -86,9 +86,9 @@ class RoomGroupTodoRepository(private val dao: GroupTodoDao) : GroupTodoReposito
         now: Long,
     ): GroupTodoItem {
         val cleanTitle = title.trim().take(240)
-        require(cleanTitle.isNotEmpty()) { "待办标题不能为空" }
+        require(cleanTitle.isNotEmpty()) { "To-do title cannot be empty" }
         require(dao.countForGroup(groupId) < GroupTodoRepository.MAX_TODOS_PER_GROUP) {
-            "本群待办已达上限（${GroupTodoRepository.MAX_TODOS_PER_GROUP} 条），请先清理已完成项"
+            "This group's to-dos have reached the limit (${GroupTodoRepository.MAX_TODOS_PER_GROUP}); clear completed items first"
         }
         val item = GroupTodoItem(
             id = UUID.randomUUID().toString().take(8),
@@ -140,7 +140,7 @@ class RoomBotSecretRepository(
         now: Long,
     ): BotSecretMeta {
         val normalized = BotSecretRepository.normalizeSecretName(name)
-        val cleanPurpose = purpose.trim().take(200).ifEmpty { "调用外部服务所需凭据" }
+        val cleanPurpose = purpose.trim().take(200).ifEmpty { "Credentials required to call an external service" }
         val existing = dao.findByName(normalized)
         if (existing != null && existing.ciphertext.isNotEmpty()) {
             return existing.toMeta()
@@ -167,13 +167,13 @@ class RoomBotSecretRepository(
     ): BotSecretMeta {
         val normalized = BotSecretRepository.normalizeSecretName(name)
         val trimmed = rawValue.trim()
-        require(trimmed.length >= 4) { "密钥长度至少 4 个字符" }
+        require(trimmed.length >= 4) { "Secret must be at least 4 characters" }
         val existing = dao.findByName(normalized)
         val encrypted = secretManager.encrypt(trimmed)
         val entity = BotSecretEntity(
             name = normalized,
             purpose = purpose?.trim()?.takeIf { it.isNotEmpty() }?.take(200)
-                ?: existing?.purpose ?: "用户手动配置的凭据",
+                ?: existing?.purpose ?: "Credential configured manually by the user",
             scopeBotId = scopeBotId,
             requestedByBotId = existing?.requestedByBotId,
             ciphertext = encrypted,

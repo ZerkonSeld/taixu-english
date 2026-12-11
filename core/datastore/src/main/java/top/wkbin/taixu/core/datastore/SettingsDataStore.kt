@@ -730,7 +730,7 @@ class SettingsDataStore(
     }
 
     suspend fun setSshPort(distroId: String, port: Int) {
-        require(port in 1024..65535) { "SSH 端口必须在 1024..65535 之间" }
+        require(port in 1024..65535) { "SSH port must be between 1024..65535" }
         context.settingsDataStore.edit {
             it[intPreferencesKey("ssh_${normalizedDistroId(distroId)}_port")] = port
         }
@@ -792,7 +792,7 @@ class SettingsDataStore(
     }
 
     suspend fun setFtpPort(distroId: String, port: Int) {
-        require(port in 1024..65535) { "FTP 端口必须在 1024..65535 之间" }
+        require(port in 1024..65535) { "FTP port must be between 1024..65535" }
         context.settingsDataStore.edit {
             it[intPreferencesKey("ftp_${normalizedDistroId(distroId)}_port")] = port
         }
@@ -903,15 +903,15 @@ class SettingsDataStore(
 
     private fun normalizedDistroId(value: String): String {
         val normalized = value.lowercase().trim()
-        require(normalized.matches(Regex("[a-z0-9][a-z0-9_-]{0,31}"))) { "Linux 发行版 ID 无效" }
+        require(normalized.matches(Regex("[a-z0-9][a-z0-9_-]{0,31}"))) { "Invalid Linux distro ID" }
         return normalized
     }
 
     companion object {
         private const val PROTECTED_VALUE_PREFIX = "enc:v1:"
         const val DEFAULT_MAX_CONCURRENT_AGENT_TURNS = 2
-        const val DEFAULT_AGENT_CHAR_NAME = "太墟智枢"
-        const val DEFAULT_AGENT_USER_NAME = "用户"
+        const val DEFAULT_AGENT_CHAR_NAME = "TaiXu Hub"
+        const val DEFAULT_AGENT_USER_NAME = "User"
         const val DEFAULT_BASE_COMMAND_TIMEOUT_SECONDS = 10 * 60
 
         const val MIN_BASE_COMMAND_TIMEOUT_SECONDS = 60

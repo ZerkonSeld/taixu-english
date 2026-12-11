@@ -26,7 +26,7 @@ object CelLite {
 
         fun expectEnd() {
             skipWs()
-            if (i < s.length) error("意外输入：${s.substring(i)}")
+            if (i < s.length) error("Unexpected input: ${s.substring(i)}")
         }
 
         private fun parseOr(): Boolean {
@@ -77,7 +77,7 @@ object CelLite {
                 val b = parseAtom()
                 expect(')')
                 return runCatching { Regex(b, RegexOption.IGNORE_CASE).containsMatchIn(a) }
-                    .getOrElse { error("非法正则：$b") }
+                    .getOrElse { error("Invalid regex: $b") }
             }
             // comparison or bare (not allowed as bool — force ==)
             val left = parseAtom()
@@ -85,13 +85,13 @@ object CelLite {
             return when {
                 matchOp("==") -> left.equals(parseAtom(), ignoreCase = false)
                 matchOp("!=") -> !left.equals(parseAtom(), ignoreCase = false)
-                else -> error("期望比较或布尔值，得到字段/字面量「$left」")
+                else -> error("Expected a comparison or boolean, got field/literal \"$left\"")
             }
         }
 
         private fun parseAtom(): String {
             skipWs()
-            if (i >= s.length) error("意外结束")
+            if (i >= s.length) error("Unexpected end")
             val c = s[i]
             if (c == '\'' || c == '"') {
                 i++
@@ -99,7 +99,7 @@ object CelLite {
                 while (i < s.length && s[i] != c) {
                     if (s[i] == '\\' && i + 1 < s.length) i += 2 else i++
                 }
-                if (i >= s.length) error("未闭合字符串")
+                if (i >= s.length) error("Unclosed string")
                 val raw = s.substring(start, i)
                 i++ // closing quote
                 return unescape(raw)
@@ -114,11 +114,11 @@ object CelLite {
                 val name = s.substring(start, i)
                 // keyword misuse as atom
                 if (name == "true" || name == "false" || name == "contains" || name == "matches") {
-                    error("「$name」不能作为原子值")
+                    error("\"$name\" cannot be used as an atomic value")
                 }
                 return vars[name].orEmpty()
             }
-            error("非法原子：${s.substring(i).take(16)}")
+            error("Invalid atom: ${s.substring(i).take(16)}")
         }
 
         private fun unescape(raw: String): String = buildString(raw.length) {
@@ -166,7 +166,7 @@ object CelLite {
         }
 
         private fun expect(ch: Char) {
-            if (!match(ch)) error("期望 '$ch'")
+            if (!match(ch)) error("Expected '$ch'")
         }
 
         private fun skipWs() {

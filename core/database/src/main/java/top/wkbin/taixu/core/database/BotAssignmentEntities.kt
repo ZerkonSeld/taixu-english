@@ -84,43 +84,43 @@ interface BotAssignmentDao : GroupDeliveryDao, BotAssignmentRequestDao, Assignme
     ): String {
         require(task.independent && task.sessionId == session.id && request.assignmentId == task.id)
         val group = requireNotNull(task.groupId)
-        require(deliveryMember(group, task.botId)) { "执行成员已移出群聊" }
-        require(task.reportToBotId != null && deliveryMember(group, task.reportToBotId)) { "请求者已移出群聊" }
+        require(deliveryMember(group, task.botId)) { "Executing member has left the group chat" }
+        require(task.reportToBotId != null && deliveryMember(group, task.reportToBotId)) { "Requester has left the group chat" }
         val team = effectiveTeam(group)
-        require(team.canAssign(task.reportToBotId, task.botId) || governance(group).canRoute(task.reportToBotId, task.botId)) { "只能向本群直属下级派发新任务" }
+        require(team.canAssign(task.reportToBotId, task.botId) || governance(group).canRoute(task.reportToBotId, task.botId)) { "New tasks can only be assigned to direct subordinates in this group" }
         val boundWork = task.proposalId?.let { proposal(it) }?.rootWorkId
-        require(boundWork == null || task.rootWorkId == boundWork) { "方案所属业务任务不匹配" }
+        require(boundWork == null || task.rootWorkId == boundWork) { "Plan does not match its business task" }
         existingWorkTask(task.copy(teamBinding = linkedBinding(group)))?.let {
             if (dispatchOperationId != null) recordDispatch(AssignmentDispatchReceipt(dispatchOperationId, it, group, task.botId, nativeTaskId))
             return it
         }
         task.parentAssignmentId?.let { id ->
-            val parent = requireNotNull(findById(id)) { "父任务不存在" }
-            require(parent.status == "RUNNING" && parent.botId == task.reportToBotId && parent.groupId == group) { "父任务已停止或不属于当前负责人" }
+            val parent = requireNotNull(findById(id)) { "Parent task does not exist" }
+            require(parent.status == "RUNNING" && parent.botId == task.reportToBotId && parent.groupId == group) { "Parent task has stopped or does not belong to the current owner" }
         }
-        require(hasOpenTaskAncestry(task)) { "原上级任务已取消或归属无法核对，不能继续派发" }
+        require(hasOpenTaskAncestry(task)) { "The original superior task was cancelled or its ownership cannot be verified; cannot continue dispatching" }
         require(hasCompletedDependencies(task.copy(teamBinding = linkedBinding(group)))) { DEPENDENCY_BLOCK_REASON }
         if (batch == null) {
-            require(task.batchId == null) { "批次实体缺失" }
+            require(task.batchId == null) { "Batch entity missing" }
         } else {
-            require(task.batchId == batch.id) { "任务与批次不一致" }
-            require(batch.groupId == group && batch.requesterBotId == task.reportToBotId) { "批次来源群或负责人不匹配" }
-            require(assignmentForSession(batch.requesterSessionId)?.id == task.parentAssignmentId) { "批次来源会话与原父任务不匹配" }
+            require(task.batchId == batch.id) { "Task and batch do not match" }
+            require(batch.groupId == group && batch.requesterBotId == task.reportToBotId) { "Batch source group or owner does not match" }
+            require(assignmentForSession(batch.requesterSessionId)?.id == task.parentAssignmentId) { "Batch source session does not match the original parent task" }
             val existing = findBatch(batch.id)
             require(existing == null || (existing.groupId == batch.groupId && existing.requesterBotId == batch.requesterBotId &&
                 existing.requesterSessionId == batch.requesterSessionId && existing.originOperationId == batch.originOperationId)) {
-                "批次 ID 已属于其他群聊、负责人、会话或轮次"
+                "Batch ID already belongs to another group chat, owner, session or round"
             }
-            require(batch.revision >= 1) { "批次 revision 必须从 1 开始" }
+            require(batch.revision >= 1) { "Batch revision must start at 1" }
             require(batchTaskCount(batch.id) < BotWorkBatch.MAX_TASKS) {
-                "本批任务已达上限（${BotWorkBatch.MAX_TASKS}）"
+                "This batch has reached the task limit (${BotWorkBatch.MAX_TASKS})"
             }
             if (insertBatchIfAbsent(batch) == -1L) bumpBatchRevision(batch.id, batch.updatedAt)
         }
         val parent = task.parentAssignmentId?.let { findById(it) }
         val owner = parent?.let { ensureBudget(it) } ?: rootBudget(task)
         val state = requireNotNull(budgetState(owner.id))
-        if (state.limitTokens > 0 && state.availableTokens == 0L) throw TaskBudgetExceededException("任务树预算不足，不能继续分派；请由用户调整原预算。")
+        if (state.limitTokens > 0 && state.availableTokens == 0L) throw TaskBudgetExceededException("Task tree budget insufficient; cannot dispatch further. Ask the user to adjust the original budget.")
         insertIndependentSession(session)
         insertIndependentAssignment(task.copy(budgetId = owner.id, teamBinding = linkedBinding(group)))
         insertAssignmentRequest(request)
@@ -130,16 +130,16 @@ interface BotAssignmentDao : GroupDeliveryDao, BotAssignmentRequestDao, Assignme
 
     @Transaction
     suspend fun enqueueRequest(request: BotAssignmentRequestEntity) {
-        val task = requireNotNull(findById(request.assignmentId)) { "任务不存在" }
-        require(task.independent) { "旧版任务没有独立会话，请重新派发" }
-        require(task.teamBinding == task.groupId?.let { linkedBinding(it) }) { "团队版本已变化，请在新版下创建新任务" }
-        require(deliveryMember(requireNotNull(task.groupId), task.botId)) { "执行成员已移出群聊" }
+        val task = requireNotNull(findById(request.assignmentId)) { "Task does not exist" }
+        require(task.independent) { "Legacy task has no dedicated session; please dispatch again" }
+        require(task.teamBinding == task.groupId?.let { linkedBinding(it) }) { "Team version changed; create a new task under the new version" }
+        require(deliveryMember(requireNotNull(task.groupId), task.botId)) { "Executing member has left the group chat" }
         val existing = findAssignmentRequest(request.id)
         if (existing != null) {
-            require(existing.assignmentId == request.assignmentId && existing.instruction == request.instruction) { "补充要求 ID 已被其他内容使用" }
+            require(existing.assignmentId == request.assignmentId && existing.instruction == request.instruction) { "Follow-up requirement ID already used by other content" }
             return
         }
-        require(hasOpenTaskAncestry(task)) { "原上级任务已取消或归属无法核对，请先核验并恢复原上级任务" }
+        require(hasOpenTaskAncestry(task)) { "The original superior task was cancelled or its ownership cannot be verified; verify and restore the original superior task first" }
         if (task.status == "INTERRUPTED") cancelAssignmentRequests(task.id)
         task.batchId?.let { bumpBatchRevision(it, System.currentTimeMillis()) }
         insertAssignmentRequest(request)
@@ -183,8 +183,8 @@ interface BotAssignmentDao : GroupDeliveryDao, BotAssignmentRequestDao, Assignme
         val waiting = !uncertain && success && (waitingUnbatchedChildren(task.id) > 0 ||
             task.sessionId?.let { waitingChildBatches(it) > 0 } == true)
         val status = if (!uncertain && queuedAssignmentRequests(task.id) > 0) "QUEUED" else if (waiting) "WAITING_CHILDREN" else outcome
-        if (uncertain) settleInterruptedAssignmentMessages(task.id, "⚠️ 原执行结果待核对，未自动重跑")
-        val detail = if (uncertain) error else request.blockedReason ?: if (!success) error else if (waiting) "等待直属下级交付后在原任务验收" else null
+        if (uncertain) settleInterruptedAssignmentMessages(task.id, "⚠️ Original execution result needs review; not re-run automatically")
+        val detail = if (uncertain) error else request.blockedReason ?: if (!success) error else if (waiting) "Waiting for direct subordinate delivery, then accept in the original task" else null
         settleAssignment(task.id, status, now, summary, detail)
         if (waiting || (status == "QUEUED" && childAssignments(task.id).isNotEmpty())) return
         if (task.batchId == null) {
@@ -197,7 +197,7 @@ interface BotAssignmentDao : GroupDeliveryDao, BotAssignmentRequestDao, Assignme
     @Transaction
     suspend fun recoverRequests(now: Long) {
         interruptedAssignmentRequests().forEach { request ->
-            finishRequest(request.id, false, true, null, "进程退出，原执行结果待核对；继续前先核验原会话和产物", now)
+            finishRequest(request.id, false, true, null, "Process exited; original execution result needs review. Verify the original session and artifacts before continuing", now)
         }
     }
 
@@ -250,22 +250,22 @@ interface BotAssignmentDao : GroupDeliveryDao, BotAssignmentRequestDao, Assignme
         val recipient = assignment.reportToBotId ?: return
         val groupId = assignment.groupId ?: return
         val label = when (status) {
-            "COMPLETED" -> "已完成"
-            "CANCELLED" -> "已取消"
-            "BLOCKED" -> "受阻"
-            "INTERRUPTED" -> "执行结果待核对"
-            "QUEUED" -> "本轮结束，仍有补充要求待处理"
-            else -> "执行未完成"
+            "COMPLETED" -> "Completed"
+            "CANCELLED" -> "Cancelled"
+            "BLOCKED" -> "Blocked"
+            "INTERRUPTED" -> "Execution result needs review"
+            "QUEUED" -> "Round ended; follow-up requirements still pending"
+            else -> "Execution incomplete"
         }
-        val content = "【成员委派结果】${assignment.botName} · $label（任务 ${assignment.id}）\n" +
-            (summary ?: "无结果摘要").take(4_000) + (error?.let { "\n原因：$it" } ?: "") +
-            "\n请核对原任务与产物；结果未知时先只读核验，勿重复执行。"
+        val content = "[Member delegation result] ${assignment.botName} · $label (task ${assignment.id})\n" +
+            (summary ?: "No result summary").take(4_000) + (error?.let { "\nReason: $it" } ?: "") +
+            "\nCheck the original task and artifacts; if the result is unknown, verify read-only first and do not re-run."
         if (assignment.parentAssignmentId != null && assignment.batchId == null) {
             stageUnbatchedChildResult(assignment, status, content, now)
             return
         }
         stageGroupDelivery(GroupMessageEntity(
-            id = "assignment-report:${assignment.id}" + (assignment.activeRequestId?.let { ":$it" } ?: ""), groupId = groupId, senderId = "system", senderName = "系统通知",
+            id = "assignment-report:${assignment.id}" + (assignment.activeRequestId?.let { ":$it" } ?: ""), groupId = groupId, senderId = "system", senderName = "System notice",
             senderType = "SYSTEM", content = content, timestamp = now, isStreaming = false, delegatedTaskId = assignment.id,
         ), if (status == "CANCELLED") emptyList() else listOf(recipient))
     }
@@ -367,7 +367,7 @@ interface BotAssignmentDao : GroupDeliveryDao, BotAssignmentRequestDao, Assignme
                 id = "assignment-batch-report:${batch.id}:${batch.revision}",
                 groupId = batch.groupId,
                 senderId = "system",
-                senderName = "系统通知",
+                senderName = "System notice",
                 senderType = "SYSTEM",
                 content = buildBatchReport(batch, children),
                 timestamp = now,

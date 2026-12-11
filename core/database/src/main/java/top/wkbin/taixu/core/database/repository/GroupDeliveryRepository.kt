@@ -31,7 +31,7 @@ interface GroupDeliveryRepository {
     /** Requeues all submitting leases for one bot (used when leaving EXTERNAL). */
     suspend fun requeueSubmittingForBot(botId: String): Int
     suspend fun recoverDeliveries()
-    suspend fun recoverOrphanStreams(notice: String = "⚠️ 群聊回复因进程退出中断，结果待核对")
+    suspend fun recoverOrphanStreams(notice: String = "⚠️ Group chat reply interrupted by process exit; result needs verification")
     suspend fun cancelDeliveries(groupId: String)
 }
 

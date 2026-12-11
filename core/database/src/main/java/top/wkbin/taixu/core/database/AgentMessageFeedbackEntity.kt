@@ -91,7 +91,7 @@ class MessageFeedbackService(
     /** @return 写入后的最新记录。 */
     suspend fun set(sessionId: String, messageId: String, rating: String, note: String?): AgentMessageFeedbackEntity {
         require(rating in setOf(AgentMessageFeedbackEntity.RATING_UP, AgentMessageFeedbackEntity.RATING_DOWN)) {
-            "rating 必须是 up 或 down"
+            "rating must be up or down"
         }
         // 反馈目标在活动分支尾部查找（branchTail 的 leafId=null 语义是空集，必须先取 lane 锚点）。
         val leafId = runtime.findLane(sessionId, MAIN_LANE)?.leafId
@@ -99,7 +99,7 @@ class MessageFeedbackService(
             runtime.branchTail(sessionId, it, MAX_TARGET_SCAN)
                 .filter { entry -> entry.entryType == "message" && entry.customType == "assistant" }
                 .firstOrNull { entry -> entry.id == messageId }
-        } ?: throw IllegalArgumentException("反馈目标不存在或不支持：该会话中没有这条 assistant 消息")
+        } ?: throw IllegalArgumentException("Feedback target missing or unsupported: this session has no such assistant message")
         val existing = feedback.findByMessage(messageId)
         val now = System.currentTimeMillis()
         val entry = AgentMessageFeedbackEntity(

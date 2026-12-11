@@ -9,7 +9,7 @@ internal fun collectPdfText(pageCount: Int, limits: ExtractionLimits, pageText: 
             budget.check()
             val blocks = pageText(index)
             if (blocks.any { it.isNotBlank() }) {
-                text.line(); text.append("[第 ${index + 1} 页]\n", semantic = false)
+                text.line(); text.append("[Page ${index + 1}]\n", semantic = false)
                 for (block in blocks) { budget.check(); text.append(block); text.line() }
             }
         }

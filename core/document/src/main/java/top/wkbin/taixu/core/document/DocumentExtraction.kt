@@ -73,7 +73,7 @@ internal class ExtractedText(private val limit: Int) {
     fun finish(): DocumentExtraction {
         val text = value.toString().trim()
         if (!hasContent || text.isEmpty()) return DocumentExtraction.Unavailable(DocumentExtraction.Reason.NO_TEXT)
-        val marker = "\n[正文提取已截断，请结合原文件分段读取]"
+        val marker = "\n[Text extraction truncated; read the original file in segments]"
         val bounded = if (truncated) text.take((limit - marker.length).coerceAtLeast(0)) + marker else text
         return DocumentExtraction.Text(bounded, truncated)
     }
