@@ -254,9 +254,9 @@ internal fun GroupPixelOffice(
                                 val cx = interaction.bounds.x + interaction.bounds.width / 2f
                                 val cy = PixelOfficeScene.y(interaction.bounds.y.toFloat())
                                 if (interaction.action == OfficeInteractionAction.PET) {
-                                    game.awardTap(sceneNowMs, cx, cy, 5, "♥ 呼噜 +5XP", palette.accentSecondary, catDelta = 1)
+                                    game.awardTap(sceneNowMs, cx, cy, 5, "♥ Purr +5XP", palette.accentSecondary, catDelta = 1)
                                 } else {
-                                    game.awardTap(sceneNowMs, cx, cy, 10, "☕ 提神 +10XP", palette.accentWarm, unlock = CyberAchievement.FIRST_BOOST)
+                                    game.awardTap(sceneNowMs, cx, cy, 10, "☕ Boost +10XP", palette.accentWarm, unlock = CyberAchievement.FIRST_BOOST)
                                 }
                             },
                         )
@@ -277,16 +277,16 @@ internal fun GroupPixelOffice(
                     motionEnabled = motionEnabled,
                     onTapDrone = { dx, dy ->
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        game.awardTap(sceneNowMs, dx, dy, 10, "🤖 巡检 +10XP", palette.accentPrimary)
+                        game.awardTap(sceneNowMs, dx, dy, 10, "🤖 Patrol +10XP", palette.accentPrimary)
                     },
                     onTapBeacon = { bx, by ->
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         game.radarPulseAtMs = if (sceneNowMs > 0L) sceneNowMs else SystemClock.uptimeMillis()
-                        game.awardTap(sceneNowMs, bx, by, 15, "📡 全频扫描 +15XP", palette.accentPrimary, unlock = CyberAchievement.SIGNAL_MASTER)
+                        game.awardTap(sceneNowMs, bx, by, 15, "📡 Full-spectrum scan +15XP", palette.accentPrimary, unlock = CyberAchievement.SIGNAL_MASTER)
                     },
                     onTapBlimp = { bx, by ->
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        game.awardTap(sceneNowMs, bx, by, 20, "🛸 捕获飞艇 +20XP", palette.accentSecondary, unlock = CyberAchievement.SKY_HUNTER)
+                        game.awardTap(sceneNowMs, bx, by, 20, "🛸 Airship captured +20XP", palette.accentSecondary, unlock = CyberAchievement.SKY_HUNTER)
                     },
                     onTapArcade = { ax, ay ->
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -352,7 +352,7 @@ internal fun GroupPixelOffice(
                         actor.x.toFloat(),
                         actor.y.toFloat(),
                         5,
-                        "⚡ 干劲满满",
+                        "⚡ Fully charged",
                         palette.accentWarm,
                         unlock = if (idx == 0) CyberAchievement.FIRST_BOOST else null,
                     )

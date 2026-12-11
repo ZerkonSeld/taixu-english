@@ -72,9 +72,9 @@ fun FtpSettingsScreen(
     message?.let { current ->
         RuntimeAlertDialog(
             onDismissRequest = { viewModel?.consumeMessage() },
-            title = { Text(if (messageIsError) "FTP 操作未完成" else "FTP 远程文件服务") },
+            title = { Text(if (messageIsError) "FTP operation not completed" else "FTP remote file service") },
             text = { Text(current) },
-            confirmButton = { RuntimeTextButton(onClick = { viewModel?.consumeMessage() }) { Text("知道了") } },
+            confirmButton = { RuntimeTextButton(onClick = { viewModel?.consumeMessage() }) { Text("Got it") } },
         )
     }
 
@@ -105,30 +105,30 @@ fun FtpSettingsScreen(
     }
 
     val statusText = when (serviceState) {
-        is FtpServiceState.Stopped -> "已停止"
-        is FtpServiceState.Starting -> "正在启动"
-        is FtpServiceState.Running -> "运行中"
-        is FtpServiceState.Failed -> "启动失败"
+        is FtpServiceState.Stopped -> "Stopped"
+        is FtpServiceState.Starting -> "Starting"
+        is FtpServiceState.Running -> "Running"
+        is FtpServiceState.Failed -> "Failed to start"
     }
     val busy = operating || serviceState is FtpServiceState.Starting
 
     RuntimeSettingsScaffold(
-        title = "FTP 远程文件访问", onBack = onBack,
+        title = "FTP remote file access", onBack = onBack,
         statusText = statusText,
     ) {
         item {
             NoticeBanner(
-                text = "FTP 直连当前 Linux 容器根文件系统（/），在同一 Wi-Fi 或网络下可使用电脑 FileZilla、Cyberduck、Windows 资源管理器快速上传/下载大文件与管理目录。",
+                text = "FTP connects directly to the current Linux container root file system (/). On the same Wi-Fi or network, use FileZilla, Cyberduck or Windows Explorer on a computer to quickly upload/download large files and manage directories.",
             )
         }
 
         item {
-            RuntimeSectionTitle("服务状态")
+            RuntimeSectionTitle("Service status")
             PreferenceSurface {
                 SettingsRow(
                     icon = RuntimeIconName.Server,
-                    title = "启用 FTP 服务",
-                    subtitle = "保持启用并随 Linux 运行时自动启动",
+                    title = "Enable FTP service",
+                    subtitle = "Keep enabled and start automatically with the Linux Runtime",
                     trailing = {
                         if (busy) {
                             RuntimeCircularProgressIndicator(
@@ -160,7 +160,7 @@ fun FtpSettingsScreen(
         }
 
         item {
-            RuntimeSectionTitle("连接地址与客户端配置参数")
+            RuntimeSectionTitle("Connection address and client settings")
             SettingsDetailCard(
                 modifier = Modifier.fillMaxWidth(),
                 containerColor = RuntimeTheme.colorScheme.surfaceContainerLow,
@@ -168,52 +168,52 @@ fun FtpSettingsScreen(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "外部 App 连接参数 (分项填入)：",
+                        text = "External app connection settings (fill in each field):",
                         style = RuntimeTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
                         color = RuntimeTheme.colorScheme.onSurface,
                     )
                     ParamRow(
-                        label = "服务端口 (Port)",
+                        label = "Service port (Port)",
                         value = settings.port.toString(),
                         highlight = true,
-                        onCopy = { copyText(context, settings.port.toString(), "FTP 端口 (${settings.port}) 已复制") },
+                        onCopy = { copyText(context, settings.port.toString(), "FTP port (${settings.port}) copied") },
                     )
                     ParamRow(
-                        label = "本机主机 IP (Host - 手机其他 App 连接)",
+                        label = "Local host IP (Host - for other apps on this phone)",
                         value = "127.0.0.1",
                         highlight = true,
-                        onCopy = { copyText(context, "127.0.0.1", "本机 IP (127.0.0.1) 已复制") },
+                        onCopy = { copyText(context, "127.0.0.1", "Local IP (127.0.0.1) copied") },
                     )
                     ParamRow(
-                        label = "局域网主机 IP (Host - 电脑/外部设备连接)",
+                        label = "LAN host IP (Host - for computers/external devices)",
                         value = settings.connectionHost,
-                        onCopy = { copyText(context, settings.connectionHost, "局域网 IP (${settings.connectionHost}) 已复制") },
+                        onCopy = { copyText(context, settings.connectionHost, "LAN IP (${settings.connectionHost}) copied") },
                     )
                     ParamRow(
-                        label = "登录用户名 (Username)",
+                        label = "Login username (Username)",
                         value = settings.username,
-                        onCopy = { copyText(context, settings.username, "用户名 (${settings.username}) 已复制") },
+                        onCopy = { copyText(context, settings.username, "Username (${settings.username}) copied") },
                     )
 
 
                     Text(
-                        text = "快速连接 URL：",
+                        text = "Quick connect URL:",
                         style = RuntimeTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
                         color = RuntimeTheme.colorScheme.onSurface,
                     )
                     ParamRow(
-                        label = "局域网 / 电脑访问 URL",
+                        label = "LAN / computer access URL",
                         value = settings.connectionUrl,
-                        onCopy = { copyText(context, settings.connectionUrl, "局域网 FTP 地址已复制") },
+                        onCopy = { copyText(context, settings.connectionUrl, "LAN FTP address copied") },
                     )
                     ParamRow(
-                        label = "手机本机其他 App 访问 URL",
+                        label = "URL for other apps on this phone",
                         value = settings.localUrl,
-                        onCopy = { copyText(context, settings.localUrl, "本机 FTP 地址已复制") },
+                        onCopy = { copyText(context, settings.localUrl, "Local FTP address copied") },
                     )
 
                     Text(
-                        text = "使用提示：在手机第三方文件管理器 (如 MT管理器/Solid Explorer/CX文件管理器) 中添加 FTP 时，主机填写 127.0.0.1，端口填 ${settings.port}；同一 Wi-Fi 下电脑连接主机填 ${settings.connectionHost}。",
+                        text = "Tip: when adding FTP in a third-party file manager on the phone (e.g. MT Manager/Solid Explorer/CX File Explorer), set host to 127.0.0.1 and port to ${settings.port}; a computer on the same Wi-Fi should use host ${settings.connectionHost}.",
                         style = RuntimeTheme.typography.bodySmall,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
@@ -224,58 +224,58 @@ fun FtpSettingsScreen(
         if (vpnActive) {
             item {
                 NoticeBanner(
-                    text = "检测到手机正处于 VPN 连接中，VPN 可能接管局域网流量导致外部设备无法连接。若连接超时请先暂停 VPN 或将本应用加入直连白名单。",
+                    text = "The phone appears to be connected to a VPN. The VPN may take over LAN traffic so external devices cannot connect. If connections time out, pause the VPN first or add this app to the direct-connection allowlist.",
                     isError = true,
                 )
             }
         }
 
         item {
-            RuntimeSectionTitle("登录认证与权限")
+            RuntimeSectionTitle("Login authentication and permissions")
             PreferenceSegments {
-                row { SettingsRow(RuntimeIconName.Admin, "登录用户名", "FTP 客户端连接时使用的用户名", onClick = { showUsernameDialog = true }) }
+                row { SettingsRow(RuntimeIconName.Admin, "Login username", "Username used by FTP clients when connecting", onClick = { showUsernameDialog = true }) }
                 val passwordSubtitle = when {
-                    settings.passwordConfigured -> "密码已单独配置并加密保存，点击修改或清除"
-                    settings.sshPasswordConfigured -> "未单独设置，已自动使用 SSH 登录密码"
-                    else -> "未设置密码（免密登录，客户端密码留空或填任意内容即可）"
+                    settings.passwordConfigured -> "Password is configured separately and stored encrypted; tap to change or clear"
+                    settings.sshPasswordConfigured -> "Not set separately; using the SSH login password automatically"
+                    else -> "No password set (passwordless login; leave the client password empty or enter anything)"
                 }
-                row { SettingsRow(RuntimeIconName.Key, "登录密码", passwordSubtitle, onClick = { showPasswordDialog = true }) }
+                row { SettingsRow(RuntimeIconName.Key, "Login password", passwordSubtitle, onClick = { showPasswordDialog = true }) }
                 row {
-                    ToggleRow(RuntimeIconName.Shield, "允许匿名访问",
-                        if (settings.anonymousEnabled) "外部客户端无需用户名/密码即可登录" else "要求输入用户名与密码认证",
+                    ToggleRow(RuntimeIconName.Shield, "Allow anonymous access",
+                        if (settings.anonymousEnabled) "External clients can log in without username/password" else "Require username and password authentication",
                         settings.anonymousEnabled, { viewModel?.toggleAnonymous(it) }, !busy)
                 }
                 row {
-                    ToggleRow(RuntimeIconName.Storage, "只读保护模式",
-                        if (settings.readOnly) "只读模式生效：禁止外部写入、修改、重命名或删除文件" else "读写模式：允许外部自由上传、重命名与删除文件",
+                    ToggleRow(RuntimeIconName.Storage, "Read-only protection mode",
+                        if (settings.readOnly) "Read-only mode active: external writing, modifying, renaming or deleting files is blocked" else "Read-write mode: external clients may freely upload, rename and delete files",
                         settings.readOnly, { viewModel?.toggleReadOnly(it) }, !busy)
                 }
             }
         }
 
         item {
-            RuntimeSectionTitle("网络配置")
+            RuntimeSectionTitle("Network settings")
             PreferenceSurface {
                 val portValue = portText.toIntOrNull()
                 val portValid = portValue != null && portValue in 1024..65535
                 SettingsPortEditor(
-                    label = "FTP 端口", value = portText,
+                    label = "FTP port", value = portText,
                     onValueChange = { portText = it.filter(Char::isDigit).take(5) },
                     isError = portText.isNotBlank() && !portValid,
-                    supportingText = if (portText.isNotBlank() && !portValid) "端口需在 1024–65535 范围内" else "默认端口：2121（范围 1024–65535）",
+                    supportingText = if (portText.isNotBlank() && !portValid) "Port must be in the range 1024–65535" else "Default port: 2121 (range 1024–65535)",
                 ) {
                     RuntimeOutlinedButton(
-                        onClick = { copyText(context, settings.port.toString(), "FTP 端口 (${settings.port}) 已复制") },
+                        onClick = { copyText(context, settings.port.toString(), "FTP port (${settings.port}) copied") },
                     ) {
                         RuntimeIcon(RuntimeIconName.Copy, Modifier.size(14.dp))
                         Spacer(Modifier.size(4.dp))
-                        Text("复制")
+                        Text("Copy")
                     }
                     RuntimeOutlinedButton(
                         onClick = { viewModel?.savePort(portText) },
                         enabled = !busy && portValid && portText != settings.port.toString(),
                     ) {
-                        Text("保存")
+                        Text("Save")
                     }
                 }
             }
@@ -283,7 +283,7 @@ fun FtpSettingsScreen(
 
         if (logs.isNotEmpty()) {
             item {
-                RuntimeSectionTitle("最近访问日志")
+                RuntimeSectionTitle("Recent access log")
                 SettingsDetailCard(
                     modifier = Modifier.fillMaxWidth(),
                     containerColor = RuntimeTheme.colorScheme.surfaceContainerLow,
@@ -318,7 +318,7 @@ private fun FtpPasswordDialog(
     val matches = password == confirmation
     RuntimeAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (passwordConfigured) "修改 FTP 登录密码" else "设置 FTP 登录密码") },
+        title = { Text(if (passwordConfigured) "Change FTP login password" else "Set FTP login password") },
         text = {
             Column(
                 modifier = Modifier
@@ -327,15 +327,15 @@ private fun FtpPasswordDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
-                    "密码将通过 Android Keystore 加密保存，外部客户端连接时需输入此密码。",
+                    "The password is stored encrypted via Android Keystore; external clients must enter it when connecting.",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
                 RuntimeFilledTextField(
                     value = password,
                     onValueChange = { password = it.take(128) },
-                    labelText = resolveLegacyString("新密码"),
-                    supportingText = { Text("至少 4 个字符") },
+                    labelText = resolveLegacyString("New password"),
+                    supportingText = { Text("At least 4 characters") },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     singleLine = true,
@@ -344,10 +344,10 @@ private fun FtpPasswordDialog(
                 RuntimeFilledTextField(
                     value = confirmation,
                     onValueChange = { confirmation = it.take(128) },
-                    labelText = resolveLegacyString("再次输入密码"),
+                    labelText = resolveLegacyString("Re-enter password"),
                     isError = confirmation.isNotEmpty() && !matches,
                     supportingText = {
-                        if (confirmation.isNotEmpty() && !matches) Text("两次输入的密码不一致")
+                        if (confirmation.isNotEmpty() && !matches) Text("The passwords do not match")
                     },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -360,14 +360,14 @@ private fun FtpPasswordDialog(
             RuntimeTextButton(
                 onClick = { onSave(password) },
                 enabled = password.length >= 4 && matches,
-            ) { Text("保存") }
+            ) { Text("Save") }
         },
         dismissButton = {
 
                 if (passwordConfigured) {
-                    RuntimeTextButton(onClick = onClear) { Text("清除密码") }
+                    RuntimeTextButton(onClick = onClear) { Text("Clear password") }
                 }
-                RuntimeTextButton(onClick = onDismiss) { Text("取消") }
+                RuntimeTextButton(onClick = onDismiss) { Text("Cancel") }
 
         },
     )
@@ -382,13 +382,13 @@ private fun FtpUsernameDialog(
     var username by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(currentUsername) }
     RuntimeAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("修改 FTP 登录用户名") },
+        title = { Text("Change FTP login username") },
         text = { SettingsDialogForm {
             RuntimeFilledTextField(
                 value = username,
                 onValueChange = { username = it.take(32) },
-                labelText = resolveLegacyString("用户名"),
-                supportingText = { Text("默认为 root") },
+                labelText = resolveLegacyString("Username"),
+                supportingText = { Text("Default is root") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -397,10 +397,10 @@ private fun FtpUsernameDialog(
             RuntimeTextButton(
                 onClick = { onSave(username.trim().ifBlank { "root" }) },
                 enabled = username.isNotBlank(),
-            ) { Text("保存") }
+            ) { Text("Save") }
         },
         dismissButton = {
-            RuntimeTextButton(onClick = onDismiss) { Text("取消") }
+            RuntimeTextButton(onClick = onDismiss) { Text("Cancel") }
         },
     )
 }
@@ -440,7 +440,7 @@ private fun ParamRow(
         ) {
             RuntimeIcon(RuntimeIconName.Copy, Modifier.size(13.dp))
             Spacer(Modifier.size(4.dp))
-            Text("复制", style = RuntimeTheme.typography.labelSmall)
+            Text("Copy", style = RuntimeTheme.typography.labelSmall)
         }
     }
 }

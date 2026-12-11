@@ -99,7 +99,7 @@ fun TaiXuXuanCatIslandPill(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        val sub = state.detailText.ifBlank { "小玄猫 · ${state.mood.label}" }
+                        val sub = state.detailText.ifBlank { "Little Black Cat · ${state.mood.label}" }
                         Text(
                             text = sub,
                             style = RuntimeTheme.typography.bodySmall,
@@ -113,11 +113,11 @@ fun TaiXuXuanCatIslandPill(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IslandQuickChip(label = "撸一下", onClick = onPet)
-                    IslandQuickChip(label = "悬浮窗", onClick = onOpenFloatingChat)
-                    IslandQuickChip(label = "回太墟", onClick = onOpenApp)
+                    IslandQuickChip(label = "Pet it", onClick = onPet)
+                    IslandQuickChip(label = "Floating window", onClick = onOpenFloatingChat)
+                    IslandQuickChip(label = "Back to TaiXu", onClick = onOpenApp)
                     if (state.active) {
-                        IslandQuickChip(label = "停止", destructive = true, onClick = onStopTask)
+                        IslandQuickChip(label = "Stop", destructive = true, onClick = onStopTask)
                     }
                 }
             }
@@ -209,9 +209,9 @@ private fun PetQuickMenuBubble(
                 overflow = TextOverflow.Ellipsis,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                IslandQuickChip(label = "撸猫", onClick = onPet)
-                IslandQuickChip(label = "悬浮窗", onClick = onOpenFloatingChat)
-                IslandQuickChip(label = "回太墟", onClick = onOpenApp)
+                IslandQuickChip(label = "Pet the cat", onClick = onPet)
+                IslandQuickChip(label = "Floating window", onClick = onOpenFloatingChat)
+                IslandQuickChip(label = "Back to TaiXu", onClick = onOpenApp)
             }
         }
     }

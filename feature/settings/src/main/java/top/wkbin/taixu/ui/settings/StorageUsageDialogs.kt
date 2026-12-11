@@ -24,26 +24,26 @@ internal fun StorageCleanupDialogs(target: CleanupDialogTarget, viewModel: Stora
     val dismiss = { viewModel?.dismissDialog() ?: Unit }
     when (target) {
         CleanupDialogTarget.QuickSafe -> ConfirmDialog(
-            "清理过期归档日志？", "立即清理", dismiss, { viewModel?.quickSafeClean() },
-            listOf("清理超过 7 天、扫描后未改变的 .log.gz 与 .log.数字 归档日志", "当前日志、安装资源与回滚备份会保留"),
-            note = "历史诊断信息将被删除。请先关闭终端并停止运行中的任务。",
+            "Clean expired archived logs?", "Clean now", dismiss, { viewModel?.quickSafeClean() },
+            listOf("Cleans .log.gz and .log.<number> archived logs older than 7 days and unchanged since the scan", "Current logs, install resources and rollback backups are kept"),
+            note = "Historical diagnostics will be deleted. Close terminals and stop running tasks first.",
         )
         CleanupDialogTarget.AllProjectBuilds -> ConfirmDialog(
-            "清理已识别项目缓存？", "确认清理", dismiss, { viewModel?.cleanProjectBuilds() },
-            listOf("Gradle 工程的 .gradle 与 Dart/Flutter 工程的 .dart_tool", "build、dist、out、target 和未识别目录由工作区管理"),
-            note = "下次构建需重新生成缓存，可能需要执行 pub get；请先停止任务。", warning = true,
+            "Clean recognized project caches?", "Confirm cleanup", dismiss, { viewModel?.cleanProjectBuilds() },
+            listOf(".gradle of Gradle projects and .dart_tool of Dart/Flutter projects", "build, dist, out, target and unrecognized directories are managed by the Workspace"),
+            note = "The next build must regenerate caches and may need pub get; stop tasks first.", warning = true,
         )
         CleanupDialogTarget.DependencyCaches -> ConfirmDialog(
-            "清理依赖下载缓存？", "清理 ${formatStorageSize(dependencyBytes)}", dismiss, { viewModel?.cleanDependencyCaches() },
-            listOf("Gradle 下载依赖、Pip / NPM / Go 下载缓存、Cargo 归档与 APT 软件包", "只删除超过 7 天且未修改的文件，锁文件与下载中的文件保留"),
-            note = "需要联网重新下载，离线构建可能受影响。请先停止终端、构建和服务。", warning = true,
+            "Clean dependency download caches?", "Clean ${formatStorageSize(dependencyBytes)}", dismiss, { viewModel?.cleanDependencyCaches() },
+            listOf("Gradle downloaded dependencies, Pip / NPM / Go download caches, Cargo archives and APT packages", "Only deletes files older than 7 days and unmodified; lock files and in-progress downloads are kept"),
+            note = "Requires re-downloading online; offline builds may be affected. Stop terminals, builds and services first.", warning = true,
         )
         is CleanupDialogTarget.CategoryTarget -> {
             val category = target.category
             ConfirmDialog(
-                "清理「${category.name}」？", "确认清理", dismiss, { viewModel?.clearCategory(category.id) },
-                listOf("预计删除 ${formatStorageSize(category.reclaimableBytes)}（文件大小）") +
-                    category.entries.filter { it.cleanable }.map { "${it.name}：${formatStorageSize(it.reclaimableBytes)}" },
+                "Clean \"${category.name}\"?", "Confirm cleanup", dismiss, { viewModel?.clearCategory(category.id) },
+                listOf("Estimated deletion: ${formatStorageSize(category.reclaimableBytes)} (file size)") +
+                    category.entries.filter { it.cleanable }.map { "${it.name}: ${formatStorageSize(it.reclaimableBytes)}" },
                 note = category.cleanupHint, warning = category.riskLevel != StorageRiskLevel.SAFE,
             )
         }
@@ -55,28 +55,28 @@ internal fun StorageCleanupDialogs(target: CleanupDialogTarget, viewModel: Stora
                 text = {
                     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         StorageRiskPill(entry.riskLevel)
-                        DetailLine("占用", formatStorageSize(entry.bytes))
-                        DetailLine("文件数", formatStorageCount(entry.fileCount))
-                        if (entry.newestModified > 0) DetailLine("最近修改", formatStorageAge(entry.newestModified))
-                        if (entry.group.isNotBlank()) DetailLine("归属", entry.group)
-                        DetailLine("可释放", formatStorageSize(entry.reclaimableBytes))
+                        DetailLine("Usage", formatStorageSize(entry.bytes))
+                        DetailLine("Files", formatStorageCount(entry.fileCount))
+                        if (entry.newestModified > 0) DetailLine("Last modified", formatStorageAge(entry.newestModified))
+                        if (entry.group.isNotBlank()) DetailLine("Owner", entry.group)
+                        DetailLine("Reclaimable", formatStorageSize(entry.reclaimableBytes))
                         Text(entry.cleanupHint ?: entry.detail, style = RuntimeTheme.typography.bodySmall,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant)
                         entry.path?.let {
                             Text(it, style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
                         }
                         if (entry.cleanable && entry.riskLevel == StorageRiskLevel.DANGEROUS) {
-                            Text("此项清理将永久删除对应数据，操作不可撤销！", style = RuntimeTheme.typography.bodySmall,
+                            Text("This cleanup permanently deletes the data and cannot be undone!", style = RuntimeTheme.typography.bodySmall,
                                 color = RuntimeTheme.colorScheme.error)
                         }
                     }
                 },
                 confirmButton = {
                     if (entry.cleanable) RuntimeTextButton(onClick = { viewModel?.clearEntry(target.categoryId, entry.id, entry.name) }) {
-                        Text("清理 ${formatStorageSize(entry.reclaimableBytes)}")
-                    } else RuntimeTextButton(onClick = dismiss) { Text("知道了") }
+                        Text("Clean ${formatStorageSize(entry.reclaimableBytes)}")
+                    } else RuntimeTextButton(onClick = dismiss) { Text("Got it") }
                 },
-                dismissButton = if (entry.cleanable) ({ RuntimeTextButton(onClick = dismiss) { Text("取消") } }) else null,
+                dismissButton = if (entry.cleanable) ({ RuntimeTextButton(onClick = dismiss) { Text("Cancel") } }) else null,
             )
         }
     }
@@ -112,5 +112,5 @@ private fun ConfirmDialog(
         }
     },
     confirmButton = { RuntimeTextButton(onClick = onConfirm) { Text(confirm) } },
-    dismissButton = { RuntimeTextButton(onClick = onDismiss) { Text("取消") } },
+    dismissButton = { RuntimeTextButton(onClick = onDismiss) { Text("Cancel") } },
 )

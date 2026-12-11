@@ -46,25 +46,25 @@ internal object TaiXuDevBuildCli {
     /** 返回拒绝原因；空白、前导 `-`、`..` 以及白名单外字符都拒绝。合法时返回 null。 */
     fun branchRejection(raw: String): String? {
         val branch = raw.trim()
-        if (branch.isEmpty()) return "分支名不能为空"
-        if (branch.startsWith("-")) return "分支名不能以 - 开头"
-        if (".." in branch) return "分支名不能包含 .."
-        if (!BRANCH_PATTERN.matches(branch)) return "分支名含有不允许的字符"
+        if (branch.isEmpty()) return "Branch name cannot be empty"
+        if (branch.startsWith("-")) return "Branch name cannot start with -"
+        if (".." in branch) return "Branch name cannot contain .."
+        if (!BRANCH_PATTERN.matches(branch)) return "Branch name contains disallowed characters"
         return null
     }
 
     /** 下载目录必须是沙盒内绝对路径，且不能用 `..` 跳出该目录。 */
     fun outputDirRejection(raw: String): String? {
         val dir = raw.trim()
-        if (dir.isEmpty()) return "下载目录不能为空"
-        if (!dir.startsWith("/")) return "下载目录必须是沙盒内的绝对路径"
-        if (dir.any { it == '\n' || it == '\r' || it == '\u0000' }) return "下载目录含有非法字符"
-        if (dir.split('/').any { it == ".." }) return "下载目录不能包含 .."
+        if (dir.isEmpty()) return "Download directory cannot be empty"
+        if (!dir.startsWith("/")) return "Download directory must be an absolute path inside the sandbox"
+        if (dir.any { it == '\n' || it == '\r' || it == '\u0000' }) return "Download directory contains illegal characters"
+        if (dir.split('/').any { it == ".." }) return "Download directory cannot contain .."
         return null
     }
 
     fun repoRejection(repo: String): String? =
-        if (REPO_PATTERN.matches(repo)) null else "仓库标识必须是 owner/name"
+        if (REPO_PATTERN.matches(repo)) null else "Repository identifier must be owner/name"
 
     /**
      * 组装 `gh workflow run`。

@@ -110,7 +110,7 @@ fun TaiXuXuanCat(
         modifier = modifier
             .size(size)
             .then(clickMod)
-            .semantics { contentDescription = "小玄猫 · ${mood.label}" },
+            .semantics { contentDescription = "Little Black Cat · ${mood.label}" },
     ) {
         val phase = phaseState.value
         val breathe = breatheState.value

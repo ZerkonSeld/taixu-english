@@ -157,10 +157,10 @@ fun CreateGroupDialog(
                     maxLines = 4,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Text("引用团队组", style = RuntimeTheme.typography.titleSmall)
+                Text("Use team group", style = RuntimeTheme.typography.titleSmall)
                 val teamMargin = PaddingValues(horizontal = 0.dp, vertical = 12.dp)
                 RuntimeRadioPreference(
-                    title = "手动选人（不带入团队规则）",
+                    title = "Pick members manually (without team rules)",
                     selected = selectedTeamId == null,
                     onClick = { selectedTeamId = null },
                     insideMargin = teamMargin,

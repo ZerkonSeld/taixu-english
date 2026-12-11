@@ -127,7 +127,7 @@ fun BotsScreen(
                                         onClick = { showInbox = true },
                                     ),
                                     DropdownItem(
-                                        text = "连接器与网页授权",
+                                        text = "Connectors & web authorization",
                                         icon = { mod -> RuntimeIcon(RuntimeIconName.Extension, mod.size(20.dp)) },
                                         onClick = { showConnectors = true },
                                     ),

@@ -35,9 +35,9 @@ internal fun ConnectorGridTile(
     } ?: RuntimeTheme.colorScheme.primary
 
     val statusLabel = when {
-        item.oauthAuthorized -> "OAuth 已授权"
-        item.secretConfigured || item.mcpEnabled -> "API 已连接"
-        item.webLoggedIn -> "网页已登录"
+        item.oauthAuthorized -> "OAuth authorized"
+        item.secretConfigured || item.mcpEnabled -> "API connected"
+        item.webLoggedIn -> "Signed in on web"
         else -> item.spec.summary
     }
 
@@ -91,7 +91,7 @@ internal fun ConnectorGridTile(
                 )
             }
             BotCompactPill(
-                text = if (item.isConnected) "已连接" else "连接",
+                text = if (item.isConnected) "Connected" else "Connect",
                 primary = !item.isConnected,
                 onClick = onClick,
             )
@@ -137,9 +137,9 @@ internal fun PhoneSkillRowCard(
                 )
             }
             if (skill.state == PhoneSkillState.DRAFT) {
-                BotCompactPill(text = "启用", primary = true, onClick = onAccept)
+                BotCompactPill(text = "Enable", primary = true, onClick = onAccept)
             } else if (skill.state != PhoneSkillState.DISABLED) {
-                BotCompactPill(text = "停用", onClick = onDisable)
+                BotCompactPill(text = "Disable", onClick = onDisable)
             }
         }
     }

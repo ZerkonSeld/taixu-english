@@ -45,10 +45,10 @@ internal class QueuedPromptEditor(
             try {
                 val held = control.beginQueuedPromptEdit(edit.sessionId, prompt.id, edit.token)
                 if (state.value?.token != edit.token) return@launch
-                if (held == null) { cancel(); notice("消息已被处理、正在编辑或不支持编辑") }
+                if (held == null) { cancel(); notice("The message has already been processed, is being edited, or does not support editing") }
                 else mutableState.value = edit.copy(prompt = held, busy = false)
             } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { if (state.value?.token == edit.token) { cancel(); notice("暂时无法编辑，请重试") } }
+            catch (_: Exception) { if (state.value?.token == edit.token) { cancel(); notice("Cannot edit right now, please try again") } }
             finally {
                 // A dismissal can arrive before the asynchronous begin acquires its reservation.
                 if (state.value?.token != edit.token) control.cancelQueuedPromptEdit(edit.sessionId, prompt.id, edit.token)
@@ -67,10 +67,10 @@ internal class QueuedPromptEditor(
                 val saved = control.saveQueuedPromptEdit(edit.sessionId, edit.prompt.id, edit.token, edit.text)
                 if (state.value?.token != edit.token) return@launch
                 if (saved) mutableState.value = null
-                else { cancel(); notice("消息已被处理或移除，未保存修改") }
+                else { cancel(); notice("The message has been processed or removed; changes were not saved") }
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) {
-                if (state.value?.token == edit.token) mutableState.value = edit.copy(error = "保存失败，修改已保留，请重试")
+                if (state.value?.token == edit.token) mutableState.value = edit.copy(error = "Save failed; your changes are kept, please try again")
             }
         }
     }

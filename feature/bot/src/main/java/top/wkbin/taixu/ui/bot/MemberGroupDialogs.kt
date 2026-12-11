@@ -44,8 +44,8 @@ internal fun MemberGroupsDialog(
     initialGroupId: String? = null,
     loadImpact: suspend (String) -> List<TeamUpgradeImpact> = { emptyList() },
     loadVersions: suspend (String) -> List<TeamPublishedVersion> = { emptyList() },
-    onPublish: suspend (String, Int, Set<String>) -> Int = { _, _, _ -> error("发布不可用") },
-    onUpgrade: suspend (String, Int, Set<String>) -> Unit = { _, _, _ -> error("升级不可用") },
+    onPublish: suspend (String, Int, Set<String>) -> Int = { _, _, _ -> error("Publish unavailable") },
+    onUpgrade: suspend (String, Int, Set<String>) -> Unit = { _, _, _ -> error("Upgrade unavailable") },
 ) {
     var publicationId by rememberSaveable { mutableStateOf<String?>(null) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -88,7 +88,7 @@ internal fun MemberGroupsDialog(
                                 R.string.fbot_member_group_member_count,
                                 group.memberIds.size,
                             ) + " · " + if (group.publishedVersion == 0) {
-                                "尚未发布"
+                                "Not yet published"
                             } else {
                                 "v${group.publishedVersion}"
                             },
@@ -98,7 +98,7 @@ internal fun MemberGroupsDialog(
                             },
                             endActions = {
                                 RuntimeTextButton(onClick = { publicationId = group.id }) {
-                                    Text("发布")
+                                    Text("Publish")
                                 }
                                 RuntimeIconButton(
                                     onClick = { pendingDelete = group },

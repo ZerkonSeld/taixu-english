@@ -34,16 +34,16 @@ class RemotePluginsViewModel(
     val webPackages = web.packages
     val importing = tools.localPluginImportState
     private var job: Job? = null
-    init { run("正在读取插件渠道") {
+    init { run("Reading plugin channel") {
         mutable.value = mutable.value.copy(channel = preferences.channel())
         loadCatalog()
     } }
-    fun refresh() = run("正在检查插件更新") {
+    fun refresh() = run("Checking for plugin updates") {
         loadCatalog()
     }
     fun selectChannel(channel: PluginLibraryChannel) {
         if (mutable.value.busy || mutable.value.pendingWeb != null || channel == mutable.value.channel) return
-        run("正在切换插件渠道") {
+        run("Switching plugin channel") {
             preferences.select(channel)
             mutable.value = mutable.value.copy(channel = channel, releases = emptyList())
             loadCatalog()
@@ -53,20 +53,20 @@ class RemotePluginsViewModel(
         tools.syncRegistry()
         web.refresh()
         val catalog = library.refresh(mutable.value.channel)
-        mutable.value = mutable.value.copy(releases = catalog.latest(), message = "目录已更新 · ${catalog.latest().size} 个插件")
+        mutable.value = mutable.value.copy(releases = catalog.latest(), message = "Catalog updated · ${catalog.latest().size} plugins")
     }
-    fun download(release: RemotePluginRelease) = run("正在连接下载…", release.pluginId, release.size) {
+    fun download(release: RemotePluginRelease) = run("Connecting to download…", release.pluginId, release.size) {
         val selected = RemotePluginSource.select(release, mutable.value.channel)
         val uri = library.download(selected) { bytes, total ->
             mutable.value = mutable.value.copy(progress = (bytes.toDouble() / total).toFloat().coerceIn(0f, 1f),
-                downloadedBytes = bytes.coerceIn(0, total), totalBytes = total, message = "正在下载")
+                downloadedBytes = bytes.coerceIn(0, total), totalBytes = total, message = "Downloading")
         }
         mutable.value = mutable.value.copy(downloading = false, progress = null, downloadedBytes = selected.size,
-            message = "下载完成，正在验证插件包…")
+            message = "Download complete, verifying plugin package…")
         if (release.execution == "WEB") {
             val preview = web.preview(uri)
             checkIdentity(release, preview.manifest)
-            mutable.value = mutable.value.copy(pendingWeb = WebPluginImportConfirmation(uri, preview), message = "下载完成，请确认导入")
+            mutable.value = mutable.value.copy(pendingWeb = WebPluginImportConfirmation(uri, preview), message = "Download complete, please confirm import")
         } else {
             // Inspect once against the signed catalog before reserving the existing native import flow.
             tools.startLocalPluginImport(uri, "${release.name}-${release.version}.txplugin", requireAvailable = true).join()
@@ -77,19 +77,19 @@ class RemotePluginsViewModel(
             } else if (tools.localPluginImportState.value is LocalPluginImportState.Failed) {
                 error((tools.localPluginImportState.value as LocalPluginImportState.Failed).message)
             }
-            mutable.value = mutable.value.copy(message = "下载完成")
+            mutable.value = mutable.value.copy(message = "Download complete")
         }
     }
     private fun checkIdentity(release: RemotePluginRelease, manifest: ToolManifest) {
-        require(RemotePluginSource.matches(release, manifest)) { "插件包身份与签名目录不一致" }
+        require(RemotePluginSource.matches(release, manifest)) { "Plugin package identity does not match signed catalog" }
     }
     fun confirmProcess() { tools.confirmLocalPluginImport() }
     fun cancelProcess() { tools.cancelLocalPluginImport() }
     fun cancelWeb() { mutable.value = mutable.value.copy(pendingWeb = null) }
-    fun confirmWeb(pending: WebPluginImportConfirmation) = run("正在导入 Web 插件", mutable.value.operationPluginId) {
+    fun confirmWeb(pending: WebPluginImportConfirmation) = run("Importing Web plugin", mutable.value.operationPluginId) {
         require(mutable.value.pendingWeb === pending)
         web.import(pending.uri, pending.preview.manifest)
-        mutable.value = mutable.value.copy(pendingWeb = null, message = "Web 插件已导入，可在外部 Web 插件页打开")
+        mutable.value = mutable.value.copy(pendingWeb = null, message = "Web plugin imported; open it on the external Web Plugin page")
     }
     fun cancelDownload() { job?.cancel() }
     private fun run(message: String, pluginId: String? = null, totalBytes: Long = 0, action: suspend () -> Unit) {
@@ -97,7 +97,7 @@ class RemotePluginsViewModel(
         mutable.value = mutable.value.copy(busy = true, message = message, error = false,
             progress = if (totalBytes > 0) 0f else null, operationPluginId = pluginId,
             downloading = totalBytes > 0, downloadedBytes = 0, totalBytes = totalBytes)
-        val cancelledMessage = if (totalBytes > 0) "下载已停止，已完成分片可在重试时复用" else "操作已取消"
+        val cancelledMessage = if (totalBytes > 0) "Download stopped; completed chunks can be reused on retry" else "Operation cancelled"
         job = viewModelScope.launch(Dispatchers.IO) {
             try { action() }
             catch (cancelled: CancellationException) {
@@ -106,9 +106,9 @@ class RemotePluginsViewModel(
             } catch (failure: Exception) {
                 if (!currentCoroutineContext().isActive) {
                     mutable.value = mutable.value.copy(message = cancelledMessage)
-                    throw CancellationException("插件操作已取消")
+                    throw CancellationException("Plugin operation cancelled")
                 }
-                mutable.value = mutable.value.copy(error = true, message = failure.message ?: "插件操作失败")
+                mutable.value = mutable.value.copy(error = true, message = failure.message ?: "Plugin operation failed")
             }
             finally { mutable.value = mutable.value.copy(busy = false, progress = null, downloading = false) }
         }

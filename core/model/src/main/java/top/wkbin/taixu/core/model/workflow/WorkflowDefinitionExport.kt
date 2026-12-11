@@ -10,7 +10,7 @@ object WorkflowDefinitionExport {
     fun encode(definition: WorkflowDefinition): String {
         val portable = WorkflowDefinitionImport.normalized(definition)
         val raw = compact.encodeToString(WorkflowDefinition.serializer(), portable)
-        require(raw.length <= WorkflowDefinitionImport.MAX_CHARACTERS) { "导出 JSON 超过 524288 个字符" }
+        require(raw.length <= WorkflowDefinitionImport.MAX_CHARACTERS) { "Exported JSON exceeds 524288 characters" }
         val formatted = pretty.encodeToString(WorkflowDefinition.serializer(), portable)
         return formatted.takeIf { it.length <= WorkflowDefinitionImport.MAX_CHARACTERS } ?: raw
     }

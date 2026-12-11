@@ -5,20 +5,20 @@ data class WorkflowValidationIssue(val field: String, val message: String)
 object WorkflowValidator {
     fun validate(definition: WorkflowDefinition): List<WorkflowValidationIssue> {
         val issues = mutableListOf<WorkflowValidationIssue>()
-        if (definition.id.isBlank()) issues += WorkflowValidationIssue("id", "工作流 ID 不能为空")
-        if (definition.name.isBlank()) issues += WorkflowValidationIssue("name", "工作流名称不能为空")
-        if (definition.maxParallelNodes !in 1..8) issues += WorkflowValidationIssue("maxParallelNodes", "最大执行并发必须在 1–8 之间")
-        if (definition.nodes.isEmpty()) issues += WorkflowValidationIssue("nodes", "工作流至少需要一个节点")
+        if (definition.id.isBlank()) issues += WorkflowValidationIssue("id", "Workflow ID cannot be empty")
+        if (definition.name.isBlank()) issues += WorkflowValidationIssue("name", "Workflow name cannot be empty")
+        if (definition.maxParallelNodes !in 1..8) issues += WorkflowValidationIssue("maxParallelNodes", "Max execution concurrency must be between 1–8")
+        if (definition.nodes.isEmpty()) issues += WorkflowValidationIssue("nodes", "A workflow needs at least one node")
 
         val nodeIds = definition.nodes.map { it.id }
         if (nodeIds.size != nodeIds.distinct().size) {
-            issues += WorkflowValidationIssue("nodes", "节点 ID 必须唯一")
+            issues += WorkflowValidationIssue("nodes", "Node IDs must be unique")
         }
         definition.nodes.forEach { node ->
             if (node.type == WorkflowNodeType.PLUGIN_ACTION &&
                 (node.config["plugin"].orEmpty().matches(Regex("[a-z][a-z0-9]*(?:\\.[a-z][a-z0-9-]*)+")) != true ||
                     !node.config["extension"].orEmpty().matches(Regex("[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*")))) {
-                issues += WorkflowValidationIssue("nodes.${node.id}.config", "插件动作需要有效的 plugin 与 extension 身份")
+                issues += WorkflowValidationIssue("nodes.${node.id}.config", "Plugin action requires valid plugin and extension identity")
             }
             if (node.type == WorkflowNodeType.HUMAN_APPROVAL) {
                 WorkflowApprovalTimeout.validationError(node.config[WorkflowApprovalTimeout.CONFIG_KEY])?.let {
@@ -30,20 +30,20 @@ object WorkflowValidator {
                 if (node.type != WorkflowNodeType.HUMAN_APPROVAL || sourceNode?.type !in setOf(WorkflowNodeType.AGENT_INFERENCE, WorkflowNodeType.SUBAGENT_DELEGATE) ||
                     sourceNode?.config?.get(WorkflowResultSchema.CONFIG_KEY).isNullOrBlank() ||
                     definition.edges.none { it.fromNodeId == source && it.toNodeId == node.id && it.fromPort == "success" && it.conditionExpression.isNullOrBlank() }) {
-                    issues += WorkflowValidationIssue("nodes.${node.id}.expansionResultNode", "扩图审批必须通过 success 边直接连接带 resultSchema 的智能体结果源")
+                    issues += WorkflowValidationIssue("nodes.${node.id}.expansionResultNode", "Expansion approval must connect directly via a success edge to an Agent result source with resultSchema")
                 }
-                if (node.config["requestedVariables"].orEmpty().isNotBlank()) issues += WorkflowValidationIssue("nodes.${node.id}", "扩图审批不能同时修改变量")
+                if (node.config["requestedVariables"].orEmpty().isNotBlank()) issues += WorkflowValidationIssue("nodes.${node.id}", "Expansion approval cannot modify variables at the same time")
             }
             node.config[WorkflowResultSchema.CONFIG_KEY]?.let { raw ->
                 val error = if (node.type !in setOf(WorkflowNodeType.AGENT_INFERENCE, WorkflowNodeType.SUBAGENT_DELEGATE))
-                    "只有智能体节点支持 resultSchema"
+                    "Only Agent nodes support resultSchema"
                 else runCatching { WorkflowResultSchema.parse(raw) }.exceptionOrNull()?.message
                 error?.let { issues += WorkflowValidationIssue("nodes.${node.id}.resultSchema", it) }
             }
-            if (node.id.isBlank()) issues += WorkflowValidationIssue("nodes", "节点 ID 不能为空")
-            if (node.title.isBlank()) issues += WorkflowValidationIssue("nodes.${node.id}.title", "节点标题不能为空")
+            if (node.id.isBlank()) issues += WorkflowValidationIssue("nodes", "Node ID cannot be empty")
+            if (node.title.isBlank()) issues += WorkflowValidationIssue("nodes.${node.id}.title", "Node title cannot be empty")
             if (node.timeoutSeconds !in 1..3600) {
-                issues += WorkflowValidationIssue("nodes.${node.id}.timeoutSeconds", "超时必须在 1–3600 秒之间")
+                issues += WorkflowValidationIssue("nodes.${node.id}.timeoutSeconds", "Timeout must be between 1–3600 seconds")
             }
             if (node.type == WorkflowNodeType.CONDITION_BRANCH) {
                 val expression = node.config["expression"] ?: node.config["condition"]
@@ -58,7 +58,7 @@ object WorkflowValidator {
                 if (def == null && node.config["command"].isNullOrBlank()) {
                     issues += WorkflowValidationIssue(
                         "nodes.${node.id}.action",
-                        "未知宿主动作：$action（可改用已知动作，或提供 command 作为逃逸舱）",
+                        "Unknown host action: $action (use a known action instead, or provide command as an escape hatch)",
                     )
                 }
                 def?.fields?.filter { it.required }?.forEach { field ->
@@ -67,7 +67,7 @@ object WorkflowValidator {
                     if (missing) {
                         issues += WorkflowValidationIssue(
                             "nodes.${node.id}.${field.key}",
-                            "宿主动作「${def.label}」缺少必填参数：${field.label}",
+                            "Host action \"${def.label}\" is missing required parameter: ${field.label}",
                         )
                     }
                 }
@@ -76,11 +76,11 @@ object WorkflowValidator {
                 val seconds = node.config["seconds"] ?: node.config["delaySeconds"]
                 if (seconds != null && !seconds.contains("\${") &&
                     seconds.toDoubleOrNull()?.let { it.isFinite() && it in 0.0..600.0 } != true) {
-                    issues += WorkflowValidationIssue("nodes.${node.id}.seconds", "等待秒数必须在 0–600 之间")
+                    issues += WorkflowValidationIssue("nodes.${node.id}.seconds", "Wait seconds must be between 0–600")
                 }
                 node.config["milliseconds"]?.takeUnless { it.contains("\${") }?.let { raw ->
                     if (raw.toLongOrNull()?.let { it in 0L..600_000L } != true) {
-                        issues += WorkflowValidationIssue("nodes.${node.id}.milliseconds", "等待毫秒数必须为 0–600000 的整数")
+                        issues += WorkflowValidationIssue("nodes.${node.id}.milliseconds", "Wait milliseconds must be an integer of 0–600000")
                     }
                 }
             }
@@ -89,15 +89,15 @@ object WorkflowValidator {
         val known = nodeIds.toSet()
         val edgeIds = definition.edges.map { it.id }
         if (edgeIds.size != edgeIds.distinct().size) {
-            issues += WorkflowValidationIssue("edges", "连接 ID 必须唯一")
+            issues += WorkflowValidationIssue("edges", "Connection IDs must be unique")
         }
         definition.edges.forEach { edge ->
-            if (edge.id.isBlank()) issues += WorkflowValidationIssue("edges", "连接 ID 不能为空")
+            if (edge.id.isBlank()) issues += WorkflowValidationIssue("edges", "Connection ID cannot be empty")
             if (edge.fromNodeId !in known || edge.toNodeId !in known) {
-                issues += WorkflowValidationIssue("edges.${edge.id}", "边引用了不存在的节点")
+                issues += WorkflowValidationIssue("edges.${edge.id}", "Edge references a nonexistent node")
             }
             if (edge.fromNodeId == edge.toNodeId) {
-                issues += WorkflowValidationIssue("edges.${edge.id}", "节点不能连接到自身")
+                issues += WorkflowValidationIssue("edges.${edge.id}", "A node cannot connect to itself")
             }
             WorkflowEdgeCondition.validationError(edge)?.let { message ->
                 issues += WorkflowValidationIssue("edges.${edge.id}.condition", message)
@@ -105,7 +105,7 @@ object WorkflowValidator {
         }
 
         if (known.isNotEmpty() && containsCycle(definition)) {
-            issues += WorkflowValidationIssue("edges", "工作流必须是无环图（DAG）")
+            issues += WorkflowValidationIssue("edges", "Workflow must be an acyclic graph (DAG)")
         }
         return issues
     }

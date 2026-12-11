@@ -60,17 +60,17 @@ internal fun BotExternalRuntimePanel(
     val expiredTokens = openTokens.filter { !it.isActive(now) }
     Column(verticalArrangement = Arrangement.spacedBy(RuntimeSpacing.cardGap)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("外部运行时", style = RuntimeTheme.typography.bodyMedium)
+            Text("External Runtime", style = RuntimeTheme.typography.bodyMedium)
             StatusBadge(if (bot.runtimeMode == BotRuntimeMode.EXTERNAL) "EXTERNAL" else "LOCAL")
         }
         Text(
-            "电脑或服务器上的执行器用运行时令牌领取本成员群收件。鉴权只用令牌，不使用 Web 协作台 PIN。",
+            "An executor on a computer or server uses a Runtime token to claim this member's group inbox. Authentication uses only the token, not the Web console PIN.",
             style = RuntimeTheme.typography.labelSmall,
             color = RuntimeTheme.colorScheme.onSurfaceVariant,
         )
         if (bot.runtimeMode == BotRuntimeMode.EXTERNAL && activeTokens.isEmpty()) {
             Text(
-                "当前没有可用运行时令牌：本地泵不会领取该成员收件。请签发新令牌，或切回手机内执行。",
+                "No usable Runtime token: the local pump won't claim this member's inbox. Issue a new token, or switch back to on-phone execution.",
                 style = RuntimeTheme.typography.labelSmall,
                 color = RuntimeTheme.colorScheme.error,
             )
@@ -81,7 +81,7 @@ internal fun BotExternalRuntimePanel(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("局域网运行时服务", style = RuntimeTheme.typography.bodyMedium)
+                Text("LAN Runtime service", style = RuntimeTheme.typography.bodyMedium)
                 if (serverStatus.isRunning) {
                     Text(
                         serverStatus.accessUrl,
@@ -104,12 +104,12 @@ internal fun BotExternalRuntimePanel(
         RuntimeFilledTextField(
             value = label,
             onValueChange = { label = it.take(40) },
-            labelText = "令牌备注",
+            labelText = "Token note",
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("令牌有效期", style = RuntimeTheme.typography.bodyMedium)
+            Text("Token validity", style = RuntimeTheme.typography.bodyMedium)
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -118,9 +118,9 @@ internal fun BotExternalRuntimePanel(
                     selected = expiryDays == null,
                     onClick = { expiryDays = null },
                     enabled = !busy,
-                    label = { Text("不限时") },
+                    label = { Text("No limit") },
                 )
-                listOf(7 to "7 天", 30 to "30 天").forEach { (days, chip) ->
+                listOf(7 to "7 days", 30 to "30 days").forEach { (days, chip) ->
                     RuntimeFilterChip(
                         selected = expiryDays == days,
                         onClick = { expiryDays = days },
@@ -131,8 +131,8 @@ internal fun BotExternalRuntimePanel(
             }
             val previewExpiresAt = expiryDays?.let { System.currentTimeMillis() + it * 24L * 60L * 60L * 1000L }
             Text(
-                previewExpiresAt?.let { "截止约 ${formatCapabilityDeadline(it)}，过期后令牌立即失效。" }
-                    ?: "不设截止时间；可随时撤销或切回手机内执行。",
+                previewExpiresAt?.let { "Expires around ${formatCapabilityDeadline(it)}; the token becomes invalid immediately after expiry." }
+                    ?: "No expiry; you can revoke it or switch back to on-phone execution at any time.",
                 style = RuntimeTheme.typography.labelSmall,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
             )
@@ -144,9 +144,9 @@ internal fun BotExternalRuntimePanel(
             },
             enabled = !busy && label.isNotBlank(),
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("签发运行时令牌") }
+        ) { Text("Issue Runtime token") }
         issuedPlaintext?.let { token ->
-            Text("明文只显示一次，请立即复制到外部执行器。", style = RuntimeTheme.typography.labelSmall,
+            Text("Plaintext is shown only once; copy it to the external executor now.", style = RuntimeTheme.typography.labelSmall,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant)
             Text(
                 token,
@@ -155,20 +155,20 @@ internal fun BotExternalRuntimePanel(
             )
             top.wkbin.taixu.ui.components.RuntimeActionRow(modifier = Modifier.fillMaxWidth()) {
                 RuntimeOutlinedButton(onClick = {
-                    copyText(context, "太墟外部运行时令牌", token)
+                    copyText(context, "TaiXu external Runtime token", token)
                     onClearIssued()
-                }) { Text("复制令牌") }
+                }) { Text("Copy token") }
                 if (serverStatus.isRunning) {
                     RuntimeOutlinedButton(onClick = {
-                        copyText(context, "太墟外部运行时地址", serverStatus.accessUrl)
-                    }) { Text("复制地址") }
+                        copyText(context, "TaiXu external Runtime URL", serverStatus.accessUrl)
+                    }) { Text("Copy URL") }
                     RuntimeOutlinedButton(onClick = {
                         copyText(
                             context,
-                            "太墟外部运行时环境变量",
+                            "TaiXu external Runtime environment variables",
                             "TAIXU_RUNTIME_BASE=${serverStatus.accessUrl}\nTAIXU_RUNTIME_TOKEN=$token\n",
                         )
-                    }) { Text("复制环境变量") }
+                    }) { Text("Copy environment variables") }
                 }
             }
         }
@@ -186,18 +186,18 @@ internal fun BotExternalRuntimePanel(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(token.label, style = RuntimeTheme.typography.bodyMedium)
-                        if (expired) StatusBadge("已过期")
+                        if (expired) StatusBadge("Expired")
                     }
                     Text(
                         buildString {
                             append(token.id.take(8))
                             when {
-                                expired -> append(" · 已失效，可清理")
+                                expired -> append(" · Invalid, can be cleaned up")
                                 expiresAt != null -> {
-                                    append(" · 截止 ")
+                                    append(" · Expires ")
                                     append(formatCapabilityDeadline(expiresAt))
                                 }
-                                else -> append(" · 不限时")
+                                else -> append(" · No limit")
                             }
                         },
                         style = RuntimeTheme.typography.labelSmall,
@@ -205,7 +205,7 @@ internal fun BotExternalRuntimePanel(
                     )
                 }
                 RuntimeOutlinedButton(onClick = { onRevoke(token.id) }, enabled = !busy) {
-                    Text(if (expired) "清理" else "撤销", color = RuntimeTheme.colorScheme.error)
+                    Text(if (expired) "Clean up" else "Revoke", color = RuntimeTheme.colorScheme.error)
                 }
             }
         }
@@ -214,14 +214,14 @@ internal fun BotExternalRuntimePanel(
                 onClick = onRevokeExpired,
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("清理全部过期令牌") }
+            ) { Text("Clean up all expired tokens") }
         }
         if (bot.runtimeMode == BotRuntimeMode.EXTERNAL) {
             RuntimeOutlinedButton(
                 onClick = onRestoreLocal,
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("切回手机内执行") }
+            ) { Text("Switch back to on-phone execution") }
         }
     }
 }
@@ -229,5 +229,5 @@ internal fun BotExternalRuntimePanel(
 private fun copyText(context: Context, label: String, value: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     clipboard.setPrimaryClip(ClipData.newPlainText(label, value))
-    Toast.makeText(context, "已复制", Toast.LENGTH_SHORT).show()
+    Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
 }

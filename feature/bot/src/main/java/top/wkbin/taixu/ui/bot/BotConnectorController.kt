@@ -121,7 +121,7 @@ class BotConnectorController(
             secretRepository?.saveSecretValue(
                 name = spec.secretEnvKey,
                 rawValue = cleanToken,
-                purpose = "${spec.name} 应用连接器访问凭据",
+                purpose = "${spec.name} app connector access credential",
                 scopeBotId = if (onlyThisBot) bindBotId else null,
             )
         }
@@ -159,9 +159,9 @@ class BotConnectorController(
         bindBotId: String? = null,
     ): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
-            val coordinator = requireNotNull(mcpOAuthCoordinator) { "OAuth 协调器未就绪" }
+            val coordinator = requireNotNull(mcpOAuthCoordinator) { "OAuth coordinator not ready" }
             val finalUrl = customMcpUrl.trim().ifBlank { spec.defaultMcpUrl }
-            require(finalUrl.startsWith("https://")) { "请填写 https:// 开头的远程 MCP 服务端点" }
+            require(finalUrl.startsWith("https://")) { "Please enter a remote MCP server endpoint starting with https://" }
             val config = McpServerConfig(
                 id = spec.id,
                 name = spec.name,

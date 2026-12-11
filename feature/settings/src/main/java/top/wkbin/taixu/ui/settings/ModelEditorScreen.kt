@@ -109,12 +109,12 @@ fun ModelEditorScreen(
         containerColor = RuntimeTheme.colorScheme.surface,
         topBar = {
             RuntimeTopBar(
-                title = if (existing == null) "新增模型档案" else "编辑模型档案",
+                title = if (existing == null) "New Model profile" else "Edit Model profile",
                 onBack = onBack,
                 actions = {
                     RuntimeIconButton(
                         onClick = { showImportJsonDialog = true },
-                        contentDescription = "从 JSON 填入",
+                        contentDescription = "Fill from JSON",
                     ) {
                         RuntimeIcon(
                             name = RuntimeIconName.Code,
@@ -173,15 +173,15 @@ fun ModelEditorScreen(
                     onSuccess = { list ->
                         val item = list.firstOrNull()
                         if (item != null) {
-                            Toast.makeText(context, "已成功从 JSON 载入配置", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Config loaded from JSON successfully", Toast.LENGTH_SHORT).show()
                             item
                         } else {
-                            Toast.makeText(context, "未找到模型配置", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "No Model config found", Toast.LENGTH_SHORT).show()
                             null
                         }
                     },
                     onFailure = { err ->
-                        Toast.makeText(context, "解析失败: ${err.message}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Parse failed: ${err.message}", Toast.LENGTH_SHORT).show()
                         null
                     }
                 )
@@ -404,11 +404,11 @@ internal fun ModelEditorContent(
                     .filter { it !in existingKeys }
                     .toList()
                 if (importedKeys.isEmpty()) {
-                    Toast.makeText(context, "没有解析到新的密钥", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "No new keys were parsed", Toast.LENGTH_SHORT).show()
                 } else {
                     keyList = (existingKeys + importedKeys).ifEmpty { listOf("") }
                     revealedKeyIndices = emptySet()
-                    Toast.makeText(context, "已导入 ${importedKeys.size} 个密钥", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "Imported ${importedKeys.size} keys", Toast.LENGTH_SHORT).show()
                     showBatchImportKeysDialog = false
                 }
             },
@@ -454,20 +454,20 @@ internal fun ModelEditorContent(
         item {
             RuntimeProviderCard(
                 providerId = provider.id, name = provider.name,
-                description = if (provider.id.startsWith("plugin.")) "已安装的本地插件" else when (provider.group) {
-                    ProviderGroup.OFFICIAL -> "官方"
-                    ProviderGroup.CHINA -> "国内"
-                    ProviderGroup.AGGREGATOR -> "聚合"
-                    ProviderGroup.LOCAL -> "本地"
-                    ProviderGroup.CUSTOM -> "自定义"
-                } + " · " + if (provider.protocol == ProviderProtocol.ANTHROPIC) "Claude Messages API" else "OpenAI 兼容 API",
+                description = if (provider.id.startsWith("plugin.")) "Installed local Plugins" else when (provider.group) {
+                    ProviderGroup.OFFICIAL -> "Official"
+                    ProviderGroup.CHINA -> "China"
+                    ProviderGroup.AGGREGATOR -> "Aggregator"
+                    ProviderGroup.LOCAL -> "Local"
+                    ProviderGroup.CUSTOM -> "Custom"
+                } + " · " + if (provider.protocol == ProviderProtocol.ANTHROPIC) "Claude Messages API" else "OpenAI-compatible API",
                 onClick = { showProviderPicker = true },
             )
         }
 
         // ---- 2. 基础连接卡片 (Connection Info) ----
         item {
-            RuntimeSectionTitle(if (provider.id.startsWith("plugin.")) "档案信息" else "接口与基础连接")
+            RuntimeSectionTitle(if (provider.id.startsWith("plugin.")) "Profile info" else "Endpoint & basic connection")
             RuntimeCard(
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = PaddingValues(12.dp),
@@ -478,7 +478,7 @@ internal fun ModelEditorContent(
                         value = name,
                         onValueChange = { name = it },
                         modifier = Modifier.fillMaxWidth(),
-                        labelText = "档案名称",
+                        labelText = "Profile name",
                         placeholder = { Text(if (selectedModels.isNotEmpty()) selectedModels.first() else provider.name) },
                         singleLine = true,
                         leadingIcon = {
@@ -495,7 +495,7 @@ internal fun ModelEditorContent(
                         placeholder = {
                             Text(
                                 if (provider.protocol == ProviderProtocol.ANTHROPIC) {
-                                    "https://api.anthropic.com/v1 或中转站地址"
+                                    "https://api.anthropic.com/v1 or a relay URL"
                                 } else {
                                     "https://api.openai.com/v1"
                                 }
@@ -503,7 +503,7 @@ internal fun ModelEditorContent(
                         },
                         isError = url.isNotBlank() && !urlValid,
                         supportingText = if (url.isNotBlank() && !urlValid) {
-                            { Text("接口地址需以 http:// 或 https:// 开头") }
+                            { Text("Endpoint URL must start with http:// or https://") }
                         } else null,
                         singleLine = true,
                         leadingIcon = {
@@ -532,7 +532,7 @@ internal fun ModelEditorContent(
 
         // ---- 3. API 凭证与密钥池 ----
         if (!provider.id.startsWith("plugin.") || combinedKey.isNotBlank()) item {
-            RuntimeSectionTitle("API 密钥池 · ${keyList.count { it.isNotBlank() }} 个已配置")
+            RuntimeSectionTitle("API key pool · ${keyList.count { it.isNotBlank() }} configured")
             RuntimeCard(
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = PaddingValues(12.dp),
@@ -565,7 +565,7 @@ internal fun ModelEditorContent(
                                             modifier = Modifier
                                                 .minimumInteractiveComponentSize()
                                                 .size(28.dp),
-                                            contentDescription = if (isRevealed) "隐藏密钥" else "显示密钥",
+                                            contentDescription = if (isRevealed) "Hide key" else "Show key",
                                         ) {
                                             RuntimeIcon(
                                                 name = if (isRevealed) RuntimeIconName.VisibilityOff else RuntimeIconName.Visibility,
@@ -592,7 +592,7 @@ internal fun ModelEditorContent(
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
                                         .size(36.dp),
-                                    contentDescription = "移除该密钥",
+                                    contentDescription = "Remove this key",
                                 ) {
                                     RuntimeIcon(
                                         name = RuntimeIconName.Close,
@@ -612,7 +612,7 @@ internal fun ModelEditorContent(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 RuntimeIcon(RuntimeIconName.Plus, Modifier.size(18.dp), RuntimeTheme.colorScheme.onSecondaryContainer)
-                                Text("备用 Key", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("Backup Key", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                         RuntimeOutlinedButton(
@@ -621,13 +621,13 @@ internal fun ModelEditorContent(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 RuntimeIcon(RuntimeIconName.Download, Modifier.size(18.dp), RuntimeTheme.colorScheme.onSurface)
-                                Text("批量导入", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("Bulk import", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
 
                     Text(
-                        text = "密钥将加密保存在本地 Android Keystore 中，明文不落库。",
+                        text = "Keys are stored encrypted in the local Android Keystore; plaintext is never persisted.",
                         style = RuntimeTheme.typography.bodyMedium,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
@@ -652,8 +652,8 @@ internal fun ModelEditorContent(
         // ---- 5. 推理与上下文调优 (Collapsible) ----
         item {
             ModelEditorExpandableSection(
-                title = "推理与上下文调优",
-                subtitle = "Temperature、Max Tokens、上下文容量与思考模式",
+                title = "Inference & context tuning",
+                subtitle = "Temperature, Max Tokens, context capacity and thinking mode",
                 icon = RuntimeIconName.Tune,
                 expanded = reasoningSectionExpanded,
                 onExpandedChange = { reasoningSectionExpanded = it },
@@ -663,15 +663,15 @@ internal fun ModelEditorContent(
                                     value = temperature,
                                     onValueChange = { temperature = it },
                                     modifier = Modifier.fillMaxWidth(),
-                                    title = "Temperature (随机性)",
+                                    title = "Temperature (randomness)",
                                     valueText = String.format("%.2f", temperature),
                                     valueRange = 0f..2.0f,
                                     steps = 20,
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    PresetChip("0.2 精准", temperature == 0.2f) { temperature = 0.2f }
-                                    PresetChip("0.7 平衡", temperature == 0.7f) { temperature = 0.7f }
-                                    PresetChip("1.2 创意", temperature == 1.2f) { temperature = 1.2f }
+                                    PresetChip("0.2 Precise", temperature == 0.2f) { temperature = 0.2f }
+                                    PresetChip("0.7 Balanced", temperature == 0.7f) { temperature = 0.7f }
+                                    PresetChip("1.2 Creative", temperature == 1.2f) { temperature = 1.2f }
                                 }
                             }
 
@@ -689,9 +689,9 @@ internal fun ModelEditorContent(
                                     singleLine = true,
                                     isError = maxTokensInvalid || tokenWindowInvalid,
                                     supportingText = if (maxTokensInvalid) {
-                                        { Text("请输入大于 0 的整数，或留空使用默认值") }
+                                        { Text("Enter an integer greater than 0, or leave blank to use the default") }
                                     } else if (tokenWindowInvalid) {
-                                        { Text("不能大于上下文上限") }
+                                        { Text("Cannot exceed the context limit") }
                                     } else null,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 )
@@ -699,18 +699,18 @@ internal fun ModelEditorContent(
                                     value = contextTokensText,
                                     onValueChange = { contextTokensText = it.filter(Char::isDigit) },
                                     modifier = Modifier.weight(1f),
-                                    labelText = "上下文上限",
-                                    placeholder = { Text(autoContextTokens?.let(::formatContextWindow) ?: "留空自动") },
+                                    labelText = "Context limit",
+                                    placeholder = { Text(autoContextTokens?.let(::formatContextWindow) ?: "Blank = auto") },
                                     singleLine = true,
                                     isError = contextTokensInvalid || tokenWindowInvalid,
                                     supportingText = if (contextTokensInvalid) {
-                                        { Text("请输入大于 0 的整数，或留空自动适配") }
+                                        { Text("Enter an integer greater than 0, or leave blank to auto-fit") }
                                     } else if (tokenWindowInvalid) {
-                                        { Text("不能大于当前上下文上限（自动 ${autoContextTokens?.let(::formatContextWindow) ?: "全局预算"}）") }
+                                        { Text("Cannot exceed the current context limit (auto ${autoContextTokens?.let(::formatContextWindow) ?: "global budget"})") }
                                     } else if (contextTokensText.isBlank() && autoContextTokens != null) {
-                                        { Text("留空自动适配：${formatContextWindow(autoContextTokens)}") }
+                                        { Text("Leave blank to auto-fit: ${formatContextWindow(autoContextTokens)}") }
                                     } else if (contextTokensText.isBlank()) {
-                                        { Text("留空使用全局兜底预算") }
+                                        { Text("Leave blank to use the global fallback budget") }
                                     } else null,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 )
@@ -721,15 +721,15 @@ internal fun ModelEditorContent(
                                 value = topP,
                                 onValueChange = { topP = it },
                                 modifier = Modifier.fillMaxWidth(),
-                                title = "Top P (核采样)",
+                                title = "Top P (nucleus sampling)",
                                 valueText = String.format("%.2f", topP),
                                 valueRange = 0f..1.0f,
                                 steps = 10,
                             )
 
-                            val reasoningModeItems = listOf("跟随模型默认", "开启深度推理（模型深入思考）")
+                            val reasoningModeItems = listOf("Follow model default", "Enable deep reasoning (model thinks in depth)")
                             RuntimeDropdownField(
-                                title = "推理思考模式",
+                                title = "Reasoning / thinking mode",
                                 items = reasoningModeItems,
                                 selectedIndex = if (reasoningModeText == "enabled") 1 else 0,
                                 onSelectedIndexChange = { index ->
@@ -743,8 +743,8 @@ internal fun ModelEditorContent(
         // ---- 6. 高级特性与网络配置 (Collapsible) ----
         item {
             ModelEditorExpandableSection(
-                title = "高级特性与网络配置",
-                subtitle = "Tool Call、识图、Responses API、RPM 限速与请求头",
+                title = "Advanced features & network config",
+                subtitle = "Tool Call, vision, Responses API, RPM rate limit and request headers",
                 icon = RuntimeIconName.Shield,
                 expanded = advancedSectionExpanded,
                 onExpandedChange = { advancedSectionExpanded = it },
@@ -755,8 +755,8 @@ internal fun ModelEditorContent(
                                 isError = !rpmValid,
                                 supportingText = { if (!rpmValid) Text(stringResource(R.string.model_integer_nonnegative)) },
                                 modifier = Modifier.fillMaxWidth(),
-                                labelText = "单 Key 每分钟请求上限 (RPM)",
-                                placeholder = { Text("0 表示不限制") },
+                                labelText = "Per-Key requests per minute limit (RPM)",
+                                placeholder = { Text("0 means unlimited") },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             )
@@ -772,7 +772,7 @@ internal fun ModelEditorContent(
                                     isError = !keepRecentValid,
                                     supportingText = { if (!keepRecentValid) Text(stringResource(R.string.model_integer_positive)) },
                                     modifier = Modifier.weight(1f),
-                                    labelText = "压缩保留上限",
+                                    labelText = "Compaction retention limit",
                                     placeholder = { Text("20000") },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -783,32 +783,32 @@ internal fun ModelEditorContent(
                                     isError = !reserveValid,
                                     supportingText = { if (!reserveValid) Text(stringResource(R.string.model_integer_positive)) },
                                     modifier = Modifier.weight(1f),
-                                    labelText = "响应预留 Token",
+                                    labelText = "Reserved response Tokens",
                                     placeholder = { Text("16384") },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 )
                             }
                             Text(
-                                "仅本模型的压缩预算覆盖：触发压缩时保留最近 N token 进上下文、为回复预留 N token；留空使用全局默认。",
+                                "Compaction budget override for this Model only: when compaction triggers, keep the most recent N tokens in context and reserve N tokens for the reply; leave blank to use the global default.",
                                 style = RuntimeTheme.typography.bodySmall,
                                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
                             )
 
                             // 特性开关列表
                             EditorToggleRow(
-                                title = "支持函数调用 (Tool Call)",
-                                subtitle = "支持沙箱命令与工具调用闭环",
+                                title = "Supports function calling (Tool Call)",
+                                subtitle = "Supports the Sandbox command and Tool calling loop",
                                 checked = toolCallEnabled,
                                 onCheckedChange = { toolCallEnabled = it },
                             )
 
                             EditorToggleRow(
-                                title = "支持多模态识图 (Vision)",
+                                title = "Supports multimodal vision (Vision)",
                                 subtitle = if (!autoVisionInput) {
-                                    "模型目录显示所选模型均不支持图片输入，建议关闭以避免带图请求报错"
+                                    "The model catalog shows none of the selected models support image input; turning this off is recommended to avoid errors on requests with images"
                                 } else {
-                                    "向模型直接发送图片"
+                                    "Send images directly to the Model"
                                 },
                                 checked = visionEnabled,
                                 onCheckedChange = {
@@ -818,36 +818,36 @@ internal fun ModelEditorContent(
                             )
 
                             EditorToggleRow(
-                                title = "支持图片生成 (Image Generation)",
-                                subtitle = "模型响应可直接返回生成图片；仅确认支持时开启",
+                                title = "Supports image generation (Image Generation)",
+                                subtitle = "Model responses can return generated images directly; enable only if support is confirmed",
                                 checked = imageGenerationEnabled,
                                 onCheckedChange = { imageGenerationEnabled = it },
                             )
 
                             EditorToggleRow(
-                                title = "使用 Responses API",
-                                subtitle = "使用 /v1/responses 替代 completions",
+                                title = "Use Responses API",
+                                subtitle = "Use /v1/responses instead of completions",
                                 checked = responseApiEnabled,
                                 onCheckedChange = { responseApiEnabled = it },
                             )
 
                             EditorToggleRow(
                                 title = "Claude Prompt Caching",
-                                subtitle = "Anthropic 协议注入缓存断点，长会话最高省 90% 输入 Token",
+                                subtitle = "Injects cache breakpoints for the Anthropic protocol; long Sessions save input Tokens by up to 90%",
                                 checked = promptCachingEnabled,
                                 onCheckedChange = { promptCachingEnabled = it },
                             )
 
                             EditorToggleRow(
-                                title = "Prompt Cache 1 小时 TTL",
-                                subtitle = "扩大缓存有效期（需服务端支持扩展 TTL）",
+                                title = "Prompt Cache 1-hour TTL",
+                                subtitle = "Extend cache lifetime (requires server support for extended TTL)",
                                 checked = promptCacheTtl1h,
                                 onCheckedChange = { promptCacheTtl1h = it },
                             )
 
                             EditorToggleRow(
-                                title = "纯净排查模式",
-                                subtitle = "不注入系统提示词与工具定义",
+                                title = "Clean troubleshooting mode",
+                                subtitle = "Don't inject the system prompt or Tool definitions",
                                 checked = pureChatMode,
                                 onCheckedChange = { pureChatMode = it },
                             )
@@ -856,7 +856,7 @@ internal fun ModelEditorContent(
                                 value = customHeaders,
                                 onValueChange = { customHeaders = it },
                                 modifier = Modifier.fillMaxWidth(),
-                                labelText = "自定义 HTTP 请求头（多行 Key: Value）",
+                                labelText = "Custom HTTP request headers (multi-line Key: Value)",
                                 placeholder = { Text("X-Custom-Header: value\nHTTP-Referer: https://taixu.app") },
                                 minLines = 2,
                                 maxLines = 4,
@@ -893,9 +893,9 @@ internal fun ModelEditorContent(
             val parsedRpmLimit = rpmLimitText.trim().toIntOrNull() ?: 0
 
             val buttonText = if (effectiveModels.size > 1) {
-                "保存已勾选的 ${effectiveModels.size} 个模型"
+                "Save ${effectiveModels.size} selected models"
             } else {
-                "保存模型档案配置"
+                "Save Model profile config"
             }
 
             RuntimeButton(

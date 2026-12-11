@@ -63,7 +63,7 @@ object CustomIterationBootstrap {
      * 它不是合法仓库标识，Agent 必须先执行 `git remote get-url origin`。
      */
     const val FORK_REPO_PLACEHOLDER =
-        "<先执行 git remote get-url origin 解析 owner/name；禁止对 taixu-lab/taixu 执行 workflow_dispatch>"
+        "<First run git remote get-url origin to resolve owner/name; do not run workflow_dispatch on taixu-lab/taixu>"
 
     /** 工作流模板里的关键锚点，用于校验落盘内容确为可用模板。 */
     private const val WORKFLOW_REQUIRED_MARKER = "TAIXU_DEV_BUILD"
@@ -76,43 +76,43 @@ object CustomIterationBootstrap {
      */
     fun bootstrapPrompt(guestWorkspace: String, forkRepo: String? = null): String {
         val forkLabel = promptForkLabel(forkRepo)
-        return """我准备在太墟（TaiXu）的手机 Linux 虚拟沙盒中进行 TaiXu 自定义迭代。
+        return """I'm going to do custom TaiXu iteration inside TaiXu's on-phone Linux virtual sandbox.
 
-请按以下步骤引导我：
-1. 检查本地开发环境：
-   - 确认当前命令在 Linux PRoot 沙盒中执行（guest 视角工作区 = $guestWorkspace）；
-   - 确认独立工作区为 ~/$WORKSPACE_NAME；
-   - 优先使用 GitHub Actions 构建 TaiXuDev APK，无需在手机本地安装庞大的 Android SDK/NDK。
+Please guide me through the following steps:
+1. Check the local development environment:
+   - Confirm the current commands run inside the Linux PRoot sandbox (guest-view workspace = $guestWorkspace);
+   - Confirm the dedicated workspace is ~/$WORKSPACE_NAME;
+   - Prefer building the TaiXuDev APK with GitHub Actions, so there is no need to install the huge Android SDK/NDK locally on the phone.
 
-2. 检查并配置 GitHub 认证：
-   - 检查 gh CLI 与 Git 配置；
-   - 引导我使用 gh auth login（设备码流程）或 SSH Key 完成登录验证；
-   - 不要把 Token、私钥写入命令历史或日志中。
+2. Check and configure GitHub authentication:
+   - Check the gh CLI and Git configuration;
+   - Guide me to log in with gh auth login (device code flow) or an SSH key;
+   - Do not write tokens or private keys into command history or logs.
 
-3. 验证与克隆仓库：
-   - 为官方仓库 $OFFICIAL_REPO 点星；
-   - Fork $DEFAULT_BRANCH 分支到我的 GitHub 账户；
-   - 克隆前不要向 $guestWorkspace 写入任何文件（包括 .github 与 .agents）；
-   - 若 $guestWorkspace 为空目录，将 Fork 克隆进去（git clone <fork-url> $guestWorkspace）；
-   - 若该目录已经是 git 仓库，不要再次克隆，直接使用它。
+3. Verify and clone the repository:
+   - Star the official repository $OFFICIAL_REPO;
+   - Fork the $DEFAULT_BRANCH branch to my GitHub account;
+   - Do not write any files into $guestWorkspace before cloning (including .github and .agents);
+   - If $guestWorkspace is an empty directory, clone the fork into it (git clone <fork-url> $guestWorkspace);
+   - If that directory is already a git repository, do not clone again; use it directly.
 
-4. 遵循 $SKILL_NAME Skill 开发规范：
-   - Skill 已落在真实扫描根 $GUEST_ATTACHMENTS_SKILLS/$SKILL_NAME 与 $GUEST_WORKSPACE_SKILLS/$SKILL_NAME，按该规范修改；
-   - $guestWorkspace/.agents/skills 不是自动扫描根。只有在希望把项目级 Skill 提交进 Fork 时，才在克隆完成之后复制：
+4. Follow the $SKILL_NAME Skill development conventions:
+   - The Skill is already placed in the real scan roots $GUEST_ATTACHMENTS_SKILLS/$SKILL_NAME and $GUEST_WORKSPACE_SKILLS/$SKILL_NAME; make changes according to those conventions;
+   - $guestWorkspace/.agents/skills is not an automatic scan root. Only if you want to commit a project-level Skill into the fork, copy it after cloning is complete:
      mkdir -p $guestWorkspace/.agents/skills && cp -a $GUEST_ATTACHMENTS_SKILLS/$SKILL_NAME $guestWorkspace/.agents/skills/
-   - 工作流模板缓存在 $GUEST_WORKFLOW_CACHE（位于克隆目标之外）。官方 main 已包含 $WORKFLOW_RELATIVE；若 Fork 缺少该文件或内容过旧，克隆完成后再复制并提交：
+   - The workflow template is cached at $GUEST_WORKFLOW_CACHE (outside the clone target). Official main already contains $WORKFLOW_RELATIVE; if the fork is missing that file or it is outdated, copy and commit it after cloning:
      mkdir -p $guestWorkspace/.github/workflows && cp $GUEST_WORKFLOW_CACHE $guestWorkspace/$WORKFLOW_RELATIVE
-   - 编写或调整功能后运行单元测试验证（./gradlew testDebugUnitTest）；
-   - 提交修改并推送到 Fork 仓库的特性分支。
+   - After writing or adjusting features, run unit tests to verify (./gradlew testDebugUnitTest);
+   - Commit the changes and push to a feature branch of the fork repository.
 
-5. 通过 GitHub Actions 构建独立的 TaiXuDev APK：
-   - 构建目标仓库 = $forkLabel；
-   - 若该值不是 owner/name，先在 $guestWorkspace 执行 git remote get-url origin，用解析出的 Fork 触发 $WORKFLOW_RELATIVE；
-   - 禁止对 $OFFICIAL_REPO_SLUG 执行 workflow_dispatch（contributor 没有权限，会返回 403）；
-   - 实时监控构建进度并在成功后下载 APK 至手机；
-   - 校验包名 top.wkbin.taixu.dev 和应用名 TaiXuDev，与正式版独立共存。
+5. Build a standalone TaiXuDev APK via GitHub Actions:
+   - Build target repository = $forkLabel;
+   - If that value is not owner/name, first run git remote get-url origin in $guestWorkspace and trigger $WORKFLOW_RELATIVE on the resolved fork;
+   - Do not run workflow_dispatch on $OFFICIAL_REPO_SLUG (contributors lack permission and will get 403);
+   - Monitor build progress in real time and download the APK to the phone on success;
+   - Verify the package name top.wkbin.taixu.dev and app name TaiXuDev, so it coexists independently with the release version.
 
-6. 若体验满意，协助我生成标准 PR 提交到 $OFFICIAL_REPO。"""
+6. If I'm happy with the result, help me create a standard PR to $OFFICIAL_REPO."""
     }
 
     /** 合法 `owner/name` 原样返回；否则返回要求 Agent 读取 `git remote` 的占位符。 */
@@ -135,7 +135,7 @@ object CustomIterationBootstrap {
     ): BootstrapResult {
         val workspace = File(paths.hostHomeDir, WORKSPACE_NAME)
         if (!ensureDirectory(workspace)) {
-            return failure("无法创建迭代工作区：${workspace.absolutePath}")
+            return failure("Cannot create iteration workspace: ${workspace.absolutePath}")
         }
 
         val missing = mutableListOf<String>()
@@ -145,7 +145,7 @@ object CustomIterationBootstrap {
             deploy(assets, ASSET_WORKFLOW, File(paths.attachmentsDir, WORKFLOW_CACHE_RELATIVE), missing)
 
             if (missing.isNotEmpty()) {
-                failure("缺少内置资产：${missing.joinToString(", ")}")
+                failure("Missing built-in assets: ${missing.joinToString(", ")}")
             } else {
                 BootstrapResult(
                     success = true,
@@ -176,7 +176,7 @@ object CustomIterationBootstrap {
             return
         }
         if (assetPath == ASSET_WORKFLOW && !String(bytes).contains(WORKFLOW_REQUIRED_MARKER)) {
-            missing += "$assetPath（缺少 $WORKFLOW_REQUIRED_MARKER 锚点）"
+            missing += "$assetPath (missing $WORKFLOW_REQUIRED_MARKER anchor)"
             return
         }
         if (target.isFile && target.length() == bytes.size.toLong()) {
@@ -185,7 +185,7 @@ object CustomIterationBootstrap {
         }
         val parent = target.parentFile
         if (parent != null && !ensureDirectory(parent)) {
-            missing += "$assetPath（无法创建目录 ${parent.absolutePath}）"
+            missing += "$assetPath (cannot create directory ${parent.absolutePath})"
             return
         }
         target.writeBytes(bytes)

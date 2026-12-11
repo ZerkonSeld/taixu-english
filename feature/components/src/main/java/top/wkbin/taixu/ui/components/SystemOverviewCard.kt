@@ -23,7 +23,7 @@ fun SystemOverviewCard(name: String, address: String, workspace: String, loading
                     Text(address, style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Text(if (loading) "连接中" else if (error != null) "连接失败" else "已连接",
+                Text(if (loading) "Connecting" else if (error != null) "Connection failed" else "Connected",
                     style = RuntimeTheme.typography.labelMedium, color = if (error != null) RuntimeTheme.colorScheme.error else RuntimeTheme.colorScheme.primary)
             }
             Text(workspace, style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant,

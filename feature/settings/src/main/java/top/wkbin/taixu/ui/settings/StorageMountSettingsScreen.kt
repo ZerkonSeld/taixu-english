@@ -80,7 +80,7 @@ fun StorageMountSettingsScreen(
         containerColor = RuntimeTheme.colorScheme.surface,
         topBar = {
             RuntimeTopBar(
-                title = "存储挂载与共享",
+                title = "Storage mounts and sharing",
                 onBack = onBack,
                 scrollBehavior = scrollBehavior,
             )
@@ -96,14 +96,14 @@ fun StorageMountSettingsScreen(
         ) {
             item {
                 NoticeBanner(
-                    text = "挂载仅作用于 Linux 沙箱内的进程（终端、智枢 Agent、构建任务与后台服务），不影响文件浏览器——文件浏览器始终直接访问宿主存储。挂载在会话启动时注入，修改后新建的终端 / 构建任务才会应用。完整读写还需在系统设置中授予「所有文件访问」权限。",
+                    text = "Mounts only apply to processes inside the Linux Sandbox (Terminal, Hub Agent, Build Tasks and background services), not the file browser—the file browser always accesses Host storage directly. Mounts are injected when a Session starts; after changes, only newly created Terminals / Build Tasks apply them. Full read/write also requires granting \"All files access\" in system Settings.",
                 )
             }
 
             if (localMountsOnly) {
                 item {
                     NoticeBanner(
-                        text = "当前主系统为 SSH 远程服务器，挂载仅对本地 PRoot 沙箱生效，不会同步到远程服务器。如需调整挂载，请先在「Linux 系统管理」切回本地系统。",
+                        text = "The current main system is an SSH remote server. Mounts only apply to the local PRoot Sandbox and are not synced to the remote server. To adjust mounts, switch back to the local system in \"Linux System Management\" first.",
                         isError = true,
                     )
                 }
@@ -111,11 +111,11 @@ fun StorageMountSettingsScreen(
 
             // 1. 系统预置快捷挂载
             item {
-                PersonalizationSection("系统预设快捷挂载") {
+                PersonalizationSection("System preset quick mounts") {
                     PreferenceSurface(first = true, last = false) {
                         MountToggleRow(
                             icon = RuntimeIconName.FolderDownload,
-                            title = "下载目录 (Download)",
+                            title = "Downloads (Download)",
                             hostPath = "/storage/emulated/0/Download",
                             guestPath = "/sdcard/Download",
                             checked = downloadEnabled,
@@ -126,7 +126,7 @@ fun StorageMountSettingsScreen(
                     PreferenceSurface(first = false, last = false) {
                         MountToggleRow(
                             icon = RuntimeIconName.Document,
-                            title = "文档目录 (Documents)",
+                            title = "Documents (Documents)",
                             hostPath = "/storage/emulated/0/Documents",
                             guestPath = "/sdcard/Documents",
                             checked = documentsEnabled,
@@ -137,7 +137,7 @@ fun StorageMountSettingsScreen(
                     PreferenceSurface(first = false, last = true) {
                         MountToggleRow(
                             icon = RuntimeIconName.SdCard,
-                            title = "完整共享存储 (/sdcard)",
+                            title = "Full shared storage (/sdcard)",
                             hostPath = "/storage/emulated/0",
                             guestPath = "/sdcard",
                             checked = sharedStorageEnabled,
@@ -155,9 +155,9 @@ fun StorageMountSettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    RuntimeSectionTitle("自定义映射绑定", modifier = Modifier.weight(1f))
+                    RuntimeSectionTitle("Custom mapping bindings", modifier = Modifier.weight(1f))
                     RuntimeIconButton(onClick = { showAddDialog = true }, enabled = !localMountsOnly,
-                        contentDescription = "新增挂载") {
+                        contentDescription = "Add mount") {
                         RuntimeIcon(RuntimeIconName.Plus, Modifier.size(20.dp))
                     }
                 }
@@ -178,12 +178,12 @@ fun StorageMountSettingsScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
-                                "暂无自定义挂载点",
+                                "No custom mount points",
                                 style = RuntimeTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                                 color = RuntimeTheme.colorScheme.onSurface,
                             )
                             Text(
-                                "点击上方“新增挂载”将 Android 目录映射进 Linux 沙箱（仅终端 / 智枢 / 构建可见）",
+                                "Tap \"Add mount\" above to map an Android directory into the Linux Sandbox (visible only to Terminal / Hub / Build)",
                                 style = RuntimeTheme.typography.bodySmall,
                                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
                             )
@@ -223,7 +223,7 @@ fun StorageMountSettingsScreen(
                                 val bindingError = remember(binding) { StorageMountBinding.validationError(binding) }
                                 if (bindingError != null) {
                                     Text(
-                                        text = "无效挂载：$bindingError（删除后重新添加）",
+                                        text = "Invalid mount: $bindingError (delete and add again)",
                                         style = RuntimeTheme.typography.labelSmall,
                                         color = RuntimeTheme.colorScheme.error,
                                     )
@@ -248,7 +248,7 @@ fun StorageMountSettingsScreen(
                                     .minimumInteractiveComponentSize()
                                     .size(48.dp),
                                 enabled = !localMountsOnly,
-                                contentDescription = "删除挂载点 ${binding.name}",
+                                contentDescription = "Delete mount point ${binding.name}",
                             ) {
                                 RuntimeIcon(
                                     name = RuntimeIconName.Trash,
@@ -266,9 +266,9 @@ fun StorageMountSettingsScreen(
     pendingDeleteBinding?.let { binding ->
         RuntimeAlertDialog(
             onDismissRequest = { pendingDeleteBindingId = null },
-            title = { Text("删除挂载点", fontWeight = FontWeight.Medium) },
+            title = { Text("Delete mount point", fontWeight = FontWeight.Medium) },
             text = {
-                Text("确定要删除挂载点「${binding.name}」（${binding.hostPath} ➔ ${binding.guestPath}）吗？删除后新建的终端 / 构建任务将不再映射该目录。")
+                Text("Delete mount point \"${binding.name}\" (${binding.hostPath} ➔ ${binding.guestPath})? New Terminal / Build tasks will no longer map this directory.")
             },
             confirmButton = {
                 TextButton(
@@ -280,11 +280,11 @@ fun StorageMountSettingsScreen(
                         containerColor = RuntimeTheme.colorScheme.error,
                     ),
                 ) {
-                    Text("确认删除")
+                    Text("Confirm delete")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDeleteBindingId = null }) { Text("取消") }
+                TextButton(onClick = { pendingDeleteBindingId = null }) { Text("Cancel") }
             },
         )
     }

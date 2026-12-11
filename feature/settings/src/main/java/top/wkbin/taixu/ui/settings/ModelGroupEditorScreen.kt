@@ -100,12 +100,12 @@ fun ModelGroupEditorScreen(
         containerColor = RuntimeTheme.colorScheme.surface,
         topBar = {
             RuntimeTopBar(
-                title = if (groupId == null) "新建故障转移组" else "编辑故障转移组",
+                title = if (groupId == null) "New Failover Group" else "Edit Failover Group",
                 onBack = onBack,
                 actions = {
                     RuntimeIconButton(
                         onClick = { showAddDialog = true },
-                        contentDescription = "添加候选模型",
+                        contentDescription = "Add Candidate Model",
                     ) {
                         RuntimeIcon(RuntimeIconName.Plus, Modifier.size(20.dp))
                     }
@@ -129,14 +129,14 @@ fun ModelGroupEditorScreen(
                     RuntimeFilledTextField(
                         value = name,
                         onValueChange = { name = it },
-                        label = { Text("模型组名称（如：编程主力 / 无人值守容灾）") },
+                        label = { Text("Model group name (e.g. Main Coding / Unattended Failover)") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                     )
                     RuntimeFilledTextField(
                         value = description,
                         onValueChange = { description = it },
-                        label = { Text("用途说明（可选）") },
+                        label = { Text("Description (optional)") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                     )
@@ -145,7 +145,7 @@ fun ModelGroupEditorScreen(
 
             item(key = "group-policy") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RuntimeSectionTitle("自动降级策略")
+                    RuntimeSectionTitle("Auto-fallback Policy")
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -154,17 +154,17 @@ fun ModelGroupEditorScreen(
                             selected = selectedPolicy == ModelFallbackPolicy.RETRYABLE_FAILURES,
                             onClick = { policyId = ModelFallbackPolicy.RETRYABLE_FAILURES.id },
                             shape = RuntimeTheme.shapes.small,
-                            label = { Text("常规容灾（429/欠费/5xx/超时）") },
+                            label = { Text("Standard failover (429/billing/5xx/timeout)") },
                         )
                         RuntimeFilterChip(
                             selected = selectedPolicy == ModelFallbackPolicy.ANY_ERROR,
                             onClick = { policyId = ModelFallbackPolicy.ANY_ERROR.id },
                             shape = RuntimeTheme.shapes.small,
-                            label = { Text("激进容灾（任意远端报错均降级）") },
+                            label = { Text("Aggressive failover (fall back on any remote error)") },
                         )
                     }
                     Text(
-                        "请求始终优先命中首位健康模型以保持前缀缓存与原生推理链；触发故障后自动冷却并切换至下一顺位并重新计算上下文窗口。",
+                        "Requests always go to the first healthy model first to preserve prefix cache and native reasoning chains; on failure, the model cools down automatically, the next in order takes over, and the context window is recalculated.",
                         style = RuntimeTheme.typography.bodySmall,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
@@ -177,11 +177,11 @@ fun ModelGroupEditorScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    RuntimeSectionTitle("主备顺位链（${members.size}）")
+                    RuntimeSectionTitle("Primary/backup order (${members.size})")
                     RuntimeFilledTonalButton(onClick = { showAddDialog = true }) {
                         RuntimeIcon(RuntimeIconName.Plus, Modifier.size(18.dp))
                         Spacer(Modifier.size(6.dp))
-                        Text("添加模型")
+                        Text("Add Model")
                     }
                 }
             }
@@ -190,8 +190,8 @@ fun ModelGroupEditorScreen(
                 item(key = "group-members-empty") {
                     EmptyPanel(
                         RuntimeIconName.Hub,
-                        "尚未添加候选模型",
-                        "建议按「主力模型 → 同级备选 → 高性价比兜底」顺序排列",
+                        "No candidate models added yet",
+                        "Recommended order: \"Main model → Same-tier backup → Cost-effective fallback\"",
                     )
                 }
             }
@@ -233,17 +233,17 @@ fun ModelGroupEditorScreen(
             item(key = "group-actions") {
                 Spacer(Modifier.height(4.dp))
                 RuntimeActionRow(spacing = 20.dp) {
-                    RuntimeTextButton(onClick = onBack, enabled = !saving) { Text("取消") }
+                    RuntimeTextButton(onClick = onBack, enabled = !saving) { Text("Cancel") }
                     RuntimeButton(
                         enabled = !saving,
                         onClick = {
                             val trimmedName = name.trim()
                             if (trimmedName.isBlank()) {
-                                Toast.makeText(context, "请输入模型组名称", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Please enter a model group name", Toast.LENGTH_SHORT).show()
                                 return@RuntimeButton
                             }
                             if (members.none { it.enabled && it.modelId in modelsById }) {
-                                Toast.makeText(context, "请至少保留一个已启用的有效模型成员", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Keep at least one enabled, valid model member", Toast.LENGTH_SHORT).show()
                                 return@RuntimeButton
                             }
                             saving = true
@@ -261,12 +261,12 @@ fun ModelGroupEditorScreen(
                                     onSaved()
                                 }.onFailure { err ->
                                     saving = false
-                                    Toast.makeText(context, err.message ?: "保存失败", Toast.LENGTH_LONG).show()
+                                    Toast.makeText(context, err.message ?: "Save failed", Toast.LENGTH_LONG).show()
                                 }
                             }
                         },
                     ) {
-                        Text("保存模型组")
+                        Text("Save Model Group")
                     }
                 }
             }
@@ -301,14 +301,14 @@ private fun GroupMemberOrderRow(
     onToggleEnabled: (Boolean) -> Unit,
     onRemove: () -> Unit,
 ) {
-    val roleTag = if (index == 0) "#1 主力" else "#${index + 1} 备选"
+    val roleTag = if (index == 0) "#1 Primary" else "#${index + 1} Backup"
     val concreteModel = member.modelVariant?.takeIf { it.isNotBlank() }
         ?: entity?.model?.substringBefore(',')?.trim().orEmpty()
-    val title = entity?.name?.ifBlank { entity.provider } ?: "已删除档案（${member.modelId.take(8)}）"
+    val title = entity?.name?.ifBlank { entity.provider } ?: "Deleted profile (${member.modelId.take(8)})"
     val subtitle = if (entity != null) {
         "$roleTag · ${entity.provider} · $concreteModel"
     } else {
-        "$roleTag · 原模型档案已不存在，建议移除"
+        "$roleTag · Original model profile no longer exists; removal recommended"
     }
 
     RuntimeCard(
@@ -343,13 +343,13 @@ private fun GroupMemberOrderRow(
                 )
             }
             RuntimeSwitch(checked = member.enabled, onCheckedChange = onToggleEnabled)
-            RuntimeIconButton(onClick = onMoveUp, enabled = index > 0, contentDescription = "上移顺位") {
+            RuntimeIconButton(onClick = onMoveUp, enabled = index > 0, contentDescription = "Move Up") {
                 RuntimeIcon(RuntimeIconName.ChevronUp, Modifier.size(18.dp))
             }
-            RuntimeIconButton(onClick = onMoveDown, enabled = index < total - 1, contentDescription = "下移顺位") {
+            RuntimeIconButton(onClick = onMoveDown, enabled = index < total - 1, contentDescription = "Move Down") {
                 RuntimeIcon(RuntimeIconName.ChevronDown, Modifier.size(18.dp))
             }
-            RuntimeIconButton(onClick = onRemove, contentDescription = "移除成员") {
+            RuntimeIconButton(onClick = onRemove, contentDescription = "Remove Member") {
                 RuntimeIcon(RuntimeIconName.Trash, Modifier.size(18.dp), RuntimeTheme.colorScheme.error)
             }
         }

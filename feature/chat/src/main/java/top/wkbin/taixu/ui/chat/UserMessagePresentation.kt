@@ -2,16 +2,16 @@ package top.wkbin.taixu.ui.chat
 
 // These markers also recognize persisted messages after the app language changes.
 private val attachmentHeaders = listOf(
-    "[附件：已复制并挂载到 Linux 沙箱]\n",
+    "[Attachment: copied and mounted into the Linux sandbox]\n",
     "[Attachments copied and mounted in the Linux sandbox]\n",
 )
 private val attachmentHints = listOf(
-    "需要通过工具访问时，请使用 base 在上述绝对路径读取；不要使用 Android content:// URI 或宿主机路径。",
+    "When tool access is needed, use base to read from the absolute path above; do not use Android content:// URIs or host paths.",
     "When tool access is needed, use base to read the absolute paths above. Do not use Android content:// URIs or host paths.",
 )
 private val attachmentPrompts = setOf(
-    "请分析附带的图片：",
-    "请分析并处理以下附带的文件：",
+    "Please analyze the attached image: ",
+    "Please analyze and process the following attached files: ",
     "Analyze the attached images:",
     "Analyze the following attached files:",
 )
@@ -34,7 +34,7 @@ internal fun userMessageDisplayText(text: String, hasImagePreviews: Boolean): St
     val userText = text.substring(0, headerIndex).trimEnd()
         .takeUnless { it in attachmentPrompts }.orEmpty()
     val files = rows.filterNot {
-        hasImagePreviews && it.groupValues[1] in setOf("图片", "Image")
+        hasImagePreviews && it.groupValues[1] in setOf("Image", "Image")
     }.map { it.groupValues[2] }
     val trailingText = text.substring(hintIndex + hint.length).trim()
     return (listOf(userText) + files + trailingText)

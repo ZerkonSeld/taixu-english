@@ -76,7 +76,7 @@ internal fun BotDirectEmptyHero(
         } else {
             listOf(
                 stringResource(R.string.fbot_dm_empty_member_1),
-                "结合你的「${bot.role}」专长，告诉我你可以帮我完成哪些具体任务？",
+                "Based on your \"${bot.role}\" expertise, what specific tasks can you help me with?",
             )
         }
         Column(
@@ -150,7 +150,7 @@ internal fun BotDirectApprovalBanner(
             }
         }
         Text(
-            text = "去处理",
+            text = "Handle",
             style = RuntimeTheme.typography.labelMedium,
             color = RuntimeTheme.colorScheme.primary,
         )

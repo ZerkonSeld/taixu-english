@@ -20,9 +20,9 @@ internal fun toolDisplayName(call: ToolCall): String {
             if (server != null && tool != null) return "$server · $tool"
         }
         return when (action) {
-            "list" -> "能力目录"
-            "inspect" -> "能力清单"
-            "script" -> "能力脚本"
+            "list" -> "Capability directory"
+            "inspect" -> "Capability manifest"
+            "script" -> "Capability scripts"
             else -> "use_capability"
         }
     }

@@ -70,19 +70,19 @@ internal fun StorageTreemapCard(
     val blocks = treemapBlocks(categories, focused)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(focused?.name ?: "存储树图", style = RuntimeTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(focused?.name ?: "Storage treemap", style = RuntimeTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                if (focused == null) "面积代表占用 · 点击方块下钻到细项" else "全部 › ${focused.name} · ${formatStorageSize(focused.entries.sumOf { it.bytes })}",
+                if (focused == null) "Area represents usage · tap a block to drill down" else "All › ${focused.name} · ${formatStorageSize(focused.entries.sumOf { it.bytes })}",
                 style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
         if (focused != null) RuntimeTextButton(onClick = { onFocus(null) }) {
-            Text("返回上级", style = RuntimeTheme.typography.labelMedium, maxLines = 1)
+            Text("Back", style = RuntimeTheme.typography.labelMedium, maxLines = 1)
         }
     }
     if (blocks.isEmpty()) {
-        Text("当前筛选下没有可展示的数据", Modifier.padding(vertical = 24.dp), style = RuntimeTheme.typography.bodySmall,
+        Text("No data to show for the current filter", Modifier.padding(vertical = 24.dp), style = RuntimeTheme.typography.bodySmall,
             color = RuntimeTheme.colorScheme.onSurfaceVariant)
         return@SettingsDetailCard
     }
@@ -125,7 +125,7 @@ private fun treemapBlocks(categories: List<StorageCategory>, focused: StorageCat
     }
     return if (rest > 0) {
         val count = focused.entries.count { it.bytes > 0 } - kept.size
-        blocks + TreemapBlock(TREEMAP_OTHERS_KEY, "其他 $count 项", formatStorageSize(rest), rest,
+        blocks + TreemapBlock(TREEMAP_OTHERS_KEY, "$count other items", formatStorageSize(rest), rest,
             RuntimeTheme.colorScheme.surfaceContainerHighest)
     } else blocks
 }
@@ -138,7 +138,7 @@ private fun TreemapCanvas(
     onTap: (TreemapBlock) -> Unit,
     modifier: Modifier,
 ) = BoxWithConstraints(modifier.semantics {
-    contentDescription = blocks.joinToString("；") { "${it.label} ${it.caption}" }
+    contentDescription = blocks.joinToString("; ") { "${it.label} ${it.caption}" }
 }) {
     val width = constraints.maxWidth.toFloat()
     val height = constraints.maxHeight.toFloat()
@@ -219,14 +219,14 @@ private fun TreemapSelection(block: TreemapBlock, scopeTotal: Long, onDetail: (S
         Column(Modifier.weight(1f)) {
             Text(block.label, style = RuntimeTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val entry = block.entry
-            val extra = entry?.let { " · ${formatStorageCount(it.fileCount)} 个文件" }.orEmpty()
-            Text("${formatStorageSize(block.bytes)} · 占 ${formatStorageShare(block.bytes, scopeTotal)}$extra",
+            val extra = entry?.let { " · ${formatStorageCount(it.fileCount)} files" }.orEmpty()
+            Text("${formatStorageSize(block.bytes)} · ${formatStorageShare(block.bytes, scopeTotal)}$extra",
                 style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
         }
         block.entry?.let { entry ->
             RuntimeFilledTonalButton(onClick = { onDetail(entry) }) {
-                Text(if (entry.cleanable) "清理" else "详情", style = RuntimeTheme.typography.labelMedium, maxLines = 1)
+                Text(if (entry.cleanable) "Clean up" else "Details", style = RuntimeTheme.typography.labelMedium, maxLines = 1)
             }
         }
     }

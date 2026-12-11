@@ -15,8 +15,8 @@ import top.wkbin.taixu.core.model.McpServerConfig
 import top.wkbin.taixu.ui.components.RuntimePreview
 
 /** No ViewModels, services, credentials, or connection probes are created by these fixtures. */
-@Preview(name = "服务状态 · 浅色", widthDp = 360, heightDp = 900, locale = "zh")
-@Preview(name = "服务状态 · 深色大字体", widthDp = 360, heightDp = 900, fontScale = 1.3f,
+@Preview(name = "Service Status · Light", widthDp = 360, heightDp = 900, locale = "zh")
+@Preview(name = "Service Status · Dark Large Font", widthDp = 360, heightDp = 900, fontScale = 1.3f,
     uiMode = Configuration.UI_MODE_NIGHT_YES, locale = "zh")
 @Composable
 private fun PreferenceStatePreview() {
@@ -24,22 +24,22 @@ private fun PreferenceStatePreview() {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             McpServerItemCard(
-                server = McpServerConfig(id = "online", name = "工作区文件与项目分析服务",
-                    description = "提供当前工作区的文件查询与分析能力", isEnabled = true),
+                server = McpServerConfig(id = "online", name = "Workspace File & Project Analysis Service",
+                    description = "Provides file query and analysis for the current Workspace", isEnabled = true),
                 connectionState = McpConnectionState.ONLINE, error = null, togglePending = false,
-                requiredComponentName = null, toolCount = 12, authLabel = "已授权", authOk = true,
+                requiredComponentName = null, toolCount = 12, authLabel = "Authorized", authOk = true,
                 onToggle = {}, onClickDetail = {})
             McpServerItemCard(
-                server = McpServerConfig(id = "blocked", name = "等待安装的工具服务", isEnabled = false),
+                server = McpServerConfig(id = "blocked", name = "Tool service awaiting install", isEnabled = false),
                 connectionState = McpConnectionState.UNKNOWN, error = null, togglePending = false,
-                requiredComponentName = "示例组件", toolCount = null, authLabel = null, authOk = false,
+                requiredComponentName = "Sample Component", toolCount = null, authLabel = null, authOk = false,
                 onToggle = {}, onClickDetail = {})
             McpServerItemCard(
-                server = McpServerConfig(id = "offline", name = "离线的外部服务", isEnabled = true),
-                connectionState = McpConnectionState.OFFLINE, error = "暂时无法连接，请在详情中检查服务配置。",
+                server = McpServerConfig(id = "offline", name = "Offline external service", isEnabled = true),
+                connectionState = McpConnectionState.OFFLINE, error = "Unable to connect right now; check the service config in details.",
                 togglePending = false, requiredComponentName = null, toolCount = 0,
-                authLabel = "未授权", authOk = false, onToggle = {}, onClickDetail = {})
-            EditorToggleRow("自动适配模型能力", "依据当前模型提供的能力显示相关选项", true, onCheckedChange = {})
+                authLabel = "Not authorized", authOk = false, onToggle = {}, onClickDetail = {})
+            EditorToggleRow("Auto-adapt to Model Capabilities", "Show relevant options based on the current model's capabilities", true, onCheckedChange = {})
         }
     }
 }

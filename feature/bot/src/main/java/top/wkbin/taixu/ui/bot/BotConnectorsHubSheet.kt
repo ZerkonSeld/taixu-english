@@ -75,7 +75,7 @@ internal fun BotConnectorsHubSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        title = if (connectedCount > 0) "连接器与技能（已连 $connectedCount）" else "连接器与技能中心",
+        title = if (connectedCount > 0) "Connectors & Skills ($connectedCount connected)" else "Connectors & Skills Center",
         scrollState = scrollState,
     ) {
         BoxWithConstraints(
@@ -97,12 +97,12 @@ internal fun BotConnectorsHubSheet(
                     BotSearchField(
                         query = query,
                         onQueryChange = { query = it },
-                        placeholder = "搜索应用、网页授权或技能…",
+                        placeholder = "Search apps, web authorizations or Skills…",
                         modifier = Modifier.weight(1f),
                     )
                     if (onOpenBotTemplates != null) {
                         BotCompactPill(
-                            text = "Bot 市场",
+                            text = "Bot Market",
                             onClick = {
                                 onDismiss()
                                 onOpenBotTemplates()
@@ -132,9 +132,9 @@ internal fun BotConnectorsHubSheet(
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(
                             text = if (snapshot.takeover.humanInControl) {
-                                "🖐️ 人工接管中 · 共浏览已暂停"
+                                "🖐️ Manual takeover · Co-browsing paused"
                             } else {
-                                "内置浏览器共浏览与人工接管"
+                                "Built-in browser co-browsing & manual takeover"
                             },
                             style = RuntimeTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
@@ -142,7 +142,7 @@ internal fun BotConnectorsHubSheet(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = "遇到扫码、验证码或支付确认时可随时接手操作",
+                            text = "Take over at any time for QR scans, captchas or payment confirmations",
                             style = RuntimeTheme.typography.labelSmall,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -150,7 +150,7 @@ internal fun BotConnectorsHubSheet(
                         )
                     }
                     BotCompactPill(
-                        text = "打开网页",
+                        text = "Open web page",
                         primary = snapshot.takeover.humanInControl,
                         onClick = { onOpenWebUrl(snapshot.takeover.activeUrl) },
                     )
@@ -169,9 +169,9 @@ internal fun BotConnectorsHubSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Column(Modifier.weight(1f).padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text("无人值守域名安全锁", style = RuntimeTheme.typography.labelLarge, maxLines = 1)
+                        Text("Unattended domain safety lock", style = RuntimeTheme.typography.labelLarge, maxLines = 1)
                         Text(
-                            "禁止定时任务在后台擅自打开新站点",
+                            "Prevent scheduled tasks from opening new sites in the background on their own",
                             style = RuntimeTheme.typography.labelSmall,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -192,7 +192,7 @@ internal fun BotConnectorsHubSheet(
                     RuntimeFilterChip(
                         selected = selectedCategory == null,
                         onClick = { selectedCategory = null },
-                        label = { Text("全部") },
+                        label = { Text("All") },
                     )
                     BotConnectorCategory.entries.forEach { cat ->
                         RuntimeFilterChip(
@@ -204,7 +204,7 @@ internal fun BotConnectorsHubSheet(
                     RuntimeFilterChip(
                         selected = selectedCategory == "PHONE_SKILLS",
                         onClick = { selectedCategory = "PHONE_SKILLS" },
-                        label = { Text("手机技能 (${snapshot.phoneSkills.size})") },
+                        label = { Text("Phone Skills (${snapshot.phoneSkills.size})") },
                     )
                 }
 
@@ -245,14 +245,14 @@ internal fun BotConnectorsHubSheet(
                 }
 
                 if (selectedCategory == null || selectedCategory == "PHONE_SKILLS") {
-                    RuntimeSectionTitle("本机应用操控技能")
+                    RuntimeSectionTitle("On-device app control Skills")
                     if (snapshot.phoneSkills.isEmpty()) {
                         top.wkbin.taixu.ui.components.RuntimeSheetCard(
                             contentPadding = PaddingValues(16.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(
-                                text = "Bot 在虚拟屏完成至少 3 步手机 App 操作后会自动沉淀技能草稿；遇到密码与支付页自动停下交还人工。",
+                                text = "After the Bot completes at least 3 phone app steps on the virtual screen, a Skill draft is saved automatically; it stops and hands back to you on password and payment pages.",
                                 style = RuntimeTheme.typography.labelSmall,
                                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
                             )
@@ -298,7 +298,7 @@ internal fun BotConnectorsHubSheet(
                             onOpenWebUrl(authUrl)
                         }
                         .onFailure { err ->
-                            oauthError = err.message ?: "该端点不支持自动 OAuth 发现，请改用静态令牌或网页登录"
+                            oauthError = err.message ?: "This endpoint doesn't support automatic OAuth discovery; use a static token or web sign-in instead"
                         }
                 }
             },

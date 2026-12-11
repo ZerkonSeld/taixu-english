@@ -124,7 +124,7 @@ internal fun DeliveryArtifactRow(
                 runCatching {
                     context.contentResolver.openOutputStream(uri)?.use { output ->
                         target.inputStream().use { it.copyTo(output, 64 * 1024) }
-                    } ?: error("无法写入目标位置")
+                    } ?: error("Unable to write to the target location")
                 }.isSuccess
             }
             Toast.makeText(

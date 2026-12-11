@@ -44,14 +44,14 @@ internal fun TwinPhoneChromeBar(
         RuntimeIconButton(
             onClick = { onInjectKey(KeyEvent.KEYCODE_BACK) },
             modifier = Modifier.size(40.dp),
-            contentDescription = "返回",
+            contentDescription = "Back",
         ) {
             RuntimeIcon(RuntimeIconName.Back, Modifier.size(22.dp), RuntimeTheme.colorScheme.onSurface)
         }
         RuntimeIconButton(
             onClick = { onInjectKey(KeyEvent.KEYCODE_HOME) },
             modifier = Modifier.size(40.dp),
-            contentDescription = "主页",
+            contentDescription = "Home",
         ) {
             RuntimeIcon(RuntimeIconName.Home, Modifier.size(22.dp), RuntimeTheme.colorScheme.onSurface)
         }
@@ -84,18 +84,18 @@ internal fun TwinPhoneIdleControls(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spacer(Modifier.weight(1f))
-        RuntimeTextButton(onClick = onMoveToMain) { Text("到主屏") }
+        RuntimeTextButton(onClick = onMoveToMain) { Text("To main screen") }
         RuntimeIconButton(
             onClick = onRestart,
             modifier = Modifier.size(38.dp),
-            contentDescription = "重启后台屏",
+            contentDescription = "Restart background screen",
         ) {
             RuntimeIcon(RuntimeIconName.Refresh, Modifier.size(20.dp), RuntimeTheme.colorScheme.onSurface)
         }
         RuntimeIconButton(
             onClick = onClose,
             modifier = Modifier.size(38.dp),
-            contentDescription = "关闭后台屏",
+            contentDescription = "Close background screen",
         ) {
             RuntimeIcon(RuntimeIconName.PowerSettingsNew, Modifier.size(20.dp), RuntimeTheme.colorScheme.error)
         }

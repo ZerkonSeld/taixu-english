@@ -28,15 +28,15 @@ data class GroupTeam(
     }
 
     fun validate() {
-        require(adminBotId in memberIds) { "主控必须在团队中" }
-        require(supervisors.keys.all { it in memberIds && it != adminBotId }) { "只能设置普通团队成员的上级" }
-        require(supervisors.values.all { it in memberIds }) { "直属上级必须是本团队成员" }
+        require(adminBotId in memberIds) { "The lead must be in the team" }
+        require(supervisors.keys.all { it in memberIds && it != adminBotId }) { "A supervisor can only be set for regular team members" }
+        require(supervisors.values.all { it in memberIds }) { "The direct supervisor must be a member of this team" }
         memberIds.forEach { id ->
             var current: String? = id
             val visited = mutableSetOf<String>()
             while (current != null) {
-                require(visited.add(current)) { "上下级关系不能形成循环" }
-                require(visited.size <= MAX_LEVELS) { "团队最多支持三层；简单任务保持直属关系" }
+                require(visited.add(current)) { "Reporting relationships cannot form a cycle" }
+                require(visited.size <= MAX_LEVELS) { "Teams support at most three levels; keep simple Tasks on direct reporting" }
                 current = supervisorOf(current)
             }
         }

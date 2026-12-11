@@ -23,7 +23,7 @@ import top.yukonga.miuix.kmp.basic.Text
 
 @Composable
 internal fun ModelSetupPage(viewModel: OnboardingViewModel?, modifier: Modifier) {
-    val provider by viewModel?.modelProvider?.collectAsStateWithLifecycle() ?: previewStateOf("OpenAI 兼容接口")
+    val provider by viewModel?.modelProvider?.collectAsStateWithLifecycle() ?: previewStateOf("OpenAI-compatible API")
     val model by viewModel?.modelId?.collectAsStateWithLifecycle() ?: previewStateOf("")
     val baseUrl by viewModel?.baseUrl?.collectAsStateWithLifecycle() ?: previewStateOf("")
     val apiKey by viewModel?.apiKey?.collectAsStateWithLifecycle() ?: previewStateOf("")
@@ -65,7 +65,7 @@ internal fun ModelSetupPage(viewModel: OnboardingViewModel?, modifier: Modifier)
         }
         item {
             RuntimeDropdownField(
-                title = "模型服务商",
+                title = "Model Provider",
                 items = providers.map { it.name },
                 selectedIndex = providers.indexOfFirst { it.id == selectedProvider.id }.coerceAtLeast(0),
                 onSelectedIndexChange = { index ->
@@ -150,11 +150,11 @@ internal fun ModelSetupPage(viewModel: OnboardingViewModel?, modifier: Modifier)
                 val result = viewModel?.importProfileFromJson(jsonStr)
                 result?.fold(
                     onSuccess = { profile ->
-                        Toast.makeText(context, "成功载入模型配置「${profile.name.ifBlank { profile.model }}」", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Model configuration \"${profile.name.ifBlank { profile.model }}\" loaded successfully", Toast.LENGTH_SHORT).show()
                         showImportDialog = false
                     },
                     onFailure = { err ->
-                        Toast.makeText(context, "解析失败: ${err.message}", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, "Parse failed: ${err.message}", Toast.LENGTH_LONG).show()
                     },
                 )
             },

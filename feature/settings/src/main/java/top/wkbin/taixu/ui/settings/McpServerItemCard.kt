@@ -41,7 +41,7 @@ internal fun McpServerItemCard(
         toolCount = toolCount,
         authLabel = authLabel,
         authOk = authOk,
-        notice = requiredComponentName?.let { "需先安装「$it」：设置 → 工具中心 → MCP 能力仓库" },
+        notice = requiredComponentName?.let { "\"$it\" must be installed first: Settings → Tool Center → MCP Capability Repository" },
         error = server.headersReadError ?: error,
         onClick = onClickDetail,
         trailing = {

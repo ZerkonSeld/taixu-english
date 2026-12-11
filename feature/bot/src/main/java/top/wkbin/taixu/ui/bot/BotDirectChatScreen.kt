@@ -171,7 +171,7 @@ fun BotDirectChatScreen(
                                     )
                                     add(
                                         DropdownItem(
-                                            text = "连接器与网页授权",
+                                            text = "Connectors & web authorization",
                                             icon = { mod -> RuntimeIcon(RuntimeIconName.Extension, mod.size(20.dp)) },
                                             onClick = { showConnectors = true },
                                         ),
@@ -355,7 +355,7 @@ fun BotDirectChatScreen(
         onOpenTakeoverUrl = { takeoverUrl = it },
         onDismissTakeover = { takeoverUrl = null },
         onHandbackResume = if (takeoverState.helpRequested || busy) {
-            { url -> viewModel.send("我已在内置浏览器完成人工操作（$url），请继续刚才的任务。") }
+            { url -> viewModel.send("I have finished the manual steps in the built-in browser ($url); please continue the previous task.") }
         } else null,
     )
 

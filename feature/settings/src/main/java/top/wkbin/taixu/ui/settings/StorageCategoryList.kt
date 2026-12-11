@@ -105,7 +105,7 @@ private fun StorageCategoryHeader(
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "${category.entries.size} 项 · ${formatStorageCount(category.entries.sumOf { it.fileCount })} 个文件",
+                "${category.entries.size} items · ${formatStorageCount(category.entries.sumOf { it.fileCount })} files",
                 Modifier.weight(1f), style = RuntimeTheme.typography.labelMedium, color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
@@ -113,7 +113,7 @@ private fun StorageCategoryHeader(
                 RuntimeFilledTonalButton(onClick = onClean, enabled = cleaningAction == null,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
                     if (cleaningAction == "category_${category.id}") RuntimeCircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                    else Text("清理 ${formatStorageSize(category.reclaimableBytes)}", style = RuntimeTheme.typography.labelMedium, maxLines = 1)
+                    else Text("Clean ${formatStorageSize(category.reclaimableBytes)}", style = RuntimeTheme.typography.labelMedium, maxLines = 1)
                 }
             } else {
                 StorageRiskPill(category.riskLevel)
@@ -157,14 +157,14 @@ private fun StorageEntryRow(
             reclaimFraction = entry.reclaimableBytes.toFloat() / categoryBytes.coerceAtLeast(1L), reclaimColor = accent)
         Spacer(Modifier.height(6.dp))
         val parts = buildList {
-            add("${formatStorageCount(entry.fileCount)} 个文件")
-            if (entry.newestModified > 0) add("更新于 ${formatStorageAge(entry.newestModified)}")
+            add("${formatStorageCount(entry.fileCount)} files")
+            if (entry.newestModified > 0) add("Updated ${formatStorageAge(entry.newestModified)}")
             add(formatStorageShare(entry.bytes, categoryBytes))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(parts.joinToString(" · "), Modifier.weight(1f), style = RuntimeTheme.typography.labelSmall,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (entry.reclaimableBytes > 0) Text("可释放 ${formatStorageSize(entry.reclaimableBytes)}",
+            if (entry.reclaimableBytes > 0) Text("${formatStorageSize(entry.reclaimableBytes)} reclaimable",
                 style = RuntimeTheme.typography.labelSmall, color = semanticColors().success, maxLines = 1)
         }
     }

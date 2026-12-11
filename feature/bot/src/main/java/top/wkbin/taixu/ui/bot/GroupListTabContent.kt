@@ -78,7 +78,7 @@ internal fun GroupList(
                 BotSearchField(
                     query = query,
                     onQueryChange = { query = it },
-                    placeholder = "搜索群聊名称、说明或主控…",
+                    placeholder = "Search group chat name, description or lead…",
                 )
             }
         }
@@ -149,7 +149,7 @@ internal fun GroupList(
                         }
                     }
                     BotCompactPill(
-                        text = "工作室",
+                        text = "Studio",
                         leadingIcon = RuntimeIconName.Workspace,
                         onClick = { onOpenStudio(group.id) },
                     )
@@ -158,7 +158,7 @@ internal fun GroupList(
                             DropdownEntry(
                                 items = listOf(
                                     DropdownItem(
-                                        text = "进入群聊对话",
+                                        text = "Enter group chat",
                                         icon = { mod -> RuntimeIcon(RuntimeIconName.Chat, mod.size(20.dp)) },
                                         onClick = { onOpenGroup(group.id) },
                                     ),
@@ -194,7 +194,7 @@ private fun BotGroupBadge(name: String) {
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            name.take(1).ifBlank { "群" },
+            name.take(1).ifBlank { "G" },
             style = RuntimeTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = color,

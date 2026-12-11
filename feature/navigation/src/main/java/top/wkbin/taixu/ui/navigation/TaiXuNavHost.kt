@@ -473,7 +473,7 @@ fun TaiXuNavHost(
                         onLaunchPty = { toolId -> activeStack.push(ToolCenterDestination, TerminalDestination(toolId = toolId)) },
                         onOpenToolDetail = { toolId -> activeStack.push(ToolCenterDestination, ToolDetailDestination(toolId = toolId)) },
                         onStartAiHealing = { toolId, toolName, logs ->
-                            pendingHealingTask = HealingTask("🔧 自愈: $toolName", ToolSelfHealingHelper.buildHealingPrompt(toolId, toolName, logs))
+                            pendingHealingTask = HealingTask("🔧 Self-heal: $toolName", ToolSelfHealingHelper.buildHealingPrompt(toolId, toolName, logs))
                             navigateMain(MainDestination.Agent)
                         },
                         onOpenLibrary = { activeStack.pushRaw(RemotePluginLibraryDestination) },
@@ -488,7 +488,7 @@ fun TaiXuNavHost(
                         destination = destination,
                         onBack = ::popBack,
                         onLaunchTerminal = { toolId -> activeStack.push(destination, TerminalDestination(toolId = toolId)) },
-                        onHealing = { name, prompt -> pendingHealingTask = HealingTask("🔧 自愈: $name", prompt); navigateMain(MainDestination.Agent) },
+                        onHealing = { name, prompt -> pendingHealingTask = HealingTask("🔧 Self-heal: $name", prompt); navigateMain(MainDestination.Agent) },
                         onOpenPluginPage = { activeStack.push(destination, PluginPageDestination("taixu.tool-service", "main", mapOf("web.tool.id" to it))) },
                     )
                 }
@@ -575,7 +575,7 @@ fun TaiXuNavHost(
                     CustomIterationScreen(
                         onBack = ::popBack,
                         onNavigateToChat = { prompt ->
-                            pendingHealingTask = HealingTask("🚀 自定义迭代", prompt)
+                            pendingHealingTask = HealingTask("🚀 Custom iteration", prompt)
                             navigateMain(MainDestination.Agent)
                         },
                     )

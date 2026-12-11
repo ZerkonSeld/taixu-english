@@ -40,7 +40,7 @@ internal fun buildOfficeBoardTasks(
             id = "todo:${item.id}",
             botId = ownerBot?.id.orEmpty(),
             title = item.title,
-            owner = ownerBot?.name ?: "群共享",
+            owner = ownerBot?.name ?: "Group shared",
             column = if (item.done) OfficeBoardColumn.DONE else OfficeBoardColumn.TODO,
             elapsedSeconds = ((end - item.createdAt).coerceAtLeast(0L)) / 1000L,
             failed = false,

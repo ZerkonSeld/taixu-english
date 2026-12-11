@@ -968,14 +968,14 @@ class ChatViewModel(
                 val (ok, message) = contextMemoryBackend.manualCompact(currentSessionId.value)
                 _notice.value = when {
                     ok -> message
-                    message.contains("无需压缩") || message.contains("不足") -> message
-                    else -> "压缩失败：$message"
+                    message.contains("no compaction needed") || message.contains("Not enough") -> message
+                    else -> "Compaction failed: $message"
                 }
             } catch (cancellation: kotlinx.coroutines.CancellationException) {
                 throw cancellation
             } catch (failure: Exception) {
-                Log.w("ChatViewModel", "手动压缩失败：${failure.message}", failure)
-                _notice.value = "压缩失败：${failure.message ?: "unknown"}"
+                Log.w("ChatViewModel", "Manual compaction failed: ${failure.message}", failure)
+                _notice.value = "Compaction failed: ${failure.message ?: "unknown"}"
             } finally {
                 _compactingContext.value = false
                 compactInFlight.set(false)
@@ -1106,9 +1106,9 @@ class ChatViewModel(
         val session = currentSessionId.value
         viewModelScope.launch {
             try {
-                if (!harnessLoop.convertQueuedPromptToSteer(session, prompt.id)) _notice.value = "当前无法转为修正指令，原消息已保留"
+                if (!harnessLoop.convertQueuedPromptToSteer(session, prompt.id)) _notice.value = "Cannot convert to a correction instruction right now; the original message was kept"
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (_: Exception) { _notice.value = "转换失败，原消息已保留" }
+            catch (_: Exception) { _notice.value = "Conversion failed; the original message was kept" }
         }
     }
 
@@ -1276,7 +1276,7 @@ class ChatViewModel(
             } catch (throwable: Exception) {
                 val current = _subagentResult.value
                 if (current?.sessionId == sessionId && current.branch.laneName == laneName) {
-                    _subagentResult.value = current.copy(loading = false, error = throwable.message ?: "无法读取子智能体成果")
+                    _subagentResult.value = current.copy(loading = false, error = throwable.message ?: "Unable to read sub-agent results")
                 }
             }
         }
@@ -1332,7 +1332,7 @@ class ChatViewModel(
                     }
                 }
                 .onFailure {
-                    Log.w(TAG, "模型发现失败 profile=$profileId", it)
+                    Log.w(TAG, "Model discovery failed profile=$profileId", it)
                     _providerModelDiscoveryError.value = context.getString(R.string.chat_model_discovery_failed)
                 }
             _discoveringProviderModels.value = false

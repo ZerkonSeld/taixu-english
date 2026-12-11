@@ -36,7 +36,7 @@ internal class WorkspaceMentionSuggestions(private val environments: SessionExec
                         index.complete(world.id, base, !world.supportsSharedLocalServices, world.files, query).map { entry ->
                             MentionItem(
                                 id = "$base/${entry.path}", name = entry.path,
-                                description = "$base/${entry.path}", category = "工作区",
+                                description = "$base/${entry.path}", category = "Workspace",
                                 type = if (entry.directory) MentionType.DIRECTORY else MentionType.FILE,
                                 icon = if (entry.directory) RuntimeIconName.Folder else RuntimeIconName.File,
                                 sessionId = id, workspace = root, completionQuery = query,

@@ -24,16 +24,16 @@ internal suspend fun executeIssueRuntimeToken(
     server: ExternalAgentRuntimeServer?,
 ): IssuedRuntimeTokenOutcome {
     val issued = service.issueToken(botId, label, expiresAt)
-    val expiryNote = expiresAt?.let { "（截止 ${formatCapabilityDeadline(it)}）" }.orEmpty()
+    val expiryNote = expiresAt?.let { " (expires ${formatCapabilityDeadline(it)})" }.orEmpty()
     val serverNote = when {
-        server == null -> "（局域网服务不可用）"
-        server.status.value.isRunning -> "；局域网服务已在运行"
-        withContext(Dispatchers.IO) { server.start() } -> "；已自动启动局域网服务"
-        else -> "；局域网服务启动失败，请手动开启"
+        server == null -> " (LAN service unavailable)"
+        server.status.value.isRunning -> "; LAN service is already running"
+        withContext(Dispatchers.IO) { server.start() } -> "; LAN service started automatically"
+        else -> "; LAN service failed to start, please enable it manually"
     }
     return IssuedRuntimeTokenOutcome(
         rawToken = issued.rawToken,
-        notice = "已签发运行时令牌$expiryNote，请立即复制$serverNote",
+        notice = "Runtime token issued$expiryNote, copy it now$serverNote",
     )
 }
 
@@ -69,8 +69,8 @@ internal suspend fun loadScopedMemorySnapshot(
                     memoryManager.writeMemory(
                         repoId,
                         ScopedBotMemoryCoordinator.GROUP_MAIN_FILE,
-                        "# $label 共享记忆\n",
-                        "init: 初始化共享记忆仓",
+                        "# $label shared memory\n",
+                        "init: initialize shared memory repo",
                     )
                 }
             }

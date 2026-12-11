@@ -42,8 +42,8 @@ internal fun PhoneAgentSettingsEntry(
 ) {
     SettingsRow(
         icon = RuntimeIconName.Android,
-        title = "手机操作模型",
-        subtitle = "可选；不配则用聊天主模型代跑虚拟屏操作",
+        title = "Phone Operation Model",
+        subtitle = "Optional; if not set, the main chat model runs virtual screen operations",
         onClick = onOpen, tonalIcon = true,
     )
 }
@@ -67,7 +67,7 @@ fun PhoneAgentSettingsScreen(
     val virtualDisplayEnabled by viewModel?.virtualDisplayEnabled?.collectAsStateWithLifecycle(false) ?: previewStateOf(false)
     val pipMode by viewModel?.pipMode?.collectAsStateWithLifecycle(TwinPhonePipMode.TASK_ONLY) ?: previewStateOf(TwinPhonePipMode.TASK_ONLY)
     val localOcrEnabled by viewModel?.localOcrEnabled?.collectAsStateWithLifecycle() ?: previewStateOf(true)
-    val localOcrStatus by viewModel?.localOcrStatus?.collectAsStateWithLifecycle() ?: previewStateOf("端侧 OCR 状态预览")
+    val localOcrStatus by viewModel?.localOcrStatus?.collectAsStateWithLifecycle() ?: previewStateOf("On-device OCR Status Preview")
     val selfCheckRunning by viewModel?.selfCheckRunning?.collectAsStateWithLifecycle() ?: previewStateOf(false)
     val selfCheckReport by viewModel?.selfCheckReport?.collectAsStateWithLifecycle() ?: previewStateOf(null)
     val systemIntegration by viewModel?.systemIntegration?.collectAsStateWithLifecycle() ?: previewStateOf(PhoneAgentSettingsViewModel.SystemIntegrationUi())
@@ -79,10 +79,10 @@ fun PhoneAgentSettingsScreen(
         viewModel?.refreshSystemIntegration()
     }
 
-    RuntimeSettingsScaffold(title = "手机操作模型", onBack = onBack) {
+    RuntimeSettingsScaffold(title = "Phone Operation Model", onBack = onBack) {
         item(key = "intro") {
             Text(
-                "可选。填了就用这里的专用接口看画面、点击、滑动和输入；留空时 virtual_screen_task 自动用当前聊天主模型代跑（需支持看图）。两边凭证互不影响。",
+                "Optional. If set, this dedicated endpoint is used to view the screen, tap, swipe and type; if left empty, virtual_screen_task automatically uses the current main chat model (must support images). The two sets of credentials are independent.",
                 style = RuntimeTheme.typography.bodyMedium,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
             )
@@ -93,9 +93,9 @@ fun PhoneAgentSettingsScreen(
                     value = baseUrl,
                     onValueChange = { baseUrl = it },
                     modifier = Modifier.fillMaxWidth(),
-                    labelText = resolveLegacyString("接口地址"),
+                    labelText = resolveLegacyString("Endpoint URL"),
                     placeholder = { Text("https://open.bigmodel.cn/api/paas/v4") },
-                    supportingText = { Text("智谱开放平台用上面这个地址") },
+                    supportingText = { Text("Use the address above for Zhipu Open Platform") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 )
@@ -103,16 +103,16 @@ fun PhoneAgentSettingsScreen(
                     value = model,
                     onValueChange = { model = it },
                     modifier = Modifier.fillMaxWidth(),
-                    labelText = resolveLegacyString("模型名"),
+                    labelText = resolveLegacyString("Model name"),
                     placeholder = { Text("autoglm-phone") },
-                    supportingText = { Text("智谱的手机操作模型名是 autoglm-phone") },
+                    supportingText = { Text("Zhipu's phone operation model name is autoglm-phone") },
                     singleLine = true,
                 )
                 RuntimeFilledTextField(
                     value = apiKey,
                     onValueChange = { apiKey = it },
                     modifier = Modifier.fillMaxWidth(),
-                    labelText = resolveLegacyString("API 密钥"),
+                    labelText = resolveLegacyString("API Key"),
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     singleLine = true,
@@ -128,10 +128,10 @@ fun PhoneAgentSettingsScreen(
                     if (testing) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             RuntimeCircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                            Text("正在测试…")
+                            Text("Testing…")
                         }
                     } else {
-                        Text("测试连接")
+                        Text("Test connection")
                     }
                 }
                 RuntimeButton(
@@ -141,10 +141,10 @@ fun PhoneAgentSettingsScreen(
                             message = error
                         } else {
                             viewModel?.save(PhoneAgentEndpoint(baseUrl.trim(), model.trim(), apiKey.trim()))
-                            message = "已保存。聊天主模型不会用到这里。"
+                            message = "Saved. The main chat model will not use this."
                         }
                     },
-                ) { Text("保存") }
+                ) { Text("Save") }
             }
         }
         item(key = "clear") {
@@ -154,10 +154,10 @@ fun PhoneAgentSettingsScreen(
                     model = ""
                     apiKey = ""
                     viewModel?.save(PhoneAgentEndpoint())
-                    message = "已清除"
+                    message = "Cleared"
                 },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("清除") }
+            ) { Text("Clear") }
         }
         message?.let { notice ->
             item(key = "message") {
@@ -171,7 +171,7 @@ fun PhoneAgentSettingsScreen(
                     RuntimeOutlinedButton(
                         onClick = { RestrictedSettingsHelper.openAppDetails(context) },
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text("前往应用信息 ⋮ → 允许受限制的设置") }
+                    ) { Text("Go to App info ⋮ → Allow restricted settings") }
                 }
             }
         }
@@ -231,7 +231,7 @@ fun PhoneAgentSettingsScreen(
                         onClick = { viewModel?.acknowledgeJournal() },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(if (recovery.isStorageError) "重试读取/恢复 GUI 任务日志" else "确认异常并解除 GUI 任务日志锁定")
+                        Text(if (recovery.isStorageError) "Retry reading/recovering GUI task log" else "Acknowledge error and unlock GUI task log")
                     }
                 }
             }
@@ -247,10 +247,10 @@ fun PhoneAgentSettingsScreen(
                 readScript = { viewModel?.readSkillScript(it) },
                 onRenameParam = { skillName, oldName, newName ->
                     viewModel?.renameSkillParameter(skillName, oldName, newName)
-                        ?: Result.failure(IllegalStateException("未绑定视图模型"))
+                        ?: Result.failure(IllegalStateException("No view model bound"))
                 },
-                onExportBundleJson = { viewModel?.exportSkillBundleJson() ?: Result.failure(IllegalStateException("未绑定视图模型")) },
-                onImportBundleJson = { raw -> viewModel?.importSkillBundleJson(raw) ?: Result.failure(IllegalStateException("未绑定视图模型")) },
+                onExportBundleJson = { viewModel?.exportSkillBundleJson() ?: Result.failure(IllegalStateException("No view model bound")) },
+                onImportBundleJson = { raw -> viewModel?.importSkillBundleJson(raw) ?: Result.failure(IllegalStateException("No view model bound")) },
             )
         }
     }

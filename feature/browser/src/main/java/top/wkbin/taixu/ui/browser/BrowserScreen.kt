@@ -71,7 +71,7 @@ fun BrowserScreen(
             .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            RuntimeTopBar(title = "内置浏览器", statusText = status, onBack = onBack)
+            RuntimeTopBar(title = "Built-in browser", statusText = status, onBack = onBack)
             BrowserPane(viewModel = viewModel, modifier = Modifier.fillMaxWidth().weight(1f))
         }
     }
@@ -193,7 +193,7 @@ private fun BrowserStatusBar(
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            if (onExit != null) RuntimeIconButton(onClick = onExit, contentDescription = "返回对话") {
+            if (onExit != null) RuntimeIconButton(onClick = onExit, contentDescription = "Back to chat") {
                 RuntimeIcon(RuntimeIconName.Back, Modifier.size(20.dp))
             }
             Row(
@@ -208,7 +208,7 @@ private fun BrowserStatusBar(
                 val coTint = if (coBrowsingEnabled) semanticColors().info else semanticColors().warning
                 BrowserStatusItem(
                     icon = if (coBrowsingEnabled) RuntimeIconName.Visibility else RuntimeIconName.VisibilityOff,
-                    label = if (coBrowsingEnabled) "共浏览中" else "已暂停",
+                    label = if (coBrowsingEnabled) "Co-browsing" else "Paused",
                     tint = coTint,
                     highlight = coBrowsingEnabled,
                     onClick = onCoBrowsingToggle,
@@ -217,7 +217,7 @@ private fun BrowserStatusBar(
                 // 2. 页面快照入口（Agent 视角的元素树）
                 BrowserStatusItem(
                     icon = RuntimeIconName.Search,
-                    label = "快照",
+                    label = "Snapshot",
                     tint = RuntimeTheme.colorScheme.onSurfaceVariant,
                     onClick = onShowSnapshot,
                 )
@@ -225,7 +225,7 @@ private fun BrowserStatusBar(
                 // 3. 网络时间线入口（请求流 + Hook 命中，agent 操作可视化）
                 BrowserStatusItem(
                     icon = RuntimeIconName.Network,
-                    label = "网络 $networkCount",
+                    label = "Network $networkCount",
                     tint = RuntimeTheme.colorScheme.onSurfaceVariant,
                     onClick = onShowNetwork,
                 )
@@ -234,7 +234,7 @@ private fun BrowserStatusBar(
                 if (tabs.isEmpty()) {
                     BrowserStatusItem(
                         icon = RuntimeIconName.Globe,
-                        label = "尚无标签页",
+                        label = "No tabs yet",
                         tint = RuntimeTheme.colorScheme.onSurfaceVariant,
                         onClick = {},
                     )
@@ -309,7 +309,7 @@ private fun DebugPausedBanner(
     val frame = paused.callFrames.firstOrNull()
     val location = frame?.let {
         "${it.functionName.ifEmpty { "<anonymous>" }} @ ${it.url.substringAfterLast('/')}:${it.lineNumber + 1}"
-    } ?: "无调用栈"
+    } ?: "No call stack"
     Surface(
         color = semanticColors().warning,
         shape = RuntimeTheme.shapes.small,
@@ -325,7 +325,7 @@ private fun DebugPausedBanner(
             RuntimeIcon(RuntimeIconName.Alert, Modifier.size(16.dp), tint = semanticColors().onWarning)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "已暂停 · ${paused.reason}",
+                    "Paused · ${paused.reason}",
                     style = RuntimeTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
                     color = semanticColors().onWarning,
                     maxLines = 1,
@@ -351,7 +351,7 @@ private fun DebugPausedBanner(
                 ) {
                     RuntimeIcon(RuntimeIconName.Play, Modifier.size(12.dp), tint = semanticColors().onWarningContainer)
                     Text(
-                        "继续",
+                        "Resume",
                         style = RuntimeTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                         color = semanticColors().onWarningContainer,
                     )
@@ -423,13 +423,13 @@ private fun BrowserUrlBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            RuntimeIconButton(onClick = onBack, enabled = canGoBack, contentDescription = "后退") {
+            RuntimeIconButton(onClick = onBack, enabled = canGoBack, contentDescription = "Back") {
                 RuntimeIcon(RuntimeIconName.Back, Modifier.size(17.dp))
             }
-            RuntimeIconButton(onClick = onForward, enabled = canGoForward, contentDescription = "前进") {
+            RuntimeIconButton(onClick = onForward, enabled = canGoForward, contentDescription = "Forward") {
                 RuntimeIcon(RuntimeIconName.ChevronRight, Modifier.size(17.dp))
             }
-            RuntimeIconButton(onClick = onRefresh, contentDescription = "刷新") {
+            RuntimeIconButton(onClick = onRefresh, contentDescription = "Refresh") {
                 RuntimeIcon(RuntimeIconName.Refresh, Modifier.size(17.dp))
             }
             // URL 输入胶囊：占满剩余宽度，右侧内嵌跳转圆钮

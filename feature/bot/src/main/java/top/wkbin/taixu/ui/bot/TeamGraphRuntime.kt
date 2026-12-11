@@ -19,13 +19,13 @@ internal fun buildTeamRuntime(group: GroupChat, team: GroupTeam, policy: GroupGo
         val running = work.count { it.status == BotAssignmentStatus.RUNNING }
         val pending = current.count { (it.decision == ProposalDecision.PENDING && it.rule.reviewerId == id) || (it.decision == ProposalDecision.ESCALATED && team.adminBotId == id) }
         TeamNodeActivity(when {
-            blocked > 0 -> "受阻／待核对 $blocked"
-            running > 0 -> "执行中 $running"
-            messages.any { it.groupId == group.id && it.senderId == id && it.isStreaming } -> "正在回应"
-            pending > 0 -> "等待审议 $pending"
-            work.any { it.status == BotAssignmentStatus.WAITING_CHILDREN } -> "等待下级交付"
-            work.any { it.status == BotAssignmentStatus.QUEUED } -> "任务排队中"
-            else -> "空闲"
+            blocked > 0 -> "Blocked / to verify $blocked"
+            running > 0 -> "Running $running"
+            messages.any { it.groupId == group.id && it.senderId == id && it.isStreaming } -> "Responding"
+            pending > 0 -> "Awaiting review $pending"
+            work.any { it.status == BotAssignmentStatus.WAITING_CHILDREN } -> "Waiting for subordinate delivery"
+            work.any { it.status == BotAssignmentStatus.QUEUED } -> "Task queued"
+            else -> "Idle"
         }, blocked > 0)
     }
     val edges = linkedMapOf<TeamGraphEdge, TeamEdgeActivity>()
@@ -39,15 +39,15 @@ internal fun buildTeamRuntime(group: GroupChat, team: GroupTeam, policy: GroupGo
                 ProposalDecision.REJECTED -> TeamGraphEdge(rule.reviewerId, rule.authorId, TeamGraphEdgeKind.REJECTION)
                 ProposalDecision.APPROVED -> TeamGraphEdge(rule.reviewerId, rule.executorId, TeamGraphEdgeKind.APPROVED_EXECUTION)
             }
-            val state = when (decision) { ProposalDecision.PENDING -> "待审"; ProposalDecision.ESCALATED -> "待主控裁决"; ProposalDecision.REJECTED -> "已封驳"; ProposalDecision.APPROVED -> "已批准" }
-            val label = if (rows.size == 1) "方案 v${rows.single().version} · $state" else "${rows.size} 份方案 · $state"
+            val state = when (decision) { ProposalDecision.PENDING -> "Pending review"; ProposalDecision.ESCALATED -> "Awaiting lead decision"; ProposalDecision.REJECTED -> "Rejected"; ProposalDecision.APPROVED -> "Approved" }
+            val label = if (rows.size == 1) "Plan v${rows.single().version} · $state" else "${rows.size} plans · $state"
             val previous = edges[edge]
-            edges[edge] = TeamEdgeActivity(if (previous == null) label else "${previous.label}／$label", previous?.proposalIds.orEmpty() + rows.map { it.id })
+            edges[edge] = TeamEdgeActivity(if (previous == null) label else "${previous.label} / $label", previous?.proposalIds.orEmpty() + rows.map { it.id })
         }
     }
     roomTasks.filter { it.status.isActive && team.canAssign(it.reportToBotId.orEmpty(), it.botId) }
         .groupBy { TeamGraphEdge(it.reportToBotId!!, it.botId, TeamGraphEdgeKind.MANAGEMENT) }.forEach { (edge, work) ->
-            edges[edge] = TeamEdgeActivity("进行中 ${work.size}", work.mapNotNull { it.proposalId }.distinct())
+            edges[edge] = TeamEdgeActivity("In progress ${work.size}", work.mapNotNull { it.proposalId }.distinct())
         }
     return TeamGraphRuntime(group, roomTasks, current, nodes, edges)
 }

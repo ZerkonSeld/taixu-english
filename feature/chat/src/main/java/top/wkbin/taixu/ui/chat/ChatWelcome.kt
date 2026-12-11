@@ -44,9 +44,9 @@ internal fun EmptyChatGuidance(
     val hour = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
     val greeting = remember(hour) {
         when (hour) {
-            in 5..11 -> "早上好，今天想开辟什么工程？"
-            in 12..17 -> "下午好，准备好开始 AI 结对了吗？"
-            else -> "晚上好，灵感闪烁时，太墟常伴。"
+            in 5..11 -> "Good morning, what project shall we start today?"
+            in 12..17 -> "Good afternoon, ready to start AI pairing?"
+            else -> "Good evening, whenever inspiration strikes, TaiXu is here."
         }
     }
 
@@ -158,7 +158,7 @@ internal fun EmptyChatGuidance(
                         .background(RuntimeTheme.colorScheme.primary),
                 )
                 Text(
-                    text = "Linux 沙箱",
+                    text = "Linux Sandbox",
                     modifier = Modifier.padding(start = 6.dp),
                     style = RuntimeTheme.typography.labelSmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
@@ -249,15 +249,15 @@ internal fun EmptyChatGuidance(
 
 
 private val XUAN_CAT_WHISPERS = listOf(
-    "喵～今天想做点什么？",
-    "本喵盯着终端呢，放心改代码",
-    "准备好了，随时出发",
-    "点我额间星印会有好运哦",
+    "Meow~ what do you want to do today?",
+    "I'm watching the terminal, edit your code with confidence",
+    "Ready, let's go anytime",
+    "Tap the star mark on my forehead for good luck",
 )
 
 private fun defaultBentoCommands(context: Context): List<SlashCommandItem> = listOf(
-    SlashCommandItem("/init", "开辟新工程", "向导化初始化 Android / Flutter / Web 模板", "请列出可初始化的项目模板，协助我创建一个新工程", RuntimeIconName.Code),
-    SlashCommandItem("/terminal", "检查开发环境", "在 Linux 沙箱中检查工具链与运行环境", "请在 Linux 沙箱中检查当前开发环境并汇报工具链", RuntimeIconName.Terminal),
-    SlashCommandItem("/doctor", "环境体检自愈", "一键诊断 SDK、构建脚本与依赖环境", "请对当前开发环境执行体检并修复潜在环境缺陷", RuntimeIconName.Wrench),
-    SlashCommandItem("/explore", "智能结对审计", "阅读项目结构、分析构建报错与代码重构", "请阅读当前工作区工程结构并分析关键逻辑与优化点", RuntimeIconName.Search),
+    SlashCommandItem("/init", "Start a new project", "Guided Android / Flutter / Web template setup", "Please list the project templates available for initialization and help me create a new project", RuntimeIconName.Code),
+    SlashCommandItem("/terminal", "Check dev environment", "Check the toolchain and runtime in the Linux sandbox", "Please check the current development environment in the Linux sandbox and report the toolchain", RuntimeIconName.Terminal),
+    SlashCommandItem("/doctor", "Environment checkup & self-heal", "One-tap diagnosis of SDK, build scripts and dependencies", "Please run a checkup on the current development environment and fix any potential environment issues", RuntimeIconName.Wrench),
+    SlashCommandItem("/explore", "Smart pair audit", "Read project structure, analyze build errors and refactor code", "Please read the project structure of the current workspace and analyze the key logic and optimization points", RuntimeIconName.Search),
 )

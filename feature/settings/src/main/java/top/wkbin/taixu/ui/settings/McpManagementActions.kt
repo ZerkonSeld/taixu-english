@@ -13,9 +13,9 @@ import top.wkbin.taixu.ui.components.*
 @Composable
 internal fun McpManagementActions(count: Int, onRefresh: () -> Unit, onDiscover: () -> Unit, onAdd: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("MCP 服务 · $count", Modifier.weight(1f), style = RuntimeTheme.typography.titleMedium)
-        RuntimeIconButton(onRefresh, contentDescription = "刷新 MCP 服务") { RuntimeIcon(RuntimeIconName.Refresh, Modifier.size(20.dp)) }
-        RuntimeIconButton(onDiscover, contentDescription = "探测本机") { RuntimeIcon(RuntimeIconName.Search, Modifier.size(20.dp)) }
-        RuntimeIconButton(onAdd, contentDescription = "添加服务") { RuntimeIcon(RuntimeIconName.Plus, Modifier.size(20.dp)) }
+        Text("MCP services · $count", Modifier.weight(1f), style = RuntimeTheme.typography.titleMedium)
+        RuntimeIconButton(onRefresh, contentDescription = "Refresh MCP services") { RuntimeIcon(RuntimeIconName.Refresh, Modifier.size(20.dp)) }
+        RuntimeIconButton(onDiscover, contentDescription = "Probe local") { RuntimeIcon(RuntimeIconName.Search, Modifier.size(20.dp)) }
+        RuntimeIconButton(onAdd, contentDescription = "Add service") { RuntimeIcon(RuntimeIconName.Plus, Modifier.size(20.dp)) }
     }
 }

@@ -80,9 +80,9 @@ class PhoneAgentSettingsViewModel(
     data class SystemIntegrationUi(
         val noticeEnabled: Boolean = false,
         val noticeGranted: Boolean = false,
-        val noticeStatus: String = "未启用",
+        val noticeStatus: String = "Not enabled",
         val silentAudioEnabled: Boolean = false,
-        val silentAudioStatus: String = "未启用",
+        val silentAudioStatus: String = "Not enabled",
     )
 
     private val _systemIntegration = MutableStateFlow(SystemIntegrationUi())
@@ -213,30 +213,30 @@ class PhoneAgentSettingsViewModel(
 
     fun renameSkillParameter(skillName: String, oldName: String, newName: String): Result<PhoneSkillScript> =
         (skillStore?.renameScriptParameter(skillName, oldName, newName)
-            ?: Result.failure(IllegalStateException("技能存储未就绪")))
+            ?: Result.failure(IllegalStateException("Skill storage not ready")))
             .also { if (it.isSuccess) refreshSkills() }
 
     fun exportSkillBundleJson(): Result<String> =
         skillStore?.let { PhoneSkillBundleCodec.exportJson(it) }
-            ?: Result.failure(IllegalStateException("技能存储未就绪"))
+            ?: Result.failure(IllegalStateException("Skill storage not ready"))
 
     fun importSkillBundleJson(raw: String): Result<String> =
         (skillStore?.let { store ->
             PhoneSkillBundleCodec.importJson(store, raw).map { rep ->
-                "已安全导入 ${rep.importedNames.size} 个草稿技能（跳过 ${rep.skipped.size} 个）"
+                "Safely imported ${rep.importedNames.size} draft Skills (skipped ${rep.skipped.size})"
             }
-        } ?: Result.failure(IllegalStateException("技能存储未就绪"))).also { if (it.isSuccess) refreshSkills() }
+        } ?: Result.failure(IllegalStateException("Skill storage not ready"))).also { if (it.isSuccess) refreshSkills() }
 
     fun save(value: PhoneAgentEndpoint) {
         viewModelScope.launch { preferences.setPhoneAgentConfig(value) }
     }
 
     fun saveGuiSecret(id: String, label: String, secret: String, onDone: (String?) -> Unit) {
-        val vault = secretVault ?: run { onDone("凭据保险箱未初始化"); return }
+        val vault = secretVault ?: run { onDone("Credential vault not initialized"); return }
         viewModelScope.launch {
             runCatching { vault.put(id, label, secret) }
                 .onSuccess { onDone(null) }
-                .onFailure { onDone(it.message ?: "保存凭据失败") }
+                .onFailure { onDone(it.message ?: "Failed to save credentials") }
         }
     }
 
@@ -255,8 +255,8 @@ class PhoneAgentSettingsViewModel(
             val result = runCatching {
                 connectionTester.test(baseUrl.trim(), model.trim(), apiKey.trim())
             }.fold(
-                onSuccess = { "连接成功" },
-                onFailure = { it.message?.take(180) ?: "连接失败，请检查接口地址、密钥与网络" },
+                onSuccess = { "Connected successfully" },
+                onFailure = { it.message?.take(180) ?: "Connection failed; check the endpoint URL, key and network" },
             )
             _testing.value = false
             onResult(result)
@@ -266,8 +266,8 @@ class PhoneAgentSettingsViewModel(
 
 internal fun phoneAgentConfigError(baseUrl: String, model: String, apiKey: String): String? {
     val url = baseUrl.trim()
-    if (url.isBlank() || model.isBlank() || apiKey.isBlank()) return "接口地址、模型名和密钥都要填写"
+    if (url.isBlank() || model.isBlank() || apiKey.isBlank()) return "Endpoint URL, model name and key are all required"
     val local = url.startsWith("http://127.0.0.1") || url.startsWith("http://localhost")
-    if (!url.startsWith("https://") && !local) return "外部接口必须使用 https://"
+    if (!url.startsWith("https://") && !local) return "External endpoints must use https://"
     return null
 }

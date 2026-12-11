@@ -79,26 +79,26 @@ internal fun ModelProfilesContent(
                     RuntimeFilterChip(
                         selected = !isGroupsTab,
                         onClick = { setGroupsTab(false) },
-                        label = { Text("单模型档案 (${models.size})") },
+                        label = { Text("Single-model Profiles (${models.size})") },
                         shape = RuntimeTheme.shapes.small,
                     )
                     RuntimeFilterChip(
                         selected = isGroupsTab,
                         onClick = { setGroupsTab(true) },
-                        label = { Text("故障转移组 (${groups.size})") },
+                        label = { Text("Failover Groups (${groups.size})") },
                         shape = RuntimeTheme.shapes.small,
                     )
                 }
-                RuntimeSectionTitle(if (isGroupsTab) "${groups.size} 个故障转移组" else "${models.size} 个模型档案")
+                RuntimeSectionTitle(if (isGroupsTab) "${groups.size} failover groups" else "${models.size} model profiles")
                 RuntimeSearchBar(
                     query,
                     { query = it },
                     Modifier.fillMaxWidth(),
-                    placeholder = if (isGroupsTab) "搜索模型组名称或成员模型" else "搜索档案、供应商或模型",
+                    placeholder = if (isGroupsTab) "Search group names or member models" else "Search profiles, Providers or models",
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RuntimeFilterChip(!defaultOnly, { defaultOnly = false }, label = { Text("全部") }, shape = RuntimeTheme.shapes.small)
-                    RuntimeFilterChip(defaultOnly, { defaultOnly = true }, label = { Text("全局默认") }, shape = RuntimeTheme.shapes.small)
+                    RuntimeFilterChip(!defaultOnly, { defaultOnly = false }, label = { Text("All") }, shape = RuntimeTheme.shapes.small)
+                    RuntimeFilterChip(defaultOnly, { defaultOnly = true }, label = { Text("Global Default") }, shape = RuntimeTheme.shapes.small)
                 }
             }
         }
@@ -107,8 +107,8 @@ internal fun ModelProfilesContent(
                 fullWidthItem(key = "profiles-empty") {
                     EmptyPanel(
                         RuntimeIconName.Model,
-                        if (models.isEmpty()) "暂无模型档案" else "没有匹配的档案",
-                        if (models.isEmpty()) "点击新增，或从右上角导入模型配置" else "试试其他关键词，或切换到全部档案",
+                        if (models.isEmpty()) "No model profiles" else "No matching profiles",
+                        if (models.isEmpty()) "Tap Add, or import model config from the top right" else "Try other keywords, or switch to all profiles",
                     )
                 }
             }
@@ -126,8 +126,8 @@ internal fun ModelProfilesContent(
                 fullWidthItem(key = "groups-empty") {
                     EmptyPanel(
                         RuntimeIconName.Hub,
-                        if (groups.isEmpty()) "暂无故障转移组" else "没有匹配的模型组",
-                        if (groups.isEmpty()) "点击右上角 + 将多个模型编排为主备自动降级链" else "试试其他关键词，或切换到全部",
+                        if (groups.isEmpty()) "No failover groups" else "No matching model groups",
+                        if (groups.isEmpty()) "Tap + at the top right to arrange multiple models into a primary/backup auto-fallback chain" else "Try other keywords, or switch to All",
                     )
                 }
             }

@@ -52,30 +52,30 @@ object ChatExportMarkdown {
         val stampFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
         fun clean(text: String): String = redactor?.redact(text) ?: text
         return buildString {
-            appendLine("# 太墟会话导出")
+            appendLine("# TaiXu session export")
             appendLine()
-            appendLine("- 导出时间：${stampFormat.format(Date(exportedAt))}")
-            appendLine("- 消息数：${messages.size}")
+            appendLine("- Exported at: ${stampFormat.format(Date(exportedAt))}")
+            appendLine("- Messages: ${messages.size}")
             appendLine()
             for (message in messages) {
                 when (message) {
                     is UserMessage -> {
                         appendLine("---")
-                        appendLine("## [${timeFormat.format(Date(message.createdAt))}] 用户")
+                        appendLine("## [${timeFormat.format(Date(message.createdAt))}] User")
                         appendLine()
                         appendLine(clean(message.text.trim()))
                         appendLine()
                     }
                     is AssistantText -> {
                         appendLine("---")
-                        appendLine("## [${timeFormat.format(Date(message.createdAt))}] 助手")
+                        appendLine("## [${timeFormat.format(Date(message.createdAt))}] Assistant")
                         appendLine()
                         appendLine(clean(message.textContent.toString().trim()))
                         appendLine()
                     }
                     is ToolCall -> {
                         val summary = clean(message.args.toString()).take(SUMMARY_CHARS).trim()
-                        appendLine("> 🔧 [${timeFormat.format(Date(message.createdAt))}] 调用工具 `${message.tool.name.lowercase()}` $summary")
+                        appendLine("> 🔧 [${timeFormat.format(Date(message.createdAt))}] Called tool `${message.tool.name.lowercase()}` $summary")
                         appendLine()
                     }
                     is ToolResult -> {
@@ -129,7 +129,7 @@ internal fun rememberMarkdownExporter(messages: List<HarnessMessage>): () -> Uni
     if (showExportChoice) {
         RuntimeAlertDialog(
             onDismissRequest = { showExportChoice = false },
-            title = { Text("安全导出会话") },
+            title = { Text("Export session securely") },
             text = {
                 Column(
                     modifier = Modifier
@@ -138,7 +138,7 @@ internal fun rememberMarkdownExporter(messages: List<HarnessMessage>): () -> Uni
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        "两种方式均会自动脱敏 API Key、Bearer Token 与密码字段。",
+                        "Both methods automatically redact API keys, Bearer <redacted> and password fields.",
                         style = RuntimeTheme.typography.bodySmall,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
@@ -150,7 +150,7 @@ internal fun rememberMarkdownExporter(messages: List<HarnessMessage>): () -> Uni
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text("导出脱敏 Markdown (.md)") }
+                    ) { Text("Export redacted Markdown (.md)") }
                     RuntimeOutlinedButton(
                         onClick = {
                             showExportChoice = false
@@ -159,18 +159,18 @@ internal fun rememberMarkdownExporter(messages: List<HarnessMessage>): () -> Uni
                                     context, latestMessages, System.currentTimeMillis(), redactor,
                                 )
                                 val clip = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                clip?.setPrimaryClip(ClipData.newPlainText("太墟加密回放口令", fragmentKey))
-                                Toast.makeText(context, "解密口令已复制（请与 HTML 分开发送）", Toast.LENGTH_LONG).show()
+                                clip?.setPrimaryClip(ClipData.newPlainText("TaiXu encrypted replay passphrase", fragmentKey))
+                                Toast.makeText(context, "Decryption passphrase copied (send it separately from the HTML)", Toast.LENGTH_LONG).show()
                                 file
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text("导出加密离线回放 (.html + #k 口令)") }
+                    ) { Text("Export encrypted offline replay (.html + #k passphrase)") }
                 }
             },
             confirmButton = {},
             dismissButton = {
-                RuntimeTextButton(onClick = { showExportChoice = false }) { Text("取消") }
+                RuntimeTextButton(onClick = { showExportChoice = false }) { Text("Cancel") }
             },
         )
     }

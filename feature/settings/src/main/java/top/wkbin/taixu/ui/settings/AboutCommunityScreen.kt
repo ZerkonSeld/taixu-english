@@ -82,15 +82,15 @@ fun AboutCommunityScreen(
                     title = {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             RuntimeIcon(RuntimeIconName.Check, Modifier.size(22.dp), tint = successStatusColor())
-                            Text("已是最新版本", fontWeight = FontWeight.Medium)
+                            Text("Already the latest version", fontWeight = FontWeight.Medium)
                         }
                     },
                     text = {
-                        Text("当前太墟版本 v${state.info.currentVersion} 已是最新稳定版，无需更新。")
+                        Text("Current TaiXu version v${state.info.currentVersion} is the latest stable release; no update needed.")
                     },
                     confirmButton = {
                         TextButton(onClick = { viewModel?.clearUpdateState() }) {
-                            Text("确定")
+                            Text("OK")
                         }
                     },
                     dismissButton = {
@@ -99,7 +99,7 @@ fun AboutCommunityScreen(
                             viewModel?.loadCurrentReleaseNotes(currentVersion)
                             showReleaseNotesDialog = true
                         }) {
-                            Text("本版日志")
+                            Text("Release notes")
                         }
                     },
                 )
@@ -111,13 +111,13 @@ fun AboutCommunityScreen(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         RuntimeIcon(RuntimeIconName.Alert, Modifier.size(22.dp), tint = RuntimeTheme.colorScheme.error)
-                        Text("检查更新失败")
+                        Text("Update check failed")
                     }
                 },
                 text = { Text(state.message) },
                 confirmButton = {
                     TextButton(onClick = { viewModel?.clearUpdateState() }) {
-                        Text("知道了")
+                        Text("Got it")
                     }
                 },
             )
@@ -147,41 +147,41 @@ fun AboutCommunityScreen(
     }
 
     RuntimeSettingsScaffold(
-        title = "关于与社区", onBack = onBack,
+        title = "About & Community", onBack = onBack,
     ) {
         item {
-            RuntimeSectionTitle("应用版本与更新")
+            RuntimeSectionTitle("App version & updates")
             PreferenceSegments {
                 row {
-                    SettingsRow(RuntimeIconName.Update, "检查新版本", "基于 GitHub Releases 自动检测与在线升级",
+                    SettingsRow(RuntimeIconName.Update, "Check for updates", "Automatic detection and online upgrade via GitHub Releases",
                         onClick = { if (updateCheckState !is UpdateCheckState.Checking) viewModel?.checkForUpdates(currentVersion) })
                 }
                 row {
-                    SettingsRow(RuntimeIconName.Document, "版本更新日志", "查看当前版本 (v$currentVersion) 的更新说明与功能亮点",
+                    SettingsRow(RuntimeIconName.Document, "Changelog", "View release notes and highlights for the current version (v$currentVersion)",
                         onClick = { viewModel?.loadCurrentReleaseNotes(currentVersion); showReleaseNotesDialog = true })
                 }
                 row {
-                    ToggleRow(RuntimeIconName.Update, "启动时自动检查更新", "应用启动时在后台静默检测新版本",
+                    ToggleRow(RuntimeIconName.Update, "Check for updates on startup", "Silently check for new versions in the background when the app starts",
                         checked = autoCheckUpdates, change = { viewModel?.setAutoCheckUpdates(it) })
                 }
                 row {
-                    SettingsRow(RuntimeIconName.Sparkles, "重看功能引导", "重新展示插件中心、工作坊、多会话终端等首次使用引导",
+                    SettingsRow(RuntimeIconName.Sparkles, "Replay feature tour", "Show the first-use guides again for Plugin Center, Workshop, multi-session Terminal, etc.",
                         onClick = {
                             viewModel?.replayFirstUseGuides()
-                            Toast.makeText(context, "已重置功能引导，下次进入相应页面会重新展示", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Feature tour reset; it will show again next time you open the corresponding page", Toast.LENGTH_SHORT).show()
                         })
                 }
             }
         }
 
         item {
-            RuntimeSectionTitle("官方社区与开源")
+            RuntimeSectionTitle("Official community & open source")
             PreferenceSegments {
-                row { SettingsRow(RuntimeIconName.Github, "GitHub 开源项目", "https://github.com/taixu-lab/taixu · 欢迎 Star 支持", onClick = { openBrowser(context, "https://github.com/taixu-lab/taixu") }) }
-                row { SettingsRow(RuntimeIconName.Qq, "官方 QQ 交流群", "群号: 964382207 · 点击一键加群 / 复制群号", onClick = { joinQqGroup(context, "964382207") }) }
-                row { SettingsRow(RuntimeIconName.Sponsor, "赞助支持", "赞助太墟 · 助力开源持续开发", onClick = onOpenSponsor) }
+                row { SettingsRow(RuntimeIconName.Github, "GitHub open-source project", "https://github.com/taixu-lab/taixu · Stars appreciated", onClick = { openBrowser(context, "https://github.com/taixu-lab/taixu") }) }
+                row { SettingsRow(RuntimeIconName.Qq, "Official QQ group", "Group: 964382207 · Tap to join / copy group number", onClick = { joinQqGroup(context, "964382207") }) }
+                row { SettingsRow(RuntimeIconName.Sponsor, "Sponsor", "Sponsor TaiXu · Support ongoing open-source development", onClick = onOpenSponsor) }
                 row { SettingsRow(RuntimeIconName.Document, stringResource(R.string.settings_oss_entry_title), stringResource(R.string.settings_oss_entry_subtitle), onClick = onOpenLicenses) }
-                row { SettingsRow(RuntimeIconName.Info, "关于太墟 · TaiXu", "Android 原生 Linux PRoot 沙箱与 AI 结对中枢", onClick = { showAboutDialog = true }) }
+                row { SettingsRow(RuntimeIconName.Info, "About TaiXu", "Native Android Linux PRoot Sandbox and AI pairing hub", onClick = { showAboutDialog = true }) }
             }
         }
     }
@@ -199,15 +199,15 @@ private fun AboutAppDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 RuntimeIcon(name = RuntimeIconName.Package, modifier = Modifier.size(24.dp), tint = RuntimeTheme.colorScheme.onSurface)
-                Text("太墟 · TaiXu", fontWeight = FontWeight.Medium)
+                Text("TaiXu", fontWeight = FontWeight.Medium)
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Android 原生 Linux PRoot 沙箱与 AI 结对编程中枢", style = RuntimeTheme.typography.bodyMedium)
-                Text("版本: v$appVersion", style = RuntimeTheme.typography.labelMedium, color = RuntimeTheme.colorScheme.primary)
-                Text("架构: aarch64 · chroot-less user-space virtualization", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
-                Text("协议: GNU GPL-3.0 License", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+                Text("Native Android Linux PRoot Sandbox and AI pair-programming hub", style = RuntimeTheme.typography.bodyMedium)
+                Text("Version: v$appVersion", style = RuntimeTheme.typography.labelMedium, color = RuntimeTheme.colorScheme.primary)
+                Text("Architecture: aarch64 · chroot-less user-space virtualization", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+                Text("License: GNU GPL-3.0 License", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
                 OutlinedButton(
                     onClick = onOpenReleaseNotes,
@@ -216,7 +216,7 @@ private fun AboutAppDialog(
                 ) {
                     RuntimeIcon(RuntimeIconName.Document, Modifier.size(16.dp), RuntimeTheme.colorScheme.onSurface)
                     Spacer(Modifier.width(8.dp))
-                    Text("本版更新日志")
+                    Text("Release notes for this version")
                 }
                 OutlinedButton(
                     onClick = { joinQqGroup(context, "964382207") },
@@ -225,12 +225,12 @@ private fun AboutAppDialog(
                 ) {
                     RuntimeIcon(RuntimeIconName.Chat, Modifier.size(16.dp), RuntimeTheme.colorScheme.onSurface)
                     Spacer(Modifier.width(8.dp))
-                    Text("加入 QQ 交流群 (964382207)")
+                    Text("Join the QQ group (964382207)")
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("确定") }
+            TextButton(onClick = onDismiss) { Text("OK") }
         },
     )
 }
@@ -249,7 +249,7 @@ private fun UpdateInfoDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 RuntimeIcon(RuntimeIconName.Refresh, Modifier.size(24.dp), tint = RuntimeTheme.colorScheme.onSurface)
-                Text("发现新版本 v${info.latestVersion}", fontWeight = FontWeight.Medium)
+                Text("New version available v${info.latestVersion}", fontWeight = FontWeight.Medium)
             }
         },
         text = {
@@ -262,7 +262,7 @@ private fun UpdateInfoDialog(
                     shape = RuntimeTheme.shapes.chip,
                 ) {
                     Text(
-                        text = "当前版本: v${info.currentVersion}  ➔  最新版本: v${info.latestVersion}",
+                        text = "Current version: v${info.currentVersion}  ➔  Latest version: v${info.latestVersion}",
                         style = RuntimeTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                         color = RuntimeTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -271,7 +271,7 @@ private fun UpdateInfoDialog(
 
                 if (info.releaseNotes.isNotBlank()) {
                     Text(
-                        text = "更新日志：",
+                        text = "Changelog:",
                         style = RuntimeTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
                     )
                     Surface(
@@ -288,7 +288,7 @@ private fun UpdateInfoDialog(
 
                 if (isDownloading) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("正在下载更新安装包...", style = RuntimeTheme.typography.labelMedium, color = RuntimeTheme.colorScheme.primary)
+                        Text("Downloading update package...", style = RuntimeTheme.typography.labelMedium, color = RuntimeTheme.colorScheme.primary)
                         if (downloadProgress != null) {
                             LinearProgressIndicator(
                                 progress = { downloadProgress },
@@ -309,17 +309,17 @@ private fun UpdateInfoDialog(
                     onClick = onDownload,
                     enabled = !isDownloading,
                 ) {
-                    Text(if (isDownloading) "正在下载…" else "更新")
+                    Text(if (isDownloading) "Downloading…" else "Update")
                 }
             } else {
                 TextButton(onClick = onOpenBrowser) {
-                    Text("前往 GitHub 下载")
+                    Text("Download from GitHub")
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, enabled = !isDownloading) {
-                Text("稍后再说")
+                Text("Later")
             }
         },
     )
@@ -338,7 +338,7 @@ private fun VersionReleaseNotesDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 RuntimeIcon(RuntimeIconName.Document, Modifier.size(24.dp), tint = RuntimeTheme.colorScheme.onSurface)
-                Text("太墟 v$version 更新说明", fontWeight = FontWeight.Medium)
+                Text("TaiXu v$version release notes", fontWeight = FontWeight.Medium)
             }
         },
         text = {
@@ -374,10 +374,10 @@ private fun VersionReleaseNotesDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("确定") }
+            TextButton(onClick = onDismiss) { Text("OK") }
         },
         dismissButton = {
-            TextButton(onClick = onOpenHistory) { Text("全部", maxLines = 1) }
+            TextButton(onClick = onOpenHistory) { Text("All", maxLines = 1) }
         },
     )
 }

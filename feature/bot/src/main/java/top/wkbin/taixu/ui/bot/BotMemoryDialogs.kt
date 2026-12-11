@@ -55,7 +55,7 @@ internal fun BotMemoryEditorDialog(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            error = failure.message ?: "读取失败"
+            error = failure.message ?: "Read failed"
         } finally {
             loading = false
         }
@@ -98,7 +98,7 @@ internal fun BotMemoryEditorDialog(
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (failure: Exception) {
-                            error = failure.message ?: "保存失败"
+                            error = failure.message ?: "Save failed"
                         } finally {
                             saving = false
                         }
@@ -131,7 +131,7 @@ internal fun BotMemoryDiffDialog(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            error = failure.message ?: "读取失败"
+            error = failure.message ?: "Read failed"
         }
     }
     RuntimeAlertDialog(

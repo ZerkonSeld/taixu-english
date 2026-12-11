@@ -28,7 +28,7 @@ import top.wkbin.taixu.ui.components.RuntimeActionRow
  * 不自动改默认；观测启发式仅软提示（关 / 临时开 legacy）。
  */
 internal fun LazyListScope.hashlineSettingsItems(agentPrefs: AgentPreferences) {
-    item { AgentBlockTitle("Hashline 编辑") }
+    item { AgentBlockTitle("Hashline editing") }
     item {
         val scope = rememberCoroutineScope()
         val readAnchors by agentPrefs.hashlineReadAnchorsDefault.collectAsStateWithLifecycle(initialValue = true)
@@ -38,8 +38,8 @@ internal fun LazyListScope.hashlineSettingsItems(agentPrefs: AgentPreferences) {
             row {
                 AgentToggleRow(
                     icon = RuntimeIconName.Code,
-                    title = "read 默认挂行锚",
-                    subtitle = "关闭后 read 默认不再输出 n:h| 前缀；工具参数仍可显式传 anchors=true",
+                    title = "read attaches line anchors by default",
+                    subtitle = "When off, read no longer outputs the n:h| prefix by default; the tool parameter can still pass anchors=true explicitly",
                     checked = readAnchors,
                     onCheckedChange = { scope.launch { agentPrefs.setHashlineReadAnchorsDefault(it) } },
                 )
@@ -47,8 +47,8 @@ internal fun LazyListScope.hashlineSettingsItems(agentPrefs: AgentPreferences) {
             row {
                 AgentToggleRow(
                     icon = RuntimeIconName.Edit,
-                    title = "允许 Hashline ops 编辑",
-                    subtitle = "关闭后 edit 拒绝 ops，只能用 oldText/newText",
+                    title = "Allow Hashline ops editing",
+                    subtitle = "When off, edit rejects ops and only oldText/newText can be used",
                     checked = opsEnabled,
                     onCheckedChange = { scope.launch { agentPrefs.setHashlineEditOpsEnabled(it) } },
                 )
@@ -56,8 +56,8 @@ internal fun LazyListScope.hashlineSettingsItems(agentPrefs: AgentPreferences) {
             row {
                 AgentToggleRow(
                     icon = RuntimeIconName.History,
-                    title = "允许 legacy oldText 编辑",
-                    subtitle = "默认关闭；开启后才接受 oldText/newText（兼容弱模型）",
+                    title = "Allow legacy oldText editing",
+                    subtitle = "Off by default; oldText/newText is only accepted when enabled (for weaker models)",
                     checked = legacyEnabled,
                     onCheckedChange = { scope.launch { agentPrefs.setHashlineLegacyEditEnabled(it) } },
                 )
@@ -97,40 +97,40 @@ private fun HashlineStatsRow(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text("累计编辑计数（跨启动保留）", style = RuntimeTheme.typography.titleSmall)
+        Text("Cumulative edit counts (kept across launches)", style = RuntimeTheme.typography.titleSmall)
         Text(
-            "ops 成功 $opsOk · 锚点过期 $opsStale · 其他失败 $opsFail\n" +
-                "legacy 成功 $legacyOk · legacy 失败 $legacyFail · legacy 被拒 $legacyRejected",
+            "ops ok $opsOk · stale anchors $opsStale · other failures $opsFail\n" +
+                "legacy ok $legacyOk · legacy failed $legacyFail · legacy rejected $legacyRejected",
             style = RuntimeTheme.typography.bodySmall,
             color = RuntimeTheme.colorScheme.onSurfaceVariant,
         )
         if (suggestDisableLegacy) {
             Text(
-                "观测提示：ops 已较稳且 legacy 仍有失败，可考虑关闭「允许 legacy oldText 编辑」",
+                "Observation tip: ops are fairly stable and legacy still fails; consider turning off \"Allow legacy oldText editing\"",
                 style = RuntimeTheme.typography.bodySmall,
                 color = RuntimeTheme.colorScheme.tertiary,
             )
             TextButton(onClick = onDisableLegacy) {
-                Text("一键关闭 legacy 编辑")
+                Text("Turn off legacy editing")
             }
         }
         if (suggestEnableLegacy) {
             Text(
-                "观测提示：模型仍大量提交 oldText 被拒，且 ops 尚未明显跑通，可临时开启「允许 legacy oldText 编辑」",
+                "Observation tip: the model still submits many rejected oldText edits and ops are not clearly working yet; consider temporarily enabling \"Allow legacy oldText editing\"",
                 style = RuntimeTheme.typography.bodySmall,
                 color = RuntimeTheme.colorScheme.tertiary,
             )
             TextButton(onClick = onEnableLegacy) {
-                Text("一键临时开启 legacy 编辑")
+                Text("Temporarily enable legacy editing")
             }
         }
         RuntimeActionRow(modifier = Modifier.fillMaxWidth()) {
             TextButton(onClick = {
                 HashlineEditStats.flush()
                 tick++
-            }) { Text("刷新") }
+            }) { Text("Refresh") }
             TextButton(onClick = { HashlineEditStats.reset(); tick++ }) {
-                Text("清零", color = RuntimeTheme.colorScheme.error)
+                Text("Reset", color = RuntimeTheme.colorScheme.error)
             }
         }
     }

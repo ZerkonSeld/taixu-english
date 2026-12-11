@@ -19,12 +19,12 @@ internal fun AddSkillDialog(
     var prompt by rememberSaveable { mutableStateOf("") }
     var command by rememberSaveable { mutableStateOf("") }
     val valid = name.isNotBlank() && prompt.isNotBlank()
-    RuntimeSelectionSheet(title = "新增自定义技能", onDismissRequest = onDismiss,
+    RuntimeSelectionSheet(title = "Add custom Skill", onDismissRequest = onDismiss,
         actions = {
             RuntimeActionRow(modifier = Modifier.fillMaxWidth(), spacing = RuntimeSpacing.dialogActionGap, scrollable = true) {
-                RuntimeTextButton(onDismiss) { Text("取消") }
+                RuntimeTextButton(onDismiss) { Text("Cancel") }
                 RuntimeButton(onClick = { if (valid) onConfirm(name, description, prompt, command) }, enabled = valid) {
-                    Text("添加并启用")
+                    Text("Add and enable")
                 }
             }
         },
@@ -32,16 +32,16 @@ internal fun AddSkillDialog(
         Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(RuntimeSpacing.cardGap)) {
             RuntimeFilledTextField(name, { name = it },
- labelText = resolveLegacyString("技能名称"),
-                placeholder = { Text("例如：Rust 编译专家") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+ labelText = resolveLegacyString("Skill name"),
+                placeholder = { Text("e.g. Rust compilation expert") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             RuntimeFilledTextField(description, { description = it },
- labelText = resolveLegacyString("简要描述"),
+ labelText = resolveLegacyString("Short description"),
                 singleLine = true, modifier = Modifier.fillMaxWidth())
             RuntimeFilledTextField(command, { command = it },
- labelText = resolveLegacyString("触发指令（可选）"),
-                placeholder = { Text("例如：/rust") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+ labelText = resolveLegacyString("Trigger command (optional)"),
+                placeholder = { Text("e.g. /rust") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             RuntimeFilledTextField(prompt, { prompt = it },
- labelText = resolveLegacyString("系统提示词规则"),
+ labelText = resolveLegacyString("System prompt rules"),
                 minLines = 4, maxLines = 8, modifier = Modifier.fillMaxWidth())
         }
     }

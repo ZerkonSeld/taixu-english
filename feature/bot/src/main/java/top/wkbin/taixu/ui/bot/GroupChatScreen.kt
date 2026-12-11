@@ -338,7 +338,7 @@ fun GroupChatScreen(
         onOpenTakeoverUrl = { takeoverUrl = it },
         onDismissTakeover = { takeoverUrl = null },
         onHandbackResume = if (takeoverState.helpRequested || busy) {
-            { url -> viewModel.send("我已在内置浏览器完成人工操作（$url），请继续推进任务。", emptyList()) }
+            { url -> viewModel.send("I have finished the manual steps in the built-in browser ($url); please continue the task.", emptyList()) }
         } else null,
     )
     boardTab?.let { initialTab ->

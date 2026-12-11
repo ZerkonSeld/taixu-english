@@ -96,7 +96,7 @@ internal fun ThemePalettePicker(
             onDynamicColor(false)
             onColor(nearestThemePaletteId(color))
         }
-        RuntimeSectionTitle("精细调色")
+        RuntimeSectionTitle("Fine Color Tuning")
         RuntimeColorPalette(
             color = draft,
             onColorChanged = ::applyNearest,

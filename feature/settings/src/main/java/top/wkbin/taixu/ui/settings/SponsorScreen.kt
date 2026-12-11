@@ -79,23 +79,23 @@ fun SponsorScreen(
 
     if (showAlipayQrDialog) {
         SponsorQrDialog(
-            title = "支付宝赞赏码",
+            title = "Alipay tip code",
             qrRes = SPONSOR_ALIPAY_QR_RES,
             onDismiss = { showAlipayQrDialog = false },
         )
     }
     if (showWeChatQrDialog) {
         SponsorQrDialog(
-            title = "微信赞赏码",
+            title = "WeChat tip code",
             qrRes = SPONSOR_WECHAT_QR_RES,
             onDismiss = { showWeChatQrDialog = false },
         )
     }
 
     RuntimeSettingsScaffold(
-        title = "赞助支持", onBack = onBack,
+        title = "Sponsor", onBack = onBack,
         actions = {
-            IconButton(onClick = { viewModel?.refresh() }, contentDescription = "刷新名单") {
+            IconButton(onClick = { viewModel?.refresh() }, contentDescription = "Refresh list") {
                 RuntimeIcon(RuntimeIconName.Refresh, Modifier.size(20.dp))
             }
         },
@@ -119,12 +119,12 @@ fun SponsorScreen(
                             RuntimeIcon(RuntimeIconName.Sponsor, Modifier.size(22.dp), tint = RuntimeTheme.colorScheme.onTertiaryContainer)
                         }
                         Text(
-                            "感谢你考虑赞助太墟",
+                            "Thanks for considering sponsoring TaiXu",
                             style = RuntimeTheme.typography.titleMedium,
                         )
                     }
                     Text(
-                        "太墟（TaiXu）完全免费且开源，由作者在业余时间独立维护。你的每一份赞助都将用于购买 API Token 与持续的开发迭代，帮助我们把项目做得更好。",
+                        "TaiXu is completely free and open source, maintained independently by the author in their spare time. Every sponsorship goes toward API tokens and ongoing development, helping us make the project better.",
                         style = RuntimeTheme.typography.bodySmall,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
@@ -134,17 +134,17 @@ fun SponsorScreen(
 
         // 赞助方式
         item {
-            top.wkbin.taixu.ui.components.RuntimeSectionTitle("赞助方式")
+            top.wkbin.taixu.ui.components.RuntimeSectionTitle("Ways to sponsor")
             PreferenceSegments {
-                row { SettingsRow(RuntimeIconName.Sponsor, "支付宝赞赏码", "支付宝扫一扫，随心赞赏", onClick = { showAlipayQrDialog = true }) }
-                row { SettingsRow(RuntimeIconName.Sponsor, "微信赞赏码", "微信扫一扫，随心赞赏", onClick = { showWeChatQrDialog = true }) }
-                row { SettingsRow(RuntimeIconName.Mail, "Token 赞助", "邮箱: wangkebin1997@gmail.com · 发邮件即可", onClick = { sendSponsorEmail(context) }) }
+                row { SettingsRow(RuntimeIconName.Sponsor, "Alipay tip code", "Scan with Alipay to tip any amount", onClick = { showAlipayQrDialog = true }) }
+                row { SettingsRow(RuntimeIconName.Sponsor, "WeChat tip code", "Scan with WeChat to tip any amount", onClick = { showWeChatQrDialog = true }) }
+                row { SettingsRow(RuntimeIconName.Mail, "Token sponsorship", "Email: wangkebin1997@gmail.com · just send an email", onClick = { sendSponsorEmail(context) }) }
             }
         }
 
         // 回馈与鸣谢
         item {
-            top.wkbin.taixu.ui.components.RuntimeSectionTitle("回馈与鸣谢")
+            top.wkbin.taixu.ui.components.RuntimeSectionTitle("Thanks & credits")
             PreferenceSurface {
                 when (val s = sponsorState) {
                     SponsorListUiState.Loading -> {
@@ -156,7 +156,7 @@ fun SponsorScreen(
                             CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                             Spacer(Modifier.size(10.dp))
                             Text(
-                                "正在加载鸣谢名单…",
+                                "Loading credits list…",
                                 style = RuntimeTheme.typography.bodySmall,
                                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
                             )
@@ -168,19 +168,19 @@ fun SponsorScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
-                                "名单加载失败：${s.message}",
+                                "List failed to load: ${s.message}",
                                 style = RuntimeTheme.typography.bodySmall,
                                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
                             )
                             TextButton(onClick = { viewModel?.refresh() }) {
-                                Text("重试")
+                                Text("Retry")
                             }
                         }
                     }
                     is SponsorListUiState.Success -> {
-                        SponsorKindGroup("资金赞助", s.entries.filter { it.kind == SponsorKind.Funding })
-                        SponsorKindGroup("资源赞助", s.entries.filter { it.kind == SponsorKind.Resource })
-                        SponsorKindGroup("贡献者", s.entries.filter { it.kind == SponsorKind.Contribution })
+                        SponsorKindGroup("Financial sponsors", s.entries.filter { it.kind == SponsorKind.Funding })
+                        SponsorKindGroup("Resource sponsors", s.entries.filter { it.kind == SponsorKind.Resource })
+                        SponsorKindGroup("Contributors", s.entries.filter { it.kind == SponsorKind.Contribution })
                     }
                 }
             }
@@ -201,10 +201,10 @@ private fun saveSponsorQrToGallery(context: Context, qrRes: Int, namePrefix: Str
     val target = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
     return runCatching {
         val bitmap = BitmapFactory.decodeResource(context.resources, qrRes)
-            ?: error("无法解码赞赏码资源")
+            ?: error("Cannot decode tip code resource")
         resolver.openOutputStream(target)?.use { output ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
-        } ?: error("无法写入目标文件")
+        } ?: error("Cannot write target file")
         resolver.update(
             target,
             ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) },
@@ -250,7 +250,7 @@ private fun SponsorQrDialog(
                 ) {
                     SubcomposeAsyncImage(
                         model = qrRes,
-                        contentDescription = "$title 图片",
+                        contentDescription = "$title image",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Fit,
                         error = {
@@ -261,7 +261,7 @@ private fun SponsorQrDialog(
                             ) {
                                 RuntimeIcon(RuntimeIconName.Sponsor, Modifier.size(32.dp), tint = RuntimeTheme.colorScheme.onSurface)
                                 Text(
-                                    "二维码加载失败，请稍后重试",
+                                    "QR code failed to load. Please try again later",
                                     style = RuntimeTheme.typography.bodySmall,
                                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -270,7 +270,7 @@ private fun SponsorQrDialog(
                     )
                 }
                 Text(
-                    "打开对应 App 扫一扫即可赞赏，感谢支持",
+                    "Open the corresponding app and scan to tip. Thanks for your support",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -279,12 +279,12 @@ private fun SponsorQrDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    val prefix = if (title.contains("微信")) "wechat" else "alipay"
+                    val prefix = if (title.contains("WeChat")) "wechat" else "alipay"
                     val success = saveSponsorQrToGallery(context, qrRes, prefix)
                     if (success) {
-                        Toast.makeText(context, "二维码已保存至相册", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "QR code saved to gallery", Toast.LENGTH_SHORT).show()
                     } else {
-                        Toast.makeText(context, "保存失败，请稍后重试", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Save failed. Please try again later", Toast.LENGTH_SHORT).show()
                     }
                 },
             ) {
@@ -293,13 +293,13 @@ private fun SponsorQrDialog(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     RuntimeIcon(RuntimeIconName.Download, Modifier.size(16.dp), tint = RuntimeTheme.colorScheme.onPrimary)
-                    Text("存相册", color = RuntimeTheme.colorScheme.onPrimary, maxLines = 1)
+                    Text("Save to gallery", color = RuntimeTheme.colorScheme.onPrimary, maxLines = 1)
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("关闭")
+                Text("Close")
             }
         },
     )
@@ -308,16 +308,16 @@ private fun SponsorQrDialog(
 /** 唤起邮件客户端撰写 Token 赞助邮件（正文预填模板）；无邮件客户端时复制邮箱兜底 */
 private fun sendSponsorEmail(context: Context) {
     val body = buildString {
-        appendLine("你好，我想赞助太墟一个 Token，支持你继续开发：")
+        appendLine("Hi, I would like to sponsor TaiXu with a token to support your continued development:")
         appendLine()
-        appendLine("API Base URL：")
-        appendLine("API Key：")
-        appendLine("模型名称（可选）：")
+        appendLine("API Base URL: ")
+        appendLine("API Key: ")
+        appendLine("Model name (optional): ")
         appendLine()
-        appendLine("感谢你的付出！")
+        appendLine("Thank you for your work!")
     }
     val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$SPONSOR_EMAIL")).apply {
-        putExtra(Intent.EXTRA_SUBJECT, "太墟 Token 赞助")
+        putExtra(Intent.EXTRA_SUBJECT, "TaiXu Token sponsorship")
         putExtra(Intent.EXTRA_TEXT, body)
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
@@ -325,8 +325,8 @@ private fun sendSponsorEmail(context: Context) {
         context.startActivity(intent)
     }.onFailure {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        clipboard?.setPrimaryClip(ClipData.newPlainText("太墟赞助邮箱", SPONSOR_EMAIL))
-        Toast.makeText(context, "已复制赞助邮箱：$SPONSOR_EMAIL，请打开邮箱写信", Toast.LENGTH_LONG).show()
+        clipboard?.setPrimaryClip(ClipData.newPlainText("TaiXu sponsorship email", SPONSOR_EMAIL))
+        Toast.makeText(context, "Sponsorship email copied: $SPONSOR_EMAIL. Open your mail app to write", Toast.LENGTH_LONG).show()
     }
 }
 
@@ -347,7 +347,7 @@ private fun SponsorKindGroup(
         )
         if (entries.isEmpty()) {
             Text(
-                text = "暂无，感谢每一位默默支持的朋友",
+                text = "None yet. Thanks to everyone who quietly supports us",
                 style = RuntimeTheme.typography.bodySmall.copy(fontSize = 12.sp),
                 color = RuntimeTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             )

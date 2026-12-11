@@ -40,7 +40,7 @@ internal fun BotToolCapabilitiesPanel(
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("${server.name} · 全部工具", Modifier.weight(1f), style = RuntimeTheme.typography.bodyMedium)
+                        Text("${server.name} · All tools", Modifier.weight(1f), style = RuntimeTheme.typography.bodyMedium)
                         RuntimeSwitch(
                             checked = allowed == null,
                             onCheckedChange = { all ->
@@ -57,11 +57,11 @@ internal fun BotToolCapabilitiesPanel(
                                 onChange(tools + (server.id to parseCapabilityTools(it)))
                             },
                             enabled = enabled,
-                            labelText = "允许的工具名",
+                            labelText = "Allowed tool names",
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Text(
-                            "从 MCP 服务详情复制精确工具名，以逗号或换行分隔，区分大小写。留空禁用该服务全部工具，保存后生效。",
+                            "Copy exact tool names from the MCP server details, separated by commas or newlines, case-sensitive. Leave empty to disable all tools of this server; takes effect after saving.",
                             style = RuntimeTheme.typography.labelSmall,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                         )

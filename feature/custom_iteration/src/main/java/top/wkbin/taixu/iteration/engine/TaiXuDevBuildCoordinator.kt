@@ -73,8 +73,8 @@ class TaiXuDevBuildCoordinator(
         // 写死官方仓库会让 workflow_dispatch 直接 403。解析不出就失败关闭。
         val repo = resolveRepo()
             ?: return BuildStatus.Failed(
-                "无法确定构建目标仓库：工作区 $workspaceDir 的 origin 既不是可解析的 GitHub 仓库" +
-                    "（需要 owner/name），也无法退回兜底仓库 $fallbackRepo。请先 Fork 并克隆到 $workspaceDir。",
+                "Cannot determine the build target repository: the origin of workspace $workspaceDir is neither a parseable GitHub repository" +
+                    " (owner/name required), nor can it fall back to the default repository $fallbackRepo. Please fork and clone it into $workspaceDir first.",
             )
         TaiXuDevBuildCli.repoRejection(repo)?.let { return BuildStatus.Failed(it) }
 
@@ -83,12 +83,12 @@ class TaiXuDevBuildCoordinator(
         val baselineList = execute(TaiXuDevBuildCli.listRuns(branch = normalizedBranch, repo = repo))
         if (!baselineList.isSuccess) {
             return BuildStatus.Failed(
-                error = "无法读取已有构建记录（exit=${baselineList.exitCode}）：${baselineList.stderr.trim().take(300)}",
+                error = "Cannot read existing build records (exit=${baselineList.exitCode}): ${baselineList.stderr.trim().take(300)}",
                 logs = baselineList.stderr.take(2_000),
             )
         }
         val knownRuns = TaiXuDevBuildCli.parseRunList(baselineList.stdout)
-            ?: return BuildStatus.Failed("无法解析已有构建记录，已中止以免把旧 run 当成新构建")
+            ?: return BuildStatus.Failed("Cannot parse existing build records; aborted to avoid mistaking an old run for a new build")
         val baselineId = knownRuns.maxOfOrNull { it.databaseId } ?: 0L
         val triggerAtMs = clock()
 
@@ -102,7 +102,7 @@ class TaiXuDevBuildCoordinator(
         )
         if (!trigger.isSuccess) {
             return BuildStatus.Failed(
-                error = "触发工作流失败（exit=${trigger.exitCode}）：${trigger.stderr.trim().take(300)}",
+                error = "Failed to trigger workflow (exit=${trigger.exitCode}): ${trigger.stderr.trim().take(300)}",
                 logs = trigger.stderr.take(2_000),
             )
         }
@@ -115,17 +115,17 @@ class TaiXuDevBuildCoordinator(
             maxAttempts = maxRunWaitCycles,
             delayMs = runRegisterDelayMs,
         ) ?: return BuildStatus.Failed(
-            "未能获取构建 run：触发后未发现 id 大于 $baselineId 且事件为 workflow_dispatch 的新构建",
+            "Could not get build run: no new workflow_dispatch build with id greater than $baselineId found after triggering",
         )
 
         val outcome = pollUntilCompleted(run.databaseId, repo, pollIntervalMs, maxPollAttempts, onStatus)
         if (outcome.statusText != "completed") {
-            return BuildStatus.Failed("构建超时未完成（最后状态：${outcome.statusText}，run #${run.databaseId}）")
+            return BuildStatus.Failed("Build timed out without finishing (last status: ${outcome.statusText}, run #${run.databaseId})")
         }
         if (outcome.conclusion != "success") {
             val logs = execute(TaiXuDevBuildCli.checkFailedLog(run.databaseId, repo), timeoutMs = 60_000L)
             return BuildStatus.Failed(
-                error = "构建失败（conclusion=${outcome.conclusion}，run #${run.databaseId}）",
+                error = "Build failed (conclusion=${outcome.conclusion}, run #${run.databaseId})",
                 logs = logs.stdout.take(4_000).ifBlank { null },
             )
         }
@@ -136,7 +136,7 @@ class TaiXuDevBuildCoordinator(
         val prepared = execute(TaiXuDevBuildCli.prepareRunDownloadDir(runDir), timeoutMs = 30_000L)
         if (!prepared.isSuccess) {
             return BuildStatus.Failed(
-                error = "创建下载目录失败（exit=${prepared.exitCode}）：${prepared.stderr.trim().take(300)}",
+                error = "Failed to create download directory (exit=${prepared.exitCode}): ${prepared.stderr.trim().take(300)}",
             )
         }
         val download = execute(
@@ -145,7 +145,7 @@ class TaiXuDevBuildCoordinator(
         )
         if (!download.isSuccess) {
             return BuildStatus.Failed(
-                error = "下载 artifact 失败（exit=${download.exitCode}）：${download.stderr.trim().take(300)}",
+                error = "Failed to download artifact (exit=${download.exitCode}): ${download.stderr.trim().take(300)}",
             )
         }
 
@@ -160,7 +160,7 @@ class TaiXuDevBuildCoordinator(
             timeoutMs = 120_000L,
         ).stdout.trim().substringBefore(" ").take(64)
         if (expected.length != 64 || actual.length != 64 || !expected.equals(actual, ignoreCase = true)) {
-            return BuildStatus.Failed(error = "APK SHA-256 校验失败：期望 $expected，实际 $actual")
+            return BuildStatus.Failed(error = "APK SHA-256 verification failed: expected $expected, actual $actual")
         }
 
         val apkPath = "$runDir/${TaiXuDevBuildCli.APK_NAME}"

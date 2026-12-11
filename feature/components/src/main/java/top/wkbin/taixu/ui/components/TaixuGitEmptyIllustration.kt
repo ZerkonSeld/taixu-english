@@ -263,14 +263,14 @@ fun TaixuGitEmptyIllustration(
     }
 }
 
-@Preview(name = "浅色", locale = "zh", showBackground = true)
+@Preview(name = "Light", locale = "zh", showBackground = true)
 @Composable
 private fun TaixuGitEmptyIllustrationPreview() {
     RuntimePreview { TaixuGitEmptyIllustration() }
 }
 
 @Preview(
-    name = "深色",
+    name = "Dark",
     locale = "zh",
     showBackground = true,
     uiMode = Configuration.UI_MODE_NIGHT_YES,

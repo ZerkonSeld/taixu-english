@@ -99,15 +99,15 @@ class BotListViewModel(
 
     fun fulfillSecretRequest(meta: BotSecretMeta, rawValue: String, onlyThisBot: Boolean) {
         launchBusy {
-            requireNotNull(unifiedInbox) { "待处理服务未就绪" }.fulfillSecretRequest(meta, rawValue, onlyThisBot)
-            "已加密保存密钥 ${meta.name}"
+            requireNotNull(unifiedInbox) { "Pending items service not ready" }.fulfillSecretRequest(meta, rawValue, onlyThisBot)
+            "Secret ${meta.name} saved encrypted"
         }
     }
 
     fun dismissSecretRequest(name: String) {
         launchBusy {
-            requireNotNull(unifiedInbox) { "待处理服务未就绪" }.dismissSecretRequest(name)
-            "已忽略密钥请求 $name"
+            requireNotNull(unifiedInbox) { "Pending items service not ready" }.dismissSecretRequest(name)
+            "Ignored secret request $name"
         }
     }
 
@@ -115,13 +115,13 @@ class BotListViewModel(
         viewModelScope.launch {
             runCatching { marketRepository.catalog() }
                 .onSuccess { _marketItems.value = it }
-                .onFailure { emit("市场加载失败：${it.message}") }
+                .onFailure { emit("Failed to load market: ${it.message}") }
         }
     }
 
     fun createBot(name: String, role: String, persona: String, groupId: String?, avatarSeed: String?) {
         if (name.isBlank() || role.isBlank() || persona.isBlank()) {
-            emit("请填写名称、职责与人格设定")
+            emit("Please fill in name, role and persona")
             return
         }
         launchBusy {
@@ -132,7 +132,7 @@ class BotListViewModel(
                 groupId = groupId,
                 avatarSeed = avatarSeed,
             )
-            "已创建 ${bot.name}"
+            "Created ${bot.name}"
         }
     }
 
@@ -141,7 +141,7 @@ class BotListViewModel(
 
     fun createGroup(name: String, description: String, adminBotId: String, memberIds: Set<String>, teamGroupId: String? = null) {
         if (name.isBlank() || adminBotId.isBlank()) {
-            emit("请填写群聊名称并选择管理员")
+            emit("Please enter a group chat name and choose an admin")
             return
         }
         launchBusy {
@@ -161,7 +161,7 @@ class BotListViewModel(
                 groupRepository.saveGroup(group)
                 ordered.forEachIndexed { index, botId -> groupRepository.addMember(groupId, botId, index) }
             }
-            "已创建群聊「${name.trim()}」"
+            "Created group chat \"${name.trim()}\""
         }
     }
 
@@ -171,27 +171,27 @@ class BotListViewModel(
     suspend fun upgradeTeams(id: String, version: Int, selected: Set<String>) = memberGroupRepository.upgrade(id, version, selected)
 
     suspend fun saveTeamGroup(group: BotMemberGroup) {
-        require(group.name.isNotBlank()) { "请填写团队名称" }
+        require(group.name.isNotBlank()) { "Please enter a team name" }
         requireNotNull(group.definition).validate(group.memberIds)
         memberGroupRepository.saveGroup(group.copy(name = group.name.trim().take(40)))
     }
 
     fun saveMemberGroup(group: BotMemberGroup) {
         if (group.name.isBlank()) {
-            emit("请填写分组名称")
+            emit("Please enter a group name")
             return
         }
         launchBusy {
             val trimmed = group.copy(name = group.name.trim().take(40))
             memberGroupRepository.saveGroup(trimmed)
-            "已保存分组「${trimmed.name}」"
+            "Saved group \"${trimmed.name}\""
         }
     }
 
     fun deleteMemberGroup(group: BotMemberGroup) {
         launchBusy {
             memberGroupRepository.deleteGroup(group.id)
-            "已删除分组「${group.name}」"
+            "Deleted group \"${group.name}\""
         }
     }
 
@@ -203,8 +203,8 @@ class BotListViewModel(
                 // 按群一次删掉全部定时任务：原实现逐 bot 观察全表再逐条删，是 N+1。
                 scheduleRepository.deleteForGroup(group.id)
                 wakeup?.request()
-            }.onSuccess { emit("已删除群聊「${group.name}」") }
-                .onFailure { emit("操作失败：${it.message}") }
+            }.onSuccess { emit("Deleted group chat \"${group.name}\"") }
+                .onFailure { emit("Operation failed: ${it.message}") }
         }
     }
 
@@ -213,8 +213,8 @@ class BotListViewModel(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(installingId = item.id)
             runCatching { marketRepository.install(item.id) }
-                .onSuccess { emit("已安装 ${it.name}") }
-                .onFailure { emit("操作失败：${it.message}") }
+                .onSuccess { emit("Installed ${it.name}") }
+                .onFailure { emit("Operation failed: ${it.message}") }
             _uiState.value = _uiState.value.copy(installingId = null)
         }
     }
@@ -226,10 +226,10 @@ class BotListViewModel(
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openInputStream(uri)?.use { input ->
                         target.outputStream().buffered().use { input.copyTo(it) }
-                    } ?: error("无法读取所选文件")
+                    } ?: error("Unable to read the selected file")
                 }
                 val bot = packageService.importBot(target, groupId)
-                "已导入 ${bot.name}"
+                "Imported ${bot.name}"
             } finally {
                 target.delete()
             }
@@ -241,7 +241,7 @@ class BotListViewModel(
             _uiState.value = _uiState.value.copy(busy = true)
             runCatching { block() }
                 .onSuccess { emit(it) }
-                .onFailure { emit("操作失败：${it.message}") }
+                .onFailure { emit("Operation failed: ${it.message}") }
             _uiState.value = _uiState.value.copy(busy = false)
         }
     }

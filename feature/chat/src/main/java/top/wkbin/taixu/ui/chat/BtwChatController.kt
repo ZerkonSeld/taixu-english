@@ -60,7 +60,7 @@ class BtwChatController(
                                 repo.save(
                                     it.copy(
                                         status = BtwStatus.FAILED,
-                                        error = "已被中断（进程重启）",
+                                        error = "Interrupted (process restarted)",
                                         finishedAt = System.currentTimeMillis(),
                                     ),
                                 )
@@ -80,7 +80,7 @@ class BtwChatController(
         val sessionId = sessionIds?.value.orEmpty()
         if (currentScope == null || currentService == null || question.isBlank() || sessionId.isBlank()) return
         if (job?.isActive == true) {
-            notify("已有一个旁路问答正在进行，请先等它结束或取消")
+            notify("A side Q&A is already in progress; wait for it to finish or cancel it first")
             return
         }
         job = currentScope.launch {
@@ -95,7 +95,7 @@ class BtwChatController(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Throwable) {
-                notify("旁路问答失败：${failure.message ?: "未知错误"}")
+                notify("Side Q&A failed: ${failure.message ?: "Unknown error"}")
             } finally {
                 active.value = false
                 _streaming.value = ""

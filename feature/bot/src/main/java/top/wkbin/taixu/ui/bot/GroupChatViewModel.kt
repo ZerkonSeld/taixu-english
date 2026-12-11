@@ -123,7 +123,7 @@ class GroupChatViewModel(
     val taskBudgets = groupId.filterNotNull().flatMapLatest { budgets?.observe(it) ?: flowOf(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     suspend fun saveBudget(id: String?, tokens: Long) {
-        val repo = requireNotNull(budgets) { "预算设置不可用" }
+        val repo = requireNotNull(budgets) { "Budget settings unavailable" }
         val group = requireNotNull(groupId.value)
         if (id == null) {
             repo.setDefault(group, tokens)
@@ -182,7 +182,7 @@ class GroupChatViewModel(
     fun addTodo(title: String) {
         val gid = groupId.value ?: return
         val repo = todoRepository ?: return
-        viewModelScope.launch { runCatching { repo.addTodo(gid, title) }.onFailure { _notices.tryEmit("添加待办失败：${it.message}") } }
+        viewModelScope.launch { runCatching { repo.addTodo(gid, title) }.onFailure { _notices.tryEmit("Failed to add to-do: ${it.message}") } }
     }
 
     fun toggleTodo(todoId: String, done: Boolean) {
@@ -228,7 +228,7 @@ class GroupChatViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(sending = true) }
             runCatching { dispatcher.onUserSend(groupId, text, attachments) }
-                .onFailure { _notices.tryEmit("发送失败：${it.message}") }
+                .onFailure { _notices.tryEmit("Send failed: ${it.message}") }
             _uiState.update { it.copy(sending = false) }
         }
     }
@@ -271,7 +271,7 @@ class GroupChatViewModel(
         viewModelScope.launch {
             runCatching { groupRepository.transferAdmin(groupId, newAdminBotId) }
                 .onSuccess { _uiState.update { state -> state.copy(group = groupRepository.getGroup(groupId)) } }
-                .onFailure { _notices.tryEmit("移交失败：${it.message}") }
+                .onFailure { _notices.tryEmit("Handover failed: ${it.message}") }
         }
     }
 
@@ -309,7 +309,7 @@ class GroupChatViewModel(
                 groupRepository.clearMessages(groupId)
                 _exportFile.value = null
             }
-                .onFailure { _notices.tryEmit("清空失败：${it.message}") }
+                .onFailure { _notices.tryEmit("Clear failed: ${it.message}") }
         }
     }
 
@@ -357,7 +357,7 @@ class GroupChatViewModel(
             )
             failures.firstOrNull()?.let { _notices.tryEmit(context.getString(R.string.fbot_stop_failed, it.message)) }
             if (background.isNotEmpty()) {
-                val names = background.joinToString("、") { it.botName }
+                val names = background.joinToString(", ") { it.botName }
                 runCatching { dispatcher.postSystemNotification(groupId, context.getString(R.string.fbot_assignment_stopped, names)) }
             }
             _uiState.update { it.copy(stopping = false) }
@@ -380,8 +380,8 @@ class GroupChatViewModel(
                 val current = currentMembers.map { it.id }.toSet()
                 (selectedIds - current).forEachIndexed { index, id -> groupRepository.addMember(groupId, id, currentMembers.size + index) }
                 (current - selectedIds).forEach { id -> groupRepository.removeMember(groupId, id) }
-            }.onSuccess { _notices.tryEmit("群成员已更新") }
-                .onFailure { _notices.tryEmit("更新成员失败：${it.message}") }
+            }.onSuccess { _notices.tryEmit("Group members updated") }
+                .onFailure { _notices.tryEmit("Failed to update members: ${it.message}") }
         }
     }
 }

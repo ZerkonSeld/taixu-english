@@ -45,14 +45,14 @@ internal fun TeamArchitectureGraph(team: GroupTeam, governance: GroupGovernance,
     val horizontal = rememberScrollState()
     val vertical = rememberScrollState()
     Column(if (fullScreen) Modifier.fillMaxSize() else Modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("实线：直属管理　虚线：审议／准奏　红色虚线：封驳", style = RuntimeTheme.typography.bodySmall)
+        Text("Solid line: direct management   Dashed line: review / approval   Red dashed line: rejection", style = RuntimeTheme.typography.bodySmall)
         if (!fullScreen) RuntimeTextButton(onClick = { expanded = true }) { Text(stringResource(R.string.fbot_graph_open)) }
         else Text(stringResource(if (runtime != null) R.string.fbot_graph_runtime_hint else if (editable) R.string.fbot_graph_edit_hint else R.string.fbot_graph_view_hint), style = RuntimeTheme.typography.bodySmall)
         RuntimeActionRow() {
-            RuntimeTextButton(onClick = { fit = true }) { Text("全图") }
-            RuntimeTextButton(onClick = { fit = false; manualScale = 1f }) { Text("原尺寸") }
+            RuntimeTextButton(onClick = { fit = true }) { Text("Fit") }
+            RuntimeTextButton(onClick = { fit = false; manualScale = 1f }) { Text("Actual size") }
             RuntimeTextButton(onClick = { manualScale = (manualScale / 1.4f).coerceAtLeast(.1f); fit = false }) { Text("−") }
-            RuntimeTextButton(onClick = { manualScale = (manualScale * 1.4f).coerceAtMost(2f); fit = false }) { Text("＋") }
+            RuntimeTextButton(onClick = { manualScale = (manualScale * 1.4f).coerceAtMost(2f); fit = false }) { Text("+") }
         }
         BoxWithConstraints(if (fullScreen) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth()) {
             val fitScale = minOf(1f, maxWidth.value / graph.width,
@@ -77,7 +77,7 @@ internal fun TeamArchitectureGraph(team: GroupTeam, governance: GroupGovernance,
         }
         if (!fullScreen) governance.rules.forEach { rule ->
             val names = members.associateBy { it.id }
-            Text("${rule.name}：${names[rule.authorId]?.name} → 审议 ${names[rule.reviewerId]?.name} → 准奏执行 ${names[rule.executorId]?.name}；封驳返回起草者",
+            Text("${rule.name}: ${names[rule.authorId]?.name} → review by ${names[rule.reviewerId]?.name} → approved, executed by ${names[rule.executorId]?.name}; rejections return to the drafter",
                 style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.tertiary)
         }
     }
@@ -132,11 +132,11 @@ private fun TeamGraphDrawing(graph: TeamGraphLayout, team: GroupTeam, members: L
             }
             drawPath(arrow, color, style = Stroke(2.dp.toPx()))
             val label = when (edge.kind) {
-                TeamGraphEdgeKind.MANAGEMENT -> "直属"
-                TeamGraphEdgeKind.REVIEW -> "送审"
-                TeamGraphEdgeKind.APPROVED_EXECUTION -> "准奏执行"
-                TeamGraphEdgeKind.REJECTION -> "封驳"
-                TeamGraphEdgeKind.ESCALATION -> "主控裁决"
+                TeamGraphEdgeKind.MANAGEMENT -> "Direct"
+                TeamGraphEdgeKind.REVIEW -> "Submit for review"
+                TeamGraphEdgeKind.APPROVED_EXECUTION -> "Approve & execute"
+                TeamGraphEdgeKind.REJECTION -> "Reject"
+                TeamGraphEdgeKind.ESCALATION -> "Lead decision"
             }
             val labelY = if (management) (start.y + end.y) / 2 - 16.dp.toPx()
                 else minOf(start.y, end.y) + (if (rejection) 24.dp.toPx() else -34.dp.toPx())
@@ -160,7 +160,7 @@ private fun TeamGraphDrawing(graph: TeamGraphLayout, team: GroupTeam, members: L
             onClick = if (editable) ({ onSelectMember(node.id) }) else null, contentPadding = PaddingValues(10.dp)) {
             Column {
                 Text(names[node.id]?.name ?: node.id, style = RuntimeTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(if (node.id == team.adminBotId) "团队主控／裁决" else names[node.id]?.role.orEmpty(),
+                Text(if (node.id == team.adminBotId) "Team lead / decision" else names[node.id]?.role.orEmpty(),
                     style = RuntimeTheme.typography.bodySmall, maxLines = if (runtime == null) 2 else 1, overflow = TextOverflow.Ellipsis)
                 runtime?.nodes?.get(node.id)?.let { activity -> Text(activity.label, style = RuntimeTheme.typography.labelSmall, color = if (activity.blocked) rejectionColor else reviewColor) }
             }

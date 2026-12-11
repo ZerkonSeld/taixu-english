@@ -22,11 +22,11 @@ fun AgentEcoSettingsScreen(
 ) {
     PersonalizationScaffold(stringResource(R.string.personal_agents_title), onBack) {
         item {
-            PersonalizationSection("模型与对话") {
+            PersonalizationSection("Models & Chat") {
                 PreferenceSurface(first = true, last = false) {
                     SettingsRow(
                         icon = RuntimeIconName.Model,
-                        title = "模型档案管理",
+                        title = "Model profile management",
                         subtitle = stringResource(R.string.settings_nav_models_summary),
                         onClick = onOpenModelProfiles, tonalIcon = true,
                     )
@@ -34,7 +34,7 @@ fun AgentEcoSettingsScreen(
                 PreferenceSurface(first = false, last = false) {
                     SettingsRow(
                         icon = RuntimeIconName.Cpu,
-                        title = "本地 LLM",
+                        title = "Local LLM",
                         subtitle = stringResource(R.string.settings_nav_local_summary),
                         onClick = onOpenLocalLlm, tonalIcon = true,
                     )
@@ -42,7 +42,7 @@ fun AgentEcoSettingsScreen(
                 PreferenceSurface(first = false, last = false) {
                     SettingsRow(
                         icon = RuntimeIconName.Chat,
-                        title = "快捷短语与常用指令",
+                        title = "Quick phrases & common commands",
                         subtitle = stringResource(R.string.settings_nav_phrases_summary),
                         onClick = onOpenQuickPhrases, tonalIcon = true,
                     )
@@ -50,7 +50,7 @@ fun AgentEcoSettingsScreen(
                 PreferenceSurface(first = false, last = true) {
                     SettingsRow(
                         icon = RuntimeIconName.NavDashboard,
-                        title = "数据统计与用量分析",
+                        title = "Statistics & usage analysis",
                         subtitle = stringResource(R.string.settings_nav_stats_summary),
                         onClick = onOpenStats, tonalIcon = true,
                     )
@@ -59,7 +59,7 @@ fun AgentEcoSettingsScreen(
         }
 
         item {
-            PersonalizationSection("虚拟屏") {
+            PersonalizationSection("Virtual display") {
                 PreferenceSurface(first = true, last = true) {
                     PhoneAgentSettingsEntry(onOpen = onOpenPhoneAgent)
                 }
@@ -67,20 +67,20 @@ fun AgentEcoSettingsScreen(
         }
 
         item {
-            PersonalizationSection("智能体能力") {
+            PersonalizationSection("Agent capabilities") {
                 PreferenceSurface(first = true, last = false) {
-                    SettingsRow(icon = RuntimeIconName.Bot, title = "Agent 执行与上下文", subtitle = stringResource(R.string.settings_nav_execution_summary), onClick = onOpenAgentSettings, tonalIcon = true)
+                    SettingsRow(icon = RuntimeIconName.Bot, title = "Agent execution & context", subtitle = stringResource(R.string.settings_nav_execution_summary), onClick = onOpenAgentSettings, tonalIcon = true)
                 }
                 PreferenceSurface(first = false, last = false) {
-                    SettingsRow(icon = RuntimeIconName.Bot, title = "子智能体角色", subtitle = stringResource(R.string.settings_nav_roles_summary), onClick = onOpenSubagentSettings, tonalIcon = true)
+                    SettingsRow(icon = RuntimeIconName.Bot, title = "Sub-agent roles", subtitle = stringResource(R.string.settings_nav_roles_summary), onClick = onOpenSubagentSettings, tonalIcon = true)
                 }
                 PreferenceSurface(first = false, last = false) {
-                    SettingsRow(icon = RuntimeIconName.Sparkles, title = "Skills 技能库", subtitle = stringResource(R.string.settings_nav_skills_summary), onClick = onOpenSkillSettings, tonalIcon = true)
+                    SettingsRow(icon = RuntimeIconName.Sparkles, title = "Skills library", subtitle = stringResource(R.string.settings_nav_skills_summary), onClick = onOpenSkillSettings, tonalIcon = true)
                 }
                 PreferenceSurface(first = false, last = true) {
                     SettingsRow(
                         icon = RuntimeIconName.Network,
-                        title = "MCP 协议生态与服务",
+                        title = "MCP protocol ecosystem & services",
                         subtitle = stringResource(R.string.settings_nav_mcp_summary),
                         onClick = onOpenMcpSettings, tonalIcon = true,
                     )

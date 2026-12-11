@@ -79,7 +79,7 @@ internal fun PhoneTrajectoryViewerDialog(onDismiss: () -> Unit) {
     RuntimeAlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(if (selectedRun == null) "分身操作轨迹" else "轨迹详情 · ${selectedRun!!.goal.take(18)}")
+            Text(if (selectedRun == null) "Clone Operation Traces" else "Trace details · ${selectedRun!!.goal.take(18)}")
         },
         text = {
             Column(
@@ -90,9 +90,9 @@ internal fun PhoneTrajectoryViewerDialog(onDismiss: () -> Unit) {
             ) {
                 val loaded = runs
                 when {
-                    loaded == null -> Text("正在读取轨迹…", style = RuntimeTheme.typography.bodySmall)
+                    loaded == null -> Text("Reading traces…", style = RuntimeTheme.typography.bodySmall)
                     loaded.isEmpty() -> Text(
-                        "暂无分身操作轨迹。运行过手机操作任务后，每步耗时与动作会记录在此。",
+                        "No clone operation traces yet. After running phone operation tasks, each step's timing and actions are recorded here.",
                         style = RuntimeTheme.typography.bodySmall,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
@@ -102,8 +102,8 @@ internal fun PhoneTrajectoryViewerDialog(onDismiss: () -> Unit) {
                     else -> {
                         val active = selectedRun!!
                         Text(
-                            "模型：${active.model.ifBlank { "默认" }} · 共 ${active.steps.size} 步 · " +
-                                "感知 ${active.totalStateMs}ms · 推理 ${active.totalLlmMs}ms · 注入 ${active.totalInjectMs}ms",
+                            "Model: ${active.model.ifBlank { "Default" }} · ${active.steps.size} steps total · " +
+                                "Perception ${active.totalStateMs}ms · Inference ${active.totalLlmMs}ms · Injection ${active.totalInjectMs}ms",
                             style = RuntimeTheme.typography.bodySmall,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                         )
@@ -119,9 +119,9 @@ internal fun PhoneTrajectoryViewerDialog(onDismiss: () -> Unit) {
         },
         confirmButton = {
             if (selectedRun != null) {
-                RuntimeTextButton(onClick = { selectedRun = null }) { Text("返回列表") }
+                RuntimeTextButton(onClick = { selectedRun = null }) { Text("Back to List") }
             }
-            RuntimeTextButton(onClick = onDismiss) { Text("关闭") }
+            RuntimeTextButton(onClick = onDismiss) { Text("Close") }
         },
     )
 }
@@ -147,9 +147,9 @@ private fun TrajectoryRunCard(run: PhoneTrajectoryRunSummary, onClick: () -> Uni
                 )
                 StatusBadge(
                     text = when (run.success) {
-                        true -> "完成"
-                        false -> "未完成"
-                        null -> "进行/中断"
+                        true -> "Done"
+                        false -> "Incomplete"
+                        null -> "Running/Interrupted"
                     },
                     color = when (run.success) {
                         true -> RuntimeTheme.colorScheme.primary
@@ -159,7 +159,7 @@ private fun TrajectoryRunCard(run: PhoneTrajectoryRunSummary, onClick: () -> Uni
                 )
             }
             Text(
-                text = "$timeText · ${run.steps.size} 步 · 感知 ${run.totalStateMs}ms / 推理 ${run.totalLlmMs}ms / 注入 ${run.totalInjectMs}ms",
+                text = "$timeText · ${run.steps.size} steps · Perception ${run.totalStateMs}ms / Inference ${run.totalLlmMs}ms / Injection ${run.totalInjectMs}ms",
                 style = RuntimeTheme.typography.bodySmall,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
             )
@@ -172,11 +172,11 @@ private fun TrajectoryStepCard(item: PhoneTrajectoryStepItem) {
     RuntimeCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "第 ${item.step} 步 · ${item.actions.joinToString(" -> ").ifBlank { "无动作" }}",
+                text = "Step ${item.step} · ${item.actions.joinToString(" -> ").ifBlank { "No action" }}",
                 style = RuntimeTheme.typography.titleSmall,
             )
             Text(
-                text = "感知 ${item.stateMs}ms · 推理 ${item.llmMs}ms · 注入 ${item.injectMs}ms · UI 节点 ${item.uiNodeCount}",
+                text = "Perception ${item.stateMs}ms · Inference ${item.llmMs}ms · Injection ${item.injectMs}ms · UI nodes ${item.uiNodeCount}",
                 style = RuntimeTheme.typography.labelSmall,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
             )

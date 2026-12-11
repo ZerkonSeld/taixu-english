@@ -98,9 +98,9 @@ class RuntimeReliabilityViewModel(
     fun reapOrphanedProot() = runAction { distro ->
         val res = withContext(Dispatchers.IO) { recoveryCoordinator.reapAllOrphanedProot(allowObservationGap = true) }
         val msg = if (res.signaledPids.isEmpty()) {
-            "未发现残留的孤儿 PRoot 进程。"
+            "No leftover orphan PRoot processes found."
         } else {
-            "已清理 ${res.signaledPids.size} 个孤儿 PRoot 进程（已刷新临时目录）。"
+            "Cleaned ${res.signaledPids.size} orphan PRoot processes (temp directory refreshed)."
         }
         msg to res.ownedRemaining
     }
@@ -109,24 +109,24 @@ class RuntimeReliabilityViewModel(
         when (val res = withContext(Dispatchers.IO) { recoveryCoordinator.prepareForBackendSwitch(distro, materializeL2s = true) }) {
             is AppResult.Success -> when (val value = res.data) {
                 is ProotL2sMigrator.Result.Done ->
-                    "`.l2s` 物化完成：还原硬链接 ${value.materializedLinks} 条，清理孤立存储 ${value.removedOrphans} 项。" to false
+                    "`.l2s` materialized: restored ${value.materializedLinks} hard links, cleaned ${value.removedOrphans} orphaned storage items." to false
                 is ProotL2sMigrator.Result.NotEnoughSpace ->
-                    "空间不足（需要 ${value.needBytes shr 20} MB，仅剩 ${value.freeBytes shr 20} MB）。" to true
+                    "Not enough space (need ${value.needBytes shr 20} MB, only ${value.freeBytes shr 20} MB left)." to true
             }
-            is AppResult.Failure -> res.error.message.ifBlank { "物化 `.l2s` 失败" } to true
+            is AppResult.Failure -> res.error.message.ifBlank { "Failed to materialize `.l2s`" } to true
         }
     }
 
     fun quarantineAllHazards() = runAction { distro ->
         val hazards = _uiState.value.report?.hazards.orEmpty()
-        if (hazards.isEmpty()) return@runAction "当前未检测到高危启动配置项。" to false
+        if (hazards.isEmpty()) return@runAction "No high-risk startup config items detected." to false
         val res = withContext(Dispatchers.IO) {
             recoveryCoordinator.quarantineStartupHazards(distro, hazards.map { it.guestPath })
         }
         val err = res.failure != null
         val msg = buildString {
-            append("已隔离 ${res.moved.size} 项高危配置至救援备份")
-            res.failure?.let { append("（部分失败：${it.message}）") }
+            append("Quarantined ${res.moved.size} high-risk config items to rescue backup")
+            res.failure?.let { append(" (partially failed: ${it.message})") }
         }
         msg to err
     }
@@ -136,9 +136,9 @@ class RuntimeReliabilityViewModel(
             lkgStore.pinIfHealthy(distro, inSafeMode = safeModeTracker.snapshot.value.state == SafeModeState.ON)
         }
         if (pinned != null) {
-            "已固化当前 ${distro} 健康基线（LKG 工具 ${pinned.installedTools.size} 个）。" to false
+            "Pinned current ${distro} health baseline (LKG tools: ${pinned.installedTools.size})." to false
         } else {
-            "当前处于救援模式，拒绝用故障状态覆盖 LKG 健康基线。" to true
+            "Currently in rescue mode; refusing to overwrite the LKG health baseline with a faulty state." to true
         }
     }
 
@@ -147,9 +147,9 @@ class RuntimeReliabilityViewModel(
             if (enter) safeModeTracker.enterSafeMode() else safeModeTracker.tryExitSafeMode()
         }
         val msg = when (snap.state) {
-            SafeModeState.ON -> "已手动启用沙箱救援模式（SafeMode）。"
-            SafeModeState.PROBATION -> "已退出救援模式并进入观察期（连续稳定运行 120s 后转正）。"
-            SafeModeState.OFF -> "当前已处于正常模式。"
+            SafeModeState.ON -> "Sandbox rescue mode (SafeMode) enabled manually."
+            SafeModeState.PROBATION -> "Exited rescue mode and entered observation period (becomes normal after 120s of continuous stable running)."
+            SafeModeState.OFF -> "Already in normal mode."
         }
         msg to false
     }
@@ -159,43 +159,43 @@ class RuntimeReliabilityViewModel(
             is AppResult.Success -> {
                 val out = res.data
                 val mb = String.format("%.1f", out.archiveBytes.toDouble() / (1024.0 * 1024.0))
-                "快照已导出：${out.archiveFile.name}（${mb} MB，${out.manifest.entryCount} 条目）" to false
+                "Snapshot exported: ${out.archiveFile.name} (${mb} MB, ${out.manifest.entryCount} entries)" to false
             }
-            is AppResult.Failure -> res.error.message.ifBlank { "导出容器快照失败" } to true
+            is AppResult.Failure -> res.error.message.ifBlank { "Failed to export container snapshot" } to true
         }
     }
 
     fun restoreSnapshot(info: SnapshotFileInfo, targetDistro: String) = runAction {
         when (val res = snapshotArchive.importSnapshot(info.file, targetDistro, expectedSha256 = info.expectedSha256)) {
-            is AppResult.Success -> "已成功将快照恢复至发行版「${targetDistro}」。" to false
-            is AppResult.Failure -> res.error.message.ifBlank { "恢复容器快照失败" } to true
+            is AppResult.Success -> "Snapshot successfully restored to distribution \"${targetDistro}\"." to false
+            is AppResult.Failure -> res.error.message.ifBlank { "Failed to restore container snapshot" } to true
         }
     }
 
     fun deleteSnapshot(info: SnapshotFileInfo) = runAction {
         val deleted = withContext(Dispatchers.IO) { snapshotArchive.deleteSnapshot(info.file) }
-        if (deleted) "已删除快照 ${info.file.name}。" to false else "删除快照失败。" to true
+        if (deleted) "Deleted snapshot ${info.file.name}." to false else "Failed to delete snapshot." to true
     }
 
     fun cloneCurrentDistro(targetDistroId: String) = runAction { distro ->
         val safeTarget = targetDistroId.lowercase().trim()
         when (val res = snapshotArchive.cloneDistro(distro, safeTarget, includeHome = true)) {
-            is AppResult.Success -> "已将「${distro}」完整克隆为独立沙箱「${safeTarget}」。" to false
-            is AppResult.Failure -> res.error.message.ifBlank { "克隆沙箱失败" } to true
+            is AppResult.Success -> "Fully cloned \"${distro}\" into a standalone sandbox \"${safeTarget}\"." to false
+            is AppResult.Failure -> res.error.message.ifBlank { "Failed to clone sandbox" } to true
         }
     }
 
     fun exportSnapshotToUri(context: Context, uri: Uri, info: SnapshotFileInfo) = runAction {
         withContext(Dispatchers.IO) {
             val out = context.contentResolver.openOutputStream(uri)
-                ?: error("无法写入所选文档位置")
+                ?: error("Cannot write to the selected document location")
             out.use { dst ->
                 info.file.inputStream().buffered().use { src -> src.copyTo(dst) }
             }
         }
         val mb = String.format("%.1f", info.sizeBytes.toDouble() / (1024.0 * 1024.0))
         val shaHint = info.expectedSha256?.take(12)?.let { " · SHA256:$it…" }.orEmpty()
-        "已将快照另存到外部存储（${mb} MB$shaHint）。" to false
+        "Snapshot saved to external storage (${mb} MB$shaHint)." to false
     }
 
     fun importSnapshotFromUri(context: Context, uri: Uri, targetDistroId: String) = runAction {
@@ -204,15 +204,15 @@ class RuntimeReliabilityViewModel(
         withContext(Dispatchers.IO) {
             pathManager.cacheDir.mkdirs()
             val input = context.contentResolver.openInputStream(uri)
-                ?: error("无法读取所选快照文件")
+                ?: error("Cannot read the selected snapshot file")
             input.use { src ->
                 tmpFile.outputStream().buffered().use { dst -> src.copyTo(dst) }
             }
         }
         try {
             when (val res = snapshotArchive.importSnapshot(tmpFile, safeTarget)) {
-                is AppResult.Success -> "已从外部快照恢复为沙箱「${safeTarget}」。" to false
-                is AppResult.Failure -> res.error.message.ifBlank { "导入外部快照失败" } to true
+                is AppResult.Success -> "Restored from external snapshot as sandbox \"${safeTarget}\"." to false
+                is AppResult.Failure -> res.error.message.ifBlank { "Failed to import external snapshot" } to true
             }
         } finally {
             tmpFile.delete()
@@ -225,7 +225,7 @@ class RuntimeReliabilityViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(busy = true, statusMessage = null) }
             val (msg, err) = runCatching { block(distro) }
-                .getOrElse { (it.message ?: "操作执行异常") to true }
+                .getOrElse { (it.message ?: "Operation error") to true }
             _uiState.update { it.copy(busy = false, statusMessage = msg, statusIsError = err) }
             refresh(explicitDistro = distro)
         }

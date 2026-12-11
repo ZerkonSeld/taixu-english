@@ -30,7 +30,7 @@ data class SshSettingsUiState(
     val passwordConfigured: Boolean = false,
 ) {
     val connectionHost: String
-        get() = SshServiceManager.localIpv4Address() ?: "<设备局域网IP>"
+        get() = SshServiceManager.localIpv4Address() ?: "<device LAN IP>"
     val connectionCommand: String
         get() = "ssh -p $port root@$connectionHost"
 }
@@ -90,16 +90,16 @@ class SshSettingsViewModel(
         manager.setEnabled(enabled)
     }
 
-    fun savePort(value: String) = runOperation(successMessage = "SSH 端口已保存") {
-        val port = value.trim().toIntOrNull() ?: error("请输入有效的 SSH 端口")
+    fun savePort(value: String) = runOperation(successMessage = "SSH port saved") {
+        val port = value.trim().toIntOrNull() ?: error("Enter a valid SSH port")
         manager.setPort(port)
     }
 
-    fun saveAuthorizedKeys(value: String) = runOperation(successMessage = "SSH 授权公钥已保存") {
+    fun saveAuthorizedKeys(value: String) = runOperation(successMessage = "SSH authorized public keys saved") {
         manager.setAuthorizedKeys(value)
     }
 
-    fun savePassword(value: String) = runOperation(successMessage = "SSH 登录密码已保存") {
+    fun savePassword(value: String) = runOperation(successMessage = "SSH login password saved") {
         manager.setPassword(value)
     }
 
@@ -107,7 +107,7 @@ class SshSettingsViewModel(
         manager.setPasswordAuthEnabled(enabled)
     }
 
-    fun clearPassword() = runOperation(successMessage = "SSH 登录密码已清除") {
+    fun clearPassword() = runOperation(successMessage = "SSH login password cleared") {
         manager.clearPassword()
     }
 
@@ -172,7 +172,7 @@ class SshSettingsViewModel(
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (throwable: Throwable) {
-                _message.value = throwable.message ?: "SSH 操作失败"
+                _message.value = throwable.message ?: "SSH operation failed"
                 _messageIsError.value = true
             } finally {
                 if (showProgress) _operating.value = false

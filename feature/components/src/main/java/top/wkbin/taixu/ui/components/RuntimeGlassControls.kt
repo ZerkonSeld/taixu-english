@@ -356,8 +356,8 @@ fun RuntimeSheetHeader(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     onConfirm: (() -> Unit)? = null,
-    confirmText: String = "完成",
-    dismissText: String = "取消",
+    confirmText: String = "Done",
+    dismissText: String = "Cancel",
 ) {
     Box(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
         SheetHeaderAction(RuntimeIconName.Close, dismissText, onDismiss, Modifier.align(Alignment.CenterStart))

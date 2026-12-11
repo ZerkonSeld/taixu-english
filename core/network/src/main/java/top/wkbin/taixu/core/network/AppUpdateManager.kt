@@ -48,7 +48,7 @@ class AppUpdateManager(
 
             httpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    throw IllegalStateException("GitHub 响应错误 HTTP ${response.code}")
+                    throw IllegalStateException("GitHub response error HTTP ${response.code}")
                 }
                 val body = response.body.string()
                 val jsonElement = json.parseToJsonElement(body).jsonObject
@@ -109,12 +109,12 @@ class AppUpdateManager(
 
             httpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    throw IllegalStateException("GitHub 响应错误 HTTP ${response.code}")
+                    throw IllegalStateException("GitHub response error HTTP ${response.code}")
                 }
                 val body = response.body.string()
                 val jsonElement = json.parseToJsonElement(body).jsonObject
                 check(jsonElement["tag_name"]?.jsonPrimitive?.contentOrNull == tag) {
-                    "更新日志版本与当前版本不匹配"
+                    "Changelog version does not match current version"
                 }
                 jsonElement["body"]?.jsonPrimitive?.contentOrNull.orEmpty()
             }
@@ -146,7 +146,7 @@ class AppUpdateManager(
                     DownloadEvent.Started, DownloadEvent.Verifying -> Unit
                 }
             }
-            completed ?: throw IllegalStateException("APK 下载未完成")
+            completed ?: throw IllegalStateException("APK download incomplete")
         }
     }
 

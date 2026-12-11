@@ -171,7 +171,7 @@ internal fun MarketList(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            text = "一键创建全编制成员与群规",
+                            text = "Create full-roster members and group rules in one tap",
                             style = RuntimeTheme.typography.labelSmall,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,

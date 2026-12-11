@@ -47,28 +47,28 @@ internal fun LocalSettingsGate(title: String, onBack: () -> Unit, unavailableCon
                 ),
             verticalArrangement = Arrangement.spacedBy(RuntimeSpacing.cardGap),
         ) {
-            NoticeBanner(text = "此功能管理手机上的 Linux、插件和配置，当前主系统无法使用。请先在「Linux 系统管理」中切回本地系统。")
-            Text("服务器工具链可通过智枢命令管理；手机目录不会自动挂载或同步到服务器。", style = RuntimeTheme.typography.bodyMedium)
+            NoticeBanner(text = "This feature manages Linux, Plugins and configuration on the phone, and is unavailable with the current primary system. Please switch back to the local system in \"Linux System Management\" first.")
+            Text("The server toolchain can be managed via Zhishu commands; phone directories are not automatically mounted or synced to the server.", style = RuntimeTheme.typography.bodyMedium)
             unavailableContent()
-            RuntimeTextButton(onClick = onBack) { Text("返回") }
+            RuntimeTextButton(onClick = onBack) { Text("Back") }
         }
     }
 }
 
 @Composable
 fun LocalLlmScreen(onBack: () -> Unit, onOpenEngine: () -> Unit, viewModel: LocalLlmViewModel? = null) =
-    LocalSettingsGate("本地 LLM", onBack) { LocalLlmContent(onBack, onOpenEngine, viewModel ?: koinViewModel()) }
+    LocalSettingsGate("Local LLM", onBack) { LocalLlmContent(onBack, onOpenEngine, viewModel ?: koinViewModel()) }
 
 @Composable
 fun ToolDetailScreen(toolId: String, onBack: () -> Unit, onLaunchTerminal: (String) -> Unit,
     onStartAiHealing: (String, String, List<String>) -> Unit = { _, _, _ -> },
     onOpenPluginPage: (String) -> Unit = {}, viewModel: ToolDetailViewModel? = null) =
-    LocalSettingsGate("本机插件", onBack) { LocalToolDetailContent(toolId, onBack, onLaunchTerminal, onStartAiHealing, onOpenPluginPage, viewModel ?: koinViewModel()) }
+    LocalSettingsGate("Local Plugins", onBack) { LocalToolDetailContent(toolId, onBack, onLaunchTerminal, onStartAiHealing, onOpenPluginPage, viewModel ?: koinViewModel()) }
 
 @Composable
 fun ToolCenterScreen(onBack: () -> Unit, onLaunchPty: (String) -> Unit, onOpenToolDetail: (String) -> Unit = {},
     onStartAiHealing: (String, String, List<String>) -> Unit = { _, _, _ -> }, viewModel: ToolCenterViewModel? = null,
     onOpenLibrary: () -> Unit = {}, onOpenBuiltinFeatures: () -> Unit = {}, onOpenWebPlugins: () -> Unit = {}) =
-    LocalSettingsGate("插件中心", onBack, unavailableContent = {
+    LocalSettingsGate("Plugin Center", onBack, unavailableContent = {
         RuntimeTextButton(onClick = onOpenBuiltinFeatures) { Text(androidx.compose.ui.res.stringResource(R.string.plugin_center_builtin)) }
     }) { LocalToolCenterContent(onBack, onLaunchPty, onOpenToolDetail, onStartAiHealing, viewModel ?: koinViewModel(), onOpenLibrary, onOpenBuiltinFeatures, onOpenWebPlugins) }

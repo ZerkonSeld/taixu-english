@@ -61,16 +61,16 @@ fun NetworkTimelineSheet(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     RuntimeTextButton(onClick = { detailId = null }) {
-                        Text("← 返回")
+                        Text("← Back")
                     }
                     Text(
-                        "请求详情",
+                        "Request details",
                         style = RuntimeTheme.typography.titleMedium,
                     )
                 }
             } else {
                 Text(
-                    "网络时间线",
+                    "Network timeline",
                     style = RuntimeTheme.typography.titleMedium,
                 )
             }
@@ -87,8 +87,8 @@ fun NetworkTimelineSheet(
                 } else {
                     top.wkbin.taixu.ui.components.RuntimeSegmentedControl(
                 options = listOf(
-                    "请求 (${requests.size})",
-                    "Hook 命中 (${hookHits.size})",
+                    "Requests (${requests.size})",
+                    "Hook hits (${hookHits.size})",
                 ),
                 selectedIndex = selectedTab,
                 onSelect = { selectedTab = it },
@@ -106,7 +106,7 @@ fun NetworkTimelineSheet(
         },
         confirmButton = {
             RuntimeTextButton(onClick = onDismiss) {
-                Text("关闭")
+                Text("Close")
             }
         },
     )
@@ -117,7 +117,7 @@ fun NetworkTimelineSheet(
 private fun RequestList(requests: List<CapturedRequest>, onClick: (String) -> Unit) {
     if (requests.isEmpty()) {
         Text(
-            "暂无捕获记录。\n导航页面后这里会显示资源请求；安装 hook 规则（browser.hook_create）可捕获 fetch/XHR 的状态码与 body。",
+            "No captured records yet.\nResource requests will appear here after you navigate a page; install hook rules (browser.hook_create) to capture fetch/XHR status codes and bodies.",
             style = RuntimeTheme.typography.bodySmall,
             color = RuntimeTheme.colorScheme.onSurfaceVariant,
         )
@@ -200,7 +200,7 @@ private fun NetworkDetailBody(detail: String?) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(
-            text = detail ?: "加载中…",
+            text = detail ?: "Loading…",
             style = RuntimeTheme.typography.bodySmall.copy(
                 fontFamily = FontFamily.Monospace,
                 fontSize = 11.sp,
@@ -220,7 +220,7 @@ private fun NetworkDetailBody(detail: String?) {
 private fun HookHitList(hits: List<HookHitRecord>) {
     if (hits.isEmpty()) {
         Text(
-            "暂无 hook 命中。\n安装 hook 规则（browser.hook_create）后，函数调用、属性访问、WebSocket 与网络规则命中会实时出现在这里。",
+            "No hook hits yet.\nAfter installing hook rules (browser.hook_create), function calls, property access, WebSocket and network rule hits will appear here in real time.",
             style = RuntimeTheme.typography.bodySmall,
             color = RuntimeTheme.colorScheme.onSurfaceVariant,
         )

@@ -170,9 +170,9 @@ fun AgentSettingsScreen(
         topBar = {
             RuntimeTopBar(
                 title = when (category) {
-                    AgentSettingsCategory.EXECUTION -> "Agent 执行与上下文"
-                    AgentSettingsCategory.SUBAGENTS -> "子智能体角色"
-                    AgentSettingsCategory.SKILLS -> "Skills 技能库"
+                    AgentSettingsCategory.EXECUTION -> "Agent execution & context"
+                    AgentSettingsCategory.SUBAGENTS -> "Sub-agent roles"
+                    AgentSettingsCategory.SKILLS -> "Skills library"
                 },
                 onBack = onBack,
                 scrollBehavior = scrollBehavior,
@@ -191,34 +191,34 @@ fun AgentSettingsScreen(
             // ---- 模块 1：模型思考与交互表现 ----
             item {
                 SectionHeader(
-                    title = "思考流与执行表现",
-                    subtitle = "控制 DeepSeek 等推理模型的思考过程呈现与工具执行上限",
+                    title = "Thinking stream & execution behavior",
+                    subtitle = "Control how the thinking process of reasoning Models like DeepSeek is shown and the Tool execution limits",
                 )
             }
             item {
-                AgentBlockTitle("思考呈现与翻译")
+                AgentBlockTitle("Thinking display & translation")
             }
             item {
                 PreferenceSegments {
                     row {
-                        AgentToggleRow(RuntimeIconName.Brain, "默认展开模型思考过程",
-                            if (thinkingExpanded) "聊天界面中新生成的思考过程将默认展开呈现" else "思考过程（包括生成中内容）默认折叠，点击可展开查看",
+                        AgentToggleRow(RuntimeIconName.Brain, "Expand Model thinking by default",
+                            if (thinkingExpanded) "Newly generated thinking will be expanded by default in the chat view" else "Thinking (including in-progress content) is collapsed by default; tap to expand",
                             thinkingExpanded) { viewModel?.setThinkingExpanded(it) }
                     }
                     row {
-                        AgentToggleRow(RuntimeIconName.Globe, "展开时自动翻译英文思考为中文",
-                            if (thinkingAutoTranslate) "展开思考块时若检测为英文将自动调用本地离线模型翻译呈现" else "仅在点击思考块上的翻译按钮时进行翻译",
+                        AgentToggleRow(RuntimeIconName.Globe, "Auto-translate English thinking to Chinese when expanded",
+                            if (thinkingAutoTranslate) "When a thinking block is expanded and detected as English, it is translated with the local offline Model" else "Translate only when tapping the translate button on a thinking block",
                             thinkingAutoTranslate) { viewModel?.setThinkingAutoTranslate(it) }
                     }
                     row {
-                        AgentToggleRow(RuntimeIconName.Compress, "自动收拢历史轮次的思考与工具过程",
-                            if (chatRoundCollapse) "已结束的历史轮次中，超过 2 步的思考与工具调用将收拢为「展开更多」摘要，点击即可展开；当前进行中的轮次始终完整呈现" else "关闭时保持自然单行流：全部思考过程与工具调用逐条平铺呈现",
+                        AgentToggleRow(RuntimeIconName.Compress, "Auto-collapse thinking and Tool steps from past turns",
+                            if (chatRoundCollapse) "In finished past turns, thinking and Tool calls with more than 2 steps are collapsed into a \"Show more\" summary; tap to expand. The current turn is always shown in full" else "When off, keeps a natural single-line flow: all thinking and Tool calls are listed one by one",
                             chatRoundCollapse) { viewModel?.setChatRoundCollapse(it) }
                     }
                 }
             }
             item {
-                AgentBlockTitle("思考流离线翻译语种模型")
+                AgentBlockTitle("Offline translation language Model for thinking stream")
             }
             item {
                 PreferenceSurface {
@@ -231,18 +231,18 @@ fun AgentSettingsScreen(
                 }
             }
             item {
-                AgentBlockTitle("执行上下文")
+                AgentBlockTitle("Execution context")
             }
             item {
                 PreferenceSegments {
                     row {
-                        AgentToggleRow(RuntimeIconName.FolderOpen, "自动注入关联工作区路径",
-                            "当会话关联了工作区时，执行 base 命令默认以该目录为工作路径 (cwd)",
+                        AgentToggleRow(RuntimeIconName.FolderOpen, "Auto-inject linked Workspace path",
+                            "When a Session is linked to a Workspace, base commands run with that directory as the working path (cwd) by default",
                             autoWorkspaceCwd) { viewModel?.setAutoWorkspaceCwd(it) }
                     }
                     row {
-                        AgentToggleRow(RuntimeIconName.Compress, "智能压缩 Agent 命令输出",
-                            "减少 Agent 读取 git、搜索、测试与构建日志时的上下文消耗；终端与原始文件不受影响",
+                        AgentToggleRow(RuntimeIconName.Compress, "Smart-compress Agent command output",
+                            "Reduces context usage when the Agent reads git, search, test and Build logs; the Terminal and raw files are unaffected",
                             commandOutputCompressionEnabled) { viewModel?.setCommandOutputCompressionEnabled(it) }
                     }
                     row { ApprovalModeSelectorRow(approvalMode) { viewModel?.setApprovalMode(it) } }
@@ -252,7 +252,7 @@ fun AgentSettingsScreen(
             }
             hashlineSettingsItems(agentPrefs)
             item {
-                AgentBlockTitle("工具调用限制")
+                AgentBlockTitle("Tool call limits")
             }
             item {
                 PreferenceSegments {
@@ -268,8 +268,8 @@ fun AgentSettingsScreen(
             // ---- 模块 1.5：自动会话标题 ----
             item {
                 SectionHeader(
-                    title = "自动会话标题",
-                    subtitle = "回合结束后用模型为默认标题的会话生成语义标题",
+                    title = "Auto Session titles",
+                    subtitle = "After a turn ends, use the Model to generate a semantic title for Sessions with the default title",
                 )
             }
             item {
@@ -286,12 +286,12 @@ fun AgentSettingsScreen(
             // ---- 模块 2：系统提示词与人设自定义 ----
             item {
                 SectionHeader(
-                    title = "系统提示词与人设自定义",
-                    subtitle = "定制 Agent 初始人设、环境说明与动态宏变量注入",
+                    title = "System prompt & persona customization",
+                    subtitle = "Customize the Agent's initial persona, environment notes and dynamic macro variable injection",
                 )
             }
             item {
-                AgentBlockTitle("提示词编辑")
+                AgentBlockTitle("Edit prompt")
             }
             item {
                 SystemPromptCustomCard(
@@ -309,18 +309,18 @@ fun AgentSettingsScreen(
             // ---- 模块 2：上下文记忆与智能压缩 ----
             item {
                 SectionHeader(
-                    title = "上下文记忆与智能压缩",
-                    subtitle = "优化长任务 Token 消耗，防止触及模型上下文窗口上限",
+                    title = "Context memory & smart compaction",
+                    subtitle = "Optimize Token usage for long Tasks and avoid hitting the Model's context window limit",
                 )
             }
             item {
-                AgentBlockTitle("压缩策略")
+                AgentBlockTitle("Compaction strategy")
             }
             item {
                 PreferenceSegments {
                     row {
-                        AgentToggleRow(RuntimeIconName.Compress, "开启上下文智能压缩 (Context Compaction)",
-                            "历史超过 Token 折叠线时自动生成结构化摘要，保留近期原文、任务状态与关键文件足迹",
+                        AgentToggleRow(RuntimeIconName.Compress, "Enable smart Context Compaction",
+                            "When history exceeds the Token fold line, a structured summary is generated automatically, keeping recent original text, Task state and key file footprints",
                             compactionEnabled) { viewModel?.setContextCompactionEnabled(it) }
                     }
                     if (compactionEnabled) {
@@ -336,22 +336,22 @@ fun AgentSettingsScreen(
             // ---- 模块 3：内置子智能体 ----
             item {
                 SectionHeader(
-                    title = "软件研发 Agent (${subagents.count { it.isEnabled }}/${subagents.size} 已启用)",
-                    subtitle = "Agency Agents · 9 个研发部门 · MIT 许可 · 完整提示词离线内置",
+                    title = "Software development Agents (${subagents.count { it.isEnabled }}/${subagents.size} enabled)",
+                    subtitle = "Agency Agents · 9 R&D departments · MIT license · full prompts built in offline",
                 )
             }
             item {
-                AgentBlockTitle("自动委派策略")
+                AgentBlockTitle("Auto-delegation strategy")
             }
             item {
                 PreferenceSurface {
                     AgentToggleRow(
                         icon = RuntimeIconName.Bot,
-                        title = "自动判断并拆分任务",
+                        title = "Auto-detect and split Tasks",
                         subtitle = if (autoSubagentDelegation) {
-                            "复杂且可并行的任务将由主智能体自行决定是否派发"
+                            "The main Agent decides on its own whether to dispatch complex, parallelizable Tasks"
                         } else {
-                            "仅在用户明确要求并行或子智能体协同时派发"
+                            "Dispatch only when the user explicitly asks for parallel or sub-agent collaboration"
                         },
                         checked = autoSubagentDelegation,
                         onCheckedChange = { arg0 -> viewModel?.setAutoSubagentDelegationEnabled(arg0) },
@@ -359,15 +359,15 @@ fun AgentSettingsScreen(
                 }
             }
             item {
-                AgentBlockTitle("角色列表")
+                AgentBlockTitle("Role list")
             }
             item {
                 RuntimeFilledTextField(
                     value = subagentQuery,
                     onValueChange = { subagentQuery = it },
                     modifier = Modifier.fillMaxWidth(),
-                    labelText = resolveLegacyString("搜索 Agent"),
-                    placeholder = { Text("名称、角色标识或职责") },
+                    labelText = resolveLegacyString("Search Agents"),
+                    placeholder = { Text("Name, role ID or responsibilities") },
                     leadingIcon = { RuntimeIcon(RuntimeIconName.Search, Modifier.size(18.dp)) },
                     singleLine = true,
                 )
@@ -384,7 +384,7 @@ fun AgentSettingsScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         RuntimeIcon(RuntimeIconName.Plus, Modifier.size(16.dp), RuntimeTheme.colorScheme.onPrimaryContainer)
-                        Text("新增子智能体角色", color = RuntimeTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Medium)
+                        Text("Add sub-agent role", color = RuntimeTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -414,8 +414,8 @@ fun AgentSettingsScreen(
                             modelLabel = profile.defaultModelId?.let { modelId ->
                                 models.firstOrNull { it.id == modelId }?.let { model ->
                                     "${model.name} · ${profile.defaultModelVariant ?: model.model.substringBefore(',').trim()}"
-                                } ?: "模型档案已删除"
-                            } ?: "跟随主智能体",
+                                } ?: "Model profile deleted"
+                            } ?: "Follow main Agent",
                             onToggle = { enabled -> viewModel?.toggleSubagent(profile.id, enabled) },
                             onEdit = {
                                 editingSubagent = profile
@@ -438,23 +438,23 @@ fun AgentSettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SectionHeader(
-                        title = "Skill 专精技能库 (${skills.count { it.isEnabled }}/${skills.size} 已启用)",
-                        subtitle = "向 Agent 系统提示词注入领域专业规范与操作指导",
+                        title = "Skill library (${skills.count { it.isEnabled }}/${skills.size} enabled)",
+                        subtitle = "Inject domain-specific standards and operating guidance into the Agent system prompt",
                     )
                 }
             }
             item {
-                AgentBlockTitle("技能进化")
+                AgentBlockTitle("Skill evolution")
             }
             item {
                 PreferenceSurface {
                     AgentToggleRow(
                         icon = RuntimeIconName.Sparkles,
-                        title = "对话后建议沉淀或修复技能",
+                        title = "Suggest saving or fixing Skills after chats",
                         subtitle = if (skillEvolutionSuggestions) {
-                            "成功完成一轮含工具调用的工作后，可建议创建新技能或修复既有自定义技能"
+                            "After successfully completing a round of work involving Tool calls, suggest creating a new Skill or fixing an existing custom Skill"
                         } else {
-                            "已关闭：对话结束后不再弹出技能进化建议卡片"
+                            "Off: Skill evolution suggestion cards will no longer pop up after chats"
                         },
                         checked = skillEvolutionSuggestions,
                         onCheckedChange = { arg0 -> viewModel?.setSkillEvolutionSuggestions(arg0) },
@@ -462,13 +462,13 @@ fun AgentSettingsScreen(
                 }
             }
             item {
-                AgentBlockTitle("技能管理")
+                AgentBlockTitle("Skill management")
             }
             item {
                 OutlinedButton(onClick = { skillArchivePicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }, modifier = Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         RuntimeIcon(RuntimeIconName.FolderDownload, Modifier.size(16.dp))
-                        Text("从 ZIP 导入 Skill（支持批量多选）")
+                        Text("Import Skills from ZIP (multi-select supported)")
                     }
                 }
             }
@@ -476,11 +476,11 @@ fun AgentSettingsScreen(
                 OutlinedButton(onClick = { viewModel?.scanSkillDirectories() }, modifier = Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         RuntimeIcon(RuntimeIconName.FolderOpen, Modifier.size(16.dp))
-                        Text("扫描 Skill 目录批量导入")
+                        Text("Scan Skill directory for batch import")
                     }
                 }
                 Text(
-                    text = "可将 rikkahub、aicode 等工具的 skills 目录整体复制到 attachments/skills 或工作区 skills 目录，重启应用即自动批量导入；运行中复制可点击上方按钮立即扫描，已导入的不会重复注册",
+                    text = "You can copy the whole skills directory from tools like rikkahub or aicode into attachments/skills or the Workspace skills directory; restart the app to batch import automatically. If you copy while running, tap the button above to scan now; already imported Skills won't be registered twice",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp, start = 4.dp),
@@ -490,11 +490,11 @@ fun AgentSettingsScreen(
                 OutlinedButton(onClick = { skillDirPicker.launch(null) }, modifier = Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         RuntimeIcon(RuntimeIconName.Search, Modifier.size(16.dp))
-                        Text("从自选目录导入（任意位置）")
+                        Text("Import from a chosen directory (any location)")
                     }
                 }
                 Text(
-                    text = "可选择单个 Skill 或技能集合目录。包含 SKILL.md 的目录作为一个完整 Skill 导入，内部子文档和脚本保留为资源，不单独列出",
+                    text = "You can choose a single Skill or a Skill collection directory. A directory containing SKILL.md is imported as one complete Skill; its sub-documents and scripts are kept as resources and not listed separately",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp, start = 4.dp),
@@ -509,7 +509,7 @@ fun AgentSettingsScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         RuntimeIcon(RuntimeIconName.Sparkles, Modifier.size(16.dp), RuntimeTheme.colorScheme.onPrimaryContainer)
-                        Text("新增自定义 Skill 技能", color = RuntimeTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Medium)
+                        Text("Add custom Skill", color = RuntimeTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -519,8 +519,8 @@ fun AgentSettingsScreen(
                     value = skillQuery,
                     onValueChange = { skillQuery = it },
                     modifier = Modifier.fillMaxWidth(),
-                    labelText = resolveLegacyString("搜索 Skill"),
-                    placeholder = { Text("名称、标识、分类或描述") },
+                    labelText = resolveLegacyString("Search Skills"),
+                    placeholder = { Text("Name, ID, category or description") },
                     leadingIcon = { RuntimeIcon(RuntimeIconName.Search, Modifier.size(18.dp)) },
                     singleLine = true,
                 )
@@ -537,7 +537,7 @@ fun AgentSettingsScreen(
             if (visibleSkills.isEmpty()) {
                 item {
                     Text(
-                        text = "没有匹配 \"${skillQuery.trim()}\" 的技能",
+                        text = "No Skills matching \"${skillQuery.trim()}\"",
                         style = RuntimeTheme.typography.bodyMedium,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
@@ -549,11 +549,11 @@ fun AgentSettingsScreen(
             // ---- 模块 4.5：ClawHub 技能生态市场 ----
             item {
                 SectionHeader(
-                    title = "ClawHub 技能生态市场",
+                    title = "ClawHub Skill marketplace",
                     subtitle = if (isMarketOfflinePreset) {
-                        "离线精选模式：以下为内置精选生态包（远端市场暂未接入）；安装前仍由本地引擎执行静态安全与兼容性审查"
+                        "Offline curated mode: the following are built-in curated packages (remote marketplace not yet connected); the local engine still runs static security and compatibility checks before install"
                     } else {
-                        "精选社区标准生态技能包，下载前由本地引擎执行静态安全与兼容性审查"
+                        "Curated community-standard Skill packages; the local engine runs static security and compatibility checks before download"
                     },
                 )
             }
@@ -594,9 +594,9 @@ fun AgentSettingsScreen(
     skillArchiveMessage?.let { message ->
         RuntimeAlertDialog(
             onDismissRequest = { viewModel?.clearSkillArchiveMessage() },
-            title = { Text(if (!skillArchiveMessageIsError) "Skill 导入完成" else "Skill 导入失败", fontWeight = FontWeight.Medium) },
+            title = { Text(if (!skillArchiveMessageIsError) "Skill import complete" else "Skill import failed", fontWeight = FontWeight.Medium) },
             text = { Text(message) },
-            confirmButton = { TextButton(onClick = { viewModel?.clearSkillArchiveMessage() }) { Text("知道了") } },
+            confirmButton = { TextButton(onClick = { viewModel?.clearSkillArchiveMessage() }) { Text("Got it") } },
         )
     }
 
@@ -618,7 +618,7 @@ fun AgentSettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(skill.description, style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
-                    Text("注入系统的指导提示词 (System Prompt)：", style = RuntimeTheme.typography.labelSmall, fontWeight = FontWeight.Medium)
+                    Text("Guidance prompt injected into the system (System Prompt):", style = RuntimeTheme.typography.labelSmall, fontWeight = FontWeight.Medium)
                     Surface(
                         color = RuntimeTheme.colorScheme.surfaceContainerHigh,
                         shape = RuntimeTheme.shapes.chip,
@@ -634,7 +634,7 @@ fun AgentSettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { viewingSkillPrompt = null }) {
-                    Text("关闭")
+                    Text("Close")
                 }
             },
         )
@@ -679,8 +679,8 @@ fun AgentSettingsScreen(
     deletingSkill?.let { skill ->
         RuntimeAlertDialog(
             onDismissRequest = { deletingSkill = null },
-            title = { Text("删除 Skill", fontWeight = FontWeight.Medium) },
-            text = { Text("确定删除“${skill.name}”吗？其脚本资源目录将一并清理，删除后不可恢复。") },
+            title = { Text("Delete Skill", fontWeight = FontWeight.Medium) },
+            text = { Text("Delete \"${skill.name}\"? Its script resource directory will also be removed. This cannot be undone.") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -688,11 +688,11 @@ fun AgentSettingsScreen(
                         deletingSkill = null
                     },
                 ) {
-                    Text("删除")
+                    Text("Delete")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { deletingSkill = null }) { Text("取消") }
+                TextButton(onClick = { deletingSkill = null }) { Text("Cancel") }
             },
         )
     }
@@ -700,8 +700,8 @@ fun AgentSettingsScreen(
     deletingSubagent?.let { profile ->
         RuntimeAlertDialog(
             onDismissRequest = { deletingSubagent = null },
-            title = { Text("删除子智能体", fontWeight = FontWeight.Medium) },
-            text = { Text("确定删除“${profile.name}”吗？删除后该角色不会再参与任务委派。") },
+            title = { Text("Delete sub-agent", fontWeight = FontWeight.Medium) },
+            text = { Text("Delete \"${profile.name}\"? This role will no longer take part in Task delegation.") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -709,11 +709,11 @@ fun AgentSettingsScreen(
                         deletingSubagent = null
                     },
                 ) {
-                    Text("删除")
+                    Text("Delete")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { deletingSubagent = null }) { Text("取消") }
+                TextButton(onClick = { deletingSubagent = null }) { Text("Cancel") }
             },
         )
     }
@@ -728,17 +728,17 @@ private fun AutoContinuationSliderRow(
     var sliderVal by remember(currentValue) { mutableFloatStateOf(currentValue.toFloat()) }
     val continuations = sliderVal.toInt()
     val summary = if (continuations == 0) {
-        "轮次用尽即停下等待用户确认；适合希望逐段把关的场景"
+        "Stop and wait for user confirmation when rounds run out; suitable when you want to review each segment"
     } else {
-        "轮次用尽时先让模型收束并记录进度，再自动续跑，无需用户点击继续；总预算上限 ${roundsPerSegment * (continuations + 1)} 轮"
+        "When rounds run out, the Model first wraps up and records progress, then continues automatically without the user tapping Continue; total budget cap ${roundsPerSegment * (continuations + 1)} rounds"
     }
     top.wkbin.taixu.ui.components.RuntimeSliderPreference(
         value = sliderVal,
         onValueChange = { sliderVal = it },
         modifier = Modifier.fillMaxWidth(),
-        title = "轮次用尽后自动续跑",
+        title = "Auto-continue after rounds run out",
         summary = summary,
-        valueText = if (continuations == 0) "关闭" else "$continuations 次",
+        valueText = if (continuations == 0) "Close" else "$continuations times",
         valueRange = 0f..10f,
         steps = 9,
         onValueChangeFinished = { onValueChange(sliderVal.toInt()) },
@@ -753,15 +753,15 @@ private fun ContextBudgetSliderRow(
 ) {
     var sliderVal by remember(currentValue) { mutableFloatStateOf(currentValue.toFloat()) }
     val summary = if (declaredTokens != null) {
-        "当前激活模型已适配上下文上限 ${declaredTokens / 1000}K（显式配置或自动识别），此滑块暂不生效；仅在模型无法识别且未配置 contextTokens 时，本值才作为兜底预算。"
+        "The active Model's context limit of ${declaredTokens / 1000}K is in use (explicitly configured or auto-detected), so this slider has no effect; it only serves as a fallback budget when the Model can't be identified and contextTokens isn't configured."
     } else {
-        "当前未识别到激活模型上下文上限，本值即实际生效预算；长会话历史超出预算将自动折叠早期内容。"
+        "The active Model's context limit wasn't detected, so this value is the effective budget; long Session history beyond the budget will have early content folded automatically."
     }
     top.wkbin.taixu.ui.components.RuntimeSliderPreference(
         value = sliderVal,
         onValueChange = { sliderVal = it },
         modifier = Modifier.fillMaxWidth(),
-        title = "上下文 Token 预算上限",
+        title = "Context Token budget cap",
         summary = summary,
         valueText = "${sliderVal.toInt()} tok",
         valueRange = 8000f..2000000f,
@@ -799,24 +799,24 @@ private fun ContextFoldingRatioSliderRow(
         ).coerceAtLeast(0)
     }
     val budgetHint = if (declaredTokens != null) {
-        "以上按当前生效模型窗口 ${budget / 1000}K 计算（显式配置或自动适配）" +
+        "Calculated using the current effective Model window of ${budget / 1000}K (explicitly configured or auto-adapted)" +
             (if (declaredTokens > ContextWindowPolicy.MAX_CONTEXT_BUDGET) {
-                "，引擎钳制到 ${ContextWindowPolicy.MAX_CONTEXT_BUDGET / 1000}K"
+                ", engine clamps to ${ContextWindowPolicy.MAX_CONTEXT_BUDGET / 1000}K"
             } else {
                 ""
             }) +
-            "。预览已扣除系统提示/输出/工具 schema 预留。"
+            ". Preview already deducts system prompt/output/tool schema reserves."
     } else {
-        "以上按上方「上下文预算上限」滑块的值计算（当前未识别到模型上下文上限）。预览已扣除系统提示/输出/工具 schema 预留。"
+        "Calculated using the \"Context budget cap\" slider above (the Model's context limit is not currently detected). Preview already deducts system prompt/output/tool schema reserves."
     }
     val summary =
-        "历史在「预算 × 比例」处开始折叠；默认 100%。调低比例可让历史更早进入摘要、节省 input token。" +
-            "按当前设置，折叠线约为 ${previewLimit / 1000}K tok。" + budgetHint
+        "History starts folding at \"budget × ratio\"; default 100%. Lowering the ratio moves history into the summary earlier, saving input tokens." +
+            "With current settings, the fold line is about ${previewLimit / 1000}K tok." + budgetHint
     top.wkbin.taixu.ui.components.RuntimeSliderPreference(
         value = sliderVal,
         onValueChange = { sliderVal = it },
         modifier = Modifier.fillMaxWidth(),
-        title = "历史折叠线比例",
+        title = "History fold line ratio",
         summary = summary,
         valueText = "${sliderVal.toInt()}%",
         valueRange = 10f..100f,
@@ -835,9 +835,9 @@ private fun ToolsPerRoundSliderRow(
         value = sliderVal,
         onValueChange = { sliderVal = it },
         modifier = Modifier.fillMaxWidth(),
-        title = "单轮最大工具调用数",
-        summary = "防止模型一次性爆发大量工具调用耗尽上下文或失控循环",
-        valueText = "${sliderVal.toInt()} 个",
+        title = "Max tool calls per turn",
+        summary = "Prevents the model from bursting many tool calls at once, exhausting context or looping out of control",
+        valueText = "${sliderVal.toInt()} calls",
         valueRange = 1f..30f,
         steps = 29,
         onValueChangeFinished = { onValueChange(sliderVal.toInt()) },
@@ -854,9 +854,9 @@ private fun ConsecutiveFailuresSliderRow(
         value = sliderVal,
         onValueChange = { sliderVal = it },
         modifier = Modifier.fillMaxWidth(),
-        title = "连续失败熔断阈值",
-        summary = "连续多轮工具调用全部失败时主动终止，避免陷入死循环空转",
-        valueText = "${sliderVal.toInt()} 轮",
+        title = "Consecutive failure circuit-breaker threshold",
+        summary = "Stop proactively when all tool calls fail for several consecutive turns, to avoid spinning in an endless loop",
+        valueText = "${sliderVal.toInt()} rounds",
         valueRange = 2f..30f,
         steps = 28,
         onValueChangeFinished = { onValueChange(sliderVal.toInt()) },
@@ -923,7 +923,7 @@ private fun SkillCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextButton(onClick = onViewPrompt, contentPadding = PaddingValues(0.dp)) {
-                    Text("查看指导词 (Prompt)", style = RuntimeTheme.typography.labelMedium)
+                    Text("View guidance (Prompt)", style = RuntimeTheme.typography.labelMedium)
                 }
                 Spacer(Modifier.weight(1f))
                 if (skill.isImmutable) {
@@ -932,7 +932,7 @@ private fun SkillCard(
                         shape = RuntimeTheme.shapes.tiny,
                     ) {
                         Text(
-                            "系统核心常驻",
+                            "System core, always loaded",
                             style = RuntimeTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             color = RuntimeTheme.colorScheme.onPrimaryContainer,
@@ -945,7 +945,7 @@ private fun SkillCard(
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .size(32.dp),
-                            contentDescription = "删除 Skill",
+                            contentDescription = "Delete Skill",
                         ) {
                             RuntimeIcon(RuntimeIconName.Trash, Modifier.size(16.dp), RuntimeTheme.colorScheme.error)
                         }
@@ -1020,7 +1020,7 @@ private fun ClawHubMarketSkillCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    "作者: ${item.author} · ★ ${item.stars}",
+                    "Author: ${item.author} · ★ ${item.stars}",
                     style = RuntimeTheme.typography.labelSmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -1037,7 +1037,7 @@ private fun ClawHubMarketSkillCard(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 CircularProgressIndicator(modifier = Modifier.size(12.dp), strokeWidth = 2.dp)
-                                Text("审查中…", style = RuntimeTheme.typography.labelSmall)
+                                Text("Reviewing…", style = RuntimeTheme.typography.labelSmall)
                             }
                         }
                     }
@@ -1048,7 +1048,7 @@ private fun ClawHubMarketSkillCard(
                             shape = RuntimeTheme.shapes.medium,
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                         ) {
-                            Text("已安装", style = RuntimeTheme.typography.labelSmall)
+                            Text("Installed", style = RuntimeTheme.typography.labelSmall)
                         }
                     }
                     else -> {
@@ -1061,7 +1061,7 @@ private fun ClawHubMarketSkillCard(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 RuntimeIcon(name = RuntimeIconName.Shield, modifier = Modifier.size(14.dp))
-                                Text("审查并安装", style = RuntimeTheme.typography.labelSmall)
+                                Text("Review & install", style = RuntimeTheme.typography.labelSmall)
                             }
                         }
                     }

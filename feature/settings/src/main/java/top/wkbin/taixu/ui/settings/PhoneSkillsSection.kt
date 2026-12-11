@@ -59,14 +59,14 @@ internal fun PhoneSkillsSection(
             .onSuccess { jsonText ->
                 runCatching {
                     context.contentResolver.openOutputStream(uri)?.use { it.write(jsonText.toByteArray(Charsets.UTF_8)) }
-                        ?: error("无法写入所选文件")
+                        ?: error("Unable to write to the selected file")
                 }.onSuccess {
-                    bundleNotice = "已导出脱敏手机技能包（含确定性脚本）" to false
+                    bundleNotice = "Exported sanitized phone Skill pack (with deterministic scripts)" to false
                 }.onFailure { err ->
-                    bundleNotice = (err.message ?: "导出技能包失败") to true
+                    bundleNotice = (err.message ?: "Failed to export Skill pack") to true
                 }
             }
-            .onFailure { err -> bundleNotice = (err.message ?: "导出技能包失败") to true }
+            .onFailure { err -> bundleNotice = (err.message ?: "Failed to export Skill pack") to true }
     }
 
     val importLauncher = rememberLauncherForActivityResult(
@@ -75,12 +75,12 @@ internal fun PhoneSkillsSection(
         if (uri == null || onImportBundleJson == null) return@rememberLauncherForActivityResult
         runCatching {
             val raw = context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
-                ?: error("无法读取所选技能包")
+                ?: error("Unable to read the selected Skill pack")
             onImportBundleJson(raw).getOrThrow()
         }.onSuccess { summary ->
             bundleNotice = summary to false
         }.onFailure { err ->
-            bundleNotice = (err.message ?: "导入技能包失败") to true
+            bundleNotice = (err.message ?: "Failed to import Skill pack") to true
         }
     }
 
@@ -95,19 +95,19 @@ internal fun PhoneSkillsSection(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        RuntimeSectionTitle("自动沉淀手机技能 (${skills.size})")
+        RuntimeSectionTitle("Auto-learned Phone Skills (${skills.size})")
         if (onExportBundleJson != null || onImportBundleJson != null) {
             RuntimeActionRow(modifier = Modifier.fillMaxWidth()) {
                 onExportBundleJson?.let {
                     RuntimeOutlinedButton(
                         onClick = { exportLauncher.launch("taixu-phone-skills.json") },
                         enabled = skills.isNotEmpty(),
-                    ) { Text("导出技能包") }
+                    ) { Text("Export Skill Pack") }
                 }
                 onImportBundleJson?.let {
                     RuntimeOutlinedButton(
                         onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
-                    ) { Text("导入技能包") }
+                    ) { Text("Import Skill Pack") }
                 }
             }
         }
@@ -115,7 +115,7 @@ internal fun PhoneSkillsSection(
         if (skills.isEmpty()) {
             RuntimeCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
                 Text(
-                    "虚拟屏连续成功完成 3 步以上的干净任务后，会自动脱敏并起草可复用的 5 节手机技能卡。",
+                    "After the virtual screen cleanly completes a task of 3+ consecutive successful steps, a reusable 5-section phone Skill card is automatically sanitized and drafted.",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -127,7 +127,7 @@ internal fun PhoneSkillsSection(
                     skill = skill,
                     scriptStepCount = compiledScript?.steps?.size,
                     onInspect = {
-                        previewSkill = Triple(skill, readBody(skill.name) ?: "（正文缺失）", readScript(skill.name))
+                        previewSkill = Triple(skill, readBody(skill.name) ?: "(content missing)", readScript(skill.name))
                     },
                     onAcceptDraft = { onAcceptDraft(skill.name) },
                     onDisable = { onDisable(skill.name) },
@@ -150,13 +150,13 @@ private fun PhoneSkillItemCard(
     onDelete: () -> Unit,
 ) {
     val badge = when (skill.state) {
-        PhoneSkillState.DRAFT -> "待审核草稿"
-        PhoneSkillState.TRIAL -> "试用中"
-        PhoneSkillState.TRUSTED -> "常用"
+        PhoneSkillState.DRAFT -> "Draft Pending Review"
+        PhoneSkillState.TRIAL -> "On Trial"
+        PhoneSkillState.TRUSTED -> "Frequent"
         PhoneSkillState.DISABLED -> if (skill.disableReason == PhoneSkillDisableReason.MISSES) {
-            "已停用 · 连续失效"
+            "Disabled · Repeated failures"
         } else {
-            "已停用"
+            "Disabled"
         }
     }
     RuntimeCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
@@ -174,7 +174,7 @@ private fun PhoneSkillItemCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 StatusBadge(badge)
-                scriptStepCount?.let { count -> StatusBadge("脚本 ${count} 步") }
+                scriptStepCount?.let { count -> StatusBadge("Script ${count} steps") }
             }
             Text(
                 skill.description,
@@ -183,25 +183,25 @@ private fun PhoneSkillItemCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            val appText = skill.apps.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: "通用应用"
+            val appText = skill.apps.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: "Any App"
             Text(
-                "$appText · 成功 ${skill.successCount} · 失效 ${skill.missCount} · 跳过 ${skill.voidCount}",
+                "$appText · Success ${skill.successCount} · Failed ${skill.missCount} · Skipped ${skill.voidCount}",
                 style = RuntimeTheme.typography.labelSmall,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
             )
             RuntimeActionRow(modifier = Modifier.fillMaxWidth()) {
-                RuntimeOutlinedButton(onClick = onInspect) { Text("查看步骤") }
+                RuntimeOutlinedButton(onClick = onInspect) { Text("View Steps") }
                 when (skill.state) {
                     PhoneSkillState.DRAFT -> {
-                        RuntimeButton(onClick = onAcceptDraft) { Text("启用试用") }
-                        RuntimeTextButton(onClick = onDelete) { Text("删除") }
+                        RuntimeButton(onClick = onAcceptDraft) { Text("Enable Trial") }
+                        RuntimeTextButton(onClick = onDelete) { Text("Delete") }
                     }
                     PhoneSkillState.TRIAL, PhoneSkillState.TRUSTED -> {
-                        RuntimeTextButton(onClick = onDisable) { Text("停用") }
+                        RuntimeTextButton(onClick = onDisable) { Text("Disable") }
                     }
                     PhoneSkillState.DISABLED -> {
-                        RuntimeButton(onClick = onRestore) { Text("恢复试用") }
-                        RuntimeTextButton(onClick = onDelete) { Text("删除") }
+                        RuntimeButton(onClick = onRestore) { Text("Resume Trial") }
+                        RuntimeTextButton(onClick = onDelete) { Text("Delete") }
                     }
                 }
             }

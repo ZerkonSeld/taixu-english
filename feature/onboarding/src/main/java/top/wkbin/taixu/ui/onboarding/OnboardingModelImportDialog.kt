@@ -61,10 +61,10 @@ internal fun OnboardingModelImportDialog(
                 if (!fileContent.isNullOrBlank()) {
                     jsonText = fileContent
                     selectedTab = 0
-                    Toast.makeText(context, "已载入文件内容", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "File content loaded", Toast.LENGTH_SHORT).show()
                 }
             }.onFailure {
-                Toast.makeText(context, "读取文件失败: ${it.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Failed to read file: ${it.message}", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -74,7 +74,7 @@ internal fun OnboardingModelImportDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 RuntimeIcon(RuntimeIconName.Download, Modifier.size(20.dp), RuntimeTheme.colorScheme.onSurface)
-                Text("导入模型配置", fontWeight = FontWeight.Medium)
+                Text("Import Model configuration", fontWeight = FontWeight.Medium)
             }
         },
         text = {
@@ -86,8 +86,8 @@ internal fun OnboardingModelImportDialog(
             ) {
                 top.wkbin.taixu.ui.components.RuntimeSegmentedControl(
                 options = listOf(
-                    "剪贴板粘贴",
-                    "选择本地文件",
+                    "Paste from clipboard",
+                    "Choose local file",
                 ),
                 selectedIndex = selectedTab,
                 onSelect = { selectedTab = it },
@@ -98,7 +98,7 @@ internal fun OnboardingModelImportDialog(
                         value = jsonText,
                         onValueChange = { jsonText = it },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp),
-                        placeholder = { Text("粘贴导出的 JSON 模型配置（单个或 bundle 均支持）") },
+                        placeholder = { Text("Paste exported JSON Model configuration (single or bundle supported)") },
                         textStyle = RuntimeTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                         shape = RuntimeTheme.shapes.medium,
                     )
@@ -110,12 +110,12 @@ internal fun OnboardingModelImportDialog(
                             if (clipText.isNotBlank()) {
                                 jsonText = clipText
                             } else {
-                                Toast.makeText(context, "剪贴板为空", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Clipboard is empty", Toast.LENGTH_SHORT).show()
                             }
                         },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                             ) {
-                        Text("一键粘贴剪贴板内容")
+                        Text("Paste clipboard content in one tap")
                     }
                 } else {
                     Column(
@@ -130,12 +130,12 @@ internal fun OnboardingModelImportDialog(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 RuntimeIcon(RuntimeIconName.File, Modifier.size(16.dp))
-                                Text("选择本地 JSON 文件")
+                                Text("Choose local JSON file")
                             }
                         }
                         if (jsonText.isNotBlank()) {
                             Text(
-                                text = "已载入 ${jsonText.length} 字符",
+                                text = "Loaded ${jsonText.length} characters",
                                 style = RuntimeTheme.typography.bodySmall,
                                 color = RuntimeTheme.colorScheme.primary,
                             )
@@ -149,12 +149,12 @@ internal fun OnboardingModelImportDialog(
                 onClick = { onImportJson(jsonText) },
                 enabled = jsonText.isNotBlank(),
             ) {
-                Text("载入配置")
+                Text("Load configuration")
             }
         },
         dismissButton = {
             RuntimeTextButton(onClick = onDismiss) {
-                Text("取消")
+                Text("Cancel")
             }
         },
     )

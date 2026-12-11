@@ -114,25 +114,25 @@ internal fun GroupInfoDialog(
                     insideMargin = rowMargin,
                 )
                 RuntimeArrowPreference(
-                    title = "移交管理员",
+                    title = "Transfer admin",
                     onClick = { showTransfer = true },
                     enabled = !deleting && group.teamGroupId == null && members.count { it.id != group.adminBotId } > 0,
                     insideMargin = rowMargin,
                 )
                 RuntimeArrowPreference(
-                    title = "引用团队组",
+                    title = "Use team group",
                     onClick = onImportTeam,
                     enabled = !deleting,
                     insideMargin = rowMargin,
                 )
                 RuntimeArrowPreference(
-                    title = "本群审议记录",
+                    title = "Group review history",
                     onClick = onManageGovernance,
                     enabled = !deleting,
                     insideMargin = rowMargin,
                 )
                 RuntimeArrowPreference(
-                    title = "查看团队架构",
+                    title = "View team structure",
                     onClick = onManageTeam,
                     enabled = !deleting,
                     insideMargin = rowMargin,

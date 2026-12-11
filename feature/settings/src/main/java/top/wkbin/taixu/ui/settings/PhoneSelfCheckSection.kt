@@ -44,12 +44,12 @@ internal fun PhoneSelfCheckSection(
     val context = LocalContext.current
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        RuntimeSectionTitle("端侧文字识别与真机一键体检")
+        RuntimeSectionTitle("On-device Text Recognition & One-tap Device Check")
 
         RuntimeCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
             ToggleRow(
                 icon = RuntimeIconName.Document,
-                title = "端侧本地 OCR 兜底识别",
+                title = "On-device Local OCR Fallback",
                 subtitle = localOcrStatus,
                 checked = localOcrEnabled,
                 change = onToggleLocalOcr,
@@ -62,7 +62,7 @@ internal fun PhoneSelfCheckSection(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    "一键拉起本地靶场，顺序验证 权限 → 截屏非黑帧 → 控件树 → 端侧 OCR → 点击计数 → 中英文输入闭环。",
+                    "Launch a local test range in one tap and verify in order: permissions → non-black screenshot → view tree → on-device OCR → tap count → Chinese/English input loop.",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -71,13 +71,13 @@ internal fun PhoneSelfCheckSection(
                         enabled = !selfCheckRunning,
                         onClick = { onRunSelfCheck(PhoneSelfCheckMode.MAIN_SCREEN, PhoneSelfCheckProfile.FULL) },
                     ) {
-                        SelfCheckButtonContent(selfCheckRunning, "主屏全链路自检")
+                        SelfCheckButtonContent(selfCheckRunning, "Main Screen Full-chain Self-test")
                     }
                     RuntimeOutlinedButton(
                         enabled = !selfCheckRunning,
                         onClick = { onRunSelfCheck(PhoneSelfCheckMode.VIRTUAL_DISPLAY, PhoneSelfCheckProfile.FULL) },
                     ) {
-                        SelfCheckButtonContent(selfCheckRunning, "分身虚拟屏自检")
+                        SelfCheckButtonContent(selfCheckRunning, "Clone Virtual Screen Self-test")
                     }
                 }
             }
@@ -90,7 +90,7 @@ internal fun PhoneSelfCheckSection(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     NoticeBanner(
-                        text = "${report.mode.label}（${report.totalDurationMs}ms）：${report.summary}",
+                        text = "${report.mode.label} (${report.totalDurationMs}ms): ${report.summary}",
                         isError = !report.overallPassed,
                     )
                     report.items.forEach { item ->
@@ -125,7 +125,7 @@ internal fun PhoneSelfCheckSection(
                         onClick = { copyDiagnosticReport(context, report) },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("复制自检诊断报告")
+                        Text("Copy Self-test Diagnostic Report")
                     }
                 }
             }
@@ -141,7 +141,7 @@ private fun SelfCheckButtonContent(running: Boolean, label: String) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             RuntimeCircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-            Text("体检中…")
+            Text("Checking…")
         }
     } else {
         Text(label)
@@ -151,5 +151,5 @@ private fun SelfCheckButtonContent(running: Boolean, label: String) {
 private fun copyDiagnosticReport(context: Context, report: PhoneSelfCheckReport) {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
     cm?.setPrimaryClip(ClipData.newPlainText("taixu_phone_selfcheck", report.formatDiagnosticText()))
-    Toast.makeText(context, "已复制链路自检报告", Toast.LENGTH_SHORT).show()
+    Toast.makeText(context, "Chain self-test report copied", Toast.LENGTH_SHORT).show()
 }

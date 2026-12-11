@@ -19,11 +19,11 @@ import top.wkbin.taixu.ui.components.RuntimeDropdownField
 import top.wkbin.taixu.ui.components.RuntimeSwitch as Switch
 
 private val RISK_OPTIONS = listOf(
-    null to "继承",
-    "low" to "低",
-    "medium" to "中",
-    "high" to "高",
-    "critical" to "严重",
+    null to "Inherit",
+    "low" to "Low",
+    "medium" to "Medium",
+    "high" to "High",
+    "critical" to "Critical",
 )
 
 /** 单个 MCP 工具的紧凑策略行：名称/描述 + 风险覆盖 + 启停。 */
@@ -60,7 +60,7 @@ internal fun McpToolPolicyRow(
             }
         }
         RuntimeDropdownField(
-            title = "风险",
+            title = "Risk",
             items = RISK_OPTIONS.map { it.second },
             selectedIndex = selectedIndex,
             onSelectedIndexChange = { onRiskChange(RISK_OPTIONS[it].first) },

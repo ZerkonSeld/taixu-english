@@ -7,47 +7,47 @@ object VirtualScreenWorkflowActions {
 
     private fun action(id: String, label: String, description: String, vararg fields: HostWorkflowField) =
         HostWorkflowActionDef(
-            id, label, "虚拟屏", HostWorkflowPrivilege.NONE, description,
-            listOf(field("session", "虚拟屏会话", "留空按本次工作流隔离；同一次运行的步骤共用屏幕")) + fields +
-                field("wait_ms", "操作后等待（毫秒）", "默认 0；0–600000，可用变量"),
+            id, label, "Virtual display", HostWorkflowPrivilege.NONE, description,
+            listOf(field("session", "Virtual display session", "Leave empty to isolate per workflow run; steps in the same run share the screen")) + fields +
+                field("wait_ms", "Wait after action (ms)", "Default 0; 0–600000, variables allowed"),
         )
 
     val all = listOf(
-        action("virtual_screen_ensure", "创建虚拟屏", "创建独立虚拟屏，需要 Shower 服务可用。"),
-        action("virtual_screen_launch", "虚拟屏打开应用", "按包名启动应用，不调用模型。",
-            field("package", "应用包名", "例如 com.android.settings 或 \${PACKAGE}", true)),
-        action("virtual_screen_click", "虚拟屏点击", "0–1000 相对坐标，与截图缩放无关。",
-            field("x", "X（0–1000）", required = true), field("y", "Y（0–1000）", required = true)),
-        action("virtual_screen_double_click", "虚拟屏双击", "0–1000 相对坐标。",
-            field("x", "X（0–1000）", required = true), field("y", "Y（0–1000）", required = true)),
-        action("virtual_screen_long_press", "虚拟屏长按", "坐标和按住时长可分别调整。",
-            field("x", "X（0–1000）", required = true), field("y", "Y（0–1000）", required = true),
-            field("duration_ms", "按住时长（毫秒）", "默认 800；200–5000")),
-        action("virtual_screen_swipe", "虚拟屏滑动", "起终点均为 0–1000，手势时长与操作后等待分开。",
-            field("x1", "起点 X（0–1000）", required = true), field("y1", "起点 Y（0–1000）", required = true),
-            field("x2", "终点 X（0–1000）", required = true), field("y2", "终点 Y（0–1000）", required = true),
-            field("duration_ms", "手势时长（毫秒）", "默认 300；50–5000")),
-        action("virtual_screen_input_text", "虚拟屏追加输入", "追加到当前焦点，保留文本前后空白。",
-            field("text", "输入内容", "支持多行或 \${TEXT_1}", true)),
-        action("virtual_screen_set_text", "虚拟屏替换输入", "发送全选和粘贴按键；目标控件需支持，空文本用于清空。",
-            field("text", "替换内容", "支持多行或 \${TEXT_1}")),
-        action("virtual_screen_type_secret", "虚拟屏凭据输入", "从零明文凭据保险箱按 ID 注入敏感内容，不落盘明文。",
-            field("secret_id", "凭据 ID", "例如 work_email_pwd", true)),
-        action("virtual_screen_key", "虚拟屏按键", "向虚拟屏发送按键。",
-            field("key", "按键", "back / home / enter / delete / paste / recents", true)),
-        action("virtual_screen_wait", "虚拟屏等待", "只等待，不调用模型。",
-            field("duration_ms", "等待时长（毫秒）", "默认 1000；0–600000", true)),
-        action("virtual_screen_close", "关闭虚拟屏", "释放这次运行的屏幕。"),
+        action("virtual_screen_ensure", "Create virtual display", "Create an isolated virtual display; requires the Shower service to be available."),
+        action("virtual_screen_launch", "Virtual display open app", "Launch app by package name, without calling the Model.",
+            field("package", "App package name", "e.g. com.android.settings or \${PACKAGE}", true)),
+        action("virtual_screen_click", "Virtual display tap", "0–1000 relative coordinates, independent of screenshot scaling.",
+            field("x", "X (0–1000)", required = true), field("y", "Y (0–1000)", required = true)),
+        action("virtual_screen_double_click", "Virtual display double-tap", "0–1000 relative coordinates.",
+            field("x", "X (0–1000)", required = true), field("y", "Y (0–1000)", required = true)),
+        action("virtual_screen_long_press", "Virtual display long-press", "Coordinates and hold duration can be adjusted separately.",
+            field("x", "X (0–1000)", required = true), field("y", "Y (0–1000)", required = true),
+            field("duration_ms", "Hold duration (ms)", "Default 800; 200–5000")),
+        action("virtual_screen_swipe", "Virtual display swipe", "Start and end points are both 0–1000; gesture duration is separate from post-action wait.",
+            field("x1", "Start X (0–1000)", required = true), field("y1", "Start Y (0–1000)", required = true),
+            field("x2", "End X (0–1000)", required = true), field("y2", "End Y (0–1000)", required = true),
+            field("duration_ms", "Gesture duration (ms)", "Default 300; 50–5000")),
+        action("virtual_screen_input_text", "Virtual display append input", "Appends to the current focus, preserving leading/trailing whitespace.",
+            field("text", "Input content", "Supports multi-line or \${TEXT_1}", true)),
+        action("virtual_screen_set_text", "Virtual display replace input", "Sends select-all and paste keys; the target view must support them; empty text clears it.",
+            field("text", "Replacement content", "Supports multi-line or \${TEXT_1}")),
+        action("virtual_screen_type_secret", "Virtual display credential input", "Injects sensitive content by ID from the zero-plaintext credential vault, never writing plaintext to disk.",
+            field("secret_id", "Credential ID", "e.g. work_email_pwd", true)),
+        action("virtual_screen_key", "Virtual display key", "Send a key to the virtual display.",
+            field("key", "Key", "back / home / enter / delete / paste / recents", true)),
+        action("virtual_screen_wait", "Virtual display wait", "Wait only, without calling the Model.",
+            field("duration_ms", "Wait duration (ms)", "Default 1000; 0–600000", true)),
+        action("virtual_screen_close", "Close virtual display", "Release the screen for this run."),
     )
 
     fun template(): WorkflowDefinition = PhoneOperationWorkflow.create(
-        id = "virtual_screen_template", name = "虚拟屏操作模板",
+        id = "virtual_screen_template", name = "Virtual display operation template",
         operations = listOf(
             PhoneWorkflowOperation("virtual_screen_launch", mapOf("package" to "\${PACKAGE}"), 900),
         ),
     ).copy(
         isBuiltin = true,
-        description = "复制后添加点击、滑动、输入和等待节点；每个步骤可独立微调。固定步骤重放不调用模型，运行前请确认应用页面。",
+        description = "After copying, add tap, swipe, input and wait nodes; each step can be fine-tuned independently. Fixed-step replay does not call the Model; confirm the app page before running.",
         defaultVariables = mapOf("PACKAGE" to "com.android.settings"),
     )
 }

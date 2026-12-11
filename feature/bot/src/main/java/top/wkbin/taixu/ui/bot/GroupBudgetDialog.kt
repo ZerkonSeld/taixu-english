@@ -63,8 +63,8 @@ private fun BudgetLimitEditor(id: String?, initial: Long, onDismiss: () -> Unit,
                 saving = true
                 scope.launch {
                     runCatching {
-                        val tokens = requireNotNull(value.toLongOrNull()) { "请输入整数 token 额度" }
-                        require(tokens in 0..TaskBudgetState.MAX_LIMIT) { "额度必须介于 0 与 ${TaskBudgetState.MAX_LIMIT}" }
+                        val tokens = requireNotNull(value.toLongOrNull()) { "Please enter an integer token budget" }
+                        require(tokens in 0..TaskBudgetState.MAX_LIMIT) { "Budget must be between 0 and ${TaskBudgetState.MAX_LIMIT}" }
                         onSave(id, tokens)
                     }.onSuccess { onDismiss() }.onFailure { error = it.message }
                     saving = false

@@ -21,8 +21,8 @@ private fun OnboardingSystemPagePreview() {
     }
 }
 
-@Preview(name = "欢迎 · 深色", widthDp = 360, heightDp = 800, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES, locale = "zh")
-@Preview(name = "欢迎 · 大字体", widthDp = 320, heightDp = 640, fontScale = 1.5f, locale = "zh")
+@Preview(name = "Welcome · Dark", widthDp = 360, heightDp = 800, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES, locale = "zh")
+@Preview(name = "Welcome · Large font", widthDp = 320, heightDp = 640, fontScale = 1.5f, locale = "zh")
 @Preview(name = "Welcome · English", widthDp = 360, heightDp = 800, locale = "en")
 @Composable
 private fun OnboardingWelcomeVariantsPreview() {
@@ -30,8 +30,8 @@ private fun OnboardingWelcomeVariantsPreview() {
 }
 
 @FoldablePreviews
-@Preview(name = "模型接入 · 窄屏大字体", widthDp = 320, heightDp = 720, fontScale = 1.3f, locale = "zh")
-@Preview(name = "模型接入 · 深色", widthDp = 360, heightDp = 800, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES, locale = "zh")
+@Preview(name = "Model setup · Narrow screen large font", widthDp = 320, heightDp = 720, fontScale = 1.3f, locale = "zh")
+@Preview(name = "Model setup · Dark", widthDp = 360, heightDp = 800, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES, locale = "zh")
 @Preview(name = "Model setup · English", widthDp = 360, heightDp = 800, locale = "en")
 @Composable
 private fun OnboardingModelPagePreview() {
@@ -41,15 +41,15 @@ private fun OnboardingModelPagePreview() {
 }
 
 @FoldablePreviews
-@Preview(name = "权限引导 · 窄屏大字体", widthDp = 320, heightDp = 720, fontScale = 1.3f, locale = "zh")
-@Preview(name = "权限引导 · 深色", widthDp = 360, heightDp = 800, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES, locale = "zh")
+@Preview(name = "Permission guide · Narrow screen large font", widthDp = 320, heightDp = 720, fontScale = 1.3f, locale = "zh")
+@Preview(name = "Permission guide · Dark", widthDp = 360, heightDp = 800, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES, locale = "zh")
 @Preview(name = "Permissions · English", widthDp = 360, heightDp = 800, locale = "en")
 @Composable
 private fun OnboardingPermissionPagePreview() {
     RuntimePreview { OnboardingScreen(previewPage = 1) }
 }
 
-@Preview(name = "免责声明 · 窄屏大字体", widthDp = 320, heightDp = 720, fontScale = 1.3f, locale = "zh")
+@Preview(name = "Disclaimer · Narrow screen large font", widthDp = 320, heightDp = 720, fontScale = 1.3f, locale = "zh")
 @Preview(name = "Disclaimer · Dark", widthDp = 360, heightDp = 800,
     uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES, locale = "en")
 @Composable

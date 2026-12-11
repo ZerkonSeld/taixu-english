@@ -22,21 +22,21 @@ internal fun RemoteCommandPanel(serverId: String, service: RemoteSystemService) 
     val target = runCatching { service.server(serverId) }.getOrNull()
     RuntimeCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("服务器命令", style = RuntimeTheme.typography.titleMedium)
-            Text("命令在当前服务器的工作目录执行，使用连接用户的实际权限。", style = RuntimeTheme.typography.bodySmall,
+            Text("Server command", style = RuntimeTheme.typography.titleMedium)
+            Text("Commands run in the current server's working directory with the connected user's actual permissions.", style = RuntimeTheme.typography.bodySmall,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant)
             RuntimeFilledTextField(command, { command = it }, modifier = Modifier.fillMaxWidth(), enabled = !busy,
-                labelText = "命令", maxLines = 5, textStyle = RuntimeTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace))
+                labelText = "Command", maxLines = 5, textStyle = RuntimeTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace))
             RuntimeButton(enabled = !busy && command.isNotBlank(), onClick = {
                 val snapshot = command
                 scope.launch {
                     busy = true; output = ""
                     try { output = service.execute(serverId, snapshot, target) }
                     catch (e: CancellationException) { throw e }
-                    catch (e: Exception) { output = "执行失败，请检查服务器连接和权限" }
+                    catch (e: Exception) { output = "Execution failed; check server connection and permissions" }
                     finally { busy = false }
                 }
-            }) { Text(if (busy) "执行中…" else "执行") }
+            }) { Text(if (busy) "Running…" else "Executing") }
             if (busy) RuntimeLinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             if (output.isNotBlank()) Text(output, style = RuntimeTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
         }

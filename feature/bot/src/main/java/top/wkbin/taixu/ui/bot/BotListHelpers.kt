@@ -167,9 +167,9 @@ internal fun BotCapabilitySummary(bot: Bot) {
             if (leaf.isNotEmpty()) add("📁 $leaf")
         }
         bot.capabilityServerNames?.let { servers ->
-            add(if (servers.isEmpty()) "MCP 禁用" else "MCP ${servers.size}")
+            add(if (servers.isEmpty()) "MCP disabled" else "MCP ${servers.size}")
         }
-        if (bot.runtimeMode == BotRuntimeMode.EXTERNAL) add("⚡ 外部运行时")
+        if (bot.runtimeMode == BotRuntimeMode.EXTERNAL) add("⚡ External Runtime")
     }
     if (tags.isEmpty()) return
     val tagBg = RuntimeTheme.colorScheme.primary.copy(alpha = 0.09f)
@@ -204,9 +204,9 @@ internal fun BotInboxBanner(
     if (inboxState.totalCount <= 0) return
     val sem = semanticColors()
     val summary = buildList {
-        if (inboxState.approvals.isNotEmpty()) add("${inboxState.approvals.size} 审批")
-        if (inboxState.secretRequests.isNotEmpty()) add("${inboxState.secretRequests.size} 密钥")
-        if (inboxState.blockedAssignments.isNotEmpty()) add("${inboxState.blockedAssignments.size} 受阻")
+        if (inboxState.approvals.isNotEmpty()) add("${inboxState.approvals.size} approvals")
+        if (inboxState.secretRequests.isNotEmpty()) add("${inboxState.secretRequests.size} secrets")
+        if (inboxState.blockedAssignments.isNotEmpty()) add("${inboxState.blockedAssignments.size} blocked")
     }.joinToString(" · ")
 
     Row(
@@ -239,7 +239,7 @@ internal fun BotInboxBanner(
             }
         }
         BotCompactPill(
-            text = "处理",
+            text = "Handle",
             onClick = onClick,
             containerColor = sem.warning.copy(alpha = 0.20f),
             contentColor = RuntimeTheme.colorScheme.onSurface,

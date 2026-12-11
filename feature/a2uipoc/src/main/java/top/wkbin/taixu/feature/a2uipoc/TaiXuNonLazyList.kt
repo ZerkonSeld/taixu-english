@@ -140,7 +140,7 @@ internal object TaiXuNonLazyList : A2uiBasicCatalogV1.List {
 
             is A2uiComponentState.Error ->
                 Text(
-                    text = "子组件渲染失败：" + (state.exception.message ?: "未知错误"),
+                    text = "Failed to render child component: " + (state.exception.message ?: "Unknown error"),
                     color = RuntimeTheme.colorScheme.error,
                     style = RuntimeTheme.typography.bodySmall,
                     modifier = modifier,

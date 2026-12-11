@@ -24,9 +24,9 @@ fun ModelCapabilityTags(
     modifier: Modifier = Modifier,
 ) {
     val tags = buildList {
-        if (capability.vision == true) add("视觉")
-        if (capability.tool == true) add("工具")
-        if (capability.reasoning == true) add("推理")
+        if (capability.vision == true) add("Vision")
+        if (capability.tool == true) add("Tools")
+        if (capability.reasoning == true) add("Reasoning")
         capability.contextTokens?.takeIf { it > 0 }?.let { add(formatModelContext(it)) }
     }
     if (tags.isEmpty()) return

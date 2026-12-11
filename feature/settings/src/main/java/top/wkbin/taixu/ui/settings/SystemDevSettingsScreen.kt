@@ -103,60 +103,60 @@ fun SystemDevSettingsScreen(
 
     PersonalizationScaffold(stringResource(R.string.personal_diagnostics_title), onBack) {
         item {
-            RuntimeSectionTitle("进程保活与唤醒")
+            RuntimeSectionTitle("Process keep-alive and wake-up")
             PreferenceSegments {
-                row { SettingsRow(RuntimeIconName.Shield, "厂商后台防杀与权限向导", "自启动、电池无限制、多任务加锁等 OEM 专属配置指引", onClick = onOpenPermissionGuide) }
-                row { SettingsRow(RuntimeIconName.Battery, "电池优化与后台保活", "豁免系统电池限制，防止 Agent 息屏被冻结", onClick = { showBatteryDialog = true }) }
+                row { SettingsRow(RuntimeIconName.Shield, "OEM Background Kill Protection & Permission Guide", "OEM-specific setup guides for auto-start, unrestricted battery, recent-apps locking, etc.", onClick = onOpenPermissionGuide) }
+                row { SettingsRow(RuntimeIconName.Battery, "Battery optimization and background keep-alive", "Exempt from system battery restrictions to prevent the Agent from being frozen when the screen is off", onClick = { showBatteryDialog = true }) }
                 if (isRestrictiveRom) row {
-                    SettingsRow(RuntimeIconName.Cpu, "$romLabel 快捷自启动跳转", "一键直达厂商系统自启动管理设置项",
+                    SettingsRow(RuntimeIconName.Cpu, "$romLabel Auto-start Shortcut", "Jump directly to the OEM system's auto-start management setting",
                         onClick = {
                             runCatching { RomAutostartHelper.openAutostartSettings(context) }.onFailure {
-                                Toast.makeText(context, "无法跳转厂商设置，请在系统设置的应用管理中手动配置", Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, "Unable to open the OEM settings; configure manually under App management in system Settings", Toast.LENGTH_LONG).show()
                             }
                         })
                 }
                 row {
-                    SettingsRow(RuntimeIconName.Cpu, "Android 12 子进程限制", "解除 Phantom Process 最多 32 个的后台限制",
+                    SettingsRow(RuntimeIconName.Cpu, "Android 12 child process limit", "Lift the background limit of at most 32 Phantom Processes",
                         onClick = { showPhantomProcessDialog = true; viewModel?.refreshPhantomProcessLimit() })
                 }
             }
         }
         item {
-            RuntimeSectionTitle("Android 系统调试与日志")
+            RuntimeSectionTitle("Android System Debugging & Logs")
             PreferenceSurface {
-                SettingsRow(RuntimeIconName.Terminal, "无线 ADB 与日志抓取", "mDNS 自动配对发现、免配对自动重连与 Logcat 实时工作台", onClick = onOpenAdbLogcat)
+                SettingsRow(RuntimeIconName.Terminal, "Wireless ADB & Log Capture", "mDNS auto-pairing discovery, pairing-free auto-reconnect and live Logcat workbench", onClick = onOpenAdbLogcat)
             }
         }
 
         if (developer) {
             item {
-                RuntimeSectionTitle("太墟自定义迭代与实验")
+                RuntimeSectionTitle("TaiXu Custom Iteration & Experiments")
                 PreferenceSegments {
-                    row { SettingsRow(RuntimeIconName.Code, "自定义迭代（TaiXuDev）", "在手机沙盒中调用 AI 开发太墟自身并云端构建 APK", onClick = onOpenCustomIteration) }
+                    row { SettingsRow(RuntimeIconName.Code, "Custom Iteration (TaiXuDev)", "Use AI in the phone Sandbox to develop TaiXu itself and build the APK in the cloud", onClick = onOpenCustomIteration) }
                     row { SettingsRow(RuntimeIconName.Palette, stringResource(R.string.settings_feature_a2ui_title), stringResource(R.string.settings_feature_a2ui_subtitle), onClick = onOpenA2uiPoc) }
                 }
             }
         }
 
         item {
-            RuntimeSectionTitle("开发者调试与控制台")
+            RuntimeSectionTitle("Developer debugging and console")
             PreferenceSegments {
                 row { DeveloperAccessSettings(developer, { viewModel?.setDeveloperMode(it) }, onOpenDeveloper, hostControls = viewModel != null) }
                 row {
                     ToggleRow(
                         icon = RuntimeIconName.Cpu,
-                        title = "QEMU x86_64 兼容模式",
-                        subtitle = if (qemuCompatibilityReady) "允许明确请求的会话使用 QEMU x86_64 user-mode；ARM64 会话不受影响"
-                        else "未检测到 QEMU x86_64 兼容环境，请先在插件中心安装 qemu-x86-64-compat 插件",
+                        title = "QEMU x86_64 Compatibility Mode",
+                        subtitle = if (qemuCompatibilityReady) "Allow Sessions that explicitly request it to use QEMU x86_64 user-mode; ARM64 Sessions are unaffected"
+                        else "No QEMU x86_64 compatibility environment detected; install the qemu-x86-64-compat Plugin from the Plugin Center first",
                         checked = qemuCompatibilityEnabled && qemuCompatibilityReady,
                         enabled = qemuCompatibilityReady,
                         change = { arg0 -> viewModel?.setQemuCompatibilityEnabled(arg0) },
                     )
                     Text(
                         text = qemuCompatibilityMessage ?: if (qemuCompatibilityEnabled) {
-                            "已开启。兼容插件只提供 ARM64 QEMU user-mode 与最小 x86_64 RootFS。"
+                            "Enabled. The compatibility Plugin only provides ARM64 QEMU user-mode and a minimal x86_64 RootFS."
                         } else {
-                            "默认关闭，不会下载或使用 x86_64 工具。开启后仅对明确选择兼容环境的第三方项目生效，不会改变 APK 的 arm64-v8a 默认 ABI。"
+                            "Off by default; no x86_64 tools are downloaded or used. When enabled, it only applies to third-party projects that explicitly choose the compatibility environment and does not change the APK's default arm64-v8a ABI."
                         },
                         style = RuntimeTheme.typography.bodySmall,
                         color = if (qemuCompatibilityReady) RuntimeTheme.colorScheme.onSurfaceVariant else RuntimeTheme.colorScheme.error,
@@ -183,7 +183,7 @@ private fun BatteryOptimizationDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 RuntimeIcon(RuntimeIconName.Shield, Modifier.size(24.dp), tint = RuntimeTheme.colorScheme.onSurface)
-                Text("电池优化与后台运行", fontWeight = FontWeight.Medium)
+                Text("Battery optimization and background running", fontWeight = FontWeight.Medium)
             }
         },
         text = {
@@ -201,7 +201,7 @@ private fun BatteryOptimizationDialog(
                         },
                     ) {
                         Text(
-                            if (exempted) "已豁免电池优化" else "未豁免 · 后台可能被冻结",
+                            if (exempted) "Battery optimization exempted" else "Not exempted · may be frozen in background",
                             style = RuntimeTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                             color = if (exempted) {
                                 RuntimeTheme.colorScheme.onPrimaryContainer
@@ -213,8 +213,8 @@ private fun BatteryOptimizationDialog(
                     }
                 }
                 Text(
-                    "太墟在 Agent 执行期间会启动前台服务并持有 CPU 进程锁，但系统电池优化仍可能在息屏后" +
-                        "冻结进程，表现为 Agent 推理或命令执行中途停住。建议开启以下两项：",
+                    "TaiXu starts a foreground service and holds a CPU wake lock while the Agent runs, but system battery optimization may still, after the screen turns off," +
+                        "freeze the process, causing Agent reasoning or command execution to stall midway. We recommend enabling both of the following:",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -228,13 +228,13 @@ private fun BatteryOptimizationDialog(
                                 ),
                             )
                         }.onFailure {
-                            Toast.makeText(context, "无法打开系统设置，请手动进入设置授予电池优化豁免", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, "Unable to open system Settings; go to Settings manually to grant the battery optimization exemption", Toast.LENGTH_LONG).show()
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RuntimeTheme.shapes.medium,
                 ) {
-                    Text("申请豁免电池优化")
+                    Text("Request battery optimization exemption")
                 }
                 OutlinedButton(
                     onClick = {
@@ -246,24 +246,24 @@ private fun BatteryOptimizationDialog(
                                 ),
                             )
                         }.onFailure {
-                            Toast.makeText(context, "无法打开应用详情，请手动进入系统设置", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, "Unable to open app details; go to system Settings manually", Toast.LENGTH_LONG).show()
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RuntimeTheme.shapes.medium,
                 ) {
-                    Text("打开应用详情（自启动/后台运行）")
+                    Text("Open app details (autostart/background running)")
                 }
                 Text(
-                    "提示：小米/华为/OPPO 等厂商系统还需在应用详情中手动允许「自启动」与「后台运行」，" +
-                        "否则厂商省电策略仍会终止进程。",
+                    "Tip: Xiaomi/Huawei/OPPO and other vendor systems also require manually allowing \"Autostart\" and \"Background running\" in app details," +
+                        "otherwise the vendor's power-saving policy will still kill the process.",
                     style = RuntimeTheme.typography.labelSmall,
                     color = RuntimeTheme.colorScheme.secondary,
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("关闭") }
+            TextButton(onClick = onDismiss) { Text("Close") }
         },
     )
 }
@@ -283,11 +283,11 @@ private fun PhantomProcessLimitDialog(
 
     val state = status?.state
     val statusText = when (state) {
-        PhantomProcessLimitState.REMOVED -> "已解除限制"
-        PhantomProcessLimitState.ACTIVE -> "限制仍生效"
-        PhantomProcessLimitState.UNSUPPORTED -> "当前系统无需处理"
-        PhantomProcessLimitState.UNAVAILABLE -> "暂时无法检测"
-        null -> if (busy) "正在检测" else "尚未检测"
+        PhantomProcessLimitState.REMOVED -> "Limit lifted"
+        PhantomProcessLimitState.ACTIVE -> "Limit still in effect"
+        PhantomProcessLimitState.UNSUPPORTED -> "No action needed on this system"
+        PhantomProcessLimitState.UNAVAILABLE -> "Cannot check right now"
+        null -> if (busy) "Checking" else "Not checked yet"
     }
     val healthy = state == PhantomProcessLimitState.REMOVED || state == PhantomProcessLimitState.UNSUPPORTED
     val statusContainer = if (healthy) RuntimeTheme.colorScheme.primaryContainer else RuntimeTheme.colorScheme.errorContainer
@@ -298,7 +298,7 @@ private fun PhantomProcessLimitDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 RuntimeIcon(RuntimeIconName.Cpu, Modifier.size(24.dp), tint = RuntimeTheme.colorScheme.onSurface)
-                Text("Android 12 子进程限制", fontWeight = FontWeight.Medium)
+                Text("Android 12 child process limit", fontWeight = FontWeight.Medium)
             }
         },
         text = {
@@ -325,7 +325,7 @@ private fun PhantomProcessLimitDialog(
                 }
 
                 Text(
-                    status?.details ?: "读取系统实际配置，确认幽灵进程限制是否仍在生效。",
+                    status?.details ?: "Read the actual system configuration to confirm whether the phantom process limit is still in effect.",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -341,11 +341,11 @@ private fun PhantomProcessLimitDialog(
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Text(
-                                "最大幽灵进程数：${status.maxPhantomProcesses ?: "系统默认（通常为 32）"}",
+                                "Max phantom processes: ${status.maxPhantomProcesses ?: "System default (usually 32)"}",
                                 style = RuntimeTheme.typography.labelSmall,
                             )
                             Text(
-                                "幽灵进程监控：${when (status.monitoringEnabled) { true -> "开启"; false -> "关闭"; null -> "系统默认（开启）" }}",
+                                "Phantom process monitoring: ${when (status.monitoringEnabled) { true -> "On"; false -> "Off"; null -> "System default (on)" }}",
                                 style = RuntimeTheme.typography.labelSmall,
                             )
                         }
@@ -353,7 +353,7 @@ private fun PhantomProcessLimitDialog(
                 }
 
                 Text(
-                    "Android 12+ 会监控应用派生的子进程，超过系统上限后可能终止 PRoot、编译器或 Agent 任务。这里解除的是子进程限制，不是 Java/Kotlin 线程数。",
+                    "Android 12+ monitors child processes spawned by apps, and may kill PRoot, compilers or Agent Tasks once the system limit is exceeded. This lifts the child process limit, not the Java/Kotlin thread count.",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -367,14 +367,14 @@ private fun PhantomProcessLimitDialog(
                     if (busy) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text("正在处理")
+                        Text("Processing")
                     } else {
-                        Text("使用 Shizuku / Root 一键解除")
+                        Text("Lift with Shizuku / Root in one tap")
                     }
                 }
 
                 Text(
-                    "也可以在已连接手机的电脑终端执行：",
+                    "You can also run this in a terminal on a computer connected to the phone:",
                     style = RuntimeTheme.typography.labelSmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -392,15 +392,15 @@ private fun PhantomProcessLimitDialog(
                         OutlinedButton(
                             onClick = {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                clipboard?.setPrimaryClip(ClipData.newPlainText("Android 12 子进程限制命令", adbCommand))
-                                Toast.makeText(context, "命令已复制", Toast.LENGTH_SHORT).show()
+                                clipboard?.setPrimaryClip(ClipData.newPlainText("Android 12 child process limit command", adbCommand))
+                                Toast.makeText(context, "Command copied", Toast.LENGTH_SHORT).show()
                             },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RuntimeTheme.shapes.medium,
                         ) {
                             RuntimeIcon(RuntimeIconName.Copy, Modifier.size(15.dp))
                             Spacer(Modifier.width(7.dp))
-                            Text("复制命令")
+                            Text("Copy command")
                         }
                     }
                 }
@@ -419,7 +419,7 @@ private fun PhantomProcessLimitDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("关闭") }
+            TextButton(onClick = onDismiss) { Text("Close") }
         },
     )
 }

@@ -45,14 +45,14 @@ internal fun SubagentEditorDialog(
     val canSave = normalizedId.isNotBlank() && name.isNotBlank() && prompt.isNotBlank() && !duplicateId
 
     RuntimeSelectionSheet(
-        title = if (profile == null) "新增子智能体角色" else "编辑子智能体角色",
+        title = if (profile == null) "Add sub-agent role" else "Edit sub-Agent role",
         onDismissRequest = onDismiss,
         actions = {
             RuntimeActionRow(modifier = Modifier.fillMaxWidth(), spacing = RuntimeSpacing.dialogActionGap, scrollable = true) {
-                TextButton(onClick = onDismiss) { Text("取消") }
+                TextButton(onClick = onDismiss) { Text("Cancel") }
                 Button(onClick = {
                     onConfirm(normalizedId, name, description, prompt, defaultModelId, defaultModelVariant)
-                }, enabled = canSave) { Text(if (profile == null) "添加并启用" else "保存") }
+                }, enabled = canSave) { Text(if (profile == null) "Add and enable" else "Save") }
             }
         },
     ) {
@@ -61,9 +61,9 @@ internal fun SubagentEditorDialog(
                 RuntimeFilledTextField(
                     value = roleId,
                     onValueChange = { roleId = it },
-                    labelText = resolveLegacyString("角色标识"),
+                    labelText = resolveLegacyString("Role identifier"),
                     supportingText = {
-                        Text(if (duplicateId) "该角色标识已存在" else "仅支持英文、数字、下划线和连字符")
+                        Text(if (duplicateId) "This role identifier already exists" else "Only letters, digits, underscores and hyphens are allowed")
                     },
                     isError = duplicateId,
                     singleLine = true,
@@ -72,14 +72,14 @@ internal fun SubagentEditorDialog(
                 RuntimeFilledTextField(
                     value = name,
                     onValueChange = { name = it },
-                    labelText = resolveLegacyString("显示名称"),
+                    labelText = resolveLegacyString("Display name"),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 RuntimeFilledTextField(
                     value = description,
                     onValueChange = { description = it },
-                    labelText = resolveLegacyString("职责简介"),
+                    labelText = resolveLegacyString("Responsibilities"),
                     minLines = 2,
                     maxLines = 3,
                     modifier = Modifier.fillMaxWidth(),
@@ -87,14 +87,14 @@ internal fun SubagentEditorDialog(
                 RuntimeFilledTextField(
                     value = prompt,
                     onValueChange = { prompt = it },
-                    labelText = resolveLegacyString("角色指导词"),
+                    labelText = resolveLegacyString("Role instructions"),
                     minLines = 5,
                     maxLines = 9,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val modelOptions = buildList {
-                        add(Triple(null, null, "跟随主智能体"))
+                        add(Triple(null, null, "Follow main Agent"))
                         models.forEach { model ->
                             model.model.split(',')
                                 .map { it.trim() }
@@ -105,11 +105,11 @@ internal fun SubagentEditorDialog(
                                 }
                         }
                         if (defaultModelId != null && models.none { it.id == defaultModelId }) {
-                            add(Triple(defaultModelId, defaultModelVariant, "模型档案已删除"))
+                            add(Triple(defaultModelId, defaultModelVariant, "Model profile deleted"))
                         }
                     }
                     RuntimeDropdownField(
-                        title = "默认模型",
+                        title = "Default Model",
                         items = modelOptions.map { it.third },
                         selectedIndex = modelOptions.indexOfFirst { (modelId, variant, _) ->
                             modelId == defaultModelId && variant == defaultModelVariant
@@ -123,7 +123,7 @@ internal fun SubagentEditorDialog(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Text(
-                        "任务派发时显式指定的模型仍会优先于此设置",
+                        "A Model explicitly specified at Task dispatch still takes precedence over this setting",
                         style = RuntimeTheme.typography.bodySmall,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )

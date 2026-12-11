@@ -973,7 +973,7 @@ private fun CredentialsDialog(
                 )
                 if (savedHosts.isNotEmpty()) {
                     Text(
-                        stringResource(R.string.fgit_saved_hosts, savedHosts.joinToString("、")),
+                        stringResource(R.string.fgit_saved_hosts, savedHosts.joinToString(", ")),
                         style = RuntimeTheme.typography.labelSmall,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )

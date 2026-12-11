@@ -18,19 +18,19 @@ import top.yukonga.miuix.kmp.basic.Text
 @Composable
 internal fun BotCapabilityExpiryPanel(expiresAt: Long?, enabled: Boolean, onChange: (Long?) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("MCP 授权有效期", style = RuntimeTheme.typography.bodyMedium)
+        Text("MCP authorization validity", style = RuntimeTheme.typography.bodyMedium)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RuntimeFilterChip(selected = expiresAt == null, onClick = { onChange(null) }, enabled = enabled,
-                label = { Text("不限时") })
-            listOf(15 to "15 分钟", 60 to "1 小时", 1440 to "24 小时").forEach { (minutes, label) ->
+                label = { Text("No limit") })
+            listOf(15 to "15 minutes", 60 to "1 hour", 1440 to "24 hours").forEach { (minutes, label) ->
                 RuntimeFilterChip(selected = false,
                     onClick = { onChange(System.currentTimeMillis() + minutes * 60_000L) }, enabled = enabled,
                     label = { Text(label) })
             }
         }
         val deadline = expiresAt?.let(::formatCapabilityDeadline)
-        Text(deadline?.let { "截止时间 $it，保存后生效。任务沿用创建时的期限上限，续办保留原期限。" }
-            ?: "保存后允许长期使用所选 MCP 工具。新委派任务同时受派单成员与父任务权限约束。",
+        Text(deadline?.let { "Expires at $it; takes effect after saving. Tasks keep the time limit cap set at creation; resumed tasks keep their original limit." }
+            ?: "After saving, the selected MCP tools may be used long-term. New delegated tasks are also constrained by the assigning member's and parent task's permissions.",
             style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
     }
 }

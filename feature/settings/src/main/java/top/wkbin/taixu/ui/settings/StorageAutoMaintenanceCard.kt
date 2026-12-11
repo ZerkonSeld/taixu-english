@@ -25,16 +25,16 @@ internal fun StorageAutoMaintenanceCard(
     onToggleOnlyCharging: (Boolean) -> Unit,
 ) = SettingsDetailCard(Modifier.fillMaxWidth()) {
     RuntimeSwitchPreference(
-        title = "每日自动维护（低打扰）",
-        summary = "后台仅清理死进程 PRoot 残留、超 7 天归档日志与浏览器截图、到期回收站批次；不删构建与依赖缓存",
+        title = "Daily auto maintenance (low disruption)",
+        summary = "Background cleanup only removes dead-process PRoot leftovers, archived logs and browser screenshots older than 7 days, and expired trash batches; build and dependency caches are not deleted",
         checked = state.enabled,
         onCheckedChange = onToggleEnabled,
         insideMargin = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
     )
     if (state.enabled) {
         RuntimeSwitchPreference(
-            title = "仅充电时运行",
-            summary = "避免低电量后台唤醒；若有活动终端或任务运行会自动退避",
+            title = "Only run while charging",
+            summary = "Avoids background wakeups on low battery; backs off automatically if a terminal or task is active",
             checked = state.onlyCharging,
             onCheckedChange = onToggleOnlyCharging,
             insideMargin = PaddingValues(horizontal = 0.dp, vertical = 4.dp),

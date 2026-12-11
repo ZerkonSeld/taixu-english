@@ -67,13 +67,13 @@ fun ModelProfilesScreen(
         containerColor = RuntimeTheme.colorScheme.surface,
         topBar = {
             RuntimeTopBar(
-                title = "模型档案",
+                title = "Model Profiles",
                 onBack = onBack,
                 scrollBehavior = scrollBehavior,
                 actions = {
                     RuntimeIconButton(
                         onClick = { if (showingGroups) onCreateGroup() else onCreate() },
-                        contentDescription = if (showingGroups) "新建故障转移组" else "新增模型档案",
+                        contentDescription = if (showingGroups) "New Failover Group" else "New Model profile",
                     ) {
                         RuntimeIcon(RuntimeIconName.Plus, Modifier.size(20.dp))
                     }
@@ -82,21 +82,21 @@ fun ModelProfilesScreen(
                             DropdownEntry(
                                 items = listOf(
                                     DropdownItem(
-                                        text = "新建故障转移组",
+                                        text = "New Failover Group",
                                         icon = { mod -> RuntimeIcon(RuntimeIconName.Hub, mod) },
                                         onClick = onCreateGroup,
                                     ),
                                     DropdownItem(
-                                        text = "导入模型配置",
+                                        text = "Import Model configuration",
                                         icon = { mod -> RuntimeIcon(RuntimeIconName.Download, mod) },
                                         onClick = { showImportDialog = true },
                                     ),
                                     DropdownItem(
-                                        text = "导出全部配置",
+                                        text = "Export All Configs",
                                         icon = { mod -> RuntimeIcon(RuntimeIconName.OpenInNew, mod) },
                                         onClick = {
                                             if (models.isEmpty()) {
-                                                Toast.makeText(context, "暂无模型档案可导出", Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context, "No model profiles to export", Toast.LENGTH_SHORT).show()
                                             } else {
                                                 showExportAllDialog = true
                                             }
@@ -145,11 +145,11 @@ fun ModelProfilesScreen(
                     importing = false
                     result?.fold(
                         onSuccess = { count ->
-                            Toast.makeText(context, "成功导入 $count 个模型档案", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Imported $count model profiles", Toast.LENGTH_SHORT).show()
                             showImportDialog = false
                         },
                         onFailure = { _ ->
-                            Toast.makeText(context, "导入失败：JSON 无法解析或配置无效，请检查后重试", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, "Import failed: JSON could not be parsed or config is invalid. Please check and retry", Toast.LENGTH_LONG).show()
                         },
                     )
                 }
@@ -158,10 +158,10 @@ fun ModelProfilesScreen(
     }
 
     if (showExportAllDialog) {
-        val groupHint = if (groups.isNotEmpty()) "（含 ${groups.size} 个故障转移组）" else ""
+        val groupHint = if (groups.isNotEmpty()) " (including ${groups.size} failover groups)" else ""
         ModelExportDialog(
-            title = "批量导出模型档案",
-            subtitle = "准备导出 ${models.size} 个模型档案配置$groupHint",
+            title = "Bulk Export Model Profiles",
+            subtitle = "Ready to export ${models.size} model profile configs$groupHint",
             onDismiss = { showExportAllDialog = false },
             onGenerateJson = { includeKeys ->
                 viewModel?.exportAllProfilesJson(includeKeys).orEmpty()
@@ -171,8 +171,8 @@ fun ModelProfilesScreen(
 
     singleExportModel?.let { targetModel ->
         ModelExportDialog(
-            title = "导出模型档案配置",
-            subtitle = "模型: ${targetModel.name} (${targetModel.provider})",
+            title = "Export Model Profile Config",
+            subtitle = "Model: ${targetModel.name} (${targetModel.provider})",
             defaultFileName = "taixu_model_${targetModel.name.replace(" ", "_")}.json",
             onDismiss = { singleExportModel = null },
             onGenerateJson = { includeKeys ->
@@ -187,10 +187,10 @@ fun ModelProfilesScreen(
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     RuntimeIcon(RuntimeIconName.Alert, Modifier.size(20.dp), RuntimeTheme.colorScheme.error)
-                    Text("删除模型档案")
+                    Text("Delete Model Profile")
                 }
             },
-            text = { Text("确定要删除模型档案「${target.name}」吗？此操作将同时清理该模型保存的 API Key 与模型组引用。") },
+            text = { Text("Delete model profile \"${target.name}\"? This also clears the API Keys saved for this model and its model group references.") },
             confirmButton = {
                 RuntimeTextButton(
                     onClick = {
@@ -202,10 +202,10 @@ fun ModelProfilesScreen(
                         contentColor = RuntimeTheme.colorScheme.onError,
                     ),
                 ) {
-                    Text("确认删除", color = RuntimeTheme.colorScheme.onError)
+                    Text("Confirm delete", color = RuntimeTheme.colorScheme.onError)
                 }
             },
-            dismissButton = { RuntimeTextButton(onClick = { modelPendingDelete = null }) { Text("取消") } },
+            dismissButton = { RuntimeTextButton(onClick = { modelPendingDelete = null }) { Text("Cancel") } },
         )
     }
 
@@ -215,10 +215,10 @@ fun ModelProfilesScreen(
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     RuntimeIcon(RuntimeIconName.Alert, Modifier.size(20.dp), RuntimeTheme.colorScheme.error)
-                    Text("删除故障转移组")
+                    Text("Delete Failover Group")
                 }
             },
-            text = { Text("确定要删除故障转移组「${target.name}」吗？组内引用的单模型档案本身不会被删除。") },
+            text = { Text("Delete failover group \"${target.name}\"? The single-model profiles referenced in the group will not be deleted.") },
             confirmButton = {
                 RuntimeTextButton(
                     onClick = {
@@ -230,10 +230,10 @@ fun ModelProfilesScreen(
                         contentColor = RuntimeTheme.colorScheme.onError,
                     ),
                 ) {
-                    Text("确认删除", color = RuntimeTheme.colorScheme.onError)
+                    Text("Confirm delete", color = RuntimeTheme.colorScheme.onError)
                 }
             },
-            dismissButton = { RuntimeTextButton(onClick = { groupPendingDelete = null }) { Text("取消") } },
+            dismissButton = { RuntimeTextButton(onClick = { groupPendingDelete = null }) { Text("Cancel") } },
         )
     }
 }

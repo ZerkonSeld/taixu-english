@@ -27,22 +27,22 @@ internal fun QuickPhraseEditorDialog(
     val isEnabled = phrase?.isEnabled ?: true
     val valid = title.isNotBlank() && content.isNotBlank()
     val iconOptions = listOf(
-        "Play" to "运行", "Check" to "检查", "Alert" to "提醒", "Code" to "代码",
-        "Plus" to "新增", "Package" to "组件", "Search" to "搜索", "Brain" to "思考", "Bot" to "智能体",
-        "Chat" to "对话", "Refresh" to "刷新", "Terminal" to "终端", "Tool" to "工具",
+        "Play" to "Run", "Check" to "Inspect", "Alert" to "Reminder", "Code" to "Code",
+        "Plus" to "Added", "Package" to "Component", "Search" to "Search", "Brain" to "Think", "Bot" to "Agent",
+        "Chat" to "Chat", "Refresh" to "Refresh", "Terminal" to "Terminal", "Tool" to "Tools",
     )
     RuntimeSelectionSheet(
-        title = if (phrase == null) "新增快捷短语" else "编辑快捷短语",
+        title = if (phrase == null) "New Quick Phrase" else "Edit Quick Phrase",
         onDismissRequest = onDismiss,
         actions = {
             RuntimeActionRow(modifier = Modifier.fillMaxWidth(), spacing = RuntimeSpacing.dialogActionGap, scrollable = true) {
-                RuntimeTextButton(onDismiss) { Text("取消") }
+                RuntimeTextButton(onDismiss) { Text("Cancel") }
                 RuntimeButton(
                     onClick = {
                         if (valid) onSave(phrase?.id, title, content, description, iconName, targetProjectType, isEnabled)
                     },
                     enabled = valid,
-                ) { Text("保存") }
+                ) { Text("Save") }
             }
         },
     ) {
@@ -57,23 +57,23 @@ internal fun QuickPhraseEditorDialog(
             RuntimeFilledTextField(
                 title,
                 { title = it },
-                labelText = resolveLegacyString("短语标题"),
-                placeholder = { Text("例如：运行代码 / 代码审查") },
+                labelText = resolveLegacyString("Phrase title"),
+                placeholder = { Text("e.g. Run Code / Code Review") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             RuntimeFilledTextField(
                 description,
                 { description = it },
-                labelText = resolveLegacyString("简短说明（可选）"),
+                labelText = resolveLegacyString("Short description (optional)"),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             RuntimeFilledTextField(
                 content,
                 { content = it },
-                labelText = resolveLegacyString("提示词 / 命令模板"),
-                placeholder = { Text("输入要填入的提示词或命令") },
+                labelText = resolveLegacyString("Prompt / Command template"),
+                placeholder = { Text("Enter the prompt or command to insert") },
                 minLines = 3,
                 maxLines = 8,
                 modifier = Modifier.fillMaxWidth(),
@@ -83,16 +83,16 @@ internal fun QuickPhraseEditorDialog(
                 Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text("适用工程类型", style = RuntimeTheme.typography.titleSmall)
+                Text("Applicable project types", style = RuntimeTheme.typography.titleSmall)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     listOf(
-                        null to "通用",
+                        null to "General",
                         "ANDROID" to "Android",
                         "FLUTTER" to "Flutter",
-                        "REVERSE" to "逆向分析",
+                        "REVERSE" to "Reverse Engineering",
                     ).forEach { (key, label) ->
                         RuntimeFilterChip(
                             selected = targetProjectType == key,
@@ -107,7 +107,7 @@ internal fun QuickPhraseEditorDialog(
                 Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text("选择图标", style = RuntimeTheme.typography.titleSmall)
+                Text("Choose Icon", style = RuntimeTheme.typography.titleSmall)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),

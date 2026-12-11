@@ -36,26 +36,26 @@ internal fun TeamGroupEditorDialog(group: BotMemberGroup, bots: List<Bot>, onDis
     val members = bots.filter { it.id in selected }
     val definition = BotTeamDefinition(root, supervisors.filter { it.key in selected && it.value in selected && it.key != root }, GroupGovernance(rules))
     val team = definition.team(selected)
-    RuntimeAlertDialog(onDismissRequest = { if (!saving) onDismiss() }, title = { Text("创作团队组") }, text = {
+    RuntimeAlertDialog(onDismissRequest = { if (!saving) onDismiss() }, title = { Text("Create team group") }, text = {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             RuntimeFilledTextField(value = name, onValueChange = { name = it.take(40) },
- labelText = "团队名称", enabled = !saving, modifier = Modifier.fillMaxWidth())
-            Text("修改先保存为草稿，不影响引用群。回到团队列表，通过“发布与升级”选择版本和升级范围。", style = RuntimeTheme.typography.bodySmall)
+ labelText = "Team name", enabled = !saving, modifier = Modifier.fillMaxWidth())
+            Text("Changes are saved as a draft first and don't affect groups that use this team. Go back to the team list and use \"Publish & upgrade\" to choose the version and upgrade scope.", style = RuntimeTheme.typography.bodySmall)
             MemberSelection(bots = bots, selectedIds = selected, onSelectionChange = {
                 selected = it
                 if (root !in selected) root = bots.firstOrNull { bot -> bot.id in selected }?.id.orEmpty()
             })
             RuntimeTextButton(enabled = !saving && members.isNotEmpty(), onClick = { selectingRoot = true }) {
-                Text("团队主控：${members.firstOrNull { it.id == root }?.name ?: "请选择"}")
+                Text("Team lead: ${members.firstOrNull { it.id == root }?.name ?: "Please select"}")
             }
             if (root in selected) {
-                Text("组织与审议架构", style = RuntimeTheme.typography.titleMedium)
+                Text("Organization & review structure", style = RuntimeTheme.typography.titleMedium)
                 TeamArchitectureGraph(team, definition.governance, members, editable = !saving) { id ->
                     if (id == root) selectingRoot = true else { selectedNode = id; editingManagement = true }
                 }
                 RuntimeActionRow() {
-                    RuntimeTextButton(enabled = !saving, onClick = { selectedNode = null; editingManagement = true }) { Text("编辑管理关系") }
-                    RuntimeTextButton(enabled = !saving, onClick = { editingReview = true }) { Text("编辑审议规则") }
+                    RuntimeTextButton(enabled = !saving, onClick = { selectedNode = null; editingManagement = true }) { Text("Edit management relations") }
+                    RuntimeTextButton(enabled = !saving, onClick = { editingReview = true }) { Text("Edit review rules") }
                 }
             }
             error?.let { Text(it, color = RuntimeTheme.colorScheme.error) }
@@ -70,13 +70,13 @@ internal fun TeamGroupEditorDialog(group: BotMemberGroup, bots: List<Bot>, onDis
                 } catch (failure: Exception) { error = failure.message }
                 finally { saving = false }
             }
-        }) { Text(if (saving) "保存中…" else "保存草稿") }
-    }, dismissButton = { RuntimeTextButton(enabled = !saving, onClick = onDismiss) { Text("取消") } })
-    if (selectingRoot) RuntimeAlertDialog(onDismissRequest = { selectingRoot = false }, title = { Text("选择团队主控") }, text = {
+        }) { Text(if (saving) "Saving…" else "Save draft") }
+    }, dismissButton = { RuntimeTextButton(enabled = !saving, onClick = onDismiss) { Text("Cancel") } })
+    if (selectingRoot) RuntimeAlertDialog(onDismissRequest = { selectingRoot = false }, title = { Text("Choose team lead") }, text = {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             members.forEach { member -> RuntimeTextButton(onClick = { root = member.id; selectingRoot = false }) { Text(member.name) } }
         }
-    }, confirmButton = { RuntimeTextButton(onClick = { selectingRoot = false }) { Text("取消") } })
+    }, confirmButton = { RuntimeTextButton(onClick = { selectingRoot = false }) { Text("Cancel") } })
     if (editingManagement) GroupTeamDialog(team, members, { editingManagement = false },
         governance = definition.governance, initialMemberId = selectedNode) { supervisors = it }
     if (editingReview) GroupGovernanceDialog(definition.governance, team, members, emptyList(), { editingReview = false }) { rules = it.rules }

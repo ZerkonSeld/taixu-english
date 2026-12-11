@@ -84,11 +84,11 @@ class GitManager(
                     ),
                 )
                 if (result.isSuccess) {
-                    GitOpResult.Ok("已补全完整提交历史")
+                    GitOpResult.Ok("Full commit history fetched")
                 } else {
                     val output = (result.stderr + "\n" + result.stdout).trim().takeLast(300)
                     GitOpResult.Failed(
-                        "补全历史失败：" + output.ifBlank { "请确认沙箱已安装 Git 且网络可用（私有仓库需先在终端配置凭据）" },
+                        "Failed to fetch history: " + output.ifBlank { "Make sure Git is installed in the Sandbox and the network is available (private repos need credentials configured in the Terminal first)" },
                     )
                 }
             }.getOrElse { GitOpResult.Failed(friendlyError(it)) }
@@ -152,11 +152,11 @@ class GitManager(
     /** 提交暂存区；message 为空则失败（不产生空信息提交） */
     suspend fun commit(hostPath: String, message: String): GitOpResult = withContext(Dispatchers.IO) {
         runCatching {
-            if (message.isBlank()) return@withContext GitOpResult.Failed("提交信息不能为空")
+            if (message.isBlank()) return@withContext GitOpResult.Failed("Commit message cannot be empty")
             withGit(hostPath) { git ->
                 ensureUserIdent(git.repository)
                 val result = git.commit().setMessage(message.trim()).call()
-                GitOpResult.Ok("已提交 ${result.id.abbreviate(7).name()}：${result.shortMessage}")
+                GitOpResult.Ok("Committed ${result.id.abbreviate(7).name()}: ${result.shortMessage}")
             }
         }.getOrElse { GitOpResult.Failed(friendlyError(it)) }
     }
@@ -169,24 +169,24 @@ class GitManager(
         withContext(Dispatchers.IO) {
             runCatching {
                 val changes = listChanges(hostPath)
-                if (changes.isEmpty()) return@withContext "（无改动）"
+                if (changes.isEmpty()) return@withContext "(no changes)"
                 val sb = StringBuilder()
-                sb.append("改动文件：\n")
+                sb.append("Changed files:\n")
                 changes.forEach { c ->
                     sb.append("- [").append(
                         when (c.changeType) {
-                            ChangeType.ADDED -> "新增"
-                            ChangeType.MODIFIED -> "修改"
-                            ChangeType.DELETED -> "删除"
-                            ChangeType.UNTRACKED -> "未跟踪"
-                            ChangeType.CONFLICT -> "冲突"
+                            ChangeType.ADDED -> "Added"
+                            ChangeType.MODIFIED -> "Modified"
+                            ChangeType.DELETED -> "Delete"
+                            ChangeType.UNTRACKED -> "Untracked"
+                            ChangeType.CONFLICT -> "Conflict"
                         },
                     ).append("] ").append(c.path).append('\n')
                 }
-                sb.append("\n工作区 diff（含未暂存改动）：\n")
+                sb.append("\nWorkspace diff (including unstaged changes):\n")
                 sb.append(formatWorkingDiff(hostPath, maxTotalChars))
                 sb.toString()
-            }.getOrDefault("（无法生成改动摘要）")
+            }.getOrDefault("(unable to generate change summary)")
         }
 
     /** 工作区 unified diff 文本；单文件 1500 字符截断、总量 [maxTotalChars] 截断 */
@@ -203,7 +203,7 @@ class GitManager(
                     runCatching { formatter.format(entry) }
                 }
                 var chunk = entryOut.toString("UTF-8")
-                if (chunk.length > 1500) chunk = chunk.take(1500) + "\n…（该文件 diff 已截断）\n"
+                if (chunk.length > 1500) chunk = chunk.take(1500) + "\n… (diff for this file truncated)\n"
                 sb.append(chunk)
             }
             return sb.toString().take(maxTotalChars)
@@ -217,7 +217,7 @@ class GitManager(
             withGit(hostPath) { git ->
                 val repo = git.repository
                 val walk = RevWalk(repo)
-                val commit = walk.parseCommit(repo.resolve(hash) ?: return@withGit "提交不存在")
+                val commit = walk.parseCommit(repo.resolve(hash) ?: return@withGit "Commit does not exist")
                 walk.use {
                     val sb = StringBuilder()
                     sb.append("commit ").append(commit.id.name()).append('\n')
@@ -229,7 +229,7 @@ class GitManager(
                     sb.toString().take(20_000)
                 }
             }
-        }.getOrDefault("无法读取提交详情")
+        }.getOrDefault("Unable to read commit details")
     }
 
     private fun formatCommitDiff(walk: RevWalk, repo: Repository, commit: RevCommit): String {
@@ -261,7 +261,7 @@ class GitManager(
         runCatching {
             withGit(hostPath) { git ->
                 git.reset().call()
-                GitOpResult.Ok("已取消全部暂存")
+                GitOpResult.Ok("Unstaged all")
             }
         }.getOrElse { GitOpResult.Failed(friendlyError(it)) }
     }
@@ -276,14 +276,14 @@ class GitManager(
             withGit(hostPath) { git ->
                 val changes = listChanges(hostPath)
                 val change = changes.firstOrNull { it.path == path && !it.staged && it.changeType != ChangeType.CONFLICT }
-                    ?: return@withGit GitOpResult.Failed("文件不在改动列表：$path")
+                    ?: return@withGit GitOpResult.Failed("File is not in the change list: $path")
                 if (change.changeType == ChangeType.UNTRACKED) {
                     val target = File(File(hostPath).canonicalFile, path)
                     java.nio.file.Files.deleteIfExists(target.toPath())
-                    GitOpResult.Ok("已删除未跟踪文件 $path")
+                    GitOpResult.Ok("Deleted untracked file $path")
                 } else {
                     git.checkout().addPath(path).call()
-                    GitOpResult.Ok("已还原 $path")
+                    GitOpResult.Ok("Reverted $path")
                 }
             }
         }.getOrElse { GitOpResult.Failed(friendlyError(it)) }
@@ -351,14 +351,14 @@ class GitManager(
     suspend fun createTag(hostPath: String, name: String, message: String): GitOpResult =
         withContext(Dispatchers.IO) {
             runCatching {
-                if (name.isBlank()) return@withContext GitOpResult.Failed("标签名不能为空")
+                if (name.isBlank()) return@withContext GitOpResult.Failed("Tag name cannot be empty")
                 withGit(hostPath) { git ->
                     if (message.isBlank()) {
                         git.tag().setName(name.trim()).call()
                     } else {
                         git.tag().setName(name.trim()).setMessage(message.trim()).call()
                     }
-                    GitOpResult.Ok("已创建标签 ${name.trim()}")
+                    GitOpResult.Ok("Created tag ${name.trim()}")
                 }
             }.getOrElse { GitOpResult.Failed(friendlyError(it)) }
         }
@@ -367,7 +367,7 @@ class GitManager(
         runCatching {
             withGit(hostPath) { git ->
                 git.tagDelete().setTags(name).call()
-                GitOpResult.Ok("已删除标签 $name")
+                GitOpResult.Ok("Deleted tag $name")
             }
         }.getOrElse { GitOpResult.Failed(friendlyError(it)) }
     }
@@ -611,10 +611,10 @@ class GitManager(
                     repo.config.setString("branch", localName, "remote", "origin")
                     repo.config.setString("branch", localName, "merge", "refs/heads/$localName")
                     repo.config.save()
-                    GitOpResult.Ok("已切换到 $localName（跟踪 ${branch.shortName}）")
+                    GitOpResult.Ok("Switched to $localName (tracking ${branch.shortName})")
                 } else {
                     git.checkout().setName(branch.shortName).call()
-                    GitOpResult.Ok("已切换到 ${branch.shortName}")
+                    GitOpResult.Ok("Switched to ${branch.shortName}")
                 }
             }
         }.getOrElse { GitOpResult.Failed(friendlyError(it)) }
@@ -628,7 +628,7 @@ class GitManager(
                         .setName(name)
                         .setStartPoint(if (fromCurrent) Constants.HEAD else "origin/${git.repository.branch}")
                         .call()
-                    GitOpResult.Ok("已创建分支 $name")
+                    GitOpResult.Ok("Created branch $name")
                 }
             }.getOrElse { GitOpResult.Failed(friendlyError(it)) }
         }
@@ -638,9 +638,9 @@ class GitManager(
             withGit(hostPath) { git ->
                 val results = git.branchDelete().setBranchNames(branch.fullName).call()
                 if (results.isEmpty()) {
-                    GitOpResult.Failed("未能删除 ${branch.shortName}（可能包含未合并提交）")
+                    GitOpResult.Failed("Could not delete ${branch.shortName} (it may contain unmerged commits)")
                 } else {
-                    GitOpResult.Ok("已删除分支 ${branch.shortName}")
+                    GitOpResult.Ok("Deleted branch ${branch.shortName}")
                 }
             }
         }.getOrElse { GitOpResult.Failed(friendlyError(it)) }
@@ -670,9 +670,9 @@ class GitManager(
                 withGit(hostPath) { git ->
                     val repo = git.repository
                     if (repo.findRef(Constants.HEAD)?.isSymbolic != true) {
-                        return@withGit GitOpResult.Failed("当前处于分离头指针状态，请先切回分支再推送")
+                        return@withGit GitOpResult.Failed("Currently in detached HEAD state; switch back to a branch before pushing")
                     }
-                    val branch = repo.branch ?: return@withGit GitOpResult.Failed("无法确定当前分支")
+                    val branch = repo.branch ?: return@withGit GitOpResult.Failed("Unable to determine the current branch")
                     val results = git.push()
                         .setRemote("origin")
                         .setRefSpecs(RefSpec("refs/heads/$branch:refs/heads/$branch"))
@@ -683,9 +683,9 @@ class GitManager(
                     val ok = updates.count { it.status == RemoteRefUpdate.Status.OK || it.status == RemoteRefUpdate.Status.UP_TO_DATE }
                     val rejected = updates.filter { it.status != RemoteRefUpdate.Status.OK && it.status != RemoteRefUpdate.Status.UP_TO_DATE }
                     when {
-                        updates.isEmpty() -> GitOpResult.Ok("推送完成（无变更）")
-                        rejected.isEmpty() -> GitOpResult.Ok("已推送 $branch → origin（$ok 个引用）")
-                        else -> GitOpResult.Failed("推送被拒绝：${rejected.first().status}" + rejected.firstOrNull()?.message.orEmpty().let { if (it.isBlank()) "" else " · $it" })
+                        updates.isEmpty() -> GitOpResult.Ok("Push complete (no changes)")
+                        rejected.isEmpty() -> GitOpResult.Ok("Pushed $branch → origin ($ok refs)")
+                        else -> GitOpResult.Failed("Push rejected: ${rejected.first().status}" + rejected.firstOrNull()?.message.orEmpty().let { if (it.isBlank()) "" else " · $it" })
                     }
                 }
             }.getOrElse { GitOpResult.Failed(friendlyError(it)) }
@@ -698,7 +698,7 @@ class GitManager(
                 withGit(hostPath) { git ->
                     val repo = git.repository
                     ensureUserIdent(repo)
-                    val branch = repo.branch ?: return@withGit GitOpResult.Failed("无法确定当前分支")
+                    val branch = repo.branch ?: return@withGit GitOpResult.Failed("Unable to determine the current branch")
                     val tracking = BranchConfig(repo.config, branch).trackingBranch
                     val cmd = git.pull().setRemote("origin")
                     if (tracking == null) cmd.setRemoteBranchName(branch)
@@ -709,14 +709,14 @@ class GitManager(
                     val merge = result.mergeResult
                     when (merge?.mergeStatus) {
                         MergeResult.MergeStatus.ALREADY_UP_TO_DATE ->
-                            GitOpResult.Ok("已是最新，无需拉取")
+                            GitOpResult.Ok("Already up to date, nothing to pull")
                         MergeResult.MergeStatus.FAST_FORWARD ->
-                            GitOpResult.Ok("已拉取并快进到 ${merge.newHead?.name()?.take(7)}")
+                            GitOpResult.Ok("Pulled and fast-forwarded to ${merge.newHead?.name()?.take(7)}")
                         MergeResult.MergeStatus.MERGED ->
-                            GitOpResult.Ok("已拉取并合并（产生合并提交）")
+                            GitOpResult.Ok("Pulled and merged (merge commit created)")
                         MergeResult.MergeStatus.CONFLICTING ->
-                            GitOpResult.Failed("拉取完成但存在冲突（${merge.conflicts.size} 个文件），请手动解决")
-                        else -> GitOpResult.Ok("拉取完成")
+                            GitOpResult.Failed("Pull complete but there are conflicts (${merge.conflicts.size} files); please resolve them manually")
+                        else -> GitOpResult.Ok("Pull complete")
                     }
                 }
             }.getOrElse { GitOpResult.Failed(friendlyError(it)) }
@@ -755,19 +755,19 @@ class GitManager(
         fun friendlyError(e: Throwable): String = when (e) {
             is GitNotARepoException -> "NOT_A_GIT_REPO"
             is RepositoryNotFoundException -> "NOT_A_GIT_REPO"
-            is CannotDeleteCurrentBranchException -> "不能删除当前所在的分支，请先切换到其他分支"
-            is CheckoutConflictException -> "工作区有未提交改动与目标分支冲突，请先提交或暂存"
-            is RefAlreadyExistsException -> "分支已存在"
-            is InvalidRemoteException -> "未配置 origin 远程仓库，无法推送/拉取"
+            is CannotDeleteCurrentBranchException -> "Cannot delete the current branch; switch to another branch first"
+            is CheckoutConflictException -> "Uncommitted changes in the Workspace conflict with the target branch; commit or stash them first"
+            is RefAlreadyExistsException -> "Branch already exists"
+            is InvalidRemoteException -> "No origin remote configured; cannot push/pull"
             is TransportException -> {
                 val message = e.message.orEmpty()
                 when {
                     message.contains("not authorized", true) || message.contains("Authentication", true) ->
-                        "认证失败：请在凭据设置中配置该仓库 host 的 用户名 + Personal Access Token"
+                        "Authentication failed: configure a username + Personal Access Token for this repo's host in credential settings"
                     message.contains("Support for password authentication was removed", true) ->
-                        "GitHub 已停用密码认证：请使用 Personal Access Token 作为密码"
+                        "GitHub no longer supports password authentication: use a Personal Access Token as the password"
                     message.contains("not found", true) ->
-                        "远程仓库不存在或无访问权限（私有仓库需配置 Token）"
+                        "Remote repository does not exist or access denied (private repos require a Token)"
                     else -> message.ifBlank { e.toString() }
                 }
             }

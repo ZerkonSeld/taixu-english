@@ -133,15 +133,15 @@ internal fun ComposerXuanCatPerch(
         else -> XuanCatMood.IDLE
     }
     val bubble: String? = when {
-        speech.listening && cancellingVoice -> "松手取消语音"
-        speech.listening -> speech.partial.ifBlank { "在听，松手结束（上滑取消）" }
-        speech.transcribing -> "识别中…"
+        speech.listening && cancellingVoice -> "Release to cancel voice"
+        speech.listening -> speech.partial.ifBlank { "Listening, release to finish (swipe up to cancel)" }
+        speech.transcribing -> "Recognizing…"
         speech.hint != null -> speech.hint
-        awaitingApproval -> "等你批准喵，点我去看"
+        awaitingApproval -> "Waiting for your approval, meow, tap me to see"
         petting -> PERCH_WHISPERS[(petEpoch - 1).coerceAtLeast(0) % PERCH_WHISPERS.size]
-        vad.speaking -> "我在听…"
-        running -> status?.trim()?.takeIf { it.isNotEmpty() } ?: "执行中，稍等喵…"
-        justFinished -> "搞定啦～"
+        vad.speaking -> "I'm listening…"
+        running -> status?.trim()?.takeIf { it.isNotEmpty() } ?: "Working on it, hold on meow…"
+        justFinished -> "All done~"
         typing -> null
         mood == XuanCatMood.SLEEPING -> "Zzz…"
         else -> null
@@ -259,7 +259,7 @@ internal fun ComposerXuanCatPerch(
             onSave = { baseUrl, model, apiKey ->
                 scope.launch { aiPrefs?.setSttConfig(baseUrl, model, apiKey) }
                 speech.needsSetup = false
-                speech.hint = "已保存，再长按我说话"
+                speech.hint = "Saved, long-press me again to talk"
                 showVoiceSetupDialog = false
             },
         )
@@ -268,15 +268,15 @@ internal fun ComposerXuanCatPerch(
 
 private fun String?.isThinkingStatus(): Boolean {
     val s = this?.lowercase() ?: return false
-    return "思考" in s || "推理" in s || "thinking" in s || "reason" in s
+    return "Think" in s || "Reasoning" in s || "thinking" in s || "reason" in s
 }
 
 private const val IDLE_SLEEP_MS = 90_000L
 
 private val PERCH_WHISPERS = listOf(
-    "长按我可以语音输入喵",
-    "喵～有什么要我做的？",
-    "别戳啦，我在帮你看着呢",
-    "满血复活！",
-    "写代码记得喝水喵",
+    "Long-press me for voice input, meow",
+    "Meow~ anything you want me to do?",
+    "Stop poking, I'm keeping an eye on things for you",
+    "Fully recharged!",
+    "Remember to drink water while coding, meow",
 )

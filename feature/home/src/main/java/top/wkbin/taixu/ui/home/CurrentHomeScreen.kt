@@ -44,7 +44,7 @@ fun RemoteHomeScreen(serverId: String, onNavigate: (MainDestination) -> Unit, se
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection), containerColor = RuntimeTheme.colorScheme.surface,
         topBar = { RuntimeTopBar(title = androidx.compose.ui.res.stringResource(R.string.home_dashboard_title), onBack = onBack, scrollBehavior = scrollBehavior, actions = {
-            RuntimeIconButton(onClick = { refresh++ }, contentDescription = "刷新") { RuntimeIcon(RuntimeIconName.Refresh) }
+            RuntimeIconButton(onClick = { refresh++ }, contentDescription = "Refresh") { RuntimeIcon(RuntimeIconName.Refresh) }
         }) },
     ) { padding ->
         Column(
@@ -54,19 +54,19 @@ fun RemoteHomeScreen(serverId: String, onNavigate: (MainDestination) -> Unit, se
                 .padding(runtimeScrollContentPadding(padding, runtimeContentPadding(top = RuntimeSpacing.pageTop, bottom = RuntimeSpacing.pageBottom))),
             verticalArrangement = Arrangement.spacedBy(RuntimeSpacing.cardGap),
         ) {
-            Text("服务器概览", style = RuntimeTheme.typography.titleMedium)
-            SystemOverviewCard(target?.name ?: "服务器", target?.let { "${it.username}@${it.host}:${it.port}" }.orEmpty(),
+            Text("Server overview", style = RuntimeTheme.typography.titleMedium)
+            SystemOverviewCard(target?.name ?: "Server", target?.let { "${it.username}@${it.host}:${it.port}" }.orEmpty(),
                 target?.workspace.orEmpty(), state.loading, state.error, metrics?.let { listOf(
-                    "发行版" to it.distribution, "架构" to it.architecture,
-                    "内存" to "${it.memoryUsedMb} / ${it.memoryTotalMb} MB",
-                    "存储" to String.format(Locale.ROOT, "%.1f / %.1f GB", it.diskUsedGb, it.diskTotalGb),
-                    "负载 · 1/5/15 分钟" to it.load, "进程" to it.processCount.toString(),
-                    "运行时间" to "${it.uptimeSeconds / 3600} 小时", "内核" to it.kernel,
+                    "Distribution" to it.distribution, "Architecture" to it.architecture,
+                    "Memory" to "${it.memoryUsedMb} / ${it.memoryTotalMb} MB",
+                    "Storage" to String.format(Locale.ROOT, "%.1f / %.1f GB", it.diskUsedGb, it.diskTotalGb),
+                    "Load · 1/5/15 min" to it.load, "Processes" to it.processCount.toString(),
+                    "Uptime" to "${it.uptimeSeconds / 3600} h", "Kernel" to it.kernel,
                 ) }.orEmpty())
             RuntimeActionRow() {
-                RuntimeButton(modifier = Modifier, onClick = { onNavigate(MainDestination.Agent) }) { Text("打开智枢") }
+                RuntimeButton(modifier = Modifier, onClick = { onNavigate(MainDestination.Agent) }) { Text("Open Hub") }
             }
-            Text("指标采集自该服务器，每 15 秒刷新；不切换本机主系统。", style = RuntimeTheme.typography.bodySmall,
+            Text("Metrics are collected from this server and refresh every 15 seconds; the local primary system is not switched.", style = RuntimeTheme.typography.bodySmall,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant)
         }
     }

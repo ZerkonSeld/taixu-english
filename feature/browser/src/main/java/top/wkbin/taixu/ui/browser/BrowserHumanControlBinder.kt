@@ -15,7 +15,7 @@ internal class BrowserHumanControlBinder(
     private val scope: CoroutineScope,
 ) {
     private val helpListener = BrowserHelpRequests.Listener { toolName, _ ->
-        toolMessage.value = "Bot 需要你接手：$toolName 已拒绝（共浏览已暂停）"
+        toolMessage.value = "Bot needs you to take over: $toolName was denied (co-browsing paused)"
     }
 
     fun start() {

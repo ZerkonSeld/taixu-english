@@ -61,20 +61,20 @@ internal fun AgentDiagnosticsSection(
     onClearLogs: () -> Unit,
     diagnostics: SessionDiagnosticsViewModel? = previewOrNull { koinViewModel() },
 ) {
-    SectionHeader("智能体诊断", "智能体执行流、工具调用与错误详情本地持久化")
+    SectionHeader("Agent Diagnostics", "Agent execution flow, tool calls and error details persisted locally")
     RuntimeCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(RuntimeIconName.Shield)
             Column(Modifier.weight(1f)) {
-                Text("智能体本地调试日志", style = RuntimeTheme.typography.titleMedium)
+                Text("Agent local debug log", style = RuntimeTheme.typography.titleMedium)
                 Text(
-                    if (agentLoggingEnabled) "已启用（文件大小：${agentLogSize.toReadableSize()}）" else "已关闭（不写入本地日志文件）",
+                    if (agentLoggingEnabled) "Enabled (file size: ${agentLogSize.toReadableSize()})" else "Disabled (no local log file written)",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
                 if (agentLogLocation.isNotBlank()) {
                     Text(
-                        "日志文件：$agentLogLocation",
+                        "Log file: $agentLogLocation",
                         style = RuntimeTheme.typography.labelSmall,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
@@ -86,13 +86,13 @@ internal fun AgentDiagnosticsSection(
             Spacer(Modifier.height(12.dp))
             RuntimeActionRow() {
                 OutlinedButton(onClick = onViewLogs, modifier = Modifier) {
-                    Text("查看日志")
+                    Text("View log")
                 }
                 OutlinedButton(onClick = onCopyLogs, modifier = Modifier) {
-                    Text("复制全部")
+                    Text("Copy all")
                 }
                 TextButton(onClick = onClearLogs) {
-                    Text("清空", color = RuntimeTheme.colorScheme.error)
+                    Text("Clear", color = RuntimeTheme.colorScheme.error)
                 }
             }
         }
@@ -117,18 +117,18 @@ private fun UnattendedApprovalDiagnosticsCard(diagnostics: SessionDiagnosticsVie
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(RuntimeIconName.Shield)
             Column(Modifier.weight(1f)) {
-                Text("无人盯着 · 审批旁路", style = RuntimeTheme.typography.titleMedium)
+                Text("Unattended · Approval bypass", style = RuntimeTheme.typography.titleMedium)
                 Text(
-                    "排期 / 委派 / 工作流下的放行决策、失败与免审旁路（最多 50 条）",
+                    "Allow decisions, failures and approval-exempt bypasses under schedules / delegations / workflows (up to 50)",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            StatusBadge("${groups.sumOf { it.entries.size }} 条旁路")
+            StatusBadge("${groups.sumOf { it.entries.size }} bypasses")
         }
         if (groups.isEmpty()) {
             Spacer(Modifier.height(10.dp))
-            Text("暂无无人值守旁路记录", style = RuntimeTheme.typography.bodyMedium, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+            Text("No unattended bypass records yet", style = RuntimeTheme.typography.bodyMedium, color = RuntimeTheme.colorScheme.onSurfaceVariant)
             return@RuntimeCard
         }
         groups.forEach { group ->
@@ -176,18 +176,18 @@ private fun BrowserControlDiagnosticsCard(diagnostics: SessionDiagnosticsViewMod
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(RuntimeIconName.Globe)
             Column(Modifier.weight(1f)) {
-                Text("浏览器接管交接", style = RuntimeTheme.typography.titleMedium)
+                Text("Browser takeover handoff", style = RuntimeTheme.typography.titleMedium)
                 Text(
-                    "共浏览关闭/恢复与人接管期间 Bot 求助（control_* · help_requested，最多 50 条）",
+                    "Co-browse close/resume and Bot help requests during human takeover (control_* · help_requested, up to 50)",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            StatusBadge("${entries.size} 条交接")
+            StatusBadge("${entries.size} handoffs")
         }
         if (entries.isEmpty()) {
             Spacer(Modifier.height(10.dp))
-            Text("暂无接管记录", style = RuntimeTheme.typography.bodyMedium, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+            Text("No takeover records yet", style = RuntimeTheme.typography.bodyMedium, color = RuntimeTheme.colorScheme.onSurfaceVariant)
             return@RuntimeCard
         }
         entries.forEach { entry ->
@@ -225,18 +225,18 @@ private fun MessageFeedbackDiagnosticsCard(diagnostics: SessionDiagnosticsViewMo
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(RuntimeIconName.Chat)
             Column(Modifier.weight(1f)) {
-                Text("消息反馈", style = RuntimeTheme.typography.titleMedium)
+                Text("Message feedback", style = RuntimeTheme.typography.titleMedium)
                 Text(
-                    "用户对助手消息的评价，只读（最多 50 条）",
+                    "User ratings of assistant messages, read-only (up to 50)",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            StatusBadge("${groups.sumOf { it.entries.size }} 条反馈")
+            StatusBadge("${groups.sumOf { it.entries.size }} feedback")
         }
         if (groups.isEmpty()) {
             Spacer(Modifier.height(10.dp))
-            Text("暂无反馈", style = RuntimeTheme.typography.bodyMedium, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+            Text("No feedback yet", style = RuntimeTheme.typography.bodyMedium, color = RuntimeTheme.colorScheme.onSurfaceVariant)
             return@RuntimeCard
         }
         groups.forEach { group ->
@@ -253,7 +253,7 @@ private fun MessageFeedbackDiagnosticsCard(diagnostics: SessionDiagnosticsViewMo
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val positive = entry.rating == AgentMessageFeedbackEntity.RATING_UP
                     StatusBadge(
-                        if (positive) "有帮助" else "有问题",
+                        if (positive) "Helpful" else "Problem",
                         if (positive) RuntimeTheme.colorScheme.secondary else RuntimeTheme.colorScheme.error,
                     )
                     Text(
@@ -295,7 +295,7 @@ internal fun groupFeedbackBySession(
 ): List<FeedbackSessionGroup> = entries.groupBy { it.sessionId }.map { (sessionId, items) ->
     FeedbackSessionGroup(
         sessionId = sessionId,
-        sessionTitle = sessionTitles[sessionId]?.takeIf { it.isNotBlank() } ?: "未知会话",
+        sessionTitle = sessionTitles[sessionId]?.takeIf { it.isNotBlank() } ?: "Unknown session",
         entries = items,
     )
 }
@@ -310,29 +310,29 @@ internal fun groupUnattendedAuditsBySession(
     return order.map { sessionId ->
         UnattendedAuditSessionGroup(
             sessionId = sessionId,
-            sessionTitle = sessionTitles[sessionId]?.takeIf { it.isNotBlank() } ?: "未知会话",
+            sessionTitle = sessionTitles[sessionId]?.takeIf { it.isNotBlank() } ?: "Unknown session",
             entries = bySession.getValue(sessionId),
         )
     }
 }
 
 internal fun unattendedInitiatorLabel(kind: String): String = when (kind) {
-    "schedule" -> "排期"
-    "handoff" -> "委派"
-    "workflow" -> "工作流"
+    "schedule" -> "Schedule"
+    "handoff" -> "Delegation"
+    "workflow" -> "Workflow"
     else -> kind
 }
 
 internal fun unattendedAuditKindLabel(kind: String): String = when (kind) {
-    AgentApprovalAuditEntity.KIND_GRANT_WRITTEN -> "会话授权"
-    AgentApprovalAuditEntity.KIND_GRANT_EXEMPTED -> "授权豁免"
-    AgentApprovalAuditEntity.KIND_DEFERRED -> "Lane 交接"
-    AgentApprovalAuditEntity.KIND_POLICY_DENIED -> "策略否决"
-    AgentApprovalAuditEntity.KIND_DECISION_FORWARDED -> "放行决策"
-    AgentApprovalAuditEntity.KIND_ACTION_FAILED -> "执行失败"
-    AgentApprovalAuditEntity.KIND_CONTROL_TAKEN -> "人接管"
-    AgentApprovalAuditEntity.KIND_CONTROL_RELEASED -> "人交还"
-    AgentApprovalAuditEntity.KIND_HELP_REQUESTED -> "Bot 求助"
+    AgentApprovalAuditEntity.KIND_GRANT_WRITTEN -> "Session grant"
+    AgentApprovalAuditEntity.KIND_GRANT_EXEMPTED -> "Grant exemption"
+    AgentApprovalAuditEntity.KIND_DEFERRED -> "Lane handoff"
+    AgentApprovalAuditEntity.KIND_POLICY_DENIED -> "Policy denial"
+    AgentApprovalAuditEntity.KIND_DECISION_FORWARDED -> "Allow decision"
+    AgentApprovalAuditEntity.KIND_ACTION_FAILED -> "Execution failed"
+    AgentApprovalAuditEntity.KIND_CONTROL_TAKEN -> "Human takeover"
+    AgentApprovalAuditEntity.KIND_CONTROL_RELEASED -> "Human handback"
+    AgentApprovalAuditEntity.KIND_HELP_REQUESTED -> "Bot help request"
     else -> kind
 }
 

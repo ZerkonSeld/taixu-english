@@ -46,17 +46,17 @@ internal fun ConnectionProfileCard(
                         color = RuntimeTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (onOpenMetrics != null) {
-                    RuntimeIconButton(onClick = onOpenMetrics, contentDescription = "系统概览 ${server.name}") {
+                    RuntimeIconButton(onClick = onOpenMetrics, contentDescription = "System overview ${server.name}") {
                         RuntimeIcon(RuntimeIconName.NavDashboard)
                     }
                 }
-                RuntimeIconButton(onClick = onEdit, contentDescription = "编辑 ${server.name}") { RuntimeIcon(RuntimeIconName.Edit) }
-                RuntimeIconButton(onClick = onRemove, contentDescription = "移除 ${server.name}") { RuntimeIcon(RuntimeIconName.Trash, tint = RuntimeTheme.colorScheme.error) }
+                RuntimeIconButton(onClick = onEdit, contentDescription = "Edit ${server.name}") { RuntimeIcon(RuntimeIconName.Edit) }
+                RuntimeIconButton(onClick = onRemove, contentDescription = "Remove ${server.name}") { RuntimeIcon(RuntimeIconName.Trash, tint = RuntimeTheme.colorScheme.error) }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(server.workspace, modifier = Modifier.weight(1f), style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                StatusBadge(if (server.authentication == SshAuthentication.PRIVATE_KEY) "密钥认证" else "密码认证")
+                StatusBadge(if (server.authentication == SshAuthentication.PRIVATE_KEY) "Key authentication" else "Password authentication")
             }
         }
     }

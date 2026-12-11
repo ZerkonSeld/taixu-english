@@ -47,33 +47,33 @@ internal fun StorageDashboardCard(usage: StorageUsage) = SettingsDetailCard(Modi
     val managed = usage.totalManagedBytes
     Row(verticalAlignment = Alignment.Bottom) {
         Column(Modifier.weight(1f)) {
-            Text("太墟已管理", style = RuntimeTheme.typography.labelMedium, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+            Text("Managed by TaiXu", style = RuntimeTheme.typography.labelMedium, color = RuntimeTheme.colorScheme.onSurfaceVariant)
             Text(formatStorageSize(managed), style = RuntimeTheme.typography.headlineLarge, color = RuntimeTheme.colorScheme.primary, maxLines = 1)
         }
         if (usage.deviceTotalBytes > 0) Text(
-            "占设备 ${formatStorageShare(managed, usage.deviceTotalBytes)}",
+            "${formatStorageShare(managed, usage.deviceTotalBytes)} of device",
             style = RuntimeTheme.typography.labelMedium, color = RuntimeTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 6.dp),
         )
     }
     Text(
-        "扫描于 ${SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(usage.scannedAt))} · 按文件逻辑大小统计，不含 APK",
+        "Scanned ${SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(usage.scannedAt))} · by logical file size, excluding APK",
         style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant,
     )
     if (usage.deviceTotalBytes > 0) {
         val other = (usage.deviceTotalBytes - usage.availableBytes - managed).coerceAtLeast(0L)
         val segments = listOf(
-            Triple(RuntimeTheme.colorScheme.primary, "太墟", managed),
-            Triple(RuntimeTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f), "其他应用与系统", other),
-            Triple(RuntimeTheme.colorScheme.surfaceContainerHighest, "可用", usage.availableBytes),
+            Triple(RuntimeTheme.colorScheme.primary, "TaiXu", managed),
+            Triple(RuntimeTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f), "Other apps & system", other),
+            Triple(RuntimeTheme.colorScheme.surfaceContainerHighest, "Free", usage.availableBytes),
         )
-        StorageSectionLabel("设备存储 · 共 ${formatStorageSize(usage.deviceTotalBytes)}")
+        StorageSectionLabel("Device storage · ${formatStorageSize(usage.deviceTotalBytes)} total")
         AnimatedStackedBar(segments.map { it.first to it.third }, usage.scannedAt, track = RuntimeTheme.colorScheme.surfaceContainerHighest)
         StorageLegend(segments.map { (color, label, bytes) -> Triple(color, label, formatStorageSize(bytes)) })
     }
     val categories = usage.categories.filter { it.bytes > 0 }
     if (categories.isNotEmpty()) {
-        StorageSectionLabel("分类占比 · ${categories.size} 类")
+        StorageSectionLabel("By category · ${categories.size} categories")
         AnimatedStackedBar(categories.map { storageCategoryColor(it.id) to it.bytes }, usage.scannedAt,
             track = RuntimeTheme.colorScheme.surfaceContainerHighest)
         StorageLegend(categories.map { Triple(storageCategoryColor(it.id), it.name, formatStorageShare(it.bytes, managed)) })
@@ -81,14 +81,14 @@ internal fun StorageDashboardCard(usage: StorageUsage) = SettingsDetailCard(Modi
     Spacer(Modifier.height(12.dp))
     val largest = usage.largestFiles.firstOrNull()
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatTile("可释放", formatStorageSize(usage.totalReclaimableBytes), semanticColors().success, Modifier.weight(1f))
-        StatTile("文件 / 目录", "${formatStorageCount(usage.totalFiles)} / ${formatStorageCount(usage.totalDirectories)}", null, Modifier.weight(1f))
+        StatTile("Reclaimable", formatStorageSize(usage.totalReclaimableBytes), semanticColors().success, Modifier.weight(1f))
+        StatTile("Files / Directories", "${formatStorageCount(usage.totalFiles)} / ${formatStorageCount(usage.totalDirectories)}", null, Modifier.weight(1f))
     }
     Spacer(Modifier.height(8.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatTile("最大单文件", largest?.let { formatStorageSize(it.bytes) } ?: "—", null, Modifier.weight(1f))
-        StatTile("设备可用", formatStorageSize(usage.availableBytes), null, Modifier.weight(1f),
-            caption = "扫描耗时 ${formatDuration(usage.scanDurationMs)}")
+        StatTile("Largest file", largest?.let { formatStorageSize(it.bytes) } ?: "—", null, Modifier.weight(1f))
+        StatTile("Device free", formatStorageSize(usage.availableBytes), null, Modifier.weight(1f),
+            caption = "Scan took ${formatDuration(usage.scanDurationMs)}")
     }
 }
 
@@ -123,7 +123,7 @@ internal fun AnimatedStackedBar(segments: List<Pair<Color, Long>>, animationKey:
         LaunchedEffect(Unit) { reveal.animateTo(1f, tween(durationMillis = 800, easing = FastOutSlowInEasing)) }
         Canvas(
             Modifier.fillMaxWidth().height(height.dp).semantics {
-                contentDescription = segments.joinToString("；") { "${formatStorageShare(it.second, total)}" }
+                contentDescription = segments.joinToString("; ") { "${formatStorageShare(it.second, total)}" }
             },
         ) {
             val radius = CornerRadius(size.height / 2f)
@@ -156,8 +156,8 @@ internal fun StorageCleanupCard(
     val total = safeBytes + dependencyBytes + projectBytes
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("释放空间建议", style = RuntimeTheme.typography.titleMedium)
-            Text("只处理超过 7 天且扫描后未改变的已识别文件", style = RuntimeTheme.typography.bodySmall,
+            Text("Space-saving suggestions", style = RuntimeTheme.typography.titleMedium)
+            Text("Only handles recognized files older than 7 days and unchanged since the scan", style = RuntimeTheme.typography.bodySmall,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant)
         }
         Text(formatStorageSize(total), style = RuntimeTheme.typography.titleLarge, color = semanticColors().success, maxLines = 1)
@@ -170,11 +170,11 @@ internal fun StorageCleanupCard(
         )
     }
     val semantic = semanticColors()
-    CleanupRow(RuntimeIconName.Logs, semantic.success, "过期归档日志", "当前日志保留 · 零风险", safeBytes,
+    CleanupRow(RuntimeIconName.Logs, semantic.success, "Expired archived logs", "Current logs kept · zero risk", safeBytes,
         cleaningAction == "quick_safe", cleaningAction == null, onQuickSafe)
-    CleanupRow(RuntimeIconName.Download, semantic.warning, "依赖下载缓存", "Gradle / Pip / NPM / Cargo / Go / APT · 需重新下载",
+    CleanupRow(RuntimeIconName.Download, semantic.warning, "Dependency download caches", "Gradle / Pip / NPM / Cargo / Go / APT · will need re-download",
         dependencyBytes, cleaningAction == "dependency_caches", cleaningAction == null, onDependencies)
-    CleanupRow(RuntimeIconName.Code, semantic.info, "项目构建缓存", ".gradle / .dart_tool · 下次构建重新生成", projectBytes,
+    CleanupRow(RuntimeIconName.Code, semantic.info, "Project build caches", ".gradle / .dart_tool · regenerated on next build", projectBytes,
         cleaningAction == "all_project_builds", cleaningAction == null, onProjects)
 }
 
@@ -197,7 +197,7 @@ private fun CleanupRow(
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
         ) {
             if (running) RuntimeCircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-            else Text(if (bytes > 0) formatStorageSize(bytes) else "无", style = RuntimeTheme.typography.labelMedium, maxLines = 1)
+            else Text(if (bytes > 0) formatStorageSize(bytes) else "None", style = RuntimeTheme.typography.labelMedium, maxLines = 1)
         }
     }
 }

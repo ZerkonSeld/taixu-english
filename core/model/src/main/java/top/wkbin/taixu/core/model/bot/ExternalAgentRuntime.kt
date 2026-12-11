@@ -110,6 +110,6 @@ data class ExternalAgentDeliveryAck(
                 status == GroupDelivery.FAILED ||
                 status == GroupDelivery.REJECTED ||
                 status == GroupDelivery.UNKNOWN,
-        ) { "不支持的回执状态: $status" }
+        ) { "Unsupported receipt status: $status" }
     }
 }

@@ -51,12 +51,12 @@ internal fun ModelGroupCard(
                 entity.name.ifBlank { concrete }
             }
         }
-        if (labels.isEmpty()) "暂无可用成员（请点击编辑补充）"
+        if (labels.isEmpty()) "No members available (tap Edit to add)"
         else labels.joinToString(" → ")
     }
     val policyText = when (group.fallbackPolicy) {
-        ModelFallbackPolicy.RETRYABLE_FAILURES -> "限流/额度/超时自动降级"
-        ModelFallbackPolicy.ANY_ERROR -> "任意远端错误均降级"
+        ModelFallbackPolicy.RETRYABLE_FAILURES -> "Auto-fallback on rate limit/quota/timeout"
+        ModelFallbackPolicy.ANY_ERROR -> "Fall back on any remote error"
     }
     val enabledCount = group.members.count { it.enabled && it.modelId in modelsById }
 
@@ -82,11 +82,11 @@ internal fun ModelGroupCard(
                     entries = listOf(
                         DropdownEntry(
                             items = buildList {
-                                add(DropdownItem(text = "编辑模型组", icon = { mod -> RuntimeIcon(RuntimeIconName.Edit, mod) }, onClick = onEdit))
+                                add(DropdownItem(text = "Edit Model Group", icon = { mod -> RuntimeIcon(RuntimeIconName.Edit, mod) }, onClick = onEdit))
                                 if (!group.isActive && enabledCount > 0) {
-                                    add(DropdownItem(text = "设为全局默认", icon = { mod -> RuntimeIcon(RuntimeIconName.Check, mod) }, onClick = onActivate))
+                                    add(DropdownItem(text = "Set as Global Default", icon = { mod -> RuntimeIcon(RuntimeIconName.Check, mod) }, onClick = onActivate))
                                 }
-                                add(DropdownItem(text = "删除模型组", icon = { mod -> RuntimeIcon(RuntimeIconName.Trash, mod, RuntimeTheme.colorScheme.error) }, onClick = onDelete))
+                                add(DropdownItem(text = "Delete Model Group", icon = { mod -> RuntimeIcon(RuntimeIconName.Trash, mod, RuntimeTheme.colorScheme.error) }, onClick = onDelete))
                             },
                         ),
                     ),
@@ -98,7 +98,7 @@ internal fun ModelGroupCard(
             bottomAction = if (!group.isActive && enabledCount > 0) {
                 {
                     RuntimeActionRow {
-                        RuntimeFilledTonalButton(onActivate) { Text("设为默认") }
+                        RuntimeFilledTonalButton(onActivate) { Text("Set as Default") }
                     }
                 }
             } else {
@@ -126,9 +126,9 @@ internal fun ModelGroupCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                if (group.isActive) StatusBadge("全局默认")
+                if (group.isActive) StatusBadge("Global Default")
                 Text(
-                    "$enabledCount 个有效节点 · $policyText",
+                    "$enabledCount active nodes · $policyText",
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     maxLines = 1,

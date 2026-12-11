@@ -47,8 +47,8 @@ internal fun formatStorageShare(part: Long, total: Long): String {
 }
 
 internal fun formatStorageCount(count: Int): String = when {
-    count >= 100_000_000 -> String.format(Locale.US, "%.1f 亿", count / 100_000_000.0)
-    count >= 10_000 -> String.format(Locale.US, "%.1f 万", count / 10_000.0)
+    count >= 100_000_000 -> String.format(Locale.US, "%.1f × 100M", count / 100_000_000.0)
+    count >= 10_000 -> String.format(Locale.US, "%.1f × 10K", count / 10_000.0)
     else -> count.toString()
 }
 
@@ -56,12 +56,12 @@ internal fun formatStorageAge(modified: Long, now: Long = System.currentTimeMill
     if (modified <= 0L) return "—"
     val minutes = (now - modified).coerceAtLeast(0L) / 60_000
     return when {
-        minutes < 1 -> "刚刚"
-        minutes < 60 -> "$minutes 分钟前"
-        minutes < 60 * 24 -> "${minutes / 60} 小时前"
-        minutes < 60 * 24 * 30 -> "${minutes / (60 * 24)} 天前"
-        minutes < 60 * 24 * 365 -> "${minutes / (60 * 24 * 30)} 个月前"
-        else -> "${minutes / (60 * 24 * 365)} 年前"
+        minutes < 1 -> "Just now"
+        minutes < 60 -> "$minutes min ago"
+        minutes < 60 * 24 -> "${minutes / 60} h ago"
+        minutes < 60 * 24 * 30 -> "${minutes / (60 * 24)} days ago"
+        minutes < 60 * 24 * 365 -> "${minutes / (60 * 24 * 30)} months ago"
+        else -> "${minutes / (60 * 24 * 365)} years ago"
     }
 }
 
@@ -103,13 +103,13 @@ internal data class StorageRiskStyle(val label: String, val container: Color, va
 
 @Composable
 internal fun storageRiskStyle(level: StorageRiskLevel): StorageRiskStyle = when (level) {
-    StorageRiskLevel.SAFE -> semanticColors().let { StorageRiskStyle("可安全清理", it.successContainer, it.onSuccessContainer, it.success) }
-    StorageRiskLevel.CAUTION -> semanticColors().let { StorageRiskStyle("清理后需重建", it.warningContainer, it.onWarningContainer, it.warning) }
+    StorageRiskLevel.SAFE -> semanticColors().let { StorageRiskStyle("Safe to clean", it.successContainer, it.onSuccessContainer, it.success) }
+    StorageRiskLevel.CAUTION -> semanticColors().let { StorageRiskStyle("Needs rebuild after cleaning", it.warningContainer, it.onWarningContainer, it.warning) }
     StorageRiskLevel.DANGEROUS -> RuntimeTheme.colorScheme.let {
-        StorageRiskStyle("唯一数据 · 谨慎", it.errorContainer, it.onErrorContainer, it.error)
+        StorageRiskStyle("Unique data · caution", it.errorContainer, it.onErrorContainer, it.error)
     }
     StorageRiskLevel.READONLY -> RuntimeTheme.colorScheme.let {
-        StorageRiskStyle("由所属功能管理", it.surfaceContainerHighest, it.onSurfaceVariant, it.outline)
+        StorageRiskStyle("Managed by owning feature", it.surfaceContainerHighest, it.onSurfaceVariant, it.outline)
     }
 }
 

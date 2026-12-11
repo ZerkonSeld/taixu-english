@@ -87,13 +87,13 @@ internal fun LightweightAiSection() {
         if (granted) {
             scope.launch { preferences?.setVadEnabled(true) }
         } else {
-            Toast.makeText(context, "未授予麦克风权限，轻量语音 VAD 保持关闭", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, "Microphone permission not granted; lightweight voice VAD stays off", Toast.LENGTH_LONG).show()
             scope.launch { preferences?.setVadEnabled(false) }
         }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        RuntimeSectionTitle("语音检测与记忆召回")
+        RuntimeSectionTitle("Voice detection and memory recall")
 
         RuntimeCard(modifier = Modifier.fillMaxWidth()) {
             Column(
@@ -102,16 +102,16 @@ internal fun LightweightAiSection() {
             ) {
                 Text(
                     if (config.hasRemoteStt) {
-                        "长按小猫语音转文字：已绑定云端模型（${config.sttModel}）"
+                        "Long-press the cat for speech-to-text: bound to cloud model (${config.sttModel})"
                     } else {
-                        "长按小猫语音转文字：使用系统语音服务（若提示不可用可点此配置云端接口）"
+                        "Long-press the cat for speech-to-text: using the system speech service (if it says unavailable, tap here to configure a cloud endpoint)"
                     },
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
                 RuntimeActionRow(modifier = Modifier.fillMaxWidth()) {
                     RuntimeOutlinedButton(onClick = { showSttDialog = true }) {
-                        Text(if (config.hasRemoteStt) "修改语音转写接口" else "配置语音转文字")
+                        Text(if (config.hasRemoteStt) "Change speech transcription endpoint" else "Configure speech-to-text")
                     }
                 }
             }
@@ -120,8 +120,8 @@ internal fun LightweightAiSection() {
         RuntimeCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
             ToggleRow(
                 icon = RuntimeIconName.VolumeOn,
-                title = "轻量语音活动检测（VAD）",
-                subtitle = "检测你是否在说话",
+                title = "Lightweight voice activity detection (VAD)",
+                subtitle = "Detects whether you are speaking",
                 checked = config.vadEnabled,
                 change = { enabled ->
                     if (!enabled) {
@@ -139,8 +139,8 @@ internal fun LightweightAiSection() {
                 RuntimeOverlayDropdownPreference(
                     items = sensitivities.map { resolveLegacyString(it.label) },
                     selectedIndex = sensitivities.indexOf(config.vadSensitivity).coerceAtLeast(0),
-                    title = resolveLegacyString("VAD 检测灵敏度"),
-                    summary = resolveLegacyString("灵敏适合安静近讲；抗噪提高信噪比与频带门槛"),
+                    title = resolveLegacyString("VAD sensitivity"),
+                    summary = resolveLegacyString("Sensitive suits quiet, close speech; noise-resistant raises SNR and frequency-band thresholds"),
                     startAction = { SettingsRowIcon(RuntimeIconName.Tune) },
                     onSelectedIndexChange = { idx ->
                         scope.launch { preferences?.setVadSensitivity(sensitivities[idx]) }
@@ -148,8 +148,8 @@ internal fun LightweightAiSection() {
                 )
                 ToggleRow(
                     icon = RuntimeIconName.Chat,
-                    title = "朗读时说话自动打断（Barge-in）",
-                    subtitle = "朗读回复时，一开口就停止播报",
+                    title = "Interrupt read-aloud when you speak (Barge-in)",
+                    subtitle = "While reading a reply aloud, stop playback as soon as you start speaking",
                     checked = config.vadBargeInTts,
                     change = { enabled -> scope.launch { preferences?.setVadBargeInTts(enabled) } },
                 )
@@ -163,10 +163,10 @@ internal fun LightweightAiSection() {
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     val statusLine = if (vadSnapshot.running) {
-                        val stateText = if (vadSnapshot.speaking) "检测到人声" else "静音监听中"
+                        val stateText = if (vadSnapshot.speaking) "Voice detected" else "Listening for silence"
                         String.format(
                             Locale.US,
-                            "%s｜电平 %.1f dB｜底噪 %.1f dB｜已捕获 %d 段（末段 %d ms）",
+                            "%s | Level %.1f dB | Noise floor %.1f dB | Captured %d segments (last %d ms)",
                             stateText,
                             vadSnapshot.levelDb,
                             vadSnapshot.noiseFloorDb,
@@ -174,7 +174,7 @@ internal fun LightweightAiSection() {
                             vadSnapshot.lastUtteranceMs,
                         )
                     } else {
-                        "仅在测试或朗读时使用麦克风"
+                        "Microphone is used only during testing or read-aloud"
                     }
                     Text(
                         statusLine,
@@ -197,7 +197,7 @@ internal fun LightweightAiSection() {
                                 }
                             },
                         ) {
-                            Text(if (vadSnapshot.running) "停止麦克风测试" else "实时测试麦克风 VAD")
+                            Text(if (vadSnapshot.running) "Stop microphone test" else "Live microphone VAD test")
                         }
                     }
                 }
@@ -211,16 +211,16 @@ internal fun LightweightAiSection() {
             ) {
                 Text(
                     if (config.hasRemoteStt) {
-                        "长按小猫语音转文字：已绑定云端模型（${config.sttModel}）"
+                        "Long-press the cat for speech-to-text: bound to cloud model (${config.sttModel})"
                     } else {
-                        "长按小猫语音转文字：使用系统语音服务（若提示不可用可点此配置云端接口）"
+                        "Long-press the cat for speech-to-text: using the system speech service (if it says unavailable, tap here to configure a cloud endpoint)"
                     },
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
                 RuntimeActionRow(modifier = Modifier.fillMaxWidth()) {
                     RuntimeOutlinedButton(onClick = { showSttDialog = true }) {
-                        Text(if (config.hasRemoteStt) "修改语音转写接口" else "配置语音转文字")
+                        Text(if (config.hasRemoteStt) "Change speech transcription endpoint" else "Configure speech-to-text")
                     }
                 }
             }
@@ -229,13 +229,13 @@ internal fun LightweightAiSection() {
         RuntimeCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
             ToggleRow(
                 icon = RuntimeIconName.Search,
-                title = "智能记忆召回",
+                title = "Smart memory recall",
                 subtitle = if (!config.hybridMemoryEnabled) {
-                    "已关闭，仅按关键词召回"
+                    "Off; recall by keywords only"
                 } else if (config.hasRemoteEmbedding) {
-                    "已启用（${config.embeddingModel}）"
+                    "Enabled (${config.embeddingModel})"
                 } else {
-                    "已启用（缓存 ${vectorStats.entryCount} 条）"
+                    "Enabled (${vectorStats.entryCount} cached)"
                 },
                 checked = config.hybridMemoryEnabled,
                 change = { enabled -> scope.launch { preferences?.setHybridMemoryEnabled(enabled) } },
@@ -248,24 +248,24 @@ internal fun LightweightAiSection() {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    "可选：配置 Embedding 接口提升召回效果。",
+                    "Optional: configure an Embedding endpoint to improve recall.",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
                 RuntimeActionRow(modifier = Modifier.fillMaxWidth()) {
                     RuntimeButton(onClick = { showEmbeddingDialog = true }) {
-                        Text(if (config.hasRemoteEmbedding) "修改 Embedding 端点" else "配置 Embedding 端点")
+                        Text(if (config.hasRemoteEmbedding) "Change Embedding endpoint" else "Configure Embedding endpoint")
                     }
                     RuntimeOutlinedButton(
                         onClick = {
                             scope.launch {
                                 vectorIndex?.clear()
                                 vectorStats = vectorIndex?.stats() ?: VectorIndexStats(0, "")
-                                Toast.makeText(context, "已清空本地向量索引缓存", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Local vector index cache cleared", Toast.LENGTH_SHORT).show()
                             }
                         },
                     ) {
-                        Text("清空向量缓存")
+                        Text("Clear vector cache")
                     }
                 }
             }
@@ -278,7 +278,7 @@ internal fun LightweightAiSection() {
             onTest = { baseUrl, model, apiKey ->
                 embeddingProvider?.testConnection(
                     EmbeddingEndpointConfig(baseUrl = baseUrl, model = model, apiKey = apiKey),
-                ) ?: EmbeddingTestResult(ok = false, message = "Embedding 客户端未初始化")
+                ) ?: EmbeddingTestResult(ok = false, message = "Embedding client not initialized")
             },
             onDismiss = { showEmbeddingDialog = false },
             onClear = {
@@ -333,7 +333,7 @@ private fun EmbeddingEndpointDialog(
 
     RuntimeAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("配置远程 Embedding（可选）") },
+        title = { Text("Configure remote Embedding (optional)") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 RuntimeFilledTextField(
@@ -349,7 +349,7 @@ private fun EmbeddingEndpointDialog(
                     value = model,
                     onValueChange = { model = it; testResult = null },
                     modifier = Modifier.fillMaxWidth(),
-                    labelText = resolveLegacyString("Embedding 模型名"),
+                    labelText = resolveLegacyString("Embedding model name"),
                     placeholder = { Text("BAAI/bge-m3") },
                     singleLine = true,
                 )
@@ -357,7 +357,7 @@ private fun EmbeddingEndpointDialog(
                     value = apiKey,
                     onValueChange = { apiKey = it; testResult = null },
                     modifier = Modifier.fillMaxWidth(),
-                    labelText = resolveLegacyString("API Key（AES-GCM 加密保存）"),
+                    labelText = resolveLegacyString("API Key (stored with AES-GCM encryption)"),
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     singleLine = true,
@@ -380,19 +380,19 @@ private fun EmbeddingEndpointDialog(
                             }
                         },
                     ) {
-                        Text(if (testing) "正在测试…" else "测试连接")
+                        Text(if (testing) "Testing…" else "Test connection")
                     }
                     RuntimeTextButton(enabled = !testing, onClick = onClear) {
-                        Text("清除配置")
+                        Text("Clear configuration")
                     }
                 }
             }
         },
         dismissButton = {
-            RuntimeTextButton(enabled = !testing, onClick = onDismiss) { Text("取消") }
+            RuntimeTextButton(enabled = !testing, onClick = onDismiss) { Text("Cancel") }
         },
         confirmButton = {
-            RuntimeButton(enabled = !testing, onClick = { onSave(baseUrl, model, apiKey) }) { Text("保存") }
+            RuntimeButton(enabled = !testing, onClick = { onSave(baseUrl, model, apiKey) }) { Text("Save") }
         },
     )
 }

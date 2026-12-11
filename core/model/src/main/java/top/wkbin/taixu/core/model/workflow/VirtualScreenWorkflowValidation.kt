@@ -10,7 +10,7 @@ object VirtualScreenWorkflowValidation {
             if (raw.contains("\${")) return // Runtime interpolation is validated again before injection.
             val value = raw.toLongOrNull()
             if (value == null || value !in range) add(WorkflowValidationIssue(
-                "nodes.${node.id}.$key", "$key 必须为 ${range.first}–${range.last} 的整数",
+                "nodes.${node.id}.$key", "$key must be an integer between ${range.first}–${range.last}",
             ))
         }
         def.fields.filter { it.key in setOf("x", "y", "x1", "y1", "x2", "y2") }.forEach { number(it.key, 0L..1000L) }

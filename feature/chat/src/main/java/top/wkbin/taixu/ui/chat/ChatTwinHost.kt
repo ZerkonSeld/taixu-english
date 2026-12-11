@@ -123,7 +123,7 @@ internal fun ChatTwinHost(
                             scope.launch {
                                 twinCoordinator.bringCurrentAppToMainDisplay(session)
                                     .onFailure { err ->
-                                        Toast.makeText(context, err.message ?: "屏上没有能挪到主屏的应用", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, err.message ?: "No apps on screen can be moved to the main screen", Toast.LENGTH_SHORT).show()
                                     }
                             }
                         },
@@ -131,7 +131,7 @@ internal fun ChatTwinHost(
                             scope.launch {
                                 twinCoordinator.closeSession(session)
                                 val displayId = twinCoordinator.ensureVirtualDisplay(session)
-                                val msg = if (displayId != null) "后台屏已重启" else twinCoordinator.creationFailure(session)
+                                val msg = if (displayId != null) "Background screen restarted" else twinCoordinator.creationFailure(session)
                                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                             }
                         },
@@ -140,7 +140,7 @@ internal fun ChatTwinHost(
                                 twinCoordinator.closeSession(session)
                                 TwinPhonePresence.unpinMini()
                                 onCollapse()
-                                Toast.makeText(context, "后台屏已关闭", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Background screen closed", Toast.LENGTH_SHORT).show()
                             }
                         },
                         compact = true,

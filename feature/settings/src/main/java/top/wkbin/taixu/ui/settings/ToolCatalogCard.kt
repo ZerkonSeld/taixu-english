@@ -132,7 +132,7 @@ internal fun ToolCard(
                                 shape = CircleShape,
                             ) {
                                 Text(
-                                    text = if (source == "LOCAL") "本地插件" else "在线插件",
+                                    text = if (source == "LOCAL") "Local Plugin" else "Online Plugin",
                                     style = RuntimeTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                     color = if (source == "LOCAL") {
                                         RuntimeTheme.colorScheme.onTertiaryContainer
@@ -148,9 +148,9 @@ internal fun ToolCard(
 
                         Text(
                             text = "${tool.publisher} · ${when (tool.category) {
-                                "CODING_AGENT" -> "编程智能体"
-                                "AI_AGENT" -> "AI 智能体"
-                                "DEVELOPER_TOOL" -> "开发加速包"
+                                "CODING_AGENT" -> "Coding Agent"
+                                "AI_AGENT" -> "AI Agent"
+                                "DEVELOPER_TOOL" -> "Dev Accelerator Pack"
                                 else -> tool.category
                             }}",
                             style = RuntimeTheme.typography.labelSmall,
@@ -166,11 +166,11 @@ internal fun ToolCard(
                 // Status Badge
                 StatusBadge(
                     text = when {
-                        isInstalling -> "安装中"
-                        isUpdateAvailable -> "可更新"
-                        isInstalled -> "已就绪"
-                        isFailed -> "安装失败"
-                        else -> "未安装"
+                        isInstalling -> "Installing"
+                        isUpdateAvailable -> "Update available"
+                        isInstalled -> "Ready"
+                        isFailed -> "Install failed"
+                        else -> "Not installed"
                     },
                     color = when {
                         isUpdateAvailable -> RuntimeTheme.colorScheme.primary
@@ -231,40 +231,40 @@ internal fun ToolCard(
 
             // Verification info (if any)
             if (verification != null && !verification.healthy) {
-                NoticeBanner(text = "自检异常: ${verification.detail}", isError = true)
+                NoticeBanner(text = "Self-check error: ${verification.detail}", isError = true)
             }
 
 
             // 整卡可点进详情，操作区只留日志 / 卸载 / 安装类动作。
             RuntimeActionRow(Modifier.fillMaxWidth()) {
                 TextButton(onClick = onViewLogs) {
-                    Text("日志", maxLines = 1, softWrap = false)
+                    Text("Logs", maxLines = 1, softWrap = false)
                 }
                 if (isInstalled) {
                     TextButton(onClick = onUninstall) {
-                        Text("卸载", color = RuntimeTheme.colorScheme.error, maxLines = 1, softWrap = false)
+                        Text("Uninstall", color = RuntimeTheme.colorScheme.error, maxLines = 1, softWrap = false)
                     }
                 }
                 if (isUpdateAvailable) {
                     Button(onClick = onUpdate, shape = CircleShape) {
-                        Text("更新", fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
+                        Text("Update", fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
                     }
                 } else if (isFailed) {
                     Button(onClick = onStartAiHealing, shape = CircleShape) {
                         RuntimeIcon(RuntimeIconName.Brain, Modifier.size(14.dp))
                         Spacer(Modifier.width(3.dp))
-                        Text("AI 自愈", fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
+                        Text("AI self-heal", fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
                     }
                     FilledTonalButton(onClick = onInstall, shape = CircleShape) {
                         RuntimeIcon(RuntimeIconName.Download, Modifier.size(13.dp))
                         Spacer(Modifier.width(3.dp))
-                        Text("重试", fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
+                        Text("Retry", fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
                     }
                 } else if (!isInstalled && !isInstalling) {
                     Button(onClick = onInstall, shape = CircleShape) {
                         RuntimeIcon(RuntimeIconName.Download, Modifier.size(14.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("安装", fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
+                        Text("Install", fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
                     }
                 }
             }

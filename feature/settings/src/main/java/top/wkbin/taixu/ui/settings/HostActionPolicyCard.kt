@@ -57,12 +57,12 @@ internal fun HostActionPolicyCard(viewModel: SettingsViewModel?) {
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(
-            "主机动作策略（CEL-lite）",
+            "Host action policy (CEL-lite)",
             style = RuntimeTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
             color = RuntimeTheme.colorScheme.primary,
         )
         Text(
-            "Bot 浏览器工具在人机接管之后再评估 deny→allow；云元数据始终硬拒。保存后立即生效，无需重启。",
+            "Bot browser tools evaluate deny→allow after human takeover; cloud metadata is always hard-denied. Takes effect immediately on save, no restart needed.",
             style = RuntimeTheme.typography.bodySmall,
             color = RuntimeTheme.colorScheme.onSurfaceVariant,
         )
@@ -74,13 +74,13 @@ internal fun HostActionPolicyCard(viewModel: SettingsViewModel?) {
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                "字段：tool.name / page.url / page.host / initiator.kind / intent；" +
-                    "运算：== != && || ! contains matches。示例 deny：contains(page.host, 'evil')",
+                "Fields: tool.name / page.url / page.host / initiator.kind / intent;" +
+                    "Operators: == != && || ! contains matches. Example deny: contains(page.host, 'evil')",
                 style = RuntimeTheme.typography.bodySmall,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                "常用预设（填入草稿，仍需点保存）",
+                "Common presets (fills the draft, still need to tap Save)",
                 style = RuntimeTheme.typography.labelMedium,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
             )
@@ -107,14 +107,14 @@ internal fun HostActionPolicyCard(viewModel: SettingsViewModel?) {
                     draft = it
                     error = null
                 },
-                labelText = resolveLegacyString("策略 JSON"),
+                labelText = resolveLegacyString("Policy JSON"),
                 minLines = 3,
                 maxLines = 10,
                 textStyle = RuntimeTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                 isError = error != null,
                 supportingText = {
                     Text(
-                        error ?: "出厂默认 deny:[] + allow:[\"true\"]；allow 不得为空",
+                        error ?: "Factory default deny:[] + allow:[\"true\"]; allow must not be empty",
                         style = RuntimeTheme.typography.bodySmall,
                         color = if (error != null) {
                             RuntimeTheme.colorScheme.error
@@ -131,21 +131,21 @@ internal fun HostActionPolicyCard(viewModel: SettingsViewModel?) {
                         val result = HostActionPolicy.validateAndParse(draft)
                         if (result.isSuccess) {
                             error = null
-                            Toast.makeText(context, "策略语法有效", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Policy syntax is valid", Toast.LENGTH_SHORT).show()
                         } else {
-                            error = result.exceptionOrNull()?.message ?: "校验失败"
+                            error = result.exceptionOrNull()?.message ?: "Validation failed"
                         }
                     },
                     enabled = !saving,
-                ) { Text("校验") }
+                ) { Text("Validate") }
                 OutlinedButton(
                     onClick = {
                         viewModel?.resetHostActionPolicy()
                         error = null
-                        Toast.makeText(context, "已恢复出厂默认", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Restored factory defaults", Toast.LENGTH_SHORT).show()
                     },
                     enabled = viewModel != null && !saving,
-                ) { Text("默认") }
+                ) { Text("Default") }
                 Button(
                     onClick = {
                         val vm = viewModel ?: return@Button
@@ -155,14 +155,14 @@ internal fun HostActionPolicyCard(viewModel: SettingsViewModel?) {
                             saving = false
                             if (result.isSuccess) {
                                 error = null
-                                Toast.makeText(context, "策略已保存并生效", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Policy saved and in effect", Toast.LENGTH_SHORT).show()
                             } else {
-                                error = result.exceptionOrNull()?.message ?: "保存失败"
+                                error = result.exceptionOrNull()?.message ?: "Save failed"
                             }
                         }
                     },
                     enabled = viewModel != null && !saving,
-                ) { Text(if (saving) "…" else "保存") }
+                ) { Text(if (saving) "…" else "Save") }
             }
         }
     }

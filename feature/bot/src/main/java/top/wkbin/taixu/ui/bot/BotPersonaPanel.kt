@@ -210,7 +210,7 @@ internal fun BotPersonaPanel(
                 enabled = hasChanges && !busy && !avatarLoading && name.isNotBlank() && role.isNotBlank() && persona.isNotBlank(),
                 modifier = Modifier.weight(1f),
             ) {
-                Text(if (hasChanges) stringResource(R.string.fbot_save) else "已同步")
+                Text(if (hasChanges) stringResource(R.string.fbot_save) else "Synced")
             }
         }
     }

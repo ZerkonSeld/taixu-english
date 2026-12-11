@@ -92,20 +92,20 @@ fun EnvironmentVariableSettingsScreen(
     showDelete?.let { entry ->
         RuntimeAlertDialog(
             onDismissRequest = { deleteKey = null },
-            title = { Text("删除环境变量") },
-            text = { Text("确定删除 ${entry.key}？") },
-            confirmButton = { TextButton(onClick = { viewModel?.deleteEnvironmentVariable(entry.id); deleteKey = null }) { Text("删除") } },
-            dismissButton = { TextButton(onClick = { deleteKey = null }) { Text("取消") } },
+            title = { Text("Delete environment variable") },
+            text = { Text("Delete ${entry.key}?") },
+            confirmButton = { TextButton(onClick = { viewModel?.deleteEnvironmentVariable(entry.id); deleteKey = null }) { Text("Delete") } },
+            dismissButton = { TextButton(onClick = { deleteKey = null }) { Text("Cancel") } },
         )
     }
 
     RuntimeSettingsScaffold(
-        title = "环境变量", onBack = onBack,
+        title = "Environment variables", onBack = onBack,
         actions = {
-            IconButton(onClick = { viewModel?.refreshEnvironmentVariables() }, contentDescription = "刷新环境变量", enabled = !loading && runtimeState is RuntimeState.Ready) {
+            IconButton(onClick = { viewModel?.refreshEnvironmentVariables() }, contentDescription = "Refresh environment variables", enabled = !loading && runtimeState is RuntimeState.Ready) {
                 RuntimeIcon(RuntimeIconName.Refresh)
             }
-            IconButton(onClick = { openEnvironmentEditor(null, "", "") }, contentDescription = "添加环境变量", enabled = !loading && runtimeState is RuntimeState.Ready) {
+            IconButton(onClick = { openEnvironmentEditor(null, "", "") }, contentDescription = "Add environment variable", enabled = !loading && runtimeState is RuntimeState.Ready) {
                 RuntimeIcon(RuntimeIconName.Plus)
             }
         },
@@ -114,8 +114,8 @@ fun EnvironmentVariableSettingsScreen(
             PreferenceSurface {
                 SettingsRow(
                     icon = RuntimeIconName.Shield,
-                    title = "Agent 隐私遮盖",
-                    subtitle = "仅遮盖发送给 Agent 和写入对话的变量值；本页仍显示明文",
+                    title = "Agent privacy masking",
+                    subtitle = "Only masks variable values sent to the Agent and written into conversations; this page still shows plain text",
                     trailing = { Switch(checked = privacyMode, onCheckedChange = { arg0 -> viewModel?.setEnvironmentPrivacyMode(arg0) }) },
                 )
             }
@@ -131,12 +131,12 @@ fun EnvironmentVariableSettingsScreen(
                     RuntimeIcon(RuntimeIconName.Alert, tint = semanticColors().warning)
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            "警告 · 修改环境变量可能导致运行异常",
+                            "Warning · Changing environment variables may cause runtime problems",
                             style = RuntimeTheme.typography.titleSmall,
                             color = semanticColors().onWarningContainer,
                         )
                         Text(
-                            "错误覆盖 JAVA_HOME、GRADLE_HOME、LANG 等变量，可能使终端、构建工具或插件无法启动。请只修改你明确了解用途的变量；TaiXu 运行时关键变量会被强制保护。",
+                            "Wrongly overriding variables such as JAVA_HOME, GRADLE_HOME or LANG may prevent the Terminal, Build tools or Plugins from starting. Only change variables whose purpose you clearly understand; TaiXu Runtime critical variables are force-protected.",
                             style = RuntimeTheme.typography.bodySmall,
                             color = semanticColors().onWarningContainer,
                         )
@@ -146,7 +146,7 @@ fun EnvironmentVariableSettingsScreen(
         }
         item {
             Text(
-                "用户变量保存在 $activeDistroId 的 Linux /etc/profile.d 中，并在下一次命令或终端会话启动时生效。值以受限文件权限保存。",
+                "User variables are stored in /etc/profile.d of Linux $activeDistroId and take effect when the next command or Terminal session starts. Values are saved with restricted file permissions.",
                 style = RuntimeTheme.typography.bodySmall,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
             )
@@ -165,8 +165,8 @@ fun EnvironmentVariableSettingsScreen(
         }
         item {
             SectionHeader(
-                title = "用户变量",
-                subtitle = "可编辑的 TaiXu 用户配置",
+                title = "User variables",
+                subtitle = "Editable TaiXu user configuration",
                 trailing = { Text(entries.size.toString(), style = RuntimeTheme.typography.labelLarge, color = RuntimeTheme.colorScheme.onSurfaceVariant) },
             )
         }
@@ -177,7 +177,7 @@ fun EnvironmentVariableSettingsScreen(
                 }
             }
         } else if (entries.isEmpty()) {
-            item { SettingsDetailCard(modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) { Text("暂无用户变量", style = RuntimeTheme.typography.titleMedium); Text("点击右上角 + 添加", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant) } } }
+            item { SettingsDetailCard(modifier = Modifier.fillMaxWidth()) { Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) { Text("No user variables yet", style = RuntimeTheme.typography.titleMedium); Text("Tap + in the top-right corner to add", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant) } } }
         } else {
             items(entries, key = { it.id }) { entry ->
                 SettingsDetailCard(
@@ -203,7 +203,7 @@ fun EnvironmentVariableSettingsScreen(
                                 )
                             }
                             Text(
-                                values[entry.key].orEmpty().ifEmpty { "（空值）" },
+                                values[entry.key].orEmpty().ifEmpty { "(empty value)" },
                                 style = RuntimeTheme.typography.bodySmall,
                                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
                                 fontFamily = FontFamily.Monospace,
@@ -211,16 +211,16 @@ fun EnvironmentVariableSettingsScreen(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        IconButton(onClick = { openEnvironmentEditor(entry, entry.key, values[entry.key].orEmpty()) }, contentDescription = "编辑 ${entry.key}") { RuntimeIcon(RuntimeIconName.Edit) }
-                        IconButton(onClick = { deleteKey = entry.id }, contentDescription = "删除 ${entry.key}") { RuntimeIcon(RuntimeIconName.Trash, tint = RuntimeTheme.colorScheme.error) }
+                        IconButton(onClick = { openEnvironmentEditor(entry, entry.key, values[entry.key].orEmpty()) }, contentDescription = "Edit ${entry.key}") { RuntimeIcon(RuntimeIconName.Edit) }
+                        IconButton(onClick = { deleteKey = entry.id }, contentDescription = "Delete ${entry.key}") { RuntimeIcon(RuntimeIconName.Trash, tint = RuntimeTheme.colorScheme.error) }
                     }
                 }
             }
         }
         item {
             SectionHeader(
-                title = "当前有效环境",
-                subtitle = "新命令实际可见的变量与值",
+                title = "Current effective environment",
+                subtitle = "Variables and values actually visible to new commands",
                 trailing = { Text(effectiveEntries.size.toString(), style = RuntimeTheme.typography.labelLarge, color = RuntimeTheme.colorScheme.onSurfaceVariant) },
             )
         }
@@ -233,7 +233,7 @@ fun EnvironmentVariableSettingsScreen(
         } else if (effectiveEntries.isEmpty()) {
             item {
                 SettingsDetailCard(modifier = Modifier.fillMaxWidth()) {
-                    Text("暂无可读取的运行时环境", modifier = Modifier.padding(20.dp), color = RuntimeTheme.colorScheme.onSurfaceVariant)
+                    Text("No readable Runtime environment", modifier = Modifier.padding(20.dp), color = RuntimeTheme.colorScheme.onSurfaceVariant)
                 }
             }
         } else {
@@ -245,7 +245,7 @@ fun EnvironmentVariableSettingsScreen(
                             SettingsRow(
                                 icon = RuntimeIconName.Key,
                                 title = entry.key,
-                                subtitle = entry.value.ifEmpty { "（空值）" },
+                                subtitle = entry.value.ifEmpty { "(empty value)" },
                                 onClick = {
                                     if (managedEntry == null) {
                                         openEnvironmentEditor(null, entry.key, entry.value)
@@ -276,31 +276,31 @@ private fun EnvironmentVariableEditor(
     var note by androidx.compose.runtime.saveable.rememberSaveable(entry?.id, initialKey) { mutableStateOf(entry?.note.orEmpty()) }
     RuntimeAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (entry != null) "编辑环境变量" else if (initialKey.isNotBlank()) "配置环境变量" else "添加环境变量") },
+        title = { Text(if (entry != null) "Edit environment variable" else if (initialKey.isNotBlank()) "Configure environment variables" else "Add environment variable") },
         text = {
             Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
                     RuntimeIcon(RuntimeIconName.Alert, Modifier.size(18.dp), RuntimeTheme.colorScheme.onSurfaceVariant)
                     Text(
                         if (entry == null && initialKey.isNotBlank()) {
-                            "这会在用户配置中覆盖 Linux 当前值。错误配置可能导致相关命令无法运行。"
+                            "This overrides the current Linux value in the user configuration. A wrong setting may stop related commands from running."
                         } else {
-                            "修改后会影响新启动的命令与终端，请确认变量名称和值正确。"
+                            "Changes affect newly started commands and Terminals. Please confirm the variable name and value are correct."
                         },
                         style = RuntimeTheme.typography.bodySmall,
                         color = RuntimeTheme.colorScheme.tertiary,
                     )
                 }
                 RuntimeFilledTextField(value = key, onValueChange = { key = it.uppercase() },
- labelText = resolveLegacyString("名称"), singleLine = true, modifier = Modifier.fillMaxWidth())
+ labelText = resolveLegacyString("Name"), singleLine = true, modifier = Modifier.fillMaxWidth())
                 RuntimeFilledTextField(value = value, onValueChange = { value = it },
- labelText = resolveLegacyString("值"), singleLine = true, modifier = Modifier.fillMaxWidth())
+ labelText = resolveLegacyString("Value"), singleLine = true, modifier = Modifier.fillMaxWidth())
                 RuntimeFilledTextField(value = note, onValueChange = { note = it },
- labelText = resolveLegacyString("备注（可选）"), singleLine = true, modifier = Modifier.fillMaxWidth())
+ labelText = resolveLegacyString("Note (optional)"), singleLine = true, modifier = Modifier.fillMaxWidth())
                 error?.let { Text(it, color = RuntimeTheme.colorScheme.error, style = RuntimeTheme.typography.bodySmall) }
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(key, value, note) }, enabled = key.isNotBlank() && (entry != null || value.isNotEmpty())) { Text("保存") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        confirmButton = { TextButton(onClick = { onSave(key, value, note) }, enabled = key.isNotBlank() && (entry != null || value.isNotEmpty())) { Text("Save") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }

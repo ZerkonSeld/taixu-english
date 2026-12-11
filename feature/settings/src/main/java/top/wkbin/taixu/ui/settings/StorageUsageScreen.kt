@@ -56,12 +56,12 @@ fun StorageUsageScreen(
     }
 
     RuntimeSettingsScaffold(
-        title = "存储管理", onBack = onBack,
-        statusText = usage?.let { "${formatStorageSize(it.totalManagedBytes)} · 可释放 ${formatStorageSize(it.totalReclaimableBytes)}" } ?: "统计中…",
+        title = "Storage management", onBack = onBack,
+        statusText = usage?.let { "${formatStorageSize(it.totalManagedBytes)} · ${formatStorageSize(it.totalReclaimableBytes)} reclaimable" } ?: "Calculating…",
         isRefreshing = uiState.refreshing, onRefresh = { viewModel?.refresh() },
         actions = {
             RuntimeIconButton(onClick = { viewModel?.refresh() }, enabled = !uiState.refreshing && uiState.cleaningAction == null,
-                contentDescription = "重新扫描") {
+                contentDescription = "Rescan") {
                 if (uiState.refreshing) RuntimeCircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 else RuntimeIcon(RuntimeIconName.Refresh, Modifier.size(20.dp))
             }
@@ -172,8 +172,8 @@ private fun StorageLoadingCard() = SettingsDetailCard(Modifier.fillMaxWidth()) {
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         RuntimeCircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
         Column {
-            Text("正在深度扫描存储…", style = RuntimeTheme.typography.bodyMedium)
-            Text("逐个分析 Linux 沙箱、开发环境、插件、缓存与工作区", style = RuntimeTheme.typography.bodySmall,
+            Text("Deep scanning storage…", style = RuntimeTheme.typography.bodyMedium)
+            Text("Analyzing Linux Sandbox, dev environments, plugins, caches and Workspace one by one", style = RuntimeTheme.typography.bodySmall,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -181,7 +181,7 @@ private fun StorageLoadingCard() = SettingsDetailCard(Modifier.fillMaxWidth()) {
 
 @Composable
 private fun StorageEmptyFilter() = SettingsDetailCard(Modifier.fillMaxWidth()) {
-    Text("当前筛选下没有匹配的条目", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+    Text("No matching entries for the current filter", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
 }
 
 /** Keep diagnostic paths out of the main storage overview. */
@@ -192,26 +192,26 @@ private fun StorageScanNotice(warnings: List<String>, excludedMounts: Int) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         RuntimeIcon(RuntimeIconName.Info, Modifier.size(18.dp), tint = RuntimeTheme.colorScheme.onSurfaceVariant)
         val text = buildList {
-            if (warnings.isNotEmpty()) add("部分目录未计入统计")
-            if (excludedMounts > 0) add("已跳过 $excludedMounts 个受限挂载入口")
-        }.joinToString("；")
+            if (warnings.isNotEmpty()) add("Some directories were not counted")
+            if (excludedMounts > 0) add("Skipped $excludedMounts restricted mount entries")
+        }.joinToString("; ")
         Text(text, Modifier.weight(1f), style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant,
             maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (warnings.isNotEmpty()) RuntimeTextButton(onClick = { showDetails = true }) {
-            Text("详情", style = RuntimeTheme.typography.labelMedium, maxLines = 1)
+            Text("Details", style = RuntimeTheme.typography.labelMedium, maxLines = 1)
         }
     }
     if (showDetails) RuntimeAlertDialog(
         onDismissRequest = { showDetails = false },
-        title = { Text("扫描详情") },
+        title = { Text("Scan details") },
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("部分目录未能完整读取，显示的占用可能低于实际值。以下为扫描时记录的详细信息（最多 20 条）。")
+                Text("Some directories could not be fully read, so the usage shown may be lower than actual. Details recorded during the scan are below (up to 20 entries).")
                 warnings.forEach {
                     Text(it, style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
                 }
             }
         },
-        confirmButton = { RuntimeTextButton(onClick = { showDetails = false }) { Text("关闭") } },
+        confirmButton = { RuntimeTextButton(onClick = { showDetails = false }) { Text("Close") } },
     )
 }

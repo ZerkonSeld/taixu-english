@@ -6,7 +6,7 @@ import top.wkbin.taixu.ui.components.FoldablePreviews
 import top.wkbin.taixu.ui.components.RuntimePreview
 
 @FoldablePreviews
-@Preview(name = "开源许可 · 窄屏", widthDp = 320, heightDp = 720, fontScale = 1.3f, locale = "zh")
+@Preview(name = "Open Source Licenses · Narrow", widthDp = 320, heightDp = 720, fontScale = 1.3f, locale = "zh")
 @Preview(name = "Licenses · Dark", widthDp = 360, heightDp = 800, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES, locale = "en")
 @Composable
 private fun OpenSourceLicensesScreenPreview() {

@@ -35,14 +35,14 @@ internal fun RemoteDeveloperScreen(serverId: String, onBack: () -> Unit, service
         service?.observe(serverId, target) ?: kotlinx.coroutines.flow.flowOf(RemoteSystemInspection(loading = false))
     }.collectAsStateWithLifecycle(RemoteSystemInspection(loading = service != null))
     Scaffold(containerColor = RuntimeTheme.colorScheme.background,
-        topBar = { RuntimeTopBar(title = "系统运行状态", statusText = target?.name ?: "服务器", onBack = onBack,
-            actions = { RuntimeIconButton(onClick = { refresh++ }, contentDescription = "刷新") { RuntimeIcon(RuntimeIconName.Refresh) } }) },
+        topBar = { RuntimeTopBar(title = "System status", statusText = target?.name ?: "Server", onBack = onBack,
+            actions = { RuntimeIconButton(onClick = { refresh++ }, contentDescription = "Refresh") { RuntimeIcon(RuntimeIconName.Refresh) } }) },
     ) { padding ->
         Column(Modifier.fillMaxSize().then(runtimeScrollViewport(padding)).verticalScroll(rememberScrollState()).padding(runtimeScrollContentPadding(padding, runtimeContentPadding(top = RuntimeSpacing.pageTop, bottom = RuntimeSpacing.pageBottom))), verticalArrangement = Arrangement.spacedBy(RuntimeSpacing.cardGap)) {
-            SystemOverviewCard(target?.name ?: "服务器", target?.let { "${it.username}@${it.host}:${it.port}" }.orEmpty(),
+            SystemOverviewCard(target?.name ?: "Server", target?.let { "${it.username}@${it.host}:${it.port}" }.orEmpty(),
                 target?.workspace.orEmpty(), state.loading, state.error, state.metrics?.let { listOf(
-                    "发行版" to it.distribution, "架构" to it.architecture, "内核" to it.kernel,
-                    "进程" to it.processCount.toString(), "内存" to "${it.memoryUsedMb} / ${it.memoryTotalMb} MB", "负载" to it.load,
+                    "Distribution" to it.distribution, "Architecture" to it.architecture, "Kernel" to it.kernel,
+                    "Processes" to it.processCount.toString(), "Memory" to "${it.memoryUsedMb} / ${it.memoryTotalMb} MB", "Load" to it.load,
                 ) }.orEmpty())
             service?.let { RemoteCommandPanel(serverId, it) }
         }

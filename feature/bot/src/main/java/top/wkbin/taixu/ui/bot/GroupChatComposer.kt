@@ -134,7 +134,7 @@ internal fun GroupChatComposer(
                         RuntimeIconButton(
                             onClick = onOpenConnectors,
                             modifier = Modifier.size(40.dp),
-                            contentDescription = "连接器与网页授权",
+                            contentDescription = "Connectors & web authorization",
                         ) {
                             RuntimeIcon(RuntimeIconName.Extension, Modifier.size(19.dp), RuntimeTheme.colorScheme.primary)
                         }

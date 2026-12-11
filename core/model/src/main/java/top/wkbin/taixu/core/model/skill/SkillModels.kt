@@ -14,38 +14,38 @@ enum class SkillPermission(
 ) {
     EXEC_COMMAND(
         id = "exec_command",
-        label = "命令执行",
-        description = "允许在 Linux PRoot 沙箱中执行 Shell 指令或调用附带脚本",
+        label = "Command execution",
+        description = "Allows running Shell commands or bundled scripts in the Linux PRoot Sandbox",
         isHighRisk = true,
     ),
     NETWORK(
         id = "network",
-        label = "网络访问",
-        description = "允许向外部公网或局域网主机发起网络请求",
+        label = "Network access",
+        description = "Allows network requests to external internet or LAN hosts",
         isHighRisk = true,
     ),
     FILE_WRITE(
         id = "file_write",
-        label = "文件系统写",
-        description = "允许在工作区或沙箱内部创建、修改或删除文件",
+        label = "File system write",
+        description = "Allows creating, modifying or deleting files inside the Workspace or Sandbox",
         isHighRisk = false,
     ),
     BROWSER_AUTOMATION(
         id = "browser_automation",
-        label = "浏览器控制",
-        description = "允许控制内置无头浏览器进行页面渲染、快照抓取或 DOM 分析",
+        label = "Browser control",
+        description = "Allows controlling the built-in headless browser for page rendering, snapshot capture or DOM analysis",
         isHighRisk = true,
     ),
     BACKGROUND_SERVICE(
         id = "background_service",
-        label = "后台常驻",
-        description = "允许在沙箱中注册并启动长期常驻的后台进程服务",
+        label = "Background resident",
+        description = "Allows registering and starting long-running background process services in the Sandbox",
         isHighRisk = false,
     ),
     SYSTEM_PROBE(
         id = "system_probe",
-        label = "系统探测",
-        description = "允许探测沙箱 CPU、内存利用率及运行中进程列表",
+        label = "System probing",
+        description = "Allows probing Sandbox CPU and memory usage and the list of running processes",
         isHighRisk = false,
     );
 
@@ -67,7 +67,7 @@ data class SkillManifest(
     val author: String = "TaiXu Community",
     val license: String? = "Apache-2.0",
     val icon: String = "Sparkles",
-    val category: String = "通用",
+    val category: String = "General",
     val tags: List<String> = emptyList(),
     val minTaiXuVersion: String = "1.0.0",
     val compatibleRuntimes: List<String> = listOf("debian", "proot"),
@@ -103,44 +103,44 @@ data class PromptTemplateBundle(
 
         // 2. 角色与执行指引 (AGENT)
         agentMd?.trim()?.takeIf { it.isNotEmpty() }?.let {
-            append("### 【核心角色与指令 (AGENT)】\n")
+            append("### [Core Role & Instructions (AGENT)]\n")
             append(it)
             append("\n\n")
         }
 
         // 3. 人格心智与沟通风格 (SOUL)
         soulMd?.trim()?.takeIf { it.isNotEmpty() }?.let {
-            append("### 【人格边界与风格 (SOUL)】\n")
+            append("### [Persona Boundaries & Style (SOUL)]\n")
             append(it)
             append("\n\n")
         }
 
         // 4. 工具使用约定 (TOOLS)
         toolsMd?.trim()?.takeIf { it.isNotEmpty() }?.let {
-            append("### 【工具使用规范 (TOOLS)】\n")
+            append("### [Tool Usage Guidelines (TOOLS)]\n")
             append(it)
             append("\n\n")
         }
 
         // 5. 用户上下文契约 (USER)
         userMd?.trim()?.takeIf { it.isNotEmpty() }?.let {
-            append("### 【用户交互契约 (USER)】\n")
+            append("### [User Interaction Contract (USER)]\n")
             append(it)
             append("\n\n")
         }
 
         // 6. 长期记忆与初始事实切片 (MEMORY)
         memoryMd?.trim()?.takeIf { it.isNotEmpty() }?.let {
-            append("### 【初始化事实记忆 (MEMORY)】\n")
+            append("### [Initial Fact Memory (MEMORY)]\n")
             append(it)
             append("\n\n")
         }
 
         // 7. 沙箱物理资源目录挂载提示
         if (!resourceGuestPath.isNullOrBlank()) {
-            append("### 【Skill 资源与沙箱挂载】\n")
-            append("资源物理路径：`$resourceGuestPath`\n")
-            append("如需调用该 Skill 附带的 scripts/ 脚本或 references/ 资产，请在此目录下执行。\n")
+            append("### [Skill Resources & Sandbox Mounts]\n")
+            append("Resource physical path: `$resourceGuestPath`\n")
+            append("To run this Skill's bundled scripts/ or references/ assets, execute them in this directory.\n")
         }
     }.trim()
 }
@@ -161,11 +161,11 @@ data class SkillPackage(
  */
 @Serializable
 enum class AuditLevel(val severity: Int, val label: String) {
-    SAFE(0, "安全"),
-    INFO(1, "提示"),
-    WARNING(2, "警告"),
-    DANGER(3, "高危"),
-    BLOCKED(4, "严重阻断");
+    SAFE(0, "Safe"),
+    INFO(1, "Info"),
+    WARNING(2, "Warning"),
+    DANGER(3, "High risk"),
+    BLOCKED(4, "Critical block");
 }
 
 /**
@@ -203,9 +203,9 @@ data class SecurityAuditReport(
  */
 @Serializable
 enum class CompatibilityLevel(val label: String) {
-    COMPATIBLE("完全兼容"),
-    PARTIALLY_COMPATIBLE("部分兼容（存在依赖缺失或降级）"),
-    INCOMPATIBLE("不兼容");
+    COMPATIBLE("Fully compatible"),
+    PARTIALLY_COMPATIBLE("Partially compatible (missing dependencies or degraded)"),
+    INCOMPATIBLE("Incompatible");
 }
 
 /**
@@ -233,7 +233,7 @@ data class ClawHubMarketItem(
     val author: String,
     val icon: String = "Sparkles",
     val tags: List<String> = emptyList(),
-    val category: String = "通用",
+    val category: String = "General",
     val downloadUrl: String,
     val stars: Int = 0,
     val isInstalled: Boolean = false,

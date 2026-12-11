@@ -34,13 +34,13 @@ internal fun DeveloperShellRunnerCard(
     onCommandInputChanged: (String) -> Unit,
     onRunCommand: () -> Unit,
 ) {
-    SectionHeader("命令诊断", "在隔离的 Linux 环境中执行一次性 Shell 命令")
+    SectionHeader("Command diagnostics", "Run a one-off Shell command in the isolated Linux environment")
     RuntimeCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(RuntimeIconName.Terminal)
             Column(Modifier.weight(1f)) {
                 Text("Shell Runner", style = RuntimeTheme.typography.titleMedium)
-                Text("适合快速诊断，不会创建持久终端会话", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+                Text("Good for quick diagnostics; does not create a persistent Terminal session", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -48,7 +48,7 @@ internal fun DeveloperShellRunnerCard(
             value = commandInput,
             onValueChange = onCommandInputChanged,
             modifier = Modifier.fillMaxWidth(),
-            labelText = resolveLocalizedString("Shell 命令"),
+            labelText = resolveLocalizedString("Shell command"),
             singleLine = true,
             textStyle = RuntimeTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
         )
@@ -56,7 +56,7 @@ internal fun DeveloperShellRunnerCard(
         RuntimeButton(onClick = onRunCommand, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
             RuntimeIcon(RuntimeIconName.Play, Modifier.size(18.dp))
             Spacer(Modifier.size(7.dp))
-            Text("执行命令")
+            Text("Run command")
         }
         commandResult?.let { result ->
             Spacer(Modifier.height(14.dp))

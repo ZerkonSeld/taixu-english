@@ -42,8 +42,8 @@ internal fun localLoopbackMcpCandidates(): List<DetectedLocalMcpServer> {
             DetectedLocalMcpServer(
                 server = McpServerConfig(
                     id = "local_probe_${port}_$path",
-                    name = "本机 MCP ($port)",
-                    description = "在 127.0.0.1:$port 上自动探测到的 MCP 服务",
+                    name = "Local MCP ($port)",
+                    description = "MCP service auto-detected on 127.0.0.1:$port",
                     transportType = McpTransportType.SSE,
                     serverUrl = url,
                     isEnabled = true,

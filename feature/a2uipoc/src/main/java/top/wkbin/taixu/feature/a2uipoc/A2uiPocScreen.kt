@@ -104,7 +104,7 @@ fun A2uiSurfaceHost(
     }
     LaunchedEffect(scopedJson, replayKey) {
         renderError = if (scopedJson.isBlank()) {
-            "载荷为空"
+            "Payload is empty"
         } else {
             TaiXuA2uiRenderer.processMessages(scopedJson, replayKey)
         }
@@ -154,7 +154,7 @@ private fun A2uiFallbackCard(renderError: String?, messagesJson: String, modifie
                 )
             }
             Text(
-                messagesJson.take(1200).ifBlank { "（空载荷）" },
+                messagesJson.take(1200).ifBlank { "(empty payload)" },
                 style = RuntimeTheme.typography.bodySmall.copy(fontSize = 10.sp, fontFamily = FontFamily.Monospace),
                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 maxLines = 10,
@@ -240,7 +240,7 @@ private const val SURFACE_LOADING_GRACE_MS = 1_500L
 private fun sampleToolArgs(timestamp: Long) = buildJsonObject {
     val surfaceId = "demo-$timestamp"
     put("surfaceId", JsonPrimitive(surfaceId))
-    put("title", JsonPrimitive("内置示例"))
+    put("title", JsonPrimitive("Built-in examples"))
     // createSurface 里的 surfaceId 必须与入参一致，否则卡片按入参 id 找不到已渲染的 surface
     put("messages", JsonPrimitive(A2uiSurfaceBus.sampleMessagesJson(surfaceId)))
 }

@@ -37,37 +37,37 @@ internal fun TeamPublicationDialog(group: BotMemberGroup, onDismiss: () -> Unit,
     val latest = versions.firstOrNull()
     val changed = latest == null || latest.name != group.name || latest.memberIds != group.memberIds || latest.definition != group.definition
     val target = if (changed) group.publishedVersion + 1 else group.publishedVersion
-    RuntimeAlertDialog(onDismissRequest = { if (!saving) onDismiss() }, title = { Text("发布团队 · ${group.name}") }, text = {
+    RuntimeAlertDialog(onDismissRequest = { if (!saving) onDismiss() }, title = { Text("Publish team · ${group.name}") }, text = {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(if (changed) "草稿将发布为 v$target；已发布版本不会被覆盖。" else "当前草稿与 v$target 一致，可升级所选群。")
+            Text(if (changed) "The draft will be published as v$target; published versions won't be overwritten." else "The current draft matches v$target; selected groups can be upgraded.")
             if (loaded && changed) {
                 val before = latest?.memberIds.orEmpty().toSet()
                 val after = group.memberIds.toSet()
                 val oldRules = latest?.definition?.governance?.rules.orEmpty().associateBy { it.id }
                 val newRules = group.definition?.governance?.rules.orEmpty().associateBy { it.id }
-                Text("成员新增 ${(after - before).size}、移除 ${(before - after).size}；审议规则变更 ${(oldRules.keys + newRules.keys).count { oldRules[it] != newRules[it] }} 条。", style = RuntimeTheme.typography.bodySmall)
+                Text("Members added ${(after - before).size}, removed ${(before - after).size}; review rules changed ${(oldRules.keys + newRules.keys).count { oldRules[it] != newRules[it] }}.", style = RuntimeTheme.typography.bodySmall)
             }
-            Text("选择本次升级范围。未选中的群保持原版本；有未结束任务、待核对结果或待处理消息的群，请结束工作后刷新再升级。", style = RuntimeTheme.typography.bodySmall)
-            Text("升级后，旧方案须在新团队版本下重新提交审核；历史结果保留，旧任务不跨版本续办。", style = RuntimeTheme.typography.bodySmall)
-            Text("引用 ${impact.size} 个群 · 未结束任务 ${impact.sumOf { it.unfinishedTasks }} 项 · 本次选择 ${selected.size} 个群")
-            if (!loaded) Text("正在读取发布影响…")
+            Text("Choose the scope of this upgrade. Unselected groups stay on their current version; groups with unfinished tasks, results awaiting review or pending messages must finish their work, refresh, and then upgrade.", style = RuntimeTheme.typography.bodySmall)
+            Text("After upgrading, old proposals must be resubmitted for review under the new team version; historical results are kept, and old tasks do not carry over across versions.", style = RuntimeTheme.typography.bodySmall)
+            Text("Referenced by ${impact.size} groups · ${impact.sumOf { it.unfinishedTasks }} unfinished tasks · ${selected.size} groups selected")
+            if (!loaded) Text("Reading release impact…")
             impact.forEach { row ->
                 RuntimeCard(modifier = Modifier.fillMaxWidth()) {
                     Row {
                         Column(Modifier.weight(1f)) {
                             Text("${row.name} · v${row.version ?: 0}")
-                            Text(if (row.canUpgrade) "可升级到 v$target" else "保留旧版：${row.unfinishedTasks} 项未结束任务，${row.pendingWork} 项待处理工作", style = RuntimeTheme.typography.bodySmall)
+                            Text(if (row.canUpgrade) "Can upgrade to v$target" else "Keep old version: ${row.unfinishedTasks} unfinished tasks, ${row.pendingWork} pending work items", style = RuntimeTheme.typography.bodySmall)
                         }
-                        RuntimeSwitch(modifier = Modifier.testTag("upgrade-${row.groupId}").semantics { contentDescription = "升级${row.name}" }, checked = row.groupId in selected && row.canUpgrade,
+                        RuntimeSwitch(modifier = Modifier.testTag("upgrade-${row.groupId}").semantics { contentDescription = "Upgrade ${row.name}" }, checked = row.groupId in selected && row.canUpgrade,
                             enabled = loaded && !saving && row.canUpgrade && row.version != target,
                             onCheckedChange = { selected = if (it) selected + row.groupId else selected - row.groupId })
                     }
                 }
             }
-            RuntimeTextButton(enabled = !saving, onClick = { selected = emptySet(); refresh++ }) { Text("刷新影响范围") }
+            RuntimeTextButton(enabled = !saving, onClick = { selected = emptySet(); refresh++ }) { Text("Refresh impact scope") }
             if (versions.isNotEmpty()) {
-                Text("发布历史", style = RuntimeTheme.typography.titleSmall)
-                versions.forEach { Text("v${it.version} · ${it.memberIds.size} 名成员 · ${it.definition.governance.rules.size} 条审议规则", style = RuntimeTheme.typography.bodySmall) }
+                Text("Release history", style = RuntimeTheme.typography.titleSmall)
+                versions.forEach { Text("v${it.version} · ${it.memberIds.size} members · ${it.definition.governance.rules.size} review rules", style = RuntimeTheme.typography.bodySmall) }
             }
             error?.let { Text(it, color = RuntimeTheme.colorScheme.error) }
         }
@@ -81,6 +81,6 @@ internal fun TeamPublicationDialog(group: BotMemberGroup, onDismiss: () -> Unit,
             } catch (failure: Exception) { error = failure.message; selected = emptySet(); refresh++ }
             finally { saving = false }
         }
-    }) { Text(if (saving) "正在发布…" else if (changed) "发布 v$target" else "升级到 v$target") } },
-        dismissButton = { RuntimeTextButton(enabled = !saving, onClick = onDismiss) { Text("取消") } })
+    }) { Text(if (saving) "Publishing…" else if (changed) "Publish v$target" else "Upgrade to v$target") } },
+        dismissButton = { RuntimeTextButton(enabled = !saving, onClick = onDismiss) { Text("Cancel") } })
 }

@@ -29,8 +29,8 @@ internal fun AutoTitleSettingsCard(
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         top.wkbin.taixu.ui.components.RuntimeSwitchPreference(
-            title = "回合结束后自动生成会话标题",
-            summary = "仅对仍是「新会话」等默认标题的会话生效；每个会话只尝试一次",
+            title = "Auto-generate session title after each turn",
+            summary = "Only applies to sessions still using a default title like \"New session\"; tried once per session",
             checked = enabled, onCheckedChange = onEnabledChange,
             insideMargin = PaddingValues(horizontal = 0.dp, vertical = 16.dp),
         )
@@ -41,20 +41,20 @@ internal fun AutoTitleSettingsCard(
                 onValueChange = onPromptChange,
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2,
-                placeholder = { Text("自定义标题提示词（空白 = 内置默认）") },
-                supportingText = { Text("提示词需自行要求只输出标题文本（生成结果上限 24 字）") },
+                placeholder = { Text("Custom title prompt (blank = built-in default)") },
+                supportingText = { Text("The prompt must itself ask for title text only (result capped at 24 characters)") },
             )
 
             val options = remember(models) {
-                listOf("" to "跟随会话绑定模型") + models.map { it.id to it.name }
+                listOf("" to "Follow session-bound model") + models.map { it.id to it.name }
             }
             val selectedIndex = options.indexOfFirst { it.first == modelId }.let { if (it < 0) 0 else it }
             RuntimeDropdownField(
-                title = "标题生成模型",
+                title = "Title generation model",
                 items = options.map { it.second },
                 selectedIndex = selectedIndex,
                 onSelectedIndexChange = { onModelIdChange(options[it].first) },
-                summary = "无绑定模型的会话用此处指定档案；两者皆空时跳过标题生成",
+                summary = "Sessions without a bound model use the profile set here; if both are empty, title generation is skipped",
             )
         }
     }

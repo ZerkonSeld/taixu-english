@@ -86,13 +86,13 @@ fun LinuxEnvironmentSettingsScreen(
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     RuntimeIcon(RuntimeIconName.Alert, Modifier.size(22.dp), tint = RuntimeTheme.colorScheme.error)
-                    Text("运行模式授权未通过")
+                    Text("Run mode authorization failed")
                 }
             },
             text = { Text(errorMsg, style = RuntimeTheme.typography.bodyMedium) },
             confirmButton = {
                 TextButton(onClick = { privilegeResultMessage = null }) {
-                    Text("知道了")
+                    Text("Got it")
                 }
             },
         )
@@ -112,63 +112,63 @@ fun LinuxEnvironmentSettingsScreen(
 
     PersonalizationScaffold(stringResource(R.string.personal_linux_title), onBack) {
         item {
-            PersonalizationSection("容器系统与沙箱管理") {
+            PersonalizationSection("Container systems and Sandbox management") {
                 PreferenceSurface(first = true, last = false) {
                     SettingsRow(
                         icon = RuntimeIconName.Server,
-                        title = "Linux 发行版管理",
-                        subtitle = "多沙箱并存 · 镜像拉取 · 一键切换主系统",
+                        title = "Linux distro management",
+                        subtitle = "Multiple Sandboxes · Image pulls · One-tap primary system switch",
                         onClick = onOpenDistroManagement,
                     )
                 }
                 PreferenceSurface(first = false, last = false) {
                     SettingsRow(
                         icon = RuntimeIconName.Storage,
-                        title = "存储管理",
-                        subtitle = "按 Linux、插件、项目与 Skills 分析占用",
+                        title = "Storage management",
+                        subtitle = "Analyze usage by Linux, Plugins, projects and Skills",
                         onClick = onOpenStorageUsage,
                     )
                 }
                 PreferenceSurface(first = false, last = false) {
                     SettingsRow(
                         icon = RuntimeIconName.SdCard,
-                        title = "存储挂载与共享",
-                        subtitle = "PRoot 宿主存储映射 (-b /sdcard)",
+                        title = "Storage mounts and sharing",
+                        subtitle = "PRoot Host storage mapping (-b /sdcard)",
                         onClick = onOpenStorageMounts,
                     )
                 }
                 PreferenceSurface(first = false, last = false) {
                     SettingsRow(
                         icon = RuntimeIconName.Key,
-                        title = "环境变量",
-                        subtitle = "为终端、Agent 和工具注入用户变量",
+                        title = "Environment variables",
+                        subtitle = "Inject user variables into the Terminal, Agent and Tools",
                         onClick = onOpenEnvironmentVariables,
                     )
                 }
                 PreferenceSurface(first = false, last = false) {
                     SettingsRow(
                         icon = RuntimeIconName.Network,
-                        title = "SSH 远程访问",
-                        subtitle = "公钥认证 · 端口与局域网监听 · 随运行时启动",
+                        title = "SSH remote access",
+                        subtitle = "Public key auth · Port and LAN listening · Starts with Runtime",
                         onClick = onOpenSshSettings,
                     )
                 }
                 PreferenceSurface(first = false, last = false) {
                     SettingsRow(
                         icon = RuntimeIconName.FolderOpen,
-                        title = "FTP 远程文件访问",
-                        subtitle = "挂载 Linux 根目录 (/) · FileZilla / 资源管理器直连",
+                        title = "FTP remote file access",
+                        subtitle = "Mount Linux root (/) · Direct connect from FileZilla / Explorer",
                         onClick = onOpenFtpSettings,
                     )
                 }
                 PreferenceSurface(first = false, last = false) {
                     SettingsRow(
                         icon = RuntimeIconName.Globe,
-                        title = "太墟智枢 Web 协作台",
+                        title = "TaiXu Hub Web workspace",
                         subtitle = if (webChatStatus.isRunning) {
-                            "运行中 · ${webChatStatus.accessUrl} (PIN: ${webChatStatus.pinCode})"
+                            "Running · ${webChatStatus.accessUrl} (PIN: ${webChatStatus.pinCode})"
                         } else {
-                            "在同一 Wi-Fi 下使用电脑浏览器访问太墟 Agent 与工作区"
+                            "Use a computer browser on the same Wi-Fi to access the TaiXu Agent and Workspace"
                         },
                         onClick = { showWebChatDialog = true },
                     )
@@ -176,8 +176,8 @@ fun LinuxEnvironmentSettingsScreen(
                 PreferenceSurface(first = false, last = true) {
                     SettingsRow(
                         icon = RuntimeIconName.Package,
-                        title = "应用管理",
-                        subtitle = "同步系统/用户应用，查看禁用、冻结与后台联网限制状态",
+                        title = "App management",
+                        subtitle = "Sync system/user apps and view disabled, frozen and background network restriction status",
                         onClick = onOpenAppManagement,
                     )
                 }
@@ -185,15 +185,15 @@ fun LinuxEnvironmentSettingsScreen(
         }
 
         item {
-            PersonalizationSection("系统底层特权") {
+            PersonalizationSection("Low-level system privileges") {
                 PreferenceSurface(first = true, last = true) {
                     SettingsRow(
                         icon = RuntimeIconName.Key,
-                        title = "系统运行特权模式",
+                        title = "System run privilege mode",
                         subtitle = if (executionMode != effectiveExecutionMode) {
-                            "首选 ${executionMode.shortLabel} 暂不可用：${privilegeState.reason}"
+                            "Preferred ${executionMode.shortLabel} is unavailable: ${privilegeState.reason}"
                         } else {
-                            "PRoot 用户态沙箱 · Shizuku · Root"
+                            "PRoot user-space Sandbox · Shizuku · Root"
                         },
                         onClick = { showExecutionModeDialog = true },
                     )
@@ -215,7 +215,7 @@ private fun ExecutionModeDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 RuntimeIcon(RuntimeIconName.Shield, Modifier.size(24.dp), tint = RuntimeTheme.colorScheme.onSurface)
-                Text("选择系统运行模式", fontWeight = FontWeight.Medium)
+                Text("Choose system run mode", fontWeight = FontWeight.Medium)
             }
         },
         text = {
@@ -224,7 +224,7 @@ private fun ExecutionModeDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    "切换特权模式将自动发起授权检测；授权成功后即刻释放对应的高级系统与硬件能力。",
+                    "Switching privilege mode automatically starts an authorization check; once authorized, the corresponding advanced system and hardware capabilities are unlocked immediately.",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -236,7 +236,7 @@ private fun ExecutionModeDialog(
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.size(12.dp))
-                        Text("正在进行特权探测与授权申请…", style = RuntimeTheme.typography.bodyMedium)
+                        Text("Probing privileges and requesting authorization…", style = RuntimeTheme.typography.bodyMedium)
                     }
                 }
                 ExecutionMode.entries.forEach { mode ->
@@ -251,7 +251,7 @@ private fun ExecutionModeDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss, enabled = !switching) {
-                Text("关闭")
+                Text("Close")
             }
         },
     )
@@ -287,7 +287,7 @@ private fun ExecutionModeOptionItem(
                         color = RuntimeTheme.colorScheme.primary,
                     ) {
                         Text(
-                            "当前激活",
+                            "Currently active",
                             style = RuntimeTheme.typography.labelSmall,
                             color = RuntimeTheme.colorScheme.onPrimary,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -301,7 +301,7 @@ private fun ExecutionModeOptionItem(
                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = "要求: ${mode.requiredPrivilege}",
+                text = "Requires: ${mode.requiredPrivilege}",
                 style = RuntimeTheme.typography.labelSmall,
                 color = RuntimeTheme.colorScheme.secondary,
             )

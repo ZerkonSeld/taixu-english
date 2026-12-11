@@ -24,23 +24,23 @@ internal fun GuiSafetySettingsSection(
     onUpdateUnlocks: (GuiSafetyUnlocks) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        RuntimeSectionTitle("GUI 原生安全围栏")
+        RuntimeSectionTitle("GUI native safety fence")
         RuntimeCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
             RuntimeRadioPreference(
-                title = "每次确认（ASK）",
-                summary = "所有涉及支付、转账、删除、授权等敏感按钮每次都要确认",
+                title = "Confirm every time (ASK)",
+                summary = "Every sensitive button involving payment, transfer, deletion, authorization, etc. requires confirmation every time",
                 selected = mode == GuiSafetyMode.ASK,
                 onClick = { onSelectMode(GuiSafetyMode.ASK) },
             )
             RuntimeRadioPreference(
-                title = "按轮次放行（TASK · 推荐）",
-                summary = "同一任务确认一次后放行普通操作，任务结束自动复位",
+                title = "Allow per turn (TASK · recommended)",
+                summary = "After one confirmation in a Task, ordinary actions are allowed; resets automatically when the Task ends",
                 selected = mode == GuiSafetyMode.TASK,
                 onClick = { onSelectMode(GuiSafetyMode.TASK) },
             )
             RuntimeRadioPreference(
-                title = "自动放行（ALWAYS）",
-                summary = "跳过敏感确认按钮拦截；受保护系统页面与密码框硬拦截依然生效",
+                title = "Always allow (ALWAYS)",
+                summary = "Skips sensitive-button confirmation; hard blocks on protected system pages and password fields still apply",
                 selected = mode == GuiSafetyMode.ALWAYS,
                 onClick = { onSelectMode(GuiSafetyMode.ALWAYS) },
             )
@@ -48,28 +48,28 @@ internal fun GuiSafetySettingsSection(
         RuntimeCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
             ToggleRow(
                 icon = RuntimeIconName.Shield,
-                title = "允许操作受保护系统页面",
-                subtitle = "关闭时拦截系统权限弹窗、无障碍/开发者选项、安装包与安全中心（默认关闭）",
+                title = "Allow operating protected system pages",
+                subtitle = "When off, blocks system permission dialogs, accessibility/developer options, package installers and security center (off by default)",
                 checked = unlocks.allowSystemPages,
                 change = { onUpdateUnlocks(unlocks.copy(allowSystemPages = it)) },
             )
             ToggleRow(
                 icon = RuntimeIconName.Shield,
-                title = "允许向秘密字段自动输入",
-                subtitle = "关闭时禁止向密码、支付口令、验证码框粘贴内容（默认关闭）",
+                title = "Allow auto-typing into secret fields",
+                subtitle = "When off, blocks pasting into password, payment PIN and verification code fields (off by default)",
                 checked = unlocks.allowSecretFields,
                 change = { onUpdateUnlocks(unlocks.copy(allowSecretFields = it)) },
             )
             ToggleRow(
                 icon = RuntimeIconName.Terminal,
-                title = "允许操作太墟自身界面",
-                subtitle = "关闭时禁止宿主 GUI 工具点击太墟自身设置或对话界面（默认关闭）",
+                title = "Allow operating TaiXu's own UI",
+                subtitle = "When off, prevents Host GUI tools from tapping TaiXu's own settings or chat screens (off by default)",
                 checked = unlocks.allowOwnApp,
                 change = { onUpdateUnlocks(unlocks.copy(allowOwnApp = it)) },
             )
         }
         Text(
-            "安全围栏会在执行点击与粘贴前拦截 Prompt Injection 诱导，并对密码框在悬浮窗 HUD 中的回显进行 •••• 脱敏。",
+            "The safety fence intercepts Prompt Injection lures before taps and pastes, and masks password field echoes in the floating HUD as ••••.",
             style = RuntimeTheme.typography.bodySmall,
             color = RuntimeTheme.colorScheme.onSurfaceVariant,
         )

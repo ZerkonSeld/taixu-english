@@ -307,9 +307,9 @@ private fun ChiefHeroCard(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = buildString {
-                            append("在岗 $totalBots 位")
-                            if (groupCount > 0) append(" · 群组 $groupCount")
-                            if (activeBotCount > 0) append(" · $activeBotCount 运行中")
+                            append("$totalBots on duty")
+                            if (groupCount > 0) append(" · Groups $groupCount")
+                            if (activeBotCount > 0) append(" · $activeBotCount running")
                         },
                         style = RuntimeTheme.typography.labelMedium,
                         color = RuntimeTheme.colorScheme.primary,

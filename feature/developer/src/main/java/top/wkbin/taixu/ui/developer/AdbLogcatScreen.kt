@@ -94,7 +94,7 @@ fun AdbLogcatScreen(
 
     Scaffold(
         containerColor = RuntimeTheme.colorScheme.background,
-        topBar = { RuntimeTopBar("无线 ADB 与日志抓取", onBack) },
+        topBar = { RuntimeTopBar("Wireless ADB & Log Capture", onBack) },
     ) { innerPadding ->
         Column(
             modifier = Modifier.fillMaxSize().then(runtimeScrollViewport(innerPadding))
@@ -110,14 +110,14 @@ fun AdbLogcatScreen(
                         color = if (connected != null) RuntimeTheme.colorScheme.onSurface else RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("内置无线 ADB 客户端", style = RuntimeTheme.typography.titleMedium)
+                        Text("Built-in wireless ADB client", style = RuntimeTheme.typography.titleMedium)
                         Text(
                             when (val current = adbState) {
-                                EmbeddedAdbManager.ConnectionState.Disconnected -> "未连接"
-                                EmbeddedAdbManager.ConnectionState.Discovering -> "正在通过 mDNS 自动发现调试端口…"
-                                EmbeddedAdbManager.ConnectionState.Pairing -> "正在安全配对…"
-                                EmbeddedAdbManager.ConnectionState.Connecting -> "正在建立 ADB 连接…"
-                                is EmbeddedAdbManager.ConnectionState.Connected -> "已连接：${current.host}:${current.port}"
+                                EmbeddedAdbManager.ConnectionState.Disconnected -> "Not connected"
+                                EmbeddedAdbManager.ConnectionState.Discovering -> "Auto-discovering debug port via mDNS…"
+                                EmbeddedAdbManager.ConnectionState.Pairing -> "Pairing securely…"
+                                EmbeddedAdbManager.ConnectionState.Connecting -> "Establishing ADB connection…"
+                                is EmbeddedAdbManager.ConnectionState.Connected -> "Connected: ${current.host}:${current.port}"
                                 is EmbeddedAdbManager.ConnectionState.Failed -> current.message
                             },
                             style = RuntimeTheme.typography.bodySmall,
@@ -132,12 +132,12 @@ fun AdbLogcatScreen(
                     }
                     StatusBadge(
                         text = when (adbState) {
-                            is EmbeddedAdbManager.ConnectionState.Connected -> "已连接"
-                            EmbeddedAdbManager.ConnectionState.Discovering -> "探测中"
-                            EmbeddedAdbManager.ConnectionState.Pairing -> "配对中"
-                            EmbeddedAdbManager.ConnectionState.Connecting -> "连接中"
-                            is EmbeddedAdbManager.ConnectionState.Failed -> "异常"
-                            EmbeddedAdbManager.ConnectionState.Disconnected -> "未就绪"
+                            is EmbeddedAdbManager.ConnectionState.Connected -> "Connected"
+                            EmbeddedAdbManager.ConnectionState.Discovering -> "Probing"
+                            EmbeddedAdbManager.ConnectionState.Pairing -> "Pairing"
+                            EmbeddedAdbManager.ConnectionState.Connecting -> "Connecting"
+                            is EmbeddedAdbManager.ConnectionState.Failed -> "Error"
+                            EmbeddedAdbManager.ConnectionState.Disconnected -> "Not ready"
                         },
                         color = when (adbState) {
                             is EmbeddedAdbManager.ConnectionState.Connected -> semanticColors().success
@@ -154,7 +154,7 @@ fun AdbLogcatScreen(
 
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "mDNS 自动探测：发现配对端点 ${adbDiscovery.pairingEndpoints.size} 个 · 连接端点 ${adbDiscovery.connectEndpoints.size} 个",
+                    "mDNS auto-probe: ${adbDiscovery.pairingEndpoints.size} pairing endpoints · ${adbDiscovery.connectEndpoints.size} connect endpoints found",
                     style = RuntimeTheme.typography.labelSmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -167,11 +167,11 @@ fun AdbLogcatScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "通知栏配对助手",
+                            "Notification pairing assistant",
                             style = RuntimeTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
                         )
                         Text(
-                            "在系统通知栏常驻展示配对码输入框，支持免切屏快捷输入",
+                            "Shows a persistent pairing code input in the notification shade for quick entry without switching screens",
                             style = RuntimeTheme.typography.bodySmall,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                         )
@@ -183,10 +183,10 @@ fun AdbLogcatScreen(
             }
 
             // ── 2. 配对与重连控制台 ──────────────────────────────────────────
-            SectionHeader("安全配对与连接", "密钥持久化保存在应用私有目录；完成一次配对后无需再查端口")
+            SectionHeader("Secure pairing & connection", "Keys are persisted in the app's private directory; after pairing once you won't need to look up ports again")
             RuntimeCard(Modifier.fillMaxWidth()) {
                 NoticeBanner(
-                    text = "💡 通知栏快捷配对推荐：Android 系统在开启「使用配对码配对设备」弹窗时，切出设置会关闭弹窗并使配对码失效。开启上方「通知栏配对助手」后，可在系统开发者选项弹窗中直接下拉通知栏输入 6 位配对码并提交，无需切屏！",
+                    text = "💡 Notification quick pairing recommended: when Android shows the \"Pair device with pairing code\" dialog, leaving Settings closes the dialog and invalidates the code. With the \"Notification pairing assistant\" above enabled, you can pull down the notification shade right over the developer options dialog, enter the 6-digit pairing code and submit — no screen switching needed!",
                     isError = false,
                 )
                 Spacer(Modifier.height(10.dp))
@@ -199,12 +199,12 @@ fun AdbLogcatScreen(
                             }
                             context.startActivity(intent)
                         }.onFailure {
-                            Toast.makeText(context, "无法直接打开开发者选项，请在系统设置中手动开启", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Cannot open developer options directly; please enable it manually in system settings", Toast.LENGTH_SHORT).show()
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("前往系统开发者选项（开启无线调试）")
+                    Text("Open system developer options (enable wireless debugging)")
                 }
 
                 Spacer(Modifier.height(12.dp))
@@ -214,18 +214,18 @@ fun AdbLogcatScreen(
                         value = pairingCode,
                         onValueChange = { value -> pairingCode = value.filter(Char::isDigit).take(6) },
                         modifier = Modifier.weight(1.1f),
-                        labelText = resolveLocalizedString("6 位配对码"),
-                        placeholder = { Text("例如：123456") },
-                        supportingText = { Text("首次配对时填入") },
+                        labelText = resolveLocalizedString("6-digit pairing code"),
+                        placeholder = { Text("e.g. 123456") },
+                        supportingText = { Text("Required for first pairing") },
                         singleLine = true,
                     )
                     RuntimeFilledTextField(
                         value = explicitPort,
                         onValueChange = { value -> explicitPort = value.filter(Char::isDigit).take(5) },
                         modifier = Modifier.weight(0.9f),
-                        labelText = resolveLocalizedString("连接端口（可选）"),
-                        placeholder = { Text("如：41235") },
-                        supportingText = { Text("留空由 mDNS 探测") },
+                        labelText = resolveLocalizedString("Connect port (optional)"),
+                        placeholder = { Text("e.g. 41235") },
+                        supportingText = { Text("Leave empty to probe via mDNS") },
                         singleLine = true,
                     )
                 }
@@ -237,14 +237,14 @@ fun AdbLogcatScreen(
                         enabled = !adbBusy && pairingCode.length == 6 && (adbDiscovery.pairingEndpoints.isNotEmpty() || explicitPort.isNotBlank()),
                         modifier = Modifier,
                     ) {
-                        Text("完成配对并连接")
+                        Text("Pair and connect")
                     }
                     OutlinedButton(
                         onClick = { viewModel?.connectWirelessAdb(explicitPort.toIntOrNull()) },
                         enabled = !adbBusy && (adbDiscovery.connectEndpoints.isNotEmpty() || explicitPort.isNotBlank() || adbState is EmbeddedAdbManager.ConnectionState.Connected),
                         modifier = Modifier,
                     ) {
-                        Text(if (explicitPort.isNotBlank()) "连接指定端口" else "重新连接")
+                        Text(if (explicitPort.isNotBlank()) "Connect to specified port" else "Reconnect")
                     }
                 }
 
@@ -255,7 +255,7 @@ fun AdbLogcatScreen(
                         enabled = !adbBusy,
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     ) {
-                        Text("重新探测端口", style = RuntimeTheme.typography.labelSmall)
+                        Text("Re-probe port", style = RuntimeTheme.typography.labelSmall)
                     }
                 }
 
@@ -270,13 +270,13 @@ fun AdbLogcatScreen(
             }
 
             // ── 3. 日志抓取工作台 ───────────────────────────────────────────
-            SectionHeader("Logcat 日志抓取", "指定目标应用包名、Tag 与过滤条件，就地抓取与分析运行日志")
+            SectionHeader("Logcat Capture", "Specify target package, Tag and filters to capture and analyze runtime logs on the spot")
             RuntimeCard(Modifier.fillMaxWidth()) {
                 RuntimeFilledTextField(
                     value = logcatPackage,
                     onValueChange = { logcatPackage = it },
                     modifier = Modifier.fillMaxWidth(),
-                    labelText = resolveLocalizedString("目标应用包名（留空抓取全系统）"),
+                    labelText = resolveLocalizedString("Target package name (leave empty for whole system)"),
                     singleLine = true,
                 )
                 Spacer(Modifier.height(6.dp))
@@ -284,12 +284,12 @@ fun AdbLogcatScreen(
                     FilledTonalButton(
                         onClick = { logcatPackage = "top.wkbin.taixu" },
                     ) {
-                        Text("填入太墟")
+                        Text("Use TaiXu")
                     }
                     OutlinedButton(
                         onClick = { logcatPackage = "" },
                     ) {
-                        Text("全系统日志")
+                        Text("System-wide logs")
                     }
                 }
                 Spacer(Modifier.height(10.dp))
@@ -299,14 +299,14 @@ fun AdbLogcatScreen(
                         value = logcatTag,
                         onValueChange = { logcatTag = it },
                         modifier = Modifier.weight(1f),
-                        labelText = resolveLocalizedString("Tag 过滤（可选）"),
+                        labelText = resolveLocalizedString("Tag filter (optional)"),
                         singleLine = true,
                     )
                     RuntimeFilledTextField(
                         value = logcatLines,
                         onValueChange = { logcatLines = it.filter(Char::isDigit).take(4) },
                         modifier = Modifier.weight(0.6f),
-                        labelText = resolveLocalizedString("行数"),
+                        labelText = resolveLocalizedString("Lines"),
                         singleLine = true,
                     )
                 }
@@ -316,12 +316,12 @@ fun AdbLogcatScreen(
                     value = logcatKeyword,
                     onValueChange = { logcatKeyword = it },
                     modifier = Modifier.fillMaxWidth(),
-                    labelText = resolveLocalizedString("关键词过滤（可选，忽略大小写）"),
+                    labelText = resolveLocalizedString("Keyword filter (optional, case-insensitive)"),
                     singleLine = true,
                 )
                 Spacer(Modifier.height(10.dp))
 
-                Text("日志等级", style = RuntimeTheme.typography.labelMedium, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+                Text("Log level", style = RuntimeTheme.typography.labelMedium, color = RuntimeTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf('V' to "Verbose", 'D' to "Debug", 'I' to "Info", 'W' to "Warn", 'E' to "Error", 'F' to "Fatal").forEach { (priority, _) ->
@@ -360,19 +360,19 @@ fun AdbLogcatScreen(
                         enabled = connected != null && !adbBusy,
                         modifier = Modifier,
                     ) {
-                        Text("抓取日志")
+                        Text("Capture logs")
                     }
                     OutlinedButton(
                         onClick = { viewModel?.clearDeviceLogcat() },
                         enabled = connected != null && !adbBusy,
                     ) {
-                        Text("清空缓冲区")
+                        Text("Clear buffer")
                     }
                 }
 
                 if (logcatOutput.isNotBlank()) {
                     Spacer(Modifier.height(14.dp))
-                    Text("抓取结果", style = RuntimeTheme.typography.labelLarge)
+                    Text("Capture result", style = RuntimeTheme.typography.labelLarge)
                     Spacer(Modifier.height(6.dp))
                     Surface(
                         modifier = Modifier
@@ -400,22 +400,22 @@ fun AdbLogcatScreen(
                         onClick = {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             clipboard.setPrimaryClip(ClipData.newPlainText("Logcat", logcatOutput))
-                            Toast.makeText(context, "日志已复制到剪贴板", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Logs copied to clipboard", Toast.LENGTH_SHORT).show()
                         },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("复制完整日志")
+                        Text("Copy full log")
                     }
                 }
             }
 
             // ── 4. 沙箱 CLI 与 Agent 联动说明 ──────────────────────────────
-            SectionHeader("沙箱终端与 Agent 联动", "在 Linux 命令行或 AI 对话中直接调用")
+            SectionHeader("Sandbox Terminal & Agent integration", "Call directly from the Linux command line or AI chat")
             RuntimeCard(Modifier.fillMaxWidth()) {
                 Text(
-                    "• 终端命令：已预置 logcat-grabber <包名>、logcat-tail <包名> 与 logcat-export <包名> <路径>\n" +
-                    "• 宿主接口：通过 taixu-host logcat 跨沙箱直接调用\n" +
-                    "• AI 协同：在智枢对话中直接吩咐 Agent“帮我抓取崩溃日志”，将自动调用 host.logcat 工具分析排查",
+                    "• Terminal commands: preinstalled logcat-grabber <package>, logcat-tail <package> and logcat-export <package> <path>\n" +
+                    "• Host interface: call directly across the sandbox via taixu-host logcat\n" +
+                    "• AI collaboration: just tell the Agent in Hub chat \"grab the crash logs for me\" and it will automatically call the host.logcat tool to analyze and troubleshoot",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )

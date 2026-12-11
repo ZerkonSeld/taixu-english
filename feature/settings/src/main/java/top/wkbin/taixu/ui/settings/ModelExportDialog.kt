@@ -51,7 +51,7 @@ fun ModelExportDialog(
                         val output = context.contentResolver.openOutputStream(uri) ?: error("Export destination unavailable")
                         output.bufferedWriter().use { it.write(content) }
                     }
-                    Toast.makeText(context, "导出文件保存成功", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "Export file saved successfully", Toast.LENGTH_SHORT).show()
                     onDismiss()
                 } catch (cancelled: CancellationException) { throw cancelled
                 } catch (_: Exception) { failed = true
@@ -82,42 +82,42 @@ fun ModelExportDialog(
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 RuntimeCheckbox(checked = includeKeys, enabled = !busy, onCheckedChange = null)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("包含 API Key 与自定义请求头", style = RuntimeTheme.typography.bodyLarge)
-                    Text(if (includeKeys) "包含敏感凭据，请妥善保管，切勿公开发送" else "默认不导出 API Key 与任何自定义请求头",
+                    Text("Include API Key and custom request headers", style = RuntimeTheme.typography.bodyLarge)
+                    Text(if (includeKeys) "Contains sensitive credentials; keep it safe and never share it publicly" else "API Keys and custom request headers are not exported by default",
                         style = RuntimeTheme.typography.bodyMedium,
                         color = if (includeKeys) RuntimeTheme.colorScheme.error else RuntimeTheme.colorScheme.onSurfaceVariant)
                 }
             }
             RuntimeCard(contentPadding = PaddingValues(0.dp), shape = RuntimeTheme.shapes.extraLarge,
                 containerColor = RuntimeTheme.colorScheme.surfaceContainer) {
-                SettingsRow(RuntimeIconName.Copy, "复制 JSON", "复制配置到剪贴板", enabled = !busy, onClick = {
+                SettingsRow(RuntimeIconName.Copy, "Copy JSON", "Copy config to clipboard", enabled = !busy, onClick = {
                     generate { content ->
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                             ?: error("Clipboard unavailable")
                         clipboard.setPrimaryClip(ClipData.newPlainText("TaiXu Model Config", content))
-                        Toast.makeText(context, "已复制 JSON 配置到剪贴板", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "JSON config copied to clipboard", Toast.LENGTH_SHORT).show()
                         onDismiss()
                     }
                 })
-                SettingsRow(RuntimeIconName.Document, "保存为文件", defaultFileName, enabled = !busy, onClick = {
+                SettingsRow(RuntimeIconName.Document, "Save as file", defaultFileName, enabled = !busy, onClick = {
                     generate { content -> pendingFile = content; createFile.launch(defaultFileName) }
                 })
-                SettingsRow(RuntimeIconName.OpenInNew, "系统分享", "选择分享配置的应用", enabled = !busy, onClick = {
+                SettingsRow(RuntimeIconName.OpenInNew, "System share", "Choose an app to share the config", enabled = !busy, onClick = {
                     generate { content ->
                         val intent = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"; putExtra(Intent.EXTRA_SUBJECT, "TaiXu Model Profiles")
                             putExtra(Intent.EXTRA_TEXT, content)
                         }
-                        context.startActivity(Intent.createChooser(intent, "分享模型配置"))
+                        context.startActivity(Intent.createChooser(intent, "Share Model config"))
                         onDismiss()
                     }
                 })
             }
             if (busy) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 RuntimeCircularProgressIndicator(Modifier.size(24.dp))
-                Text("正在导出配置…", style = RuntimeTheme.typography.bodyMedium)
+                Text("Exporting config…", style = RuntimeTheme.typography.bodyMedium)
             }
-            if (failed) Text("导出失败，请检查凭据、配置及文件访问权限后重试", color = RuntimeTheme.colorScheme.error,
+            if (failed) Text("Export failed; check credentials, config and file access permissions and try again", color = RuntimeTheme.colorScheme.error,
                 style = RuntimeTheme.typography.bodyMedium)
         }
     }

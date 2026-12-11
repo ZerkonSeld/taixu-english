@@ -15,14 +15,14 @@ internal fun TaskCapabilityGrantSummary(task: BotAssignment, now: Long) {
 
 internal fun taskCapabilityGrantSummary(task: BotAssignment, now: Long): String? {
     val grant = task.capabilityGrant ?: return null
-    if (!grant.matches(task)) return "MCP 授权记录异常，调用已受限。"
+    if (!grant.matches(task)) return "MCP authorization record is abnormal; calls are restricted."
     val policy = grant.policy
-    val services = policy.servers?.let { "${it.size} 个服务" } ?: "全部服务"
-    val deadline = policy.expiresAt?.let { "截止 ${formatCapabilityDeadline(it)}" } ?: "创建记录不限时"
+    val services = policy.servers?.let { "${it.size} services" } ?: "All services"
+    val deadline = policy.expiresAt?.let { "Expires ${formatCapabilityDeadline(it)}" } ?: "Creation record has no time limit"
     val state = when {
-        policy.isExpired(now) -> "期限已到，MCP 调用已受限。"
-        !task.status.isActive -> "任务处于非执行状态，MCP 调用已受限。"
-        else -> "执行前还会核验最新成员配置与父任务状态。"
+        policy.isExpired(now) -> "Time limit reached; MCP calls are restricted."
+        !task.status.isActive -> "Task is not in an executing state; MCP calls are restricted."
+        else -> "The latest member configuration and parent task state are also verified before execution."
     }
-    return "创建时的 MCP 权限上限\n$services，${policy.tools.size} 个服务设有工具限制，$deadline。\n$state"
+    return "MCP permission cap at creation\n$services, ${policy.tools.size} services have tool restrictions, $deadline.\n$state"
 }

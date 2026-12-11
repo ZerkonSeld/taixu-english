@@ -87,7 +87,7 @@ internal fun rememberComposerVoiceInput(onResult: (String) -> Unit): ComposerVoi
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         handle.needsSetup = false
-        handle.hint = if (granted) "已授权，再按住我说话" else "需要麦克风权限才能语音输入"
+        handle.hint = if (granted) "Authorized, hold me again to talk" else "Microphone permission is required for voice input"
     }
 
     handle = remember {
@@ -107,7 +107,7 @@ internal fun rememberComposerVoiceInput(onResult: (String) -> Unit): ComposerVoi
                     if (recorder.start()) {
                         handle.listening = true
                     } else {
-                        handle.hint = "无法启动麦克风录音"
+                        handle.hint = "Unable to start microphone recording"
                     }
                     return@ComposerVoiceInput
                 }
@@ -116,7 +116,7 @@ internal fun rememberComposerVoiceInput(onResult: (String) -> Unit): ComposerVoi
                 val recognizer = createBestSystemRecognizer(context, recognizerHolder)
                 if (recognizer == null) {
                     handle.needsSetup = true
-                    handle.hint = "系统无语音引擎，点我配置"
+                    handle.hint = "No system speech engine, tap me to configure"
                     return@ComposerVoiceInput
                 }
 
@@ -134,25 +134,25 @@ internal fun rememberComposerVoiceInput(onResult: (String) -> Unit): ComposerVoi
                         val text = results.firstText()?.trim().orEmpty()
                         handle.listening = false
                         handle.partial = ""
-                        if (text.isNotEmpty()) latestOnResult(text) else handle.hint = "没听清，再说一次？"
+                        if (text.isNotEmpty()) latestOnResult(text) else handle.hint = "Didn't catch that, say it again?"
                     }
                     override fun onError(error: Int) {
                         handle.listening = false
                         handle.partial = ""
                         when (error) {
                             SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> {
-                                handle.hint = "没听清，再说一次？"
+                                handle.hint = "Didn't catch that, say it again?"
                             }
                             SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
-                                handle.hint = "需要麦克风权限才能语音输入"
+                                handle.hint = "Microphone permission is required for voice input"
                             }
                             SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> {
                                 handle.needsSetup = true
-                                handle.hint = "系统语音需联网，点我改用云端转写"
+                                handle.hint = "System speech needs internet, tap me to use cloud transcription"
                             }
                             else -> {
                                 handle.needsSetup = true
-                                handle.hint = "系统无语音引擎，点我配置"
+                                handle.hint = "No system speech engine, tap me to configure"
                             }
                         }
                     }
@@ -166,7 +166,7 @@ internal fun rememberComposerVoiceInput(onResult: (String) -> Unit): ComposerVoi
                     .onSuccess { handle.listening = true }
                     .onFailure {
                         handle.needsSetup = true
-                        handle.hint = "系统无语音引擎，点我配置"
+                        handle.hint = "No system speech engine, tap me to configure"
                     }
             },
             stopImpl = {
@@ -179,7 +179,7 @@ internal fun rememberComposerVoiceInput(onResult: (String) -> Unit): ComposerVoi
                         try {
                             val wav = recorder.stopToWav()
                             if (wav == null) {
-                                handle.hint = "说话时间太短"
+                                handle.hint = "Speech too short"
                                 return@launch
                             }
                             when (
@@ -190,7 +190,7 @@ internal fun rememberComposerVoiceInput(onResult: (String) -> Unit): ComposerVoi
                             ) {
                                 is TranscriptionOutcome.Success -> latestOnResult(out.text)
                                 is TranscriptionOutcome.Failure -> {
-                                    handle.needsSetup = out.message.contains("认证") || out.message.contains("地址") || out.message.contains("404")
+                                    handle.needsSetup = out.message.contains("authentication") || out.message.contains("URL") || out.message.contains("404")
                                     handle.hint = out.message
                                 }
                             }
@@ -207,7 +207,7 @@ internal fun rememberComposerVoiceInput(onResult: (String) -> Unit): ComposerVoi
                 handle.listening = false
                 handle.partial = ""
                 if (wasListening) {
-                    handle.hint = "已取消语音"
+                    handle.hint = "Voice cancelled"
                     if (activeModeRemote) recorder.cancel() else runCatching { recognizerHolder[0]?.cancel() }
                 }
             },

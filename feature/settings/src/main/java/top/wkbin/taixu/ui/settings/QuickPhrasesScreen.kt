@@ -62,11 +62,11 @@ fun QuickPhrasesScreen(
     val pendingDeletePhrase = pendingDeletePhraseId?.let { id -> phrases.firstOrNull { it.id == id } }
 
     val filterOptions = listOf(
-        "ALL" to "全部 (${phrases.size})",
-        "GENERAL" to "通用",
+        "ALL" to "All (${phrases.size})",
+        "GENERAL" to "General",
         "ANDROID" to "Android",
         "FLUTTER" to "Flutter",
-        "REVERSE" to "逆向分析",
+        "REVERSE" to "Reverse Engineering",
     )
 
     val filteredPhrases = remember(phrases, selectedFilter) {
@@ -83,8 +83,8 @@ fun QuickPhrasesScreen(
     if (showResetDialog) {
         RuntimeAlertDialog(
             onDismissRequest = { showResetDialog = false },
-            title = { Text("重置快捷短语预设", fontWeight = FontWeight.Medium) },
-            text = { Text("确定要恢复出厂默认的快捷短语与指令吗？这将清除你自定义添加的短语。") },
+            title = { Text("Reset Quick Phrase Presets", fontWeight = FontWeight.Medium) },
+            text = { Text("Restore the factory default quick phrases and commands? This will remove phrases you added.") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -92,12 +92,12 @@ fun QuickPhrasesScreen(
                         showResetDialog = false
                     },
                 ) {
-                    Text("确认重置")
+                    Text("Confirm reset")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showResetDialog = false }) {
-                    Text("取消")
+                    Text("Cancel")
                 }
             },
         )
@@ -129,8 +129,8 @@ fun QuickPhrasesScreen(
     pendingDeletePhrase?.let { phrase ->
         RuntimeAlertDialog(
             onDismissRequest = { pendingDeletePhraseId = null },
-            title = { Text("删除快捷短语", fontWeight = FontWeight.Medium) },
-            text = { Text("确定要删除「${phrase.title}」吗？删除后不可恢复。") },
+            title = { Text("Delete Quick Phrase", fontWeight = FontWeight.Medium) },
+            text = { Text("Delete \"${phrase.title}\"? This cannot be undone.") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -138,12 +138,12 @@ fun QuickPhrasesScreen(
                         pendingDeletePhraseId = null
                     },
                 ) {
-                    Text("确认删除")
+                    Text("Confirm delete")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pendingDeletePhraseId = null }) {
-                    Text("取消")
+                    Text("Cancel")
                 }
             },
         )
@@ -154,13 +154,13 @@ fun QuickPhrasesScreen(
         containerColor = RuntimeTheme.colorScheme.surface,
         topBar = {
             RuntimeTopBar(
-                title = "快捷短语与常用指令",
+                title = "Quick phrases & common commands",
                 onBack = onBack,
                 scrollBehavior = scrollBehavior,
                 actions = {
                     IconButton(
                         onClick = { showResetDialog = true },
-                        contentDescription = "重置快捷短语预设",
+                        contentDescription = "Reset Quick Phrase Presets",
                     ) {
                         RuntimeIcon(
                             name = RuntimeIconName.Refresh,
@@ -170,7 +170,7 @@ fun QuickPhrasesScreen(
                     }
                     IconButton(
                         onClick = { isCreating = true },
-                        contentDescription = "新增快捷短语",
+                        contentDescription = "New Quick Phrase",
                     ) {
                         RuntimeIcon(
                             name = RuntimeIconName.Plus,
@@ -231,12 +231,12 @@ fun QuickPhrasesScreen(
                             tint = RuntimeTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                         )
                         Text(
-                            text = "暂无匹配的快捷短语",
+                            text = "No matching quick phrases",
                             style = RuntimeTheme.typography.bodyMedium,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                         )
                         Button(onClick = { isCreating = true }) {
-                            Text("添加首条快捷短语")
+                            Text("Add First Quick Phrase")
                         }
                     }
                 }

@@ -20,14 +20,14 @@ internal fun TeamReferenceDialog(groups: List<BotMemberGroup>, members: List<Bot
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val available = groups.filter { it.publishedSnapshot != null }
-    RuntimeAlertDialog(onDismissRequest = { if (!saving) onDismiss() }, title = { Text("引用团队组") }, text = {
+    RuntimeAlertDialog(onDismissRequest = { if (!saving) onDismiss() }, title = { Text("Use team group") }, text = {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("群聊引用已发布的团队版本。草稿和新发布不会自动改变本群；有未结束任务时暂不能切换。", style = RuntimeTheme.typography.bodySmall)
-            if (available.isEmpty()) Text("请先在团队组中保存并发布，或从市场导入团队模板。")
+            Text("Group chats reference a published team version. Drafts and new releases do not change this group automatically; switching is unavailable while tasks are unfinished.", style = RuntimeTheme.typography.bodySmall)
+            if (available.isEmpty()) Text("Save and publish in the team group first, or import a team template from the marketplace.")
             available.forEach { group ->
                 RuntimeCard(modifier = Modifier.fillMaxWidth(), onClick = { if (!saving) selected = group.id }) {
                     Text((if (selected == group.id) "✓ " else "") + group.name, style = RuntimeTheme.typography.titleSmall)
-                    Text("v${group.publishedVersion} · ${group.publishedSnapshot?.memberIds?.size ?: 0} 名成员")
+                    Text("v${group.publishedVersion} · ${group.publishedSnapshot?.memberIds?.size ?: 0} members")
                 }
             }
             available.firstOrNull { it.id == selected }?.let { group ->
@@ -41,8 +41,8 @@ internal fun TeamReferenceDialog(groups: List<BotMemberGroup>, members: List<Bot
             try { onSelect(requireNotNull(selected)); onDismiss() } catch (failure: Exception) { error = failure.message }
             finally { saving = false }
         }
-    }) { Text(if (saving) "引用中…" else "引用团队") } },
-        dismissButton = { RuntimeTextButton(enabled = !saving, onClick = onDismiss) { Text("取消") } })
+    }) { Text(if (saving) "Referencing…" else "Reference team") } },
+        dismissButton = { RuntimeTextButton(enabled = !saving, onClick = onDismiss) { Text("Cancel") } })
 }
 
 @Composable
@@ -54,9 +54,9 @@ internal fun TeamGraphDialog(team: GroupTeam, governance: GroupGovernance, membe
 
 @Composable
 internal fun ProposalRecordsDialog(proposals: List<GroupProposal>, onDismiss: () -> Unit) {
-    RuntimeAlertDialog(onDismissRequest = onDismiss, title = { Text("本群方案审议记录") }, text = {
+    RuntimeAlertDialog(onDismissRequest = onDismiss, title = { Text("Proposal review records for this group") }, text = {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (proposals.isEmpty()) Text("暂无方案记录。规则由团队组提供，各群的方案和审核结果独立保存。")
+            if (proposals.isEmpty()) Text("No proposal records yet. Rules come from the team group; each group's proposals and review results are stored separately.")
             proposals.take(40).forEach { proposal -> RuntimeCard(modifier = Modifier.fillMaxWidth()) {
                 Column {
                     Text("${proposal.rule.name} · v${proposal.version} · ${proposal.decision}", style = RuntimeTheme.typography.titleSmall)
@@ -64,5 +64,5 @@ internal fun ProposalRecordsDialog(proposals: List<GroupProposal>, onDismiss: ()
                 }
             } }
         }
-    }, confirmButton = { RuntimeTextButton(onClick = onDismiss) { Text("关闭") } })
+    }, confirmButton = { RuntimeTextButton(onClick = onDismiss) { Text("Close") } })
 }

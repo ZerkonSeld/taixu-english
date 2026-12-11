@@ -34,12 +34,12 @@ internal fun PhoneSystemIntegrationSection(
     val context = LocalContext.current
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        RuntimeSectionTitle("通知读取与后台静音防断网")
+        RuntimeSectionTitle("Notification Access & Silent Background Keep-alive")
 
         RuntimeCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
             ToggleRow(
                 icon = RuntimeIconName.Chat,
-                title = "系统通知收件箱（Agent 只读）",
+                title = "System Notification Inbox (Agent read-only)",
                 subtitle = noticeStatus,
                 checked = noticeEnabled,
                 change = onToggleNoticeInbox,
@@ -54,12 +54,12 @@ internal fun PhoneSystemIntegrationSection(
                 ) {
                     if (!noticeGranted) {
                         NoticeBanner(
-                            text = "尚未授予系统「通知使用权」，智能体暂时无法接收外部通知。请前往系统设置授予权限。",
+                            text = "System \"Notification access\" has not been granted, so the Agent cannot receive external notifications yet. Please grant the permission in system Settings.",
                             isError = true,
                         )
                     } else {
                         Text(
-                            "仅在设备解锁时供只读查询近期通知；验证码、动态码、密码及常驻前台通知均在本地直接拦截，绝不进入收件箱。",
+                            "Recent notifications are available for read-only queries only while the device is unlocked; verification codes, OTPs, passwords and persistent foreground notifications are blocked locally and never enter the inbox.",
                             style = RuntimeTheme.typography.bodySmall,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                         )
@@ -68,14 +68,14 @@ internal fun PhoneSystemIntegrationSection(
                         RuntimeOutlinedButton(
                             onClick = {
                                 if (!NoticeInboxCenter.openListenerSettings(context)) {
-                                    Toast.makeText(context, "无法直接跳转系统设置，请在系统「通知使用权」中手动开启太墟", Toast.LENGTH_LONG).show()
+                                    Toast.makeText(context, "Unable to open system Settings directly; please enable TaiXu manually under system \"Notification access\"", Toast.LENGTH_LONG).show()
                                 }
                             },
                         ) {
-                            Text(if (noticeGranted) "通知使用权设置" else "开启通知使用权")
+                            Text(if (noticeGranted) "Notification Access Settings" else "Enable Notification Access")
                         }
                         RuntimeOutlinedButton(onClick = onClearNoticeInbox) {
-                            Text("清空缓存通知")
+                            Text("Clear Cached Notifications")
                         }
                     }
                 }
@@ -85,7 +85,7 @@ internal fun PhoneSystemIntegrationSection(
         RuntimeCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
             ToggleRow(
                 icon = RuntimeIconName.Battery,
-                title = "后台任务静音防断网保活",
+                title = "Silent Background Keep-alive for Tasks",
                 subtitle = silentAudioStatus,
                 checked = silentAudioEnabled,
                 change = onToggleSilentAudio,

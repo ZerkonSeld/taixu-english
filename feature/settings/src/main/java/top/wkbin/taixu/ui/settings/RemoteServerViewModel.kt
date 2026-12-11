@@ -51,21 +51,21 @@ class RemoteServerViewModel(private val repository: RemoteServerRepository, priv
         viewModelScope.launch {
             try {
                 trusted.validate()
-                require(credentials.secret.isNotBlank()) { "请输入密码或私钥" }
+                require(credentials.secret.isNotBlank()) { "Please enter a password or private key" }
                 connector.test(trusted, credentials)
                 verified = Pending(trusted, credentials, save)
                 if (save) repository.save(trusted, credentials)
-                state.value = RemoteConnectionState(saved = save, tested = true, message = if (save) null else "连接测试成功，尚未保存")
+                state.value = RemoteConnectionState(saved = save, tested = true, message = if (save) null else "Connection test succeeded, not saved yet")
             } catch (e: CancellationException) { throw e }
             catch (e: HostKeyConfirmationRequired) {
                 pending = Pending(server, credentials, save)
                 state.value = RemoteConnectionState(fingerprint = e.fingerprint)
             } catch (e: SshConnectionException) {
-                state.value = RemoteConnectionState(message = e.message ?: "连接失败：请检查网络、认证信息、主机指纹和远程目录。")
+                state.value = RemoteConnectionState(message = e.message ?: "Connection failed: check the network, credentials, host fingerprint and remote directory.")
             } catch (e: IllegalArgumentException) {
-                state.value = RemoteConnectionState(message = e.message ?: "连接配置无效")
+                state.value = RemoteConnectionState(message = e.message ?: "Invalid connection configuration")
             } catch (e: Exception) {
-                state.value = RemoteConnectionState(message = "连接失败：请检查网络、认证信息、主机指纹和远程目录。")
+                state.value = RemoteConnectionState(message = "Connection failed: check the network, credentials, host fingerprint and remote directory.")
             }
         }
     }
@@ -75,7 +75,7 @@ class RemoteServerViewModel(private val repository: RemoteServerRepository, priv
         viewModelScope.launch {
             try { block() }
             catch (e: CancellationException) { throw e }
-            catch (e: Exception) { state.value = RemoteConnectionState(message = "服务器配置保存失败") }
+            catch (e: Exception) { state.value = RemoteConnectionState(message = "Failed to save server configuration") }
         }
     }
     fun clear() { if (!state.value.busy) { pending = null; verified = null; state.value = RemoteConnectionState() } }

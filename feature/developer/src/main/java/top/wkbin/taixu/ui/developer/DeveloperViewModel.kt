@@ -108,11 +108,11 @@ class DeveloperViewModel(
         if (_adbBusy.value) return
         viewModelScope.launch {
             _adbBusy.value = true
-            _adbMessage.value = if (pairingPort != null) "正在使用指定配对端口 $pairingPort 进行安全配对…" else "正在使用自动发现的配对端口进行安全配对…"
+            _adbMessage.value = if (pairingPort != null) "Pairing securely using specified pairing port $pairingPort…" else "Pairing securely using auto-discovered pairing port…"
             val result = embeddedAdbManager.pair(pairingPort, code.trim())
             _adbMessage.value = result.fold(
-                onSuccess = { "配对并连接成功；密钥已安全保存，后续将自动发现端口并重连。" },
-                onFailure = { it.message ?: "无线 ADB 配对失败" },
+                onSuccess = { "Paired and connected; key saved securely, ports will be auto-discovered for reconnection from now on." },
+                onFailure = { it.message ?: "Wireless ADB pairing failed" },
             )
             _adbBusy.value = false
         }
@@ -122,11 +122,11 @@ class DeveloperViewModel(
         if (_adbBusy.value) return
         viewModelScope.launch {
             _adbBusy.value = true
-            _adbMessage.value = if (explicitPort != null) "正在连接指定端口 $explicitPort…" else "正在连接自动发现的无线调试端口…"
+            _adbMessage.value = if (explicitPort != null) "Connecting to specified port $explicitPort…" else "Connecting to auto-discovered wireless debugging port…"
             val result = embeddedAdbManager.connect(explicitPort)
             _adbMessage.value = result.fold(
-                onSuccess = { "无线 ADB 已连接。" },
-                onFailure = { it.message ?: "无线 ADB 连接失败" },
+                onSuccess = { "Wireless ADB connected." },
+                onFailure = { it.message ?: "Wireless ADB connection failed" },
             )
             _adbBusy.value = false
         }
@@ -134,23 +134,23 @@ class DeveloperViewModel(
 
     fun restartAdbDiscovery() {
         embeddedAdbManager.restartDiscovery()
-        _adbMessage.value = "已重新启动 mDNS 端口探测。"
+        _adbMessage.value = "mDNS port probing restarted."
     }
 
     fun captureLogcat(packageName: String, tag: String, priority: Char, keyword: String, lines: Int) {
         if (_adbBusy.value) return
         viewModelScope.launch {
             _adbBusy.value = true
-            _adbMessage.value = "正在抓取日志…"
+            _adbMessage.value = "Capturing logs…"
             runCatching {
                 embeddedAdbManager.captureLogcat(
                     EmbeddedAdbManager.LogcatRequest(packageName.trim(), tag.trim(), priority, keyword, lines),
                 )
             }.onSuccess { result ->
                 _logcatOutput.value = result.output
-                _adbMessage.value = if (result.success) "日志抓取完成。" else result.output
+                _adbMessage.value = if (result.success) "Log capture complete." else result.output
             }.onFailure { error ->
-                _adbMessage.value = error.message ?: "日志抓取失败"
+                _adbMessage.value = error.message ?: "Log capture failed"
             }
             _adbBusy.value = false
         }
@@ -162,7 +162,7 @@ class DeveloperViewModel(
             _adbBusy.value = true
             val result = embeddedAdbManager.clearLogcat()
             if (result.success) _logcatOutput.value = ""
-            _adbMessage.value = if (result.success) "设备 Logcat 缓冲区已清空。" else result.output
+            _adbMessage.value = if (result.success) "Device Logcat buffer cleared." else result.output
             _adbBusy.value = false
         }
     }
@@ -209,19 +209,19 @@ class DeveloperViewModel(
     fun clearAgentLogs() {
         logger.clearAgentLogs()
         refreshAgentLogSize()
-        setMessage("智能体日志已清空。")
+        setMessage("Agent log cleared.")
     }
 
     fun saveRegistryConfig(manifestUrl: String, signatureUrl: String, publicKey: String) {
         viewModelScope.launch {
             registryPreferences.setRegistryConfig(manifestUrl, signatureUrl, publicKey)
-            setRegistryStatus("工具清单配置已保存。")
+            setRegistryStatus("Tool manifest configuration saved.")
         }
     }
 
     fun updateRegistry() {
         viewModelScope.launch {
-            setRegistryStatus("正在下载并验证工具清单…")
+            setRegistryStatus("Downloading and verifying tool manifest…")
             val request = SignedRegistryRequest(
                 manifestUrl = registryManifestUrl.value,
                 signatureUrl = registrySignatureUrl.value,
@@ -230,10 +230,10 @@ class DeveloperViewModel(
             val result = toolRegistry.updateSigned(request)
             if (result.isSuccess) {
                 toolManager.syncRegistry()
-                setRegistryStatus("工具清单已更新：${result.getOrNull()} 个工具。")
+                setRegistryStatus("Tool manifest updated: ${result.getOrNull()} tools.")
             } else {
                 logger.e("Registry update failed: ${result.errorOrNull()?.message}")
-                setRegistryStatus("工具清单更新失败，请检查清单地址、签名与公钥配置", isError = true)
+                setRegistryStatus("Tool manifest update failed; check manifest URL, signature and public key configuration", isError = true)
             }
         }
     }
@@ -256,10 +256,10 @@ class DeveloperViewModel(
             _busy.value = true
             try {
                 when (val result = linuxRuntime.initialize()) {
-                    is AppResult.Success -> setMessage("初始化完成。")
+                    is AppResult.Success -> setMessage("Initialization complete.")
                     is AppResult.Failure -> {
                         logger.e("Runtime initialize failed: ${result.error.message}")
-                        setMessage("初始化失败，请检查网络与存储空间后重试", isError = true)
+                        setMessage("Initialization failed; check network and storage, then retry", isError = true)
                     }
                 }
             } finally {
@@ -282,16 +282,16 @@ class DeveloperViewModel(
             runCatching { linuxRuntime.updateRootfs() }
                 .onSuccess { result ->
                     if (result.isSuccess) {
-                        setMessage("RootFS 更新完成，用户数据已保留。")
+                        setMessage("RootFS update complete; user data preserved.")
                     } else {
                         logger.e("RootFS update failed: ${result.errorOrNull()?.message}")
-                        setMessage("RootFS 更新失败，已自动恢复旧版本；请稍后重试", isError = true)
+                        setMessage("RootFS update failed; old version restored automatically. Please retry later", isError = true)
                     }
                     refreshRootfsVersion()
                 }
                 .onFailure { throwable ->
                     logger.e("RootFS update failed", throwable)
-                    setMessage("RootFS 更新失败，请检查网络后重试", isError = true)
+                    setMessage("RootFS update failed; check network and retry", isError = true)
                 }
             _busy.value = false
         }
@@ -301,25 +301,25 @@ class DeveloperViewModel(
         if (_busy.value || linuxRuntime.state.value !is RuntimeState.Ready) return
         viewModelScope.launch {
             _busy.value = true
-            setMessage("正在检查 RootFS 的 OCI manifest…")
+            setMessage("Checking RootFS OCI manifest…")
             runCatching { linuxRuntime.checkRootfsUpdate() }
                 .onSuccess { result ->
                     if (result.isSuccess) {
                         val info = result.getOrNull()!!
                         _rootfsUpdate.value = info
                         if (info.hasUpdate) {
-                            setMessage("检测到 RootFS 新版本，可以更新。")
+                            setMessage("A new RootFS version was detected and can be updated.")
                         } else {
-                            setMessage("RootFS 已是最新版本。")
+                            setMessage("RootFS is already up to date.")
                         }
                     } else {
                         logger.e("RootFS update check failed: ${result.errorOrNull()?.message}")
-                        setMessage("RootFS 更新检查失败，请检查网络后重试", isError = true)
+                        setMessage("RootFS update check failed; check network and retry", isError = true)
                     }
                 }
                 .onFailure { throwable ->
                     logger.e("RootFS update check failed", throwable)
-                    setMessage("RootFS 更新检查失败，请检查网络后重试", isError = true)
+                    setMessage("RootFS update check failed; check network and retry", isError = true)
                 }
             _busy.value = false
         }
@@ -334,7 +334,7 @@ class DeveloperViewModel(
                 .onSuccess { _health.value = it }
                 .onFailure {
                     logger.e("Health check failed", it)
-                    setMessage("健康检查失败，请确认运行时已就绪后重试", isError = true)
+                    setMessage("Health check failed; make sure the Runtime is ready and retry", isError = true)
                 }
             _busy.value = false
         }
@@ -344,7 +344,7 @@ class DeveloperViewModel(
         viewModelScope.launch {
             runCatching { runtimeManager.unusedRuntimes() }
                 .onSuccess { _unusedRuntimes.value = it }
-                .onFailure { logger.e("读取可清理 Runtime 失败", it) }
+                .onFailure { logger.e("Failed to read cleanable Runtimes", it) }
         }
     }
 
@@ -355,10 +355,10 @@ class DeveloperViewModel(
             _message.value = null
             runCatching { runtimeManager.cleanup(runtimeId) }
                 .onSuccess { result ->
-                    if (result.isSuccess) setMessage("共享 Runtime 已清理。") else setMessage("清理失败，请稍后重试", isError = true)
+                    if (result.isSuccess) setMessage("Shared Runtime cleaned up.") else setMessage("Cleanup failed; please retry later", isError = true)
                     refreshUnusedRuntimes()
                 }
-                .onFailure { logger.e("Runtime cleanup failed", it); setMessage("清理失败，请稍后重试", isError = true) }
+                .onFailure { logger.e("Runtime cleanup failed", it); setMessage("Cleanup failed; please retry later", isError = true) }
             _busy.value = false
         }
     }
@@ -369,7 +369,7 @@ class DeveloperViewModel(
                 linuxRuntime.cleanupDeadBackground()
                 linuxRuntime.listBackground()
             }.onSuccess { _processes.value = it }
-                .onFailure { logger.e("读取后台进程失败", it) }
+                .onFailure { logger.e("Failed to read background processes", it) }
         }
     }
 
@@ -378,7 +378,7 @@ class DeveloperViewModel(
         viewModelScope.launch {
             runCatching { linuxRuntime.stopBackground(processId) }
                 .onSuccess { refreshProcesses() }
-                .onFailure { logger.e("Stop process failed", it); setMessage("停止进程失败，请稍后重试", isError = true) }
+                .onFailure { logger.e("Stop process failed", it); setMessage("Failed to stop process; please retry later", isError = true) }
         }
     }
 
@@ -393,7 +393,7 @@ class DeveloperViewModel(
             val distroId = linuxRuntime.activeDistroId.value
             runCatching {
                 val result = linuxRuntime.resetSandbox(distroId)
-                check(result.isSuccess) { result.errorOrNull()?.message ?: "Linux 环境重置失败" }
+                check(result.isSuccess) { result.errorOrNull()?.message ?: "Linux environment reset failed" }
                 toolManager.resetDistroState(distroId)
                 // A factory-style runtime reset intentionally restarts the
                 // complete first-run flow: environment download, then model
@@ -403,13 +403,13 @@ class DeveloperViewModel(
             }
                 .onSuccess { result ->
                     if (result.isSuccess) {
-                        setMessage("Linux 环境已恢复初始状态，工作区工程未删除。")
+                        setMessage("Linux environment restored to initial state; workspace projects were not deleted.")
                     } else {
                         logger.e("Linux reset failed: ${result.errorOrNull()?.message}")
-                        setMessage("重置失败，请稍后重试", isError = true)
+                        setMessage("Reset failed; please retry later", isError = true)
                     }
                 }
-                .onFailure { logger.e("Linux reset failed", it); setMessage("重置失败，请稍后重试", isError = true) }
+                .onFailure { logger.e("Linux reset failed", it); setMessage("Reset failed; please retry later", isError = true) }
             _busy.value = false
         }
     }
@@ -418,7 +418,7 @@ class DeveloperViewModel(
         if (_busy.value) return
         val command = _commandInput.value.trim()
         if (command.isEmpty()) {
-            setMessage("命令不能为空。", isError = true)
+            setMessage("Command cannot be empty.", isError = true)
             return
         }
         viewModelScope.launch {
@@ -431,7 +431,7 @@ class DeveloperViewModel(
             }.onFailure {
                 logger.e("Command execution failed", it)
                 _commandResult.value = null
-                setMessage("命令执行失败，请检查命令语法与运行时状态", isError = true)
+                setMessage("Command execution failed; check command syntax and Runtime status", isError = true)
             }
             _busy.value = false
         }

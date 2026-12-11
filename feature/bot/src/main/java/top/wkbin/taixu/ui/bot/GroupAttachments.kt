@@ -17,7 +17,7 @@ internal fun pickAttachments(context: Context, uris: List<Uri>): List<GroupAttac
                 Intent.FLAG_GRANT_READ_URI_PERMISSION,
             )
         }
-        var name = uri.lastPathSegment?.substringAfterLast('/') ?: "附件"
+        var name = uri.lastPathSegment?.substringAfterLast('/') ?: "Attachments"
         var size = 0L
         context.contentResolver.query(
             uri,

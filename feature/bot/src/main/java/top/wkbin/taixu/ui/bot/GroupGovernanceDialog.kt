@@ -52,7 +52,7 @@ internal fun GroupGovernanceDialog(policy: GroupGovernance, team: GroupTeam, mem
                     }
                 }
                 RuntimeTextButton(enabled = !saving && members.size >= 3 && draft.size < 20, onClick = {
-                    draft = draft + GroupReviewRule(UUID.randomUUID().toString(), "审议规则", members[0].id, members[1].id, members[2].id)
+                    draft = draft + GroupReviewRule(UUID.randomUUID().toString(), "Review rules", members[0].id, members[1].id, members[2].id)
                 }) { Text(stringResource(R.string.fbot_rule_add)) }
                 if (proposals.isNotEmpty()) Text(stringResource(R.string.fbot_proposals_title), style = RuntimeTheme.typography.titleSmall)
                 proposals.take(40).forEach { proposal ->

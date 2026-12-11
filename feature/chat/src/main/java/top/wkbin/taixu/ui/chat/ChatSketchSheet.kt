@@ -51,7 +51,7 @@ internal fun ChatSketchSheet(
 
     ChatBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text("草图", fontWeight = FontWeight.Medium) },
+        title = { Text("Sketch", fontWeight = FontWeight.Medium) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Canvas(
@@ -90,7 +90,7 @@ internal fun ChatSketchSheet(
                     }
                 }
 
-                RuntimeTextButton(onClick = { strokes.clear() }) { Text("清空") }
+                RuntimeTextButton(onClick = { strokes.clear() }) { Text("Clear") }
             }
         },
         confirmButton = {
@@ -101,10 +101,10 @@ internal fun ChatSketchSheet(
                     onConfirm(uri)
                 },
                 enabled = strokes.isNotEmpty() && canvasSize.width > 0,
-            ) { Text("添加为附件") }
+            ) { Text("Add as attachment") }
         },
         dismissButton = {
-            RuntimeTextButton(onClick = onDismiss) { Text("取消") }
+            RuntimeTextButton(onClick = onDismiss) { Text("Cancel") }
         },
     )
 }

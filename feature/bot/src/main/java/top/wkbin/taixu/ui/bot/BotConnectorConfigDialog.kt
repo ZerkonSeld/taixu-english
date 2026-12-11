@@ -57,7 +57,7 @@ internal fun BotConnectorConfigDialog(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (status.isConnected) StatusBadge("已连接")
+                if (status.isConnected) StatusBadge("Connected")
             }
         },
         text = {
@@ -90,16 +90,16 @@ internal fun BotConnectorConfigDialog(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("网页账号授权", style = RuntimeTheme.typography.titleSmall, maxLines = 1)
-                            if (status.webLoggedIn) StatusBadge("网页已登录")
+                            Text("Web account authorization", style = RuntimeTheme.typography.titleSmall, maxLines = 1)
+                            if (status.webLoggedIn) StatusBadge("Signed in on web")
                         }
                         Text(
-                            text = "在内置浏览器登录账号（支持扫码与二次验证），Bot 即可共享登录态。",
+                            text = "Sign in to your account in the built-in browser (QR code and two-step verification supported), and the Bot can share the sign-in session.",
                             style = RuntimeTheme.typography.labelSmall,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                         )
                         BotSheetActionButton(
-                            text = if (status.webLoggedIn) "查看或切换网页账号" else "打开内置浏览器登录",
+                            text = if (status.webLoggedIn) "View or switch web account" else "Open built-in browser to sign in",
                             leadingIcon = RuntimeIconName.Globe,
                             primary = true,
                             onClick = {
@@ -110,7 +110,7 @@ internal fun BotConnectorConfigDialog(
                         )
                         if (status.webLoggedIn) {
                             Text(
-                                text = "清除该站点登录 Cookie",
+                                text = "Clear sign-in cookies for this site",
                                 style = RuntimeTheme.typography.labelSmall,
                                 color = RuntimeTheme.colorScheme.error,
                                 modifier = Modifier
@@ -142,23 +142,23 @@ internal fun BotConnectorConfigDialog(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("MCP / API 令牌接入", style = RuntimeTheme.typography.titleSmall, maxLines = 1)
+                            Text("MCP / API token access", style = RuntimeTheme.typography.titleSmall, maxLines = 1)
                             when {
-                                status.oauthAuthorized -> StatusBadge("OAuth 已授权")
-                                status.secretConfigured || status.mcpEnabled -> StatusBadge("令牌已配置")
+                                status.oauthAuthorized -> StatusBadge("OAuth authorized")
+                                status.secretConfigured || status.mcpEnabled -> StatusBadge("Token configured")
                             }
                         }
                         RuntimeFilledTextField(
                             value = mcpUrl,
                             onValueChange = { mcpUrl = it },
-                            labelText = "远程 MCP 地址（可选）",
+                            labelText = "Remote MCP URL (optional)",
                             placeholder = { Text("https://mcp.notion.com/mcp") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         if (mcpUrl.trim().startsWith("https://")) {
                             BotSheetActionButton(
-                                text = "OAuth 2.0 一键授权",
+                                text = "OAuth 2.0 one-tap authorization",
                                 primary = false,
                                 onClick = { onStartOAuth(mcpUrl) },
                                 modifier = Modifier.fillMaxWidth(),
@@ -178,8 +178,8 @@ internal fun BotConnectorConfigDialog(
                                 labelText = spec.tokenLabel,
                                 placeholder = {
                                     Text(
-                                        if (status.secretConfigured) "已加密保存（输入新值覆盖）"
-                                        else "粘贴 ${spec.secretEnvKey}…",
+                                        if (status.secretConfigured) "Saved encrypted (enter a new value to overwrite)"
+                                        else "Paste ${spec.secretEnvKey}…",
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
@@ -194,13 +194,13 @@ internal fun BotConnectorConfigDialog(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
-                                    Text("仅当前 Bot 私享", style = RuntimeTheme.typography.bodySmall, maxLines = 1)
+                                    Text("Private to current Bot only", style = RuntimeTheme.typography.bodySmall, maxLines = 1)
                                     RuntimeSwitch(checked = onlyThisBot, onCheckedChange = { onlyThisBot = it })
                                 }
                             }
                         }
                         BotSheetActionButton(
-                            text = "保存令牌并启用",
+                            text = "Save token and enable",
                             enabled = token.isNotBlank() || mcpUrl.isNotBlank(),
                             primary = spec.webLoginUrl == null,
                             onClick = {
@@ -214,7 +214,7 @@ internal fun BotConnectorConfigDialog(
 
                 if (status.secretConfigured || status.mcpEnabled || status.oauthAuthorized) {
                     Text(
-                        text = "断开连接并清除 API/OAuth 凭据",
+                        text = "Disconnect and clear API/OAuth credentials",
                         style = RuntimeTheme.typography.labelSmall,
                         color = RuntimeTheme.colorScheme.error,
                         modifier = Modifier
@@ -229,7 +229,7 @@ internal fun BotConnectorConfigDialog(
             }
         },
         confirmButton = {
-            RuntimeTextButton(onClick = onDismiss) { Text("关闭") }
+            RuntimeTextButton(onClick = onDismiss) { Text("Close") }
         },
     )
 }

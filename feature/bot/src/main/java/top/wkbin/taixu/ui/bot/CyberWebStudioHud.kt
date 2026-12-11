@@ -80,7 +80,7 @@ internal fun CyberWebTopHud(
                         .background(if (busyCount > 0) Color(0xFF0284C7) else Color(0xFF10B981)),
                 )
                 Text(
-                    text = if (busyCount > 0) "$busyCount 协同 · Lv.$level" else "$memberCount 在线 · Lv.$level",
+                    text = if (busyCount > 0) "$busyCount collaborating · Lv.$level" else "$memberCount online · Lv.$level",
                     style = RuntimeTheme.typography.labelSmall,
                     fontWeight = FontWeight.Medium,
                     color = hudInk,
@@ -98,7 +98,7 @@ internal fun CyberWebTopHud(
             modifier = Modifier.testTag("office-task-board"),
         ) {
             Text(
-                text = "看板 $boardCount",
+                text = "Boards $boardCount",
                 style = RuntimeTheme.typography.labelSmall,
                 color = Color(0xFF0284C7),
                 maxLines = 1,

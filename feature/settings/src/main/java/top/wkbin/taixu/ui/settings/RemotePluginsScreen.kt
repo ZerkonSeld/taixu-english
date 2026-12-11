@@ -51,8 +51,8 @@ internal fun RemotePluginsScreen(onBack: () -> Unit, model: RemotePluginsViewMod
             item {
                 RuntimeCard(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("太墟官方插件库", style = RuntimeTheme.typography.titleLarge)
-                        Text("仓库渠道", style = RuntimeTheme.typography.labelLarge)
+                        Text("TaiXu Official Plugin Library", style = RuntimeTheme.typography.titleLarge)
+                        Text("Repository Channel", style = RuntimeTheme.typography.labelLarge)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             PluginLibraryChannel.entries.forEach { channel ->
                                 RuntimeFilterChip(
@@ -63,15 +63,15 @@ internal fun RemotePluginsScreen(onBack: () -> Unit, model: RemotePluginsViewMod
                                 )
                             }
                         }
-                        Text(if (state.channel == PluginLibraryChannel.GITEE) "从 Gitee 下载官方插件，也可切换到 GitHub。" else "从 GitHub 下载官方插件，也可切换到 Gitee。", style = RuntimeTheme.typography.bodySmall)
-                        Text("浏览、下载和更新离线插件。大包支持分片重试，下载完成后确认安装。", style = RuntimeTheme.typography.bodyMedium)
-                        RuntimeFilledTonalButton(onClick = model::refresh, enabled = !state.busy && !importingBusy) { Text("检查更新") }
+                        Text(if (state.channel == PluginLibraryChannel.GITEE) "Download official Plugins from Gitee; you can also switch to GitHub." else "Download official Plugins from GitHub; you can also switch to Gitee.", style = RuntimeTheme.typography.bodySmall)
+                        Text("Browse, download and update offline Plugins. Large packages support chunked retry; confirm installation after download.", style = RuntimeTheme.typography.bodyMedium)
+                        RuntimeFilledTonalButton(onClick = model::refresh, enabled = !state.busy && !importingBusy) { Text("Check for updates") }
                         if (state.operationPluginId == null) state.message?.let { Text(it, color = if (state.error) RuntimeTheme.colorScheme.error else RuntimeTheme.colorScheme.onSurfaceVariant) }
                         if (state.busy && state.operationPluginId == null) {
                             RuntimeLinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                            RuntimeTextButton(onClick = model::cancelDownload) { Text("取消") }
+                            RuntimeTextButton(onClick = model::cancelDownload) { Text("Cancel") }
                         }
-                        if (!state.busy && state.releases.isEmpty() && !state.error) Text("插件库尚未发布兼容插件")
+                        if (!state.busy && state.releases.isEmpty() && !state.error) Text("No compatible Plugins published in the library yet")
                     }
                 }
             }
@@ -84,13 +84,13 @@ internal fun RemotePluginsScreen(onBack: () -> Unit, model: RemotePluginsViewMod
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(release.name, style = RuntimeTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(release.description, style = RuntimeTheme.typography.bodyMedium)
-                        Text("${release.execution} · ${release.version} · ${pluginDownloadSize(release.size)} · ${release.parts.size} 个文件", style = RuntimeTheme.typography.labelMedium)
+                        Text("${release.execution} · ${release.version} · ${pluginDownloadSize(release.size)} · ${release.parts.size} files", style = RuntimeTheme.typography.labelMedium)
                         Text(if (local.installing) stringResource(R.string.plugin_library_installing)
                             else local.version?.let { stringResource(R.string.plugin_library_installed_version, it) }
                                 ?: stringResource(R.string.plugin_library_not_installed), style = RuntimeTheme.typography.bodySmall)
                         if (local.updateAvailable) Text(stringResource(R.string.plugin_library_update_available, release.version),
                             style = RuntimeTheme.typography.labelMedium, color = RuntimeTheme.colorScheme.primary)
-                        if (!available) Text("未同步到 Gitee，可切换至 GitHub 下载", style = RuntimeTheme.typography.bodySmall)
+                        if (!available) Text("Not synced to Gitee; switch to GitHub to download", style = RuntimeTheme.typography.bodySmall)
                         if (ownsOperation) {
                             state.message?.let { Text(it, style = RuntimeTheme.typography.bodySmall,
                                 color = if (state.error) RuntimeTheme.colorScheme.error else RuntimeTheme.colorScheme.onSurfaceVariant) }
@@ -112,18 +112,18 @@ internal fun RemotePluginsScreen(onBack: () -> Unit, model: RemotePluginsViewMod
                         } else RuntimeButton(onClick = { model.download(release) }, enabled = !state.busy && !importingBusy && !local.installing && canInstall && available) {
                             Text(if (local.installing) stringResource(R.string.plugin_library_installing)
                                 else if (local.installed && !local.updateAvailable) stringResource(R.string.plugin_library_installed)
-                                else if (!available) "当前渠道未提供" else if (local.updateAvailable) "下载更新" else "下载插件")
+                                else if (!available) "Not available on current channel" else if (local.updateAvailable) "Download Update" else "Download Plugin")
                         }
                     }
                 }
             }
             item {
                 when (val value = importing) {
-                    is LocalPluginImportState.Reading -> Text("正在验证插件包…")
-                    is LocalPluginImportState.Importing -> Text(value.currentEntry ?: "正在安装插件…")
-                    is LocalPluginImportState.Succeeded -> Text("${value.pluginName} ${value.version} 安装完成")
+                    is LocalPluginImportState.Reading -> Text("Verifying plugin package…")
+                    is LocalPluginImportState.Importing -> Text(value.currentEntry ?: "Installing plugin…")
+                    is LocalPluginImportState.Succeeded -> Text("${value.pluginName} ${value.version} installed")
                     is LocalPluginImportState.Failed -> Text(value.message, color = RuntimeTheme.colorScheme.error)
-                    is LocalPluginImportState.AlreadyImported -> Text("此版本已导入，可返回工具详情安装或重试")
+                    is LocalPluginImportState.AlreadyImported -> Text("This version is already imported; go back to tool details to install or retry")
                     else -> Unit
                 }
             }
@@ -134,15 +134,15 @@ internal fun RemotePluginsScreen(onBack: () -> Unit, model: RemotePluginsViewMod
     }
     state.pendingWeb?.let { pending ->
         RuntimeAlertDialog(onDismissRequest = model::cancelWeb,
-            title = { Text("导入 Web 插件") },
+            title = { Text("Import Web Plugin") },
             text = { Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("${pending.preview.manifest.name} · ${pending.preview.manifest.version}")
                 Text(pending.preview.manifest.description)
-                Text("导入后可在外部 Web 插件页打开，页面能力仍需原生授权。")
+                Text("After import it can be opened on the external Web Plugin page; page capabilities still require native authorization.")
                 pending.preview.manifest.plugin?.capabilities?.forEach { Text("${it.name} · ${it.target}") }
             } },
-            confirmButton = { RuntimeTextButton(onClick = { model.confirmWeb(pending) }, enabled = !state.busy) { Text("确认导入") } },
-            dismissButton = { RuntimeTextButton(onClick = model::cancelWeb, enabled = !state.busy) { Text("取消") } })
+            confirmButton = { RuntimeTextButton(onClick = { model.confirmWeb(pending) }, enabled = !state.busy) { Text("Confirm Import") } },
+            dismissButton = { RuntimeTextButton(onClick = model::cancelWeb, enabled = !state.busy) { Text("Cancel") } })
     }
 }
 

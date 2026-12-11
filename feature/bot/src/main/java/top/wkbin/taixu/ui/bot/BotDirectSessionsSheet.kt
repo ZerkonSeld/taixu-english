@@ -85,7 +85,7 @@ internal fun BotDirectSessionsDialog(
                 BotSearchField(
                     query = query,
                     onQueryChange = { query = it },
-                    placeholder = "搜索对话标题…",
+                    placeholder = "Search chat titles…",
                 )
             }
 

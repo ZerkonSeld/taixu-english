@@ -29,7 +29,7 @@ internal fun DeveloperAccessSettings(developer: Boolean, change: (Boolean) -> Un
     ToggleRow(icon = RuntimeIconName.Bug, title = stringResource(R.string.host_access_developer),
         subtitle = stringResource(R.string.host_access_developer_detail), checked = developer, change = change)
     if (developer) {
-        SettingsRow(icon = RuntimeIconName.Terminal, title = "开发者控制台", subtitle = "实时查看 PRoot 进程与命令追踪",
+        SettingsRow(icon = RuntimeIconName.Terminal, title = "Developer Console", subtitle = "Live view of PRoot processes and command tracing",
             onClick = onOpenDeveloper)
         ContainerBackendToggle()
         TawcrootBackendToggle()
@@ -48,11 +48,11 @@ private fun ContainerBackendToggle() {
     val scope = rememberCoroutineScope()
     ToggleRow(
         icon = RuntimeIconName.Storage,
-        title = "容器后端（Droidspaces，实验）",
+        title = "Container backend (Droidspaces, experimental)",
         subtitle = if (enabled) {
-            "已开启：ROOT 模式改走 Droidspaces 容器。容器内为真 root，且按上游说明其可能触达宿主"
+            "Enabled: ROOT mode uses the Droidspaces container. Inside the container you are real root, and per upstream docs it may reach the Host"
         } else {
-            "默认关闭：ROOT 模式仍走 PRoot，行为与升级前一致"
+            "Off by default: ROOT mode still uses PRoot, same behavior as before the upgrade"
         },
         checked = enabled,
         change = { value -> scope.launch { preferences.setEnabled(value) } },
@@ -73,12 +73,12 @@ private fun TawcrootBackendToggle() {
     val ready = remember(nativeDir) { TawcrootAvailability.check(nativeDir) == TawcrootAvailability.Status.READY }
     val summary = remember(nativeDir, enabled) {
         if (!ready) TawcrootAvailability.statusSummary(nativeDir)
-        else if (enabled) "已开启：非 ROOT 沙箱优先走 seccomp+SIGSYS（libtawcroot.so），不支持命令自动回退 PRoot"
-        else "默认关闭：使用传统 ptrace PRoot；开启后免 ptrace 提速 npm/pip/git 编译（实验）"
+        else if (enabled) "Enabled: non-ROOT Sandbox prefers seccomp+SIGSYS (libtawcroot.so); unsupported commands automatically fall back to PRoot"
+        else "Off by default: uses classic ptrace PRoot; when enabled, ptrace-free mode speeds up npm/pip/git builds (experimental)"
     }
     ToggleRow(
         icon = RuntimeIconName.Cpu,
-        title = "tawcroot 无 ptrace 加速（实验）",
+        title = "tawcroot ptrace-free acceleration (experimental)",
         subtitle = summary,
         checked = enabled && ready,
         enabled = ready,

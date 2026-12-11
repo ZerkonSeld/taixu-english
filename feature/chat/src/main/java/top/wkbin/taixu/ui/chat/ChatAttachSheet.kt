@@ -42,7 +42,7 @@ internal fun ChatAttachSheet(
     ChatBottomSheet(
         onDismissRequest = onDismiss,
         dismissEnabled = actionsEnabled,
-        title = { Text("添加内容", fontWeight = FontWeight.Medium) },
+        title = { Text("Add content", fontWeight = FontWeight.Medium) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // 附件宫格
@@ -50,18 +50,18 @@ internal fun ChatAttachSheet(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    AttachGridCell("拍照", RuntimeIconName.Camera, Modifier.weight(1f), enabled = actionsEnabled, onClick = onCamera)
-                    AttachGridCell("图片", RuntimeIconName.Image, Modifier.weight(1f), enabled = actionsEnabled, onClick = onPickImage)
-                    AttachGridCell("草图", RuntimeIconName.Edit, Modifier.weight(1f), enabled = actionsEnabled, onClick = onSketch)
-                    AttachGridCell("文件", RuntimeIconName.Document, Modifier.weight(1f), enabled = actionsEnabled, onClick = onPickFile)
+                    AttachGridCell("Take photo", RuntimeIconName.Camera, Modifier.weight(1f), enabled = actionsEnabled, onClick = onCamera)
+                    AttachGridCell("Image", RuntimeIconName.Image, Modifier.weight(1f), enabled = actionsEnabled, onClick = onPickImage)
+                    AttachGridCell("Sketch", RuntimeIconName.Edit, Modifier.weight(1f), enabled = actionsEnabled, onClick = onSketch)
+                    AttachGridCell("File", RuntimeIconName.Document, Modifier.weight(1f), enabled = actionsEnabled, onClick = onPickFile)
                 }
 
                 // 分段入口
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     AttachListEntry(
                         icon = RuntimeIconName.Prompt,
-                        title = "扩展管理",
-                        subtitle = "技能与 MCP 工具挂载",
+                        title = "Extension management",
+                        subtitle = "Skill and MCP tool mounts",
                         topCorner = 16.dp,
                         bottomCorner = 0.dp,
                         enabled = actionsEnabled,
@@ -69,11 +69,11 @@ internal fun ChatAttachSheet(
                     )
                     AttachListEntry(
                         icon = RuntimeIconName.Compress,
-                        title = if (compacting) "正在压缩…" else "压缩对话",
+                        title = if (compacting) "Compacting…" else "Compact conversation",
                         subtitle = when {
-                            compacting -> "正在生成结构化摘要，请稍候"
-                            canCompress -> "把较早的历史折叠为结构化摘要，原文可回读"
-                            else -> "当前会话还没有可折叠的历史"
+                            compacting -> "Generating structured summary, please wait"
+                            canCompress -> "Fold older history into a structured summary; the original text can still be read back"
+                            else -> "This session has no history to fold yet"
                         },
                         enabled = canCompress && actionsEnabled,
                         loading = compacting,

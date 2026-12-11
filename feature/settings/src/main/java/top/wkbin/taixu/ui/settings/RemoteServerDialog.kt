@@ -53,7 +53,7 @@ internal fun RemoteServerDialog(viewModel: RemoteServerViewModel, existing: Remo
         if (existing != null) {
             try { val credentials = viewModel.credentials(existing.id); secret = credentials.secret; phrase = credentials.passphrase }
             catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (e: Exception) { importError = "读取凭证失败，请重新填写认证信息" }
+            catch (e: Exception) { importError = "Failed to read credentials; please re-enter authentication info" }
         }
     }
     val importKey = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -70,71 +70,71 @@ internal fun RemoteServerDialog(viewModel: RemoteServerViewModel, existing: Remo
                             output.write(buffer, 0, count)
                         }
                         String(output.toByteArray(), Charsets.UTF_8)
-                    } ?: error("文件不可读")
+                    } ?: error("File not readable")
                 }
                 secret = content
                 importError = null
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (e: Exception) { importError = "私钥读取失败（最大 64 KiB）" }
+            catch (e: Exception) { importError = "Failed to read private key (max 64 KiB)" }
         }
     }
     LaunchedEffect(state.saved) { if (state.saved) { secret = ""; phrase = ""; onDismiss(); viewModel.clear() } }
     if (state.fingerprint != null) {
         RuntimeAlertDialog(
             onDismissRequest = { viewModel.clear() },
-            title = { Text("确认服务器身份") },
+            title = { Text("Confirm Server Identity") },
             text = { Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                Text("请与服务器管理员提供的 SSH 主机指纹核对。确认后才会发送密码或使用私钥认证。")
+                Text("Please verify against the SSH host fingerprint provided by the server administrator. The password will only be sent or the private key used after confirmation.")
                 Spacer(Modifier.height(12.dp))
                 Text(state.fingerprint.orEmpty(), style = RuntimeTheme.typography.bodySmall)
             } },
-            confirmButton = { RuntimeTextButton(onClick = viewModel::confirmFingerprint) { Text("信任并连接") } },
-            dismissButton = { RuntimeTextButton(onClick = viewModel::clear) { Text("取消") } },
+            confirmButton = { RuntimeTextButton(onClick = viewModel::confirmFingerprint) { Text("Trust and connect") } },
+            dismissButton = { RuntimeTextButton(onClick = viewModel::clear) { Text("Cancel") } },
         )
         return
     }
     RuntimeAlertDialog(
         onDismissRequest = { if (!state.busy) { viewModel.clear(); onDismiss() } },
-        title = { Text(if (existing == null) "新增连接" else "编辑连接") },
+        title = { Text(if (existing == null) "New connection" else "Edit connection") },
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("保存 SSH 连接档案后，可选择它作为主系统。每个档案独立保存认证信息。", style = RuntimeTheme.typography.bodySmall,
+                Text("After saving an SSH connection profile, you can select it as the main system. Each profile stores its credentials separately.", style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant)
                 RuntimeFilledTextField(name, { name = it }, modifier = Modifier.fillMaxWidth(),
- labelText = "名称", singleLine = true, enabled = !state.busy)
+ labelText = "Name", singleLine = true, enabled = !state.busy)
                 RuntimeFilledTextField(host, { host = it }, modifier = Modifier.fillMaxWidth(),
- labelText = "主机地址", singleLine = true, enabled = !state.busy)
+ labelText = "Host address", singleLine = true, enabled = !state.busy)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     RuntimeFilledTextField(port, { port = it }, modifier = Modifier.weight(1f),
- labelText = "端口", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, enabled = !state.busy)
+ labelText = "Port", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, enabled = !state.busy)
                     RuntimeFilledTextField(username, { username = it }, modifier = Modifier.weight(1f),
- labelText = "用户名", singleLine = true, enabled = !state.busy)
+ labelText = "Username", singleLine = true, enabled = !state.busy)
                 }
                 RuntimeFilledTextField(workspace, { workspace = it }, modifier = Modifier.fillMaxWidth(),
- labelText = "工作目录", supportingText = { Text("服务器上已存在的目录，需允许当前用户访问") }, singleLine = true, enabled = !state.busy)
-                Text("认证方式", style = RuntimeTheme.typography.labelLarge)
+ labelText = "Working directory", supportingText = { Text("An existing directory on the server, accessible to the current user") }, singleLine = true, enabled = !state.busy)
+                Text("Authentication method", style = RuntimeTheme.typography.labelLarge)
                 RuntimeActionRow() {
-                    RuntimeOutlinedButton(modifier = Modifier, onClick = { if (keyMode) { keyMode = false; secret = "" } }, enabled = !state.busy) { Text(if (!keyMode) "✓ 密码" else "密码") }
-                    RuntimeOutlinedButton(modifier = Modifier, onClick = { if (!keyMode) { keyMode = true; secret = "" } }, enabled = !state.busy) { Text(if (keyMode) "✓ SSH 私钥" else "SSH 私钥") }
+                    RuntimeOutlinedButton(modifier = Modifier, onClick = { if (keyMode) { keyMode = false; secret = "" } }, enabled = !state.busy) { Text(if (!keyMode) "✓ Password" else "Password") }
+                    RuntimeOutlinedButton(modifier = Modifier, onClick = { if (!keyMode) { keyMode = true; secret = "" } }, enabled = !state.busy) { Text(if (keyMode) "✓ SSH private key" else "SSH private key") }
                 }
                 RuntimeFilledTextField(secret, { secret = it }, modifier = Modifier.fillMaxWidth(),
- labelText = if (keyMode) "PEM / OpenSSH 私钥" else "密码",
+ labelText = if (keyMode) "PEM / OpenSSH private key" else "Password",
                     visualTransformation = if (showSecret) VisualTransformation.None else PasswordVisualTransformation(), singleLine = !keyMode, maxLines = 5, enabled = !state.busy,
-                    trailingIcon = { RuntimeTextButton(onClick = { showSecret = !showSecret }) { Text(if (showSecret) "隐藏" else "显示") } })
+                    trailingIcon = { RuntimeTextButton(onClick = { showSecret = !showSecret }) { Text(if (showSecret) "Hide" else "Show") } })
                 if (keyMode) {
-                    RuntimeTextButton(onClick = { importKey.launch(arrayOf("*/*")) }, enabled = !state.busy) { Text("从文件导入私钥") }
+                    RuntimeTextButton(onClick = { importKey.launch(arrayOf("*/*")) }, enabled = !state.busy) { Text("Import private key from file") }
                     RuntimeFilledTextField(phrase, { phrase = it }, modifier = Modifier.fillMaxWidth(),
- labelText = "私钥口令（可选）", singleLine = true,
+ labelText = "Private key passphrase (optional)", singleLine = true,
                         visualTransformation = PasswordVisualTransformation(), enabled = !state.busy)
                 }
-                Text("连接测试", style = RuntimeTheme.typography.labelLarge)
-                Text("测试不会保存配置。首次连接需核对主机指纹，服务器需启用 SSH / SFTP。", style = RuntimeTheme.typography.bodySmall)
+                Text("Test connection", style = RuntimeTheme.typography.labelLarge)
+                Text("Testing does not save the configuration. On first connection, verify the host fingerprint; the server must have SSH / SFTP enabled.", style = RuntimeTheme.typography.bodySmall)
                 RuntimeOutlinedButton(enabled = valid && !state.busy, onClick = {
                     localNetworkMessage = null
                     val target = server()
                     val credentials = SshCredentials(secret, phrase)
                     withLocalNetwork(target.host) { viewModel.test(target, credentials) }
-                }) { Text("测试连接") }
+                }) { Text("Test connection") }
                 (localNetworkMessage ?: state.message ?: importError)?.let { Text(it, color = if (state.tested && localNetworkMessage == null) RuntimeTheme.colorScheme.primary else RuntimeTheme.colorScheme.error) }
                 if (state.busy) RuntimeLinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
@@ -144,7 +144,7 @@ internal fun RemoteServerDialog(viewModel: RemoteServerViewModel, existing: Remo
             val target = server()
             val credentials = SshCredentials(secret, phrase)
             withLocalNetwork(target.host) { viewModel.connect(target, credentials) }
-        }) { Text(if (state.busy) "验证中…" else "保存") } },
-        dismissButton = { RuntimeTextButton(enabled = !state.busy, onClick = { viewModel.clear(); onDismiss() }) { Text("取消") } },
+        }) { Text(if (state.busy) "Verifying…" else "Save") } },
+        dismissButton = { RuntimeTextButton(enabled = !state.busy, onClick = { viewModel.clear(); onDismiss() }) { Text("Cancel") } },
     )
 }

@@ -67,7 +67,7 @@ internal fun AgentDepartmentCard(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                "$enabledCount/$agentCount 已启用",
+                "$enabledCount/$agentCount enabled",
                 fontSize = MiuixTheme.textStyles.body2.fontSize,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
@@ -98,10 +98,10 @@ internal fun SubagentProfileCard(
                 )
             },
             endActions = {
-                RuntimeIconButton(onClick = onEdit, contentDescription = "编辑角色") {
+                RuntimeIconButton(onClick = onEdit, contentDescription = "Edit role") {
                     RuntimeIcon(RuntimeIconName.Edit, Modifier.size(20.dp), MiuixTheme.colorScheme.onSurfaceVariantActions)
                 }
-                RuntimeIconButton(onClick = onDelete, contentDescription = "删除角色") {
+                RuntimeIconButton(onClick = onDelete, contentDescription = "Delete role") {
                     RuntimeIcon(RuntimeIconName.Trash, Modifier.size(20.dp), RuntimeTheme.colorScheme.error)
                 }
                 RuntimeSwitch(checked = profile.isEnabled, onCheckedChange = onToggle)
@@ -133,7 +133,7 @@ internal fun SubagentProfileCard(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                "默认模型：$modelLabel",
+                "Default Model: $modelLabel",
                 fontSize = MiuixTheme.textStyles.footnote1.fontSize,
                 color = if (profile.defaultModelId == null) {
                     MiuixTheme.colorScheme.onSurfaceVariantSummary

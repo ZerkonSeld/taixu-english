@@ -598,7 +598,7 @@ internal fun ThinkingBlock(
                                         } else {
                                             Toast.makeText(
                                                 context,
-                                                result.exceptionOrNull()?.message ?: "离线翻译失败",
+                                                result.exceptionOrNull()?.message ?: "Offline translation failed",
                                                 Toast.LENGTH_SHORT,
                                             ).show()
                                         }
@@ -608,7 +608,7 @@ internal fun ThinkingBlock(
                             }
                         },
                         modifier = Modifier.size(18.dp),
-                        contentDescription = if (showTranslation) "查看英文原文" else "离线翻译思考",
+                        contentDescription = if (showTranslation) "View English original" else "Offline translate thinking",
                     ) {
                         if (isTranslating) {
                             CircularProgressIndicator(
@@ -675,7 +675,7 @@ internal fun ThinkingBlock(
                                     tint = RuntimeTheme.colorScheme.onSurface,
                                 )
                                 Text(
-                                    text = "中文译文 (ML Kit 离线生成)",
+                                    text = "Chinese translation (generated offline by ML Kit)",
                                     style = RuntimeTheme.typography.labelMedium,
                                     color = RuntimeTheme.colorScheme.primary,
                                 )
@@ -697,7 +697,7 @@ internal fun ThinkingBlock(
                                 color = RuntimeTheme.colorScheme.primary,
                             )
                             Text(
-                                text = "正在离线翻译思考内容...",
+                                text = "Translating thinking content offline...",
                                 style = RuntimeTheme.typography.bodyMedium.copy(
                                     color = chatProcessColor(),
                                 ),
@@ -746,16 +746,16 @@ internal fun ThinkingBlock(
             onDismissRequest = { showMissingModelDialog = false },
             title = {
                 Text(
-                    text = if (isDownloading) "离线翻译模型下载中" else "未下载离线翻译语种包",
+                    text = if (isDownloading) "Offline translation model downloading" else "Offline translation language pack not downloaded",
                     style = RuntimeTheme.typography.titleMedium,
                 )
             },
             text = {
                 Text(
                     text = if (isDownloading && downloadingStatus != null) {
-                        "离线翻译语种模型正在后台下载中（${downloadingStatus.stepName}，${downloadingStatus.detailText}）。\n\n下载完成后将自动就绪支持离线翻译，您可前往「智能体设置」查看详细进度。"
+                        "The offline translation language model is downloading in the background (${downloadingStatus.stepName}, ${downloadingStatus.detailText}).\n\nOffline translation will be ready automatically once the download completes; you can check detailed progress in \"Agent Settings\"."
                     } else {
-                        "本地英语-中文翻译模型（约 60MB）尚未下载。请前往「Agent 设置」完成语种模型下载后方可离线翻译思考流内容。"
+                        "The local English-Chinese translation model (about 60MB) has not been downloaded yet. Go to \"Agent Settings\" and download the language model to translate the thinking stream offline."
                     },
                     style = RuntimeTheme.typography.bodyMedium,
                 )
@@ -771,12 +771,12 @@ internal fun ThinkingBlock(
                         }
                     }
                 ) {
-                    Text(if (isDownloading) "查看下载进度" else "前往设置")
+                    Text(if (isDownloading) "View download progress" else "Go to Settings")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showMissingModelDialog = false }) {
-                    Text(if (isDownloading) "后台继续" else "取消")
+                    Text(if (isDownloading) "Continue in background" else "Cancel")
                 }
             },
         )
@@ -813,7 +813,7 @@ internal fun SkillSuggestionCard(
                     tint = RuntimeTheme.colorScheme.onSurface,
                 )
                 Text(
-                    if (isUpdate) "技能进化建议 · 修复既有技能" else "技能进化建议 · 沉淀为新技能",
+                    if (isUpdate) "Skill evolution suggestion · Fix existing skill" else "Skill evolution suggestion · Save as new skill",
                     style = RuntimeTheme.typography.labelMedium,
                     fontWeight = FontWeight.Medium,
                     color = RuntimeTheme.colorScheme.primary,
@@ -837,7 +837,7 @@ internal fun SkillSuggestionCard(
             }
             if (suggestion.reason.isNotBlank()) {
                 Text(
-                    "依据：" + suggestion.reason,
+                    "Basis: " + suggestion.reason,
                     style = RuntimeTheme.typography.labelSmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
@@ -850,20 +850,20 @@ internal fun SkillSuggestionCard(
                         onClick = onUpdate,
                         modifier = Modifier,
                     ) {
-                        Text("更新技能", maxLines = 1, softWrap = false)
+                        Text("Update skill", maxLines = 1, softWrap = false)
                     }
                 }
                 Button(
                     onClick = onCreate,
                     modifier = Modifier,
                 ) {
-                    Text(if (isUpdate) "另存为新技能" else "创建技能", maxLines = 1, softWrap = false)
+                    Text(if (isUpdate) "Save as new skill" else "Create skill", maxLines = 1, softWrap = false)
                 }
                 TextButton(
                     onClick = onDismiss,
                     modifier = Modifier,
                 ) {
-                    Text("忽略", color = RuntimeTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
+                    Text("Ignore", color = RuntimeTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
                 }
             }
         }

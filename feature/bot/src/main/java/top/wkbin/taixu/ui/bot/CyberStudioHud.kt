@@ -51,11 +51,11 @@ internal fun CyberStudioHud(
         else -> palette.accentSuccess.copy(alpha = 0.7f)
     }
     val statusLabel = when {
-        waitingCount > 0 && busyCount > 0 -> "$busyCount 运行 · $waitingCount 待处理"
-        waitingCount > 0 -> "$waitingCount 待处理"
-        busyCount > 0 -> "$busyCount 协同中"
-        actors.isEmpty() -> "指挥舱待命"
-        else -> "${actors.size} 在岗待命"
+        waitingCount > 0 && busyCount > 0 -> "$busyCount running · $waitingCount pending"
+        waitingCount > 0 -> "$waitingCount pending"
+        busyCount > 0 -> "$busyCount collaborating"
+        actors.isEmpty() -> "Command deck on standby"
+        else -> "${actors.size} on duty, standing by"
     }
 
     Row(
@@ -118,7 +118,7 @@ internal fun CyberStudioHud(
                 border = BorderStroke(1.dp, palette.accentWarm.copy(alpha = 0.55f)),
             ) {
                 Text(
-                    text = "☕ 全员提神",
+                    text = "☕ Boost everyone",
                     style = RuntimeTheme.typography.labelSmall,
                     fontWeight = FontWeight.Medium,
                     color = palette.accentWarm,

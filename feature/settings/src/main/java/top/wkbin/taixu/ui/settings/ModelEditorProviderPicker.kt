@@ -29,11 +29,11 @@ internal fun ProviderPickerDialog(
                 listOf(item.name, item.id, item.baseUrl).any { it.contains(query.trim(), true) })
         }
     }
-    RuntimeSelectionSheet(title = "选择服务商预设", subtitle = "选择预设后可继续编辑接口地址与模型", onDismissRequest = onDismiss) {
-        RuntimeSearchBar(query, { query = it }, Modifier.fillMaxWidth(), placeholder = "搜索服务商名称或端点")
+    RuntimeSelectionSheet(title = "Choose a Provider preset", subtitle = "After choosing a preset you can still edit the endpoint URL and models", onDismissRequest = onDismiss) {
+        RuntimeSearchBar(query, { query = it }, Modifier.fillMaxWidth(), placeholder = "Search Provider name or endpoint")
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
-                RuntimeFilterChip(group == null, { group = null }, label = { Text("全部") }, shape = RuntimeTheme.shapes.small)
+                RuntimeFilterChip(group == null, { group = null }, label = { Text("All") }, shape = RuntimeTheme.shapes.small)
             }
             items(ProviderGroup.entries) { option ->
                 RuntimeFilterChip(group == option, { group = option }, label = { Text(providerGroupLabel(option)) },
@@ -42,13 +42,13 @@ internal fun ProviderPickerDialog(
         }
         LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).runtimeListScrollEffects(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (filtered.isEmpty()) item {
-                Text("未找到匹配的服务商", Modifier.padding(vertical = 24.dp), style = RuntimeTheme.typography.bodyMedium,
+                Text("No matching Provider found", Modifier.padding(vertical = 24.dp), style = RuntimeTheme.typography.bodyMedium,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant)
             }
             items(filtered, key = { it.id }) { option ->
                 RuntimeSelectionRow(headline = option.name, selected = option.id == currentProviderId,
                     onClick = { onSelect(option) },
-                    supportingText = providerGroupLabel(option.group) + " · " + option.baseUrl.ifBlank { "自定义接口地址" },
+                    supportingText = providerGroupLabel(option.group) + " · " + option.baseUrl.ifBlank { "Custom endpoint URL" },
                     leadingContent = { ProviderBadge(providerIdOrName = option.id, size = 32.dp) })
             }
         }
@@ -56,9 +56,9 @@ internal fun ProviderPickerDialog(
 }
 
 private fun providerGroupLabel(group: ProviderGroup): String = when (group) {
-    ProviderGroup.OFFICIAL -> "官方"
-    ProviderGroup.CHINA -> "国内"
-    ProviderGroup.AGGREGATOR -> "聚合"
-    ProviderGroup.LOCAL -> "本地"
-    ProviderGroup.CUSTOM -> "自定义"
+    ProviderGroup.OFFICIAL -> "Official"
+    ProviderGroup.CHINA -> "China"
+    ProviderGroup.AGGREGATOR -> "Aggregator"
+    ProviderGroup.LOCAL -> "Local"
+    ProviderGroup.CUSTOM -> "Custom"
 }

@@ -94,15 +94,15 @@ fun DistroManagementScreen(
     }
 
     RuntimeSettingsScaffold(
-        title = "Linux 系统管理", onBack = onBack,
-        statusText = "多系统并存与动态切换",
+        title = "Linux system management", onBack = onBack,
+        statusText = "Multiple systems side by side with dynamic switching",
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) {
         item {
             SystemEnvironmentPicker(localCount = installedDistros.size, onInstallLocal = { showInstallDialog = true }, onOpenRemoteMetrics = onOpenRemoteMetrics, viewModel = remoteViewModel)
         }
 
-        item { Text("本地 (${installedDistros.size})", style = RuntimeTheme.typography.labelLarge, color = RuntimeTheme.colorScheme.primary) }
+        item { Text("Local (${installedDistros.size})", style = RuntimeTheme.typography.labelLarge, color = RuntimeTheme.colorScheme.primary) }
 
         items(installedDistros, key = { it.id }) { distro ->
             DistroItemCard(
@@ -208,19 +208,19 @@ private fun ResetDistroConfirmDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "重置 ${distro.displayName} 沙箱？",
+                text = "Reset ${distro.displayName} Sandbox?",
                 style = RuntimeTheme.typography.titleMedium,
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "• 将清除自行安装的软件包与系统修改",
+                    text = "• Removes self-installed packages and system modifications",
                     style = RuntimeTheme.typography.bodyMedium,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = "• 不会删除 /workspace 中的项目代码",
+                    text = "• Project code in /workspace will not be deleted",
                     style = RuntimeTheme.typography.bodyMedium,
                     color = RuntimeTheme.colorScheme.primary,
                 )
@@ -236,14 +236,14 @@ private fun ResetDistroConfirmDialog(
                 ),
             ) {
                 Text(
-                    text = if (countdown > 0) "确认重置 (${countdown}s)" else "确认重置",
+                    text = if (countdown > 0) "Confirm reset (${countdown}s)" else "Confirm reset",
                     color = if (countdown == 0) RuntimeTheme.colorScheme.onError else RuntimeTheme.colorScheme.onError.copy(alpha = 0.6f),
                 )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(text = "取消")
+                Text(text = "Cancel")
             }
         },
     )
@@ -268,19 +268,19 @@ private fun DeleteDistroConfirmDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "删除 ${distro.displayName} 系统？",
+                text = "Delete ${distro.displayName} system?",
                 style = RuntimeTheme.typography.titleMedium,
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "• 将彻底清除该 Linux 发行版与已安装软件",
+                    text = "• This will completely remove this Linux distro and installed software",
                     style = RuntimeTheme.typography.bodyMedium,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = "• 不会删除 /workspace 中的项目代码",
+                    text = "• Project code in /workspace will not be deleted",
                     style = RuntimeTheme.typography.bodyMedium,
                     color = RuntimeTheme.colorScheme.primary,
                 )
@@ -296,14 +296,14 @@ private fun DeleteDistroConfirmDialog(
                 ),
             ) {
                 Text(
-                    text = if (countdown > 0) "确认删除 (${countdown}s)" else "确认删除",
+                    text = if (countdown > 0) "Confirm delete (${countdown}s)" else "Confirm delete",
                     color = if (countdown == 0) RuntimeTheme.colorScheme.onError else RuntimeTheme.colorScheme.onError.copy(alpha = 0.6f),
                 )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(text = "取消")
+                Text(text = "Cancel")
             }
         },
     )
@@ -361,7 +361,7 @@ private fun DistroItemCard(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = "标识: ${distro.id} · 包管理: ${distro.packageManager} · 占用: ${formatSize(distro.sizeBytes)}",
+                            text = "ID: ${distro.id} · Package manager: ${distro.packageManager} · Size: ${formatSize(distro.sizeBytes)}",
                             style = RuntimeTheme.typography.bodySmall,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -371,7 +371,7 @@ private fun DistroItemCard(
                 }
 
                 if (isActive) {
-                    StatusBadge(text = "主系统", color = successStatusColor())
+                    StatusBadge(text = "Primary system", color = successStatusColor())
                 }
             }
 
@@ -388,7 +388,7 @@ private fun DistroItemCard(
                     modifier = Modifier,
                 ) {
                     Text(
-                        text = "设为主系统",
+                        text = "Set as primary",
                         maxLines = 1,
                     )
                 }
@@ -406,9 +406,9 @@ private fun DistroItemCard(
                             strokeWidth = 1.5.dp,
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = "正在还原...", maxLines = 1)
+                        Text(text = "Restoring...", maxLines = 1)
                     } else {
-                        Text(text = "重置沙箱", maxLines = 1)
+                        Text(text = "Reset Sandbox", maxLines = 1)
                     }
                 }
 
@@ -431,10 +431,10 @@ private fun DistroItemCard(
                             color = RuntimeTheme.colorScheme.error,
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = "正在删除...", maxLines = 1)
+                        Text(text = "Deleting...", maxLines = 1)
                     } else {
                         Text(
-                            text = "删除系统",
+                            text = "Delete system",
                             maxLines = 1,
                         )
                     }
@@ -444,7 +444,7 @@ private fun DistroItemCard(
             // 单系统时「设为主系统」按钮会置灰，补充解释避免用户困惑
             if (!isActive && !canOperateMulti) {
                 Text(
-                    text = "当前仅有一套系统，无需切换主系统",
+                    text = "Only one system is installed; no need to switch the primary system",
                     style = RuntimeTheme.typography.labelSmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -475,7 +475,7 @@ private fun InstallDistroDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = if (isInstalling) "正在安装 Linux 沙箱..." else "安装新 Linux 发行版",
+                text = if (isInstalling) "Installing Linux Sandbox..." else "Install new Linux distro",
                 style = RuntimeTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium),
             )
         },
@@ -497,17 +497,17 @@ private fun InstallDistroDialog(
                             modifier = Modifier.fillMaxWidth().height(8.dp).clip(RuntimeTheme.shapes.tiny),
                         )
                         Text(
-                            text = progressText ?: "正在下载并配置 RootFS...",
+                            text = progressText ?: "Downloading and configuring RootFS...",
                             style = RuntimeTheme.typography.bodySmall,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 } else {
                     if (availableDistros.isEmpty()) {
-                        Text(text = "所有预置 Linux 发行版均已安装完毕！")
+                        Text(text = "All preset Linux distros are already installed!")
                     } else {
                         Text(
-                            text = "选择要下载并安装的 Linux 系统：",
+                            text = "Choose a Linux system to download and install:",
                             style = RuntimeTheme.typography.labelMedium,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                         )
@@ -548,7 +548,7 @@ private fun InstallDistroDialog(
 
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "下载线路与镜像加速：",
+                            text = "Download route and mirror acceleration:",
                             style = RuntimeTheme.typography.labelMedium,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                         )
@@ -562,7 +562,7 @@ private fun InstallDistroDialog(
                                     ButtonDefaults.outlinedButtonColors(containerColor = RuntimeTheme.colorScheme.primaryContainer)
                                 } else ButtonDefaults.outlinedButtonColors(),
                             ) {
-                                Text("自动加速")
+                                Text("Auto accelerate")
                             }
                             OutlinedButton(
                                 onClick = { selectedRoute = RegistryRoute.CHINA_ACCELERATED },
@@ -572,7 +572,7 @@ private fun InstallDistroDialog(
                                     ButtonDefaults.outlinedButtonColors(containerColor = RuntimeTheme.colorScheme.primaryContainer)
                                 } else ButtonDefaults.outlinedButtonColors(),
                             ) {
-                                Text("国内镜像")
+                                Text("China mirror")
                             }
                         }
                     }
@@ -593,14 +593,14 @@ private fun InstallDistroDialog(
                     onClick = { onConfirmInstall(selectedSpec, selectedRoute) },
                     shape = RuntimeTheme.shapes.medium,
                 ) {
-                    Text(text = "开始安装")
+                    Text(text = "Start install")
                 }
             }
         },
         dismissButton = {
             if (!isInstalling) {
                 TextButton(onClick = onDismiss) {
-                    Text(text = "取消")
+                    Text(text = "Cancel")
                 }
             }
         },

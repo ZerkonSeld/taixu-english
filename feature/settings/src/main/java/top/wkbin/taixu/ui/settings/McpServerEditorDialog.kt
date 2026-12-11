@@ -86,11 +86,11 @@ internal fun McpServerEditorDialog(
         (!oauthEnabled || (oauthClientId.isNotBlank() && oauthAuthorizationEndpoint.isNotBlank() && oauthTokenEndpoint.isNotBlank()))
 
     RuntimeSelectionSheet(
-        title = if (editing) "编辑 MCP 服务" else "添加 MCP 服务",
+        title = if (editing) "Edit MCP service" else "Add MCP service",
         onDismissRequest = onDismiss,
         actions = {
             RuntimeActionRow(modifier = Modifier.fillMaxWidth(), spacing = RuntimeSpacing.dialogActionGap, scrollable = true) {
-                TextButton(onClick = onDismiss) { Text("取消") }
+                TextButton(onClick = onDismiss) { Text("Cancel") }
             if (editing || selectedTab == 0) {
                 Button(
                     onClick = {
@@ -118,7 +118,7 @@ internal fun McpServerEditorDialog(
                     },
                     enabled = valid,
                 ) {
-                    Text(if (editing) "保存" else "添加")
+                    Text(if (editing) "Save" else "Add")
                 }
             } else {
                 Button(
@@ -130,7 +130,7 @@ internal fun McpServerEditorDialog(
                     },
                     enabled = parsedServers.isSuccess && parsedServers.getOrNull()?.isNotEmpty() == true,
                 ) {
-                    Text("导入 (${parsedServers.getOrNull()?.size ?: 0} 个服务)")
+                    Text("Import (${parsedServers.getOrNull()?.size ?: 0} services)")
                 }
             }
             }
@@ -138,9 +138,9 @@ internal fun McpServerEditorDialog(
     ) {
         if (!editing) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RuntimeFilterChip(selectedTab == 0, { selectedTab = 0 },
-                label = { Text("表单模式") }, shape = RuntimeTheme.shapes.small)
+                label = { Text("Form mode") }, shape = RuntimeTheme.shapes.small)
             RuntimeFilterChip(selectedTab == 1, { selectedTab = 1 },
-                label = { Text("JSON 导入") }, shape = RuntimeTheme.shapes.small)
+                label = { Text("JSON import") }, shape = RuntimeTheme.shapes.small)
         }
         Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(RuntimeSpacing.cardGap)) {
@@ -148,40 +148,40 @@ internal fun McpServerEditorDialog(
                     RuntimeFilledTextField(
                         value = name,
                         onValueChange = { name = it },
-                        labelText = resolveLegacyString("服务名称"),
-                        placeholder = { Text("如: sqlite / github / fetch") },
+                        labelText = resolveLegacyString("Service name"),
+                        placeholder = { Text("e.g. sqlite / github / fetch") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     RuntimeFilledTextField(
                         value = description,
                         onValueChange = { description = it },
-                        labelText = resolveLegacyString("描述（可选）"),
+                        labelText = resolveLegacyString("Description (optional)"),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
 
-                Text("传输协议", style = RuntimeTheme.typography.titleSmall)
+                Text("Transport protocol", style = RuntimeTheme.typography.titleSmall)
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     RuntimeFilterChip(transport == McpTransportType.STDIO,
                         { transport = McpTransportType.STDIO }, label = { Text("Stdio") }, shape = RuntimeTheme.shapes.small)
                     RuntimeFilterChip(transport == McpTransportType.SSE,
                         { transport = McpTransportType.SSE }, label = { Text("SSE / HTTP") }, shape = RuntimeTheme.shapes.small)
                 }
-                Text(if (transport == McpTransportType.STDIO) "在沙箱中启动服务进程" else "连接远程 HTTP / SSE 服务",
+                Text(if (transport == McpTransportType.STDIO) "Start the service process in the Sandbox" else "Connect to a remote HTTP / SSE service",
                     style = RuntimeTheme.typography.bodyMedium, color = RuntimeTheme.colorScheme.onSurfaceVariant)
                     if (transport == McpTransportType.STDIO) {
                         RuntimeFilledTextField(
                             value = command,
                             onValueChange = { command = it },
-                            labelText = resolveLegacyString("执行命令（如 npx / uvx / python3）"),
+                            labelText = resolveLegacyString("Command (e.g. npx / uvx / python3)"),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         RuntimeFilledTextField(
                             value = argsStr,
                             onValueChange = { argsStr = it },
-                            labelText = resolveLegacyString("参数（空格分隔）"),
+                            labelText = resolveLegacyString("Arguments (space-separated)"),
                             placeholder = { Text("-y @modelcontextprotocol/server-sqlite") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
@@ -190,7 +190,7 @@ internal fun McpServerEditorDialog(
                         RuntimeFilledTextField(
                             value = serverUrl,
                             onValueChange = { serverUrl = it },
-                            labelText = resolveLegacyString("HTTP / SSE 端点 URL"),
+                            labelText = resolveLegacyString("HTTP / SSE endpoint URL"),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -198,9 +198,9 @@ internal fun McpServerEditorDialog(
                             Text(it, color = RuntimeTheme.colorScheme.error)
                         }
                         McpHeadersEditor(headersJson, { headersJson = it },
-                            if (headerConflict) "自定义 Authorization 与 OAuth 不能同时启用" else parsedHeaders.exceptionOrNull()?.message)
+                            if (headerConflict) "Custom Authorization and OAuth cannot both be enabled" else parsedHeaders.exceptionOrNull()?.message)
                         top.wkbin.taixu.ui.components.RuntimeSwitchPreference(
-                            title = resolveLegacyString("OAuth 2.0 + PKCE"), summary = resolveLegacyString("授权码模式；token 加密保存且不会导出"),
+                            title = resolveLegacyString("OAuth 2.0 + PKCE"), summary = resolveLegacyString("Authorization code flow; token is stored encrypted and never exported"),
                             checked = oauthEnabled, onCheckedChange = { oauthEnabled = it },
                             insideMargin = PaddingValues(horizontal = 0.dp, vertical = 16.dp),
                         )
@@ -212,29 +212,29 @@ internal fun McpServerEditorDialog(
                             RuntimeFilledTextField(oauthTokenEndpoint, { oauthTokenEndpoint = it },
  labelText = resolveLegacyString("Token endpoint"), singleLine = true, modifier = Modifier.fillMaxWidth())
                             RuntimeFilledTextField(oauthScope, { oauthScope = it },
- labelText = resolveLegacyString("Scope（可选）"), singleLine = true, modifier = Modifier.fillMaxWidth())
+ labelText = resolveLegacyString("Scope (optional)"), singleLine = true, modifier = Modifier.fillMaxWidth())
                             RuntimeFilledTextField(oauthResource, { oauthResource = it },
- labelText = resolveLegacyString("Resource（可选）"), singleLine = true, modifier = Modifier.fillMaxWidth())
+ labelText = resolveLegacyString("Resource (optional)"), singleLine = true, modifier = Modifier.fillMaxWidth())
                         }
                     }
 
                     if (editing && initial.env.isNotEmpty()) {
                         Text(
-                            "环境变量（${initial.env.size} 项）与导入来源保持不变",
+                            "Environment variables (${initial.env.size} items) and import source stay unchanged",
                             style = RuntimeTheme.typography.bodyMedium,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                         )
                     }
             } else {
                     Text(
-                        "直接粘贴 Claude Desktop / Cursor 标准配置：",
+                        "Paste a standard Claude Desktop / Cursor config directly:",
                         style = RuntimeTheme.typography.bodyMedium,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
                     RuntimeFilledTextField(
                         value = jsonText,
                         onValueChange = { jsonText = it },
-                        labelText = resolveLegacyString("MCP JSON 配置"),
+                        labelText = resolveLegacyString("MCP JSON config"),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 160.dp, max = 280.dp),
@@ -249,14 +249,14 @@ internal fun McpServerEditorDialog(
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(
-                                "已解析 ${list.size} 个服务: " + list.joinToString(", ") { it.name },
+                                "Parsed ${list.size} services: " + list.joinToString(", ") { it.name },
                                 style = RuntimeTheme.typography.labelSmall,
                                 color = RuntimeTheme.colorScheme.primary,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             )
                         }
                     } else {
-                        val errMsg = parsedServers.exceptionOrNull()?.message ?: "JSON 语法解析错误"
+                        val errMsg = parsedServers.exceptionOrNull()?.message ?: "JSON syntax error"
                         Text(
                             errMsg,
                             style = RuntimeTheme.typography.labelSmall,

@@ -40,12 +40,12 @@ class PackagedWebPluginSources(
      * environment come from native state through [ToolManager], never from the page.
      */
     suspend fun openService(toolId: String, allowStart: Boolean, requireWrites: Boolean = false): WebPluginAssetLease {
-        val spec = requireNotNull(tools.serviceSpec(toolId)) { "工具未声明本地服务" }
-        check(!requireWrites || spec.authenticated) { "服务写入要求认证协议，请升级后端插件" }
-        val distro = requireNotNull(spec.distroId ?: linux.activeDistroId.value) { "未选择本地系统" }
-        check(linux.activeDistroId.value == distro && servers.activeId.value == null) { "执行环境已改变" }
+        val spec = requireNotNull(tools.serviceSpec(toolId)) { "Tool declares no local service" }
+        check(!requireWrites || spec.authenticated) { "Service writes require an auth protocol; please upgrade the backend plugin" }
+        val distro = requireNotNull(spec.distroId ?: linux.activeDistroId.value) { "No local system selected" }
+        check(linux.activeDistroId.value == distro && servers.activeId.value == null) { "Execution environment has changed" }
         if (tools.isGatewayRunning(toolId)) {
-            check(!spec.authenticated || spec.authentication != null) { "服务身份不可用，请在工具中心重新启动" }
+            check(!spec.authenticated || spec.authentication != null) { "Service identity unavailable; please restart it in the Tool Center" }
             val source = ToolServiceWebSource(
                 ToolServiceDescriptor(
                     port = spec.port,
@@ -62,9 +62,9 @@ class PackagedWebPluginSources(
                 request = { source.read(it) }, stream = { path, emit -> source.stream(path, emit) },
                 write = { path, body -> source.write(path, body) })
         }
-        require(allowStart) { "只读工具服务来源要求服务已在运行" }
-        check(!spec.authenticated) { "认证服务需在工具中心启动，页面关闭不会停止后台任务" }
-        val launch = requireNotNull(tools.serviceLaunch(toolId)) { "工具不支持由插件页面启动服务" }
+        require(allowStart) { "Read-only tool service source requires the service to be running" }
+        check(!spec.authenticated) { "Authenticated services must be started in the Tool Center; closing the page does not stop background tasks" }
+        val launch = requireNotNull(tools.serviceLaunch(toolId)) { "Tool does not support starting services from the plugin page" }
         val source = ProotToolServiceSource(
             linux, launch,
             isLocal = { servers.activeId.value == null },

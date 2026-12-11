@@ -170,7 +170,7 @@ object SandboxToolchainCatalog {
         ToolchainProbe(
             id = "cmake",
             displayName = "CMake",
-            purpose = "Android 原生模块（externalNativeBuild）构建器，缺失时 C/C++ 代码无法编译",
+            purpose = "Builder for Android native modules (externalNativeBuild); without it C/C++ code cannot be compiled",
             commands = listOf("cmake"),
             candidatePaths = listOf("/opt/taixu/tools/android-suite-offline/cmake/bin/cmake"),
             versionCommand = "{cmd} --version",
@@ -184,7 +184,7 @@ object SandboxToolchainCatalog {
         ToolchainProbe(
             id = "ninja",
             displayName = "Ninja",
-            purpose = "CMake 的默认构建后端，缺失时 native 构建无法落地产物",
+            purpose = "Default CMake build backend; without it native builds cannot produce output",
             commands = listOf("ninja"),
             candidatePaths = listOf("/opt/taixu/tools/android-suite-offline/cmake/bin/ninja"),
             versionCommand = "{cmd} --version",
@@ -198,7 +198,7 @@ object SandboxToolchainCatalog {
         ToolchainProbe(
             id = "patchelf",
             displayName = "patchelf",
-            purpose = "改写 ELF 头信息（库名/rpath/解释器），SO 修补与注入必用",
+            purpose = "Rewrites ELF header info (soname/rpath/interpreter); essential for SO patching and injection",
             commands = listOf("patchelf"),
             versionCommand = "{cmd} --version",
             group = ToolchainGroup.NATIVE_BUILD,
@@ -207,7 +207,7 @@ object SandboxToolchainCatalog {
         ToolchainProbe(
             id = "aapt2",
             displayName = "aapt2",
-            purpose = "资源打包与解析，资源表（arsc）分析必用",
+            purpose = "Resource packaging and parsing; essential for resource table (arsc) analysis",
             commands = listOf("aapt2", "aapt"),
             candidatePaths = listOf("/opt/android-sdk/build-tools/35.0.0/aapt2"),
             versionCommand = "{cmd} version",
@@ -220,7 +220,7 @@ object SandboxToolchainCatalog {
         ToolchainProbe(
             id = "apksigner",
             displayName = "Apksigner",
-            purpose = "APK 签名与重签名，自改包安装前必须过这一关",
+            purpose = "APK signing and re-signing; modified packages must pass this before installing",
             commands = listOf("apksigner"),
             candidatePaths = listOf(
                 "/opt/android-sdk/build-tools/35.0.0/apksigner",
@@ -237,7 +237,7 @@ object SandboxToolchainCatalog {
         ToolchainProbe(
             id = "zipalign",
             displayName = "Zipalign",
-            purpose = "APK 对齐优化，影响安装效率与体积",
+            purpose = "APK alignment optimization; affects install efficiency and size",
             commands = listOf("zipalign"),
             // zipalign 没有 version 子命令（裸跑 exit=2 输出 usage），命令存在即就绪
             group = ToolchainGroup.NATIVE_BUILD,
@@ -250,7 +250,7 @@ object SandboxToolchainCatalog {
         ToolchainProbe(
             id = "jadx",
             displayName = "JADX",
-            purpose = "APK/Dex 反编译为可读 Java 源码，逆向主力工具",
+            purpose = "Decompiles APK/Dex into readable Java source; the main reverse engineering Tool",
             commands = listOf("jadx"),
             candidatePaths = listOf(
                 "/opt/taixu/tools/android-suite-offline/jadx/bin/jadx",
@@ -266,7 +266,7 @@ object SandboxToolchainCatalog {
         ToolchainProbe(
             id = "apktool",
             displayName = "Apktool",
-            purpose = "APK 资源与 Smali 回编译，改包名/资源/流程必用",
+            purpose = "APK resource and Smali rebuilding; essential for changing package name/resources/flow",
             commands = listOf("apktool"),
             // 用套件安装的 apktool 包装脚本，不要把 apktool.jar 当成可执行文件直接跑。
             candidatePaths = listOf(
@@ -285,7 +285,7 @@ object SandboxToolchainCatalog {
         ToolchainProbe(
             id = "baksmali",
             displayName = "baksmali/smali",
-            purpose = "Dex 与 Smali 互转，字节码级修改的基础",
+            purpose = "Dex and Smali conversion; the foundation of bytecode-level modification",
             commands = listOf("baksmali", "smali"),
             versionCommand = "{cmd} --version",
             group = ToolchainGroup.REVERSE_ENGINEERING,
@@ -294,7 +294,7 @@ object SandboxToolchainCatalog {
         ToolchainProbe(
             id = "dex2jar",
             displayName = "dex2jar",
-            purpose = "Dex 转 Jar，便于用常规 Java 工具分析字节码",
+            purpose = "Dex to Jar, for analyzing bytecode with regular Java tools",
             commands = listOf("d2j-dex2jar", "d2j-dex2jar.sh"),
             group = ToolchainGroup.REVERSE_ENGINEERING,
             // Debian 12 / Ubuntu 22.04 / 24.04 的官方源没有 dex2jar 包，装它只会让补齐失败并把红点留着。
@@ -303,7 +303,7 @@ object SandboxToolchainCatalog {
         ToolchainProbe(
             id = "readelf",
             displayName = "binutils (readelf/objdump/strings)",
-            purpose = "ELF 头段符号表分析，SO 逆向与壳识别的基础",
+            purpose = "ELF header/section/symbol table analysis; the foundation of SO reversing and packer detection",
             commands = listOf("readelf"),
             versionCommand = "{cmd} --version",
             group = ToolchainGroup.REVERSE_ENGINEERING,
@@ -312,7 +312,7 @@ object SandboxToolchainCatalog {
         ToolchainProbe(
             id = "frida",
             displayName = "Frida",
-            purpose = "动态插桩与 hook，运行期改写行为；工具可装，驱动需 root",
+            purpose = "Dynamic instrumentation and hooking to alter runtime behavior; the Tool can be installed, but the driver requires root",
             commands = listOf("frida", "frida-ps"),
             versionCommand = "{cmd} --version",
             group = ToolchainGroup.REVERSE_ENGINEERING,
@@ -323,7 +323,7 @@ object SandboxToolchainCatalog {
         ToolchainProbe(
             id = "strace",
             displayName = "strace",
-            purpose = "系统调用追踪，定位文件/网络行为与崩溃根因",
+            purpose = "System call tracing to locate file/network behavior and crash root causes",
             commands = listOf("strace"),
             versionCommand = "{cmd} --version",
             group = ToolchainGroup.DEBUG_INSPECT,
@@ -332,7 +332,7 @@ object SandboxToolchainCatalog {
         ToolchainProbe(
             id = "ltrace",
             displayName = "ltrace",
-            purpose = "库函数调用追踪，观察 dlopen/malloc 等关键行为",
+            purpose = "Library call tracing to observe key behavior such as dlopen/malloc",
             commands = listOf("ltrace"),
             versionCommand = "{cmd} --version",
             group = ToolchainGroup.DEBUG_INSPECT,
@@ -341,7 +341,7 @@ object SandboxToolchainCatalog {
         ToolchainProbe(
             id = "gdb",
             displayName = "GDB (multiarch)",
-            purpose = "原生调试器，支持 ARM64 跨架构调试",
+            purpose = "Native debugger with ARM64 cross-architecture debugging support",
             commands = listOf("gdb-multiarch", "gdb"),
             versionCommand = "{cmd} --version",
             group = ToolchainGroup.DEBUG_INSPECT,

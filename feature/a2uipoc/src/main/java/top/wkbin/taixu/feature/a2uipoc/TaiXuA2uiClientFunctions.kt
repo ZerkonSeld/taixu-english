@@ -29,16 +29,16 @@ internal object TaiXuUrlOpener : A2uiUrlOpener {
 
     override fun openUrl(url: String) {
         val allowed = TaiXuA2uiMediaPolicy.httpUrlOrNull(url)
-            ?: throw A2uiException.A2uiRuntimeException("openUrl 仅允许 http 或 https 链接")
+            ?: throw A2uiException.A2uiRuntimeException("openUrl only allows http or https links")
         val context = appContext
-            ?: throw A2uiException.A2uiRuntimeException("openUrl 尚未绑定应用上下文")
+            ?: throw A2uiException.A2uiRuntimeException("openUrl is not yet bound to an app context")
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(allowed)).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         try {
             context.startActivity(intent)
         } catch (error: ActivityNotFoundException) {
-            throw A2uiException.A2uiRuntimeException("无法打开链接：${error.message ?: "没有可处理的应用"}")
+            throw A2uiException.A2uiRuntimeException("Unable to open link: ${error.message ?: "No app can handle it"}")
         }
     }
 }

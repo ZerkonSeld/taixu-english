@@ -123,8 +123,8 @@ object TaiXuA2uiRenderer {
         }.fold(
             onSuccess = { null },
             onFailure = { failure ->
-                val msg = failure.message?.takeIf { it.isNotBlank() } ?: "A2UI 消息处理失败"
-                if (msg.contains("already exists", ignoreCase = true)) null else "A2UI 消息处理失败：$msg"
+                val msg = failure.message?.takeIf { it.isNotBlank() } ?: "Failed to process A2UI message"
+                if (msg.contains("already exists", ignoreCase = true)) null else "Failed to process A2UI message: $msg"
             },
         )
         if (error == null) {
@@ -152,17 +152,17 @@ object TaiXuA2uiRenderer {
                 val obj = component.jsonObject
                 val type = obj["component"]?.jsonPrimitive?.contentOrNull
                 if (type != null && catalog.components[type] == null) {
-                    error("组件类型 \"$type\" 不在客户端 Catalog 中。可用组件：${availableComponentNames()}")
+                    error("Component type \"$type\" is not in the client Catalog. Available components: ${availableComponentNames()}")
                 }
                 if (obj["id"]?.jsonPrimitive?.contentOrNull == "root") rootCount++
             }
         }
         if (array.any { it.jsonObject.containsKey("updateComponents") } && rootCount != 1) {
-            error("components 中必须恰好有一个 id=\"root\" 的顶部组件（当前 $rootCount 个）")
+            error("components must contain exactly one top-level component with id=\"root\" (currently $rootCount)")
         }
     }.fold(
         onSuccess = { null },
-        onFailure = { it.message?.let { msg -> "A2UI 协议消息解析失败：$msg" } ?: "A2UI 协议消息解析失败" },
+        onFailure = { it.message?.let { msg -> "Failed to parse A2UI protocol message: $msg" } ?: "Failed to parse A2UI protocol message" },
     )
 
     /** 会话删除时拆掉这些 surface，指纹也放行，同一份载荷以后还能再渲染。 */

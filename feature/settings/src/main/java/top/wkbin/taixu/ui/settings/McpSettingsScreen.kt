@@ -159,9 +159,9 @@ fun McpSettingsScreen(
             if (builtinServers.isNotEmpty()) {
                 item(key = "mcp_section_builtin") {
                     McpSectionHeader(
-                        title = "系统核心 MCP",
-                        subtitle = "太墟内置系统级能力，默认关闭；开启后常驻本会话，harness 随时可调用（不参与 @ 唤醒）。" +
-                            "标注「需先安装」的能力来自上游包，请到「插件中心」按需安装",
+                        title = "Core system MCP",
+                        subtitle = "TaiXu built-in system-level capabilities, off by default; once enabled they stay resident in this Session and the harness can call them anytime (not part of @ mentions)." +
+                            "Capabilities marked \"Install required\" come from upstream packages; install them as needed in the \"Plugin Center\"",
                         count = builtinServers.size,
                     )
                 }
@@ -188,8 +188,8 @@ fun McpSettingsScreen(
             if (customServers.isNotEmpty()) {
                 item(key = "mcp_section_custom") {
                     McpSectionHeader(
-                        title = "自定义与三方 MCP",
-                        subtitle = "通过「添加服务」导入的外部 MCP 服务，可 @ 唤醒",
+                        title = "Custom & third-party MCP",
+                        subtitle = "External MCP services imported via \"Add service\"; can be @ mentioned",
                         count = customServers.size,
                     )
                 }
@@ -263,9 +263,9 @@ fun McpSettingsScreen(
     pendingDeleteServer?.let { server ->
         RuntimeAlertDialog(
             onDismissRequest = { pendingDeleteServerId = null },
-            title = { Text("删除 MCP 服务", fontWeight = FontWeight.Medium) },
+            title = { Text("Delete MCP service", fontWeight = FontWeight.Medium) },
             text = {
-                Text("确定要删除「${server.name}」吗？删除后将停止向智枢 Agent 注入该服务的工具能力；系统核心 MCP 重新开启即可恢复。")
+                Text("Delete \"${server.name}\"? After deletion its Tool capabilities will no longer be injected into the Zhishu Agent; core system MCP can be restored by re-enabling it.")
             },
             confirmButton = {
                 TextButton(
@@ -277,11 +277,11 @@ fun McpSettingsScreen(
                         containerColor = RuntimeTheme.colorScheme.error,
                     ),
                 ) {
-                    Text("确认删除")
+                    Text("Confirm delete")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDeleteServerId = null }) { Text("取消") }
+                TextButton(onClick = { pendingDeleteServerId = null }) { Text("Cancel") }
             },
         )
     }
@@ -315,9 +315,9 @@ fun McpSettingsScreen(
                     runCatching { viewModel?.beginMcpAuthorization(server) }
                         .onSuccess {
                             runCatching { screenContext.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
-                                .onFailure { error -> Toast.makeText(screenContext, "授权启动失败：${error.message}", Toast.LENGTH_SHORT).show() }
+                                .onFailure { error -> Toast.makeText(screenContext, "Failed to start authorization: ${error.message}", Toast.LENGTH_SHORT).show() }
                         }
-                        .onFailure { Toast.makeText(screenContext, "授权启动失败：${it.message}", Toast.LENGTH_SHORT).show() }
+                        .onFailure { Toast.makeText(screenContext, "Failed to start authorization: ${it.message}", Toast.LENGTH_SHORT).show() }
                 }
             },
             onLogout = { viewModel?.logoutMcpAuthorization(server.id) },
@@ -336,14 +336,14 @@ private fun LocalMcpDiscoveryDialog(
     var addedIds by remember { mutableStateOf(emptySet<String>()) }
     RuntimeAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("探测本机 MCP", fontWeight = FontWeight.Medium) },
+        title = { Text("Probe local MCP", fontWeight = FontWeight.Medium) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    "正在检查 127.0.0.1 的监听端口，并用 MCP 协议验证。仅显示真正可用的服务，不会自动添加。",
+                    "Checking listening ports on 127.0.0.1 and verifying via the MCP protocol. Only truly usable services are shown; nothing is added automatically.",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -356,7 +356,7 @@ private fun LocalMcpDiscoveryDialog(
                         ) {
                             CircularProgressIndicator(Modifier.size(20.dp))
                             Spacer(Modifier.width(10.dp))
-                            Text("正在探测本机服务…", style = RuntimeTheme.typography.bodyMedium)
+                            Text("Probing local services…", style = RuntimeTheme.typography.bodyMedium)
                         }
                     }
                     is LocalMcpDiscoveryState.Error -> {
@@ -365,7 +365,7 @@ private fun LocalMcpDiscoveryDialog(
                     is LocalMcpDiscoveryState.Results -> {
                         if (state.servers.isEmpty()) {
                             Text(
-                                "没有发现可用的本机 MCP 服务。请确认服务已启动，并监听在 127.0.0.1。",
+                                "No usable local MCP services found. Make sure the service is running and listening on 127.0.0.1.",
                                 style = RuntimeTheme.typography.bodySmall,
                                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
                             )
@@ -385,14 +385,14 @@ private fun LocalMcpDiscoveryDialog(
                                                 overflow = TextOverflow.Ellipsis,
                                             )
                                             Text(
-                                                "已验证 · ${detected.toolCount} 个工具",
+                                                "Verified · ${detected.toolCount} Tools",
                                                 style = RuntimeTheme.typography.bodySmall,
                                                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
                                             )
                                         }
                                         Spacer(Modifier.width(8.dp))
                                         if (detected.server.id in addedIds) {
-                                            Text("已添加", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.primary)
+                                            Text("Added", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.primary)
                                         } else {
                                             OutlinedButton(
                                                 onClick = {
@@ -400,7 +400,7 @@ private fun LocalMcpDiscoveryDialog(
                                                     addedIds = addedIds + detected.server.id
                                                 },
                                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                            ) { Text("添加", style = RuntimeTheme.typography.labelSmall) }
+                                            ) { Text("Add", style = RuntimeTheme.typography.labelSmall) }
                                         }
                                     }
                                 }
@@ -413,10 +413,10 @@ private fun LocalMcpDiscoveryDialog(
         confirmButton = {
             when (state) {
                 LocalMcpDiscoveryState.Scanning -> Unit
-                else -> TextButton(onClick = onRetry) { Text("重新探测") }
+                else -> TextButton(onClick = onRetry) { Text("Probe again") }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("关闭") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
     )
 }
 
@@ -433,12 +433,12 @@ private fun BrowserGatesCard(gates: BrowserGateState, viewModel: SettingsViewMod
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(
-            "浏览器 MCP 安全门禁",
+            "Browser MCP security gate",
             style = RuntimeTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
             color = RuntimeTheme.colorScheme.primary,
         )
         Text(
-            "内置浏览器服务的危险能力开关，默认全部关闭；修改后需重启应用生效",
+            "Switches for dangerous capabilities of the built-in browser service, all off by default; changes take effect after restarting the app",
             style = RuntimeTheme.typography.bodySmall,
             color = RuntimeTheme.colorScheme.onSurfaceVariant,
         )
@@ -450,32 +450,32 @@ private fun BrowserGatesCard(gates: BrowserGateState, viewModel: SettingsViewMod
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             BrowserGateRow(
-                title = "远程连接",
-                description = "允许局域网设备连接浏览器 MCP 服务（绑定 0.0.0.0）；关闭时仅限本机回环，仍强制 Bearer 认证",
+                title = "Remote connections",
+                description = "Allow LAN devices to connect to the browser MCP service (binds 0.0.0.0); when off, loopback only. Bearer auth is always enforced",
                 checked = gates.allowRemoteConnect,
                 onCheckedChange = { arg0 -> viewModel?.setBrowserAllowRemoteConnect(arg0) },
             )
             BrowserGateRow(
-                title = "页面 JS 执行",
-                description = "允许 Agent 在页面上下文执行任意 JavaScript（browser.evaluate）",
+                title = "Page JS execution",
+                description = "Allow the Agent to run arbitrary JavaScript in the page context (browser.evaluate)",
                 checked = gates.allowEvalJs,
                 onCheckedChange = { arg0 -> viewModel?.setBrowserAllowEvalJs(arg0) },
             )
             BrowserGateRow(
-                title = "注入式 Hook",
-                description = "允许注入脚本拦截/改写页面网络请求与 JS 函数（log/block/redirect/mock）",
+                title = "Injected Hooks",
+                description = "Allow injected scripts to intercept/rewrite page network requests and JS functions (log/block/redirect/mock)",
                 checked = gates.allowHooks,
                 onCheckedChange = { arg0 -> viewModel?.setBrowserAllowHooks(arg0) },
             )
             BrowserGateRow(
-                title = "CDP 调试（断点）",
-                description = "允许通过 DevTools 协议 attach 页面：真断点、暂停时读写变量、Worker 级请求拦截；开启会暴露本进程 DevTools socket（同设备其他应用理论上可连），仅在受控环境使用",
+                title = "CDP debugging (breakpoints)",
+                description = "Allow attaching to pages via the DevTools protocol: real breakpoints, reading/writing variables while paused, Worker-level request interception; enabling exposes this process's DevTools socket (other apps on the same device could theoretically connect), use only in controlled environments",
                 checked = gates.allowCdp,
                 onCheckedChange = { arg0 -> viewModel?.setBrowserAllowCdp(arg0) },
             )
             BrowserGateRow(
-                title = "页面调试面板（vConsole）",
-                description = "在每个页面注入 vConsole 浮动面板（console / 网络 / 存储），供人工浏览时排查；与 Agent 工具门禁无关，重启后对新开 tab 生效",
+                title = "Page debug panel (vConsole)",
+                description = "Inject a floating vConsole panel (console / network / storage) into every page for manual troubleshooting while browsing; unrelated to the Agent Tool gate, applies to new tabs after restart",
                 checked = gates.allowVConsole,
                 onCheckedChange = { arg0 -> viewModel?.setBrowserAllowVConsole(arg0) },
             )
@@ -526,12 +526,12 @@ private fun AgentServerCard(state: AgentServerState, viewModel: SettingsViewMode
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(
-            "服务端（被控方）",
+            "Server (controlled side)",
             style = RuntimeTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
             color = RuntimeTheme.colorScheme.primary,
         )
         Text(
-            "让外部 AI 客户端（Claude Desktop / Cursor 等）通过 MCP 控制本机：读写工作区文件、执行沙箱命令、操作宿主应用",
+            "Let external AI clients (Claude Desktop / Cursor, etc.) control this device via MCP: read/write Workspace files, run Sandbox commands, operate the Host app",
             style = RuntimeTheme.typography.bodySmall,
             color = RuntimeTheme.colorScheme.onSurfaceVariant,
         )
@@ -543,8 +543,8 @@ private fun AgentServerCard(state: AgentServerState, viewModel: SettingsViewMode
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BrowserGateRow(
-                title = "启用被控端",
-                description = "在本机启动独立的 MCP 服务端点；关闭后立即停止监听",
+                title = "Enable controlled side",
+                description = "Start an independent MCP service endpoint on this device; stops listening immediately when turned off",
                 checked = state.enabled,
                 onCheckedChange = { arg0 -> viewModel?.setAgentServerEnabled(arg0) },
             )
@@ -552,14 +552,14 @@ private fun AgentServerCard(state: AgentServerState, viewModel: SettingsViewMode
             AnimatedVisibility(visible = state.enabled) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     BrowserGateRow(
-                        title = "允许局域网连接",
-                        description = "绑定 0.0.0.0，同网段设备可连接；关闭时仅限本机回环，两种模式均强制 Bearer 认证",
+                        title = "Allow LAN connections",
+                        description = "Binds 0.0.0.0 so devices on the same subnet can connect; when off, loopback only. Both modes enforce Bearer auth",
                         checked = state.allowRemote,
                         onCheckedChange = { arg0 -> viewModel?.setAgentServerAllowRemote(arg0) },
                     )
                     BrowserGateRow(
-                        title = "允许写入与执行",
-                        description = "开放 write/edit/base/process/download 及 host 的写操作；关闭时仅提供 read 与只读 host/memory 动作",
+                        title = "Allow write & execute",
+                        description = "Enables write/edit/base/process/download and Host write operations; when off, only read and read-only host/memory actions are provided",
                         checked = state.allowWriteTools,
                         onCheckedChange = { arg0 -> viewModel?.setAgentServerAllowWriteTools(arg0) },
                     )
@@ -571,12 +571,12 @@ private fun AgentServerCard(state: AgentServerState, viewModel: SettingsViewMode
                             portText = input.filter { it.isDigit() }.take(5)
                             portText.toIntOrNull()?.let({ arg0 -> viewModel?.setAgentServerPort(arg0) })
                         },
-                        labelText = resolveLegacyString("监听端口"),
+                        labelText = resolveLegacyString("Listening port"),
                         singleLine = true,
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                             keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
                         ),
-                        supportingText = { Text("默认 8890；被占用时自动顺延 10 个相邻端口", style = RuntimeTheme.typography.bodySmall) },
+                        supportingText = { Text("Default 8890; if taken, automatically tries the next 10 adjacent ports", style = RuntimeTheme.typography.bodySmall) },
                         modifier = Modifier.fillMaxWidth(),
                     )
 
@@ -593,23 +593,23 @@ private fun AgentServerCard(state: AgentServerState, viewModel: SettingsViewMode
                                     .background(if (running) successStatusColor() else RuntimeTheme.colorScheme.outline),
                             )
                             Text(
-                                if (running) "运行中 · 监听 ${boundPort}" else "已停止",
+                                if (running) "Running · listening on ${boundPort}" else "Stopped",
                                 style = RuntimeTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
                                 color = RuntimeTheme.colorScheme.onSurface,
                             )
                         }
                         val loopbackUrl = "http://127.0.0.1:$boundPort/mcp"
                         val lanUrl = lanIp?.let { "http://$it:$boundPort/mcp" }
-                        CopyableLine(label = "本机地址", value = loopbackUrl, context = context)
+                        CopyableLine(label = "Local address", value = loopbackUrl, context = context)
                         if (state.allowRemote && lanUrl != null) {
-                            CopyableLine(label = "局域网地址", value = lanUrl, context = context)
+                            CopyableLine(label = "LAN address", value = lanUrl, context = context)
                         }
                     }
 
                     // 持久化令牌
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            "访问令牌（Bearer）",
+                            "Access token (Bearer)",
                             style = RuntimeTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                             color = RuntimeTheme.colorScheme.primary,
                         )
@@ -624,7 +624,7 @@ private fun AgentServerCard(state: AgentServerState, viewModel: SettingsViewMode
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
                                 Text(
-                                    text = state.token.ifBlank { "启用后自动生成" },
+                                    text = state.token.ifBlank { "Generated automatically when enabled" },
                                     style = RuntimeTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace, fontSize = 11.sp),
                                     color = RuntimeTheme.colorScheme.onSurface,
                                     modifier = Modifier.weight(1f),
@@ -635,7 +635,7 @@ private fun AgentServerCard(state: AgentServerState, viewModel: SettingsViewMode
                                     onClick = {
                                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                         clipboard?.setPrimaryClip(ClipData.newPlainText("mcp_agent_token", state.token))
-                                        Toast.makeText(context, "令牌已复制", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, "Token copied", Toast.LENGTH_SHORT).show()
                                     },
                                     enabled = state.token.isNotBlank(),
                                     modifier = Modifier.size(24.dp),
@@ -650,25 +650,25 @@ private fun AgentServerCard(state: AgentServerState, viewModel: SettingsViewMode
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
-                                "令牌持久保存，外部客户端可长期复用；重置后需同步更新客户端配置",
+                                "The token is persisted so external clients can reuse it long-term; after resetting, update client configs accordingly",
                                 style = RuntimeTheme.typography.bodySmall.copy(fontSize = 11.sp),
                                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.weight(1f),
                             )
                             TextButton(onClick = { viewModel?.resetAgentServerToken() }) {
-                                Text("重置令牌", style = RuntimeTheme.typography.labelSmall)
+                                Text("Reset token", style = RuntimeTheme.typography.labelSmall)
                             }
                         }
                     }
 
                     Text(
-                        "外部客户端配置示例：在 MCP 配置中填写上述地址，并在请求头带 Authorization: Bearer <令牌>。",
+                        "External client config example: enter the address above in the MCP config and send the header Authorization: Bearer <token>.",
                         style = RuntimeTheme.typography.bodySmall.copy(fontSize = 11.sp),
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
 
                     Text(
-                        "启用后会显示一条常驻通知用于后台保活，避免 App 退到后台时连接被系统掐断。",
+                        "When enabled, a persistent notification is shown to keep it alive in the background, so the system doesn't cut the connection when the app goes to the background.",
                         style = RuntimeTheme.typography.bodySmall.copy(fontSize = 11.sp),
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
@@ -703,7 +703,7 @@ private fun CopyableLine(label: String, value: String, context: Context) {
             onClick = {
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                 clipboard?.setPrimaryClip(ClipData.newPlainText("mcp_agent_url", value))
-                Toast.makeText(context, "地址已复制", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Address copied", Toast.LENGTH_SHORT).show()
             },
             modifier = Modifier.size(24.dp),
         ) {
@@ -715,8 +715,8 @@ private fun CopyableLine(label: String, value: String, context: Context) {
 /** OAuth 列表徽章：非 OAuth 服务不展示；返回 文案 to 是否成功态。 */
 private fun authBadgeFor(state: McpAuthState): Pair<String, Boolean>? = when (state) {
     McpAuthState.Unsupported -> null
-    McpAuthState.Unauthenticated -> "未授权" to false
+    McpAuthState.Unauthenticated -> "Not authorized" to false
     McpAuthState.Authorizing -> null
-    is McpAuthState.Authorized -> "已授权" to true
-    is McpAuthState.Error -> "授权失败" to false
+    is McpAuthState.Authorized -> "Authorized" to true
+    is McpAuthState.Error -> "Authorization failed" to false
 }

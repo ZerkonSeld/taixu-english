@@ -80,28 +80,28 @@ internal fun StorageWorkspaceCleanupCard(
     if (confirmApplyMode.first && plan != null) {
         val mode = confirmApplyMode.second
         val modeLabel = when (mode) {
-            WorkspaceDeletionMode.DIRECT -> "直接永久删除（立即释放空间，不可撤销）"
-            WorkspaceDeletionMode.TRASH -> "全部移入同分区回收站（7 天内可撤销）"
-            null -> "按推荐方式执行（常规文件进回收站，≥100MB 可重建产物直接释放）"
+            WorkspaceDeletionMode.DIRECT -> "Delete permanently (frees space immediately, cannot be undone)"
+            WorkspaceDeletionMode.TRASH -> "Move all to same-partition trash (undoable within 7 days)"
+            null -> "Use recommended mode (regular files to trash, rebuildable artifacts ≥100MB freed directly)"
         }
         RuntimeAlertDialog(
             onDismissRequest = { confirmApplyMode = false to null },
-            title = { Text("确认清理 ${selectedItems.size} 个文件？") },
+            title = { Text("Confirm cleaning ${selectedItems.size} files?") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("预计处理：${formatStorageSize(selectedBytes)}", style = RuntimeTheme.typography.bodyMedium)
-                    Text("执行方式：$modeLabel", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
-                    Text("未登记文件、源码/密钥、Git 受保护文件均已自动排除。", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+                    Text("Estimated: ${formatStorageSize(selectedBytes)}", style = RuntimeTheme.typography.bodyMedium)
+                    Text("Mode: $modeLabel", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+                    Text("Unregistered files, sources/keys and Git-protected files are automatically excluded.", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
                 }
             },
             confirmButton = {
                 RuntimeTextButton(onClick = {
                     confirmApplyMode = false to null
                     onApplyPlan(mode)
-                }) { Text("确认执行") }
+                }) { Text("Confirm") }
             },
             dismissButton = {
-                RuntimeTextButton(onClick = { confirmApplyMode = false to null }) { Text("取消") }
+                RuntimeTextButton(onClick = { confirmApplyMode = false to null }) { Text("Cancel") }
             },
         )
     }
@@ -110,10 +110,10 @@ internal fun StorageWorkspaceCleanupCard(
         val batchId = confirmPurgeBatch.second
         RuntimeAlertDialog(
             onDismissRequest = { confirmPurgeBatch = false to null },
-            title = { Text(if (batchId == null) "清空全部回收站？" else "永久删除该回收站批次？") },
+            title = { Text(if (batchId == null) "Empty all trash?" else "Permanently delete this trash batch?") },
             text = {
                 Text(
-                    "永久删除后不可撤销，并将立即释放对应磁盘空间。",
+                    "Permanent deletion cannot be undone and frees the disk space immediately.",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -122,18 +122,18 @@ internal fun StorageWorkspaceCleanupCard(
                 RuntimeTextButton(onClick = {
                     confirmPurgeBatch = false to null
                     onPurgeTrash(batchId)
-                }) { Text("永久清空", color = RuntimeTheme.colorScheme.error) }
+                }) { Text("Empty permanently", color = RuntimeTheme.colorScheme.error) }
             },
             dismissButton = {
-                RuntimeTextButton(onClick = { confirmPurgeBatch = false to null }) { Text("取消") }
+                RuntimeTextButton(onClick = { confirmPurgeBatch = false to null }) { Text("Cancel") }
             },
         )
     }
 
     SettingsDetailCard(Modifier.fillMaxWidth()) {
-        Text("工作区登记清理与回收站", style = RuntimeTheme.typography.titleMedium)
+        Text("Workspace registry cleanup & trash", style = RuntimeTheme.typography.titleMedium)
         Text(
-            "按文件登记表与 .taixu-tmp/ 托管临时区分级清理；未登记文件默认保留，删除默认进同分区回收站。",
+            "Tiered cleanup based on the file registry and the .taixu-tmp/ managed temp area; unregistered files are kept by default, and deletions go to the same-partition trash by default.",
             style = RuntimeTheme.typography.bodySmall,
             color = RuntimeTheme.colorScheme.onSurfaceVariant,
         )
@@ -144,7 +144,7 @@ internal fun StorageWorkspaceCleanupCard(
                     FilterChip(
                         selected = ws == state.selectedWorkspace,
                         onClick = { onSelectWorkspace(ws) },
-                        label = { Text(if (ws == "default") "默认工作区" else ws, maxLines = 1) },
+                        label = { Text(if (ws == "default") "Default Workspace" else ws, maxLines = 1) },
                         colors = FilterChipDefaults.filterChipColors(),
                     )
                 }
@@ -153,13 +153,13 @@ internal fun StorageWorkspaceCleanupCard(
 
         state.inventory?.let { inv ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CleanupStatTile("已登记", "${inv.registeredCount} · ${formatStorageSize(inv.registeredBytes)}", null, Modifier.weight(1f))
-                CleanupStatTile("未登记（保留）", "${inv.unregisteredCount} · ${formatStorageSize(inv.unregisteredBytes)}", null, Modifier.weight(1f))
+                CleanupStatTile("Registered", "${inv.registeredCount} · ${formatStorageSize(inv.registeredBytes)}", null, Modifier.weight(1f))
+                CleanupStatTile("Unregistered (kept)", "${inv.unregisteredCount} · ${formatStorageSize(inv.unregisteredBytes)}", null, Modifier.weight(1f))
             }
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CleanupStatTile("托管临时区", "${inv.managedTempCount} · ${formatStorageSize(inv.managedTempBytes)}", semanticColors().success, Modifier.weight(1f))
-                CleanupStatTile("回收站占用", "${inv.trashBatchCount} 批 · ${formatStorageSize(inv.trashBytes)}", null, Modifier.weight(1f))
+                CleanupStatTile("Managed temp area", "${inv.managedTempCount} · ${formatStorageSize(inv.managedTempBytes)}", semanticColors().success, Modifier.weight(1f))
+                CleanupStatTile("Trash usage", "${inv.trashBatchCount} batches · ${formatStorageSize(inv.trashBytes)}", null, Modifier.weight(1f))
             }
         }
 
@@ -169,7 +169,7 @@ internal fun StorageWorkspaceCleanupCard(
                 enabled = !state.busy,
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
             ) {
-                Text(if (state.busy) "处理中…" else if (plan == null) "生成清理计划" else "重新生成计划")
+                Text(if (state.busy) "Processing…" else if (plan == null) "Generate Cleanup Plan" else "Regenerate Plan")
             }
             if (selectedItems.isNotEmpty()) {
                 RuntimeOutlinedButton(
@@ -177,7 +177,7 @@ internal fun StorageWorkspaceCleanupCard(
                     enabled = !state.busy,
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                 ) {
-                    Text("清理已选 ${selectedItems.size} 项 (${formatStorageSize(selectedBytes)})")
+                    Text("Clean ${selectedItems.size} selected items (${formatStorageSize(selectedBytes)})")
                 }
             }
         }
@@ -185,12 +185,12 @@ internal fun StorageWorkspaceCleanupCard(
         if (plan != null) {
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
             Text(
-                "清理计划：低风险 ${formatStorageSize(plan.lowRiskBytes)} · 推荐 ${formatStorageSize(plan.recommendedBytes)} · 待确认 ${formatStorageSize(plan.reviewOnlyBytes)} · 受保护 ${formatStorageSize(plan.protectedBytes)}",
+                "Cleanup plan: low risk ${formatStorageSize(plan.lowRiskBytes)} · recommended ${formatStorageSize(plan.recommendedBytes)} · needs review ${formatStorageSize(plan.reviewOnlyBytes)} · protected ${formatStorageSize(plan.protectedBytes)}",
                 style = RuntimeTheme.typography.labelMedium,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
             )
             if (actionableItems.isEmpty()) {
-                Text("当前工作区暂无可清理的已登记或托管临时文件。", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+                Text("The current Workspace has no registered or managed temporary files to clean.", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
             } else {
                 actionableItems.take(24).forEach { item ->
                     WorkspacePlanItemRow(
@@ -200,7 +200,7 @@ internal fun StorageWorkspaceCleanupCard(
                     )
                 }
                 if (actionableItems.size > 24) {
-                    Text("…另有 ${actionableItems.size - 24} 项未展开", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+                    Text("…${actionableItems.size - 24} more items not shown", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -208,9 +208,9 @@ internal fun StorageWorkspaceCleanupCard(
         if (state.trashBatches.isNotEmpty()) {
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("回收站批次（可撤销）", style = RuntimeTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text("Recycle Bin Batches (undoable)", style = RuntimeTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 RuntimeTextButton(onClick = { confirmPurgeBatch = true to null }, enabled = !state.busy) {
-                    Text("全部清空", color = RuntimeTheme.colorScheme.error)
+                    Text("Empty All", color = RuntimeTheme.colorScheme.error)
                 }
             }
             state.trashBatches.take(6).forEach { batch ->
@@ -226,7 +226,7 @@ internal fun StorageWorkspaceCleanupCard(
         val recentLogs = state.inventory?.recentLogs.orEmpty()
         if (recentLogs.isNotEmpty()) {
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
-            Text("最近清理记录", style = RuntimeTheme.typography.titleSmall)
+            Text("Recent Cleanup History", style = RuntimeTheme.typography.titleSmall)
             recentLogs.take(3).forEach { log ->
                 Text(
                     "${formatTime(log.executedAt)} · ${log.summary}",
@@ -243,12 +243,12 @@ internal fun StorageWorkspaceCleanupCard(
 @Composable
 private fun WorkspacePlanItemRow(item: WorkspaceCleanupItem, selected: Boolean, onToggle: () -> Unit) {
     val tierLabel = when (item.tier) {
-        WorkspaceCleanupTier.LOW_RISK -> "低风险"
-        WorkspaceCleanupTier.RECOMMENDED -> "推荐"
-        WorkspaceCleanupTier.REVIEW_ONLY -> "待确认"
-        WorkspaceCleanupTier.PROTECTED -> "受保护"
+        WorkspaceCleanupTier.LOW_RISK -> "Low risk"
+        WorkspaceCleanupTier.RECOMMENDED -> "Recommended"
+        WorkspaceCleanupTier.REVIEW_ONLY -> "Awaiting confirmation"
+        WorkspaceCleanupTier.PROTECTED -> "Protected"
     }
-    val modeLabel = if (item.recommendedMode == WorkspaceDeletionMode.DIRECT) "直删" else "回收站"
+    val modeLabel = if (item.recommendedMode == WorkspaceDeletionMode.DIRECT) "Direct delete" else "Recycle Bin"
     Row(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(vertical = 4.dp),
         verticalAlignment = Alignment.Top,
@@ -279,19 +279,19 @@ private fun WorkspaceTrashBatchRow(
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(
-                "${batch.entries.size} 个文件 · ${formatStorageSize(batch.totalBytes)}",
+                "${batch.entries.size} files · ${formatStorageSize(batch.totalBytes)}",
                 style = RuntimeTheme.typography.bodyMedium,
                 maxLines = 1,
             )
             Text(
-                "创建于 ${formatTime(batch.createdAt)} · 到期 ${formatTime(batch.expiresAt)}",
+                "Created ${formatTime(batch.createdAt)} · Expires ${formatTime(batch.expiresAt)}",
                 style = RuntimeTheme.typography.bodySmall,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
             )
         }
-        RuntimeTextButton(onClick = onRestore, enabled = enabled) { Text("撤销") }
-        RuntimeTextButton(onClick = onPurge, enabled = enabled) { Text("清空", color = RuntimeTheme.colorScheme.error) }
+        RuntimeTextButton(onClick = onRestore, enabled = enabled) { Text("Revoke") }
+        RuntimeTextButton(onClick = onPurge, enabled = enabled) { Text("Clear", color = RuntimeTheme.colorScheme.error) }
     }
 }
 

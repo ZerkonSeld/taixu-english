@@ -44,36 +44,36 @@ internal fun LazyListScope.storageInsightItems(usage: StorageUsage) {
     val total = usage.totalManagedBytes
     item(key = "ins_types") {
         val palette = semanticColors().categorical
-        InsightBarsCard("文件类型构成", "按扩展名归类 · ${formatStorageCount(usage.totalFiles)} 个文件",
-            usage.fileTypes.map { InsightBar(it.name, it.bytes, "${formatStorageCount(it.fileCount)} 个",
+        InsightBarsCard("File type breakdown", "Grouped by extension · ${formatStorageCount(usage.totalFiles)} files",
+            usage.fileTypes.map { InsightBar(it.name, it.bytes, "${formatStorageCount(it.fileCount)}",
                 palette[(TYPE_PALETTE[it.id] ?: 0) % palette.size]) }, total)
     }
     val groups = usage.categories.filter { it.id != "projects" }.flatMap { it.entries }
-        .filter { it.group != "应用" && it.group.isNotBlank() }.groupBy { it.group }
+        .filter { it.group != "Apps" && it.group.isNotBlank() }.groupBy { it.group }
     if (groups.isNotEmpty()) item(key = "ins_distros") {
         val palette = semanticColors().categorical
         val bars = groups.entries.sortedByDescending { g -> g.value.sumOf { it.bytes } }.mapIndexed { index, (group, entries) ->
-            InsightBar(group, entries.sumOf { it.bytes }, "${entries.size} 项", palette[(index * 3 + 1) % palette.size])
+            InsightBar(group, entries.sumOf { it.bytes }, "${entries.size} items", palette[(index * 3 + 1) % palette.size])
         }
-        InsightBarsCard("按 Linux 发行版", "系统、环境、插件与缓存按发行版汇总", bars, bars.sumOf { it.bytes })
+        InsightBarsCard("By Linux distribution", "System, environment, plugins and caches summarized by distribution", bars, bars.sumOf { it.bytes })
     }
     item(key = "ins_age") {
         val colors = semanticColors()
         val ramp = listOf(colors.success, colors.info, colors.agent, colors.warning, RuntimeTheme.colorScheme.outline)
-        ColumnChartCard("冷热分布", "按最后修改时间 · 越右越久未变动",
+        ColumnChartCard("Hot/cold distribution", "By last modified time · further right = unchanged longer",
             usage.ageBuckets.mapIndexed { i, b -> InsightBar(b.name, b.bytes, formatStorageCount(b.fileCount), ramp[i % ramp.size]) },
             usage.scannedAt)
     }
     item(key = "ins_sizes") {
         val primary = RuntimeTheme.colorScheme.primary
         val count = usage.sizeBuckets.size.coerceAtLeast(1)
-        ColumnChartCard("单文件体积分布", "柱高为占用，下方为文件数",
+        ColumnChartCard("File size distribution", "Bar height is usage; file count below",
             usage.sizeBuckets.mapIndexed { i, b ->
-                InsightBar(b.name, b.bytes, "${formatStorageCount(b.fileCount)} 个", primary.copy(alpha = 0.35f + 0.65f * (i + 1) / count))
+                InsightBar(b.name, b.bytes, "${formatStorageCount(b.fileCount)}", primary.copy(alpha = 0.35f + 0.65f * (i + 1) / count))
             }, usage.scannedAt)
     }
     if (usage.largestFiles.isNotEmpty()) {
-        item(key = "ins_large_title") { RuntimeSectionTitle("最大的 ${usage.largestFiles.size} 个文件") }
+        item(key = "ins_large_title") { RuntimeSectionTitle("Largest ${usage.largestFiles.size} files") }
         usage.largestFiles.forEachIndexed { index, file ->
             item(key = "ins_large_$index") {
                 PreferenceSurface(first = index == 0, last = index == usage.largestFiles.lastIndex) {
@@ -131,7 +131,7 @@ private fun ColumnChartCard(title: String, subtitle: String, bars: List<InsightB
             val reveal = remember { Animatable(0f) }
             LaunchedEffect(Unit) { reveal.animateTo(1f, tween(durationMillis = 800, easing = FastOutSlowInEasing)) }
             Canvas(Modifier.fillMaxWidth().height(120.dp).padding(vertical = 6.dp).semantics {
-                contentDescription = bars.joinToString("；") { "${it.label} ${formatStorageSize(it.bytes)}" }
+                contentDescription = bars.joinToString("; ") { "${it.label} ${formatStorageSize(it.bytes)}" }
             }) {
                 val slot = size.width / bars.size.coerceAtLeast(1)
                 val barWidth = slot * 0.56f

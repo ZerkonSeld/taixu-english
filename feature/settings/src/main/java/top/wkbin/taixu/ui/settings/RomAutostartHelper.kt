@@ -25,14 +25,14 @@ object RomAutostartHelper {
     }
 
     enum class RomBrand(val label: String) {
-        XIAOMI("小米 / Redmi / POCO"),
-        HUAWEI("华为"),
-        HONOR("荣耀"),
-        OPPO("OPPO / realme / 一加"),
+        XIAOMI("Xiaomi / Redmi / POCO"),
+        HUAWEI("Huawei"),
+        HONOR("Honor"),
+        OPPO("OPPO / realme / OnePlus"),
         VIVO("vivo / iQOO"),
-        MEIZU("魅族"),
-        SAMSUNG("三星"),
-        OTHER("其他"),
+        MEIZU("Meizu"),
+        SAMSUNG("Samsung"),
+        OTHER("Other"),
     }
 
     internal data class TargetSpec(
@@ -96,7 +96,7 @@ object RomAutostartHelper {
         val brand = detectRom()
         val appLabel = runCatching {
             context.applicationInfo.loadLabel(context.packageManager).toString()
-        }.getOrDefault("太墟")
+        }.getOrDefault("TaiXu")
         val intents = buildIntents(
             packageName = context.packageName,
             appLabel = appLabel,
@@ -105,7 +105,7 @@ object RomAutostartHelper {
         )
         for (intent in intents) {
             if (tryStartResolved(context, intent)) {
-                Log.i(TAG, "成功跳转到 ${brand.label} ${topic.name} 设置页: ${intent.component ?: intent.action}")
+                Log.i(TAG, "Opened ${brand.label} ${topic.name} settings page: ${intent.component ?: intent.action}")
                 return true
             }
         }
@@ -219,7 +219,7 @@ object RomAutostartHelper {
             context.startActivity(intent)
             true
         }.getOrElse {
-            Log.w(TAG, "跳转失败: ${intent.component ?: intent.action}", it)
+            Log.w(TAG, "Failed to open: ${intent.component ?: intent.action}", it)
             false
         }
     }

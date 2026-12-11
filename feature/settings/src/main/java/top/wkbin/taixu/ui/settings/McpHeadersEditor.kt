@@ -23,14 +23,14 @@ internal fun McpHeadersEditor(value: String, onChange: (String) -> Unit, error: 
         RuntimeFilledTextField(
             value = value,
             onValueChange = onChange,
-            labelText = resolveLegacyString("HTTP 请求头（JSON，可选）"),
-            supportingText = { Text(error ?: "例如 Authorization: Bearer <令牌>，以 JSON 对象填写；加密保存且不导出") },
+            labelText = resolveLegacyString("HTTP request headers (JSON, optional)"),
+            supportingText = { Text(error ?: "e.g. Authorization: Bearer <token>, entered as a JSON object; stored encrypted and never exported") },
             isError = error != null,
             visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth(),
         )
         RuntimeTextButton(onClick = { visible = !visible }) {
-            Text(if (visible) "隐藏请求头" else "显示请求头", style = RuntimeTheme.typography.labelSmall)
+            Text(if (visible) "Hide request headers" else "Show request headers", style = RuntimeTheme.typography.labelSmall)
         }
     }
 }

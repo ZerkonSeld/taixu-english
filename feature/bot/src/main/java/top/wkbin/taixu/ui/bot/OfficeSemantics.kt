@@ -13,14 +13,14 @@ internal enum class OfficeRoleKind { GENERAL, FRONTEND, BACKEND, TEST, OPS, PROD
 internal fun officeRoleKind(role: String): OfficeRoleKind {
     val text = role.lowercase()
     return when {
-        text.containsAny("前端", "front", "ui", "web") -> OfficeRoleKind.FRONTEND
-        text.containsAny("测试", "qa", "test") -> OfficeRoleKind.TEST
-        text.containsAny("运维", "ops", "sre", "deploy", "部署") -> OfficeRoleKind.OPS
-        text.containsAny("产品", "product", "pm") -> OfficeRoleKind.PRODUCT
-        text.containsAny("数据", "data", "分析", "analyst") -> OfficeRoleKind.DATA
-        text.containsAny("设计", "design") -> OfficeRoleKind.DESIGN
-        text.containsAny("后端", "back", "server", "api") -> OfficeRoleKind.BACKEND
-        text.containsAny("文档", "writer", "doc", "写") -> OfficeRoleKind.WRITER
+        text.containsAny("Frontend", "front", "ui", "web") -> OfficeRoleKind.FRONTEND
+        text.containsAny("Testing", "qa", "test") -> OfficeRoleKind.TEST
+        text.containsAny("Ops", "ops", "sre", "deploy", "Deploy") -> OfficeRoleKind.OPS
+        text.containsAny("Product", "product", "pm") -> OfficeRoleKind.PRODUCT
+        text.containsAny("Data", "data", "Analysis", "analyst") -> OfficeRoleKind.DATA
+        text.containsAny("Design", "design") -> OfficeRoleKind.DESIGN
+        text.containsAny("Backend", "back", "server", "api") -> OfficeRoleKind.BACKEND
+        text.containsAny("Docs", "writer", "doc", "write") -> OfficeRoleKind.WRITER
         else -> OfficeRoleKind.GENERAL
     }
 }

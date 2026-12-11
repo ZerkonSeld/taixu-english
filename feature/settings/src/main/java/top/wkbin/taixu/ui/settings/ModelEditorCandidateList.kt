@@ -35,7 +35,7 @@ internal fun LazyListScope.modelSelectionItems(
 ) {
     val totalSelectedCount = (selectedModels + customModelInput.split(",").map { it.trim() })
         .filter { it.isNotBlank() }.distinct().size
-    val title = if (totalSelectedCount > 0) "模型选择与定制 · 已选 $totalSelectedCount 个" else "模型选择与定制"
+    val title = if (totalSelectedCount > 0) "Model selection & customization · $totalSelectedCount selected" else "Model selection & customization"
     item(key = "model-selection-header") {
         Column(verticalArrangement = Arrangement.spacedBy(RuntimeSpacing.cardGap)) {
             RuntimeSectionTitle(title)
@@ -44,18 +44,18 @@ internal fun LazyListScope.modelSelectionItems(
                     query = modelSearchQuery,
                     onQueryChange = onSearchQueryChange,
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = "搜索模型名称或 ID",
+                    placeholder = "Search model name or ID",
                 )
                 if (modelSearchQuery.isNotBlank()) {
                     Text(
-                        "找到 ${filteredCandidateModels.size} / ${candidateModels.size} 个模型",
+                        "Found ${filteredCandidateModels.size} / ${candidateModels.size} models",
                         style = RuntimeTheme.typography.labelSmall,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 if (filteredCandidateModels.isEmpty()) {
                     Text(
-                        "没有匹配的模型，可清空搜索或在下方手动填写模型 ID",
+                        "No matching models; clear the search or enter a model ID manually below",
                         style = RuntimeTheme.typography.bodySmall,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
@@ -65,8 +65,8 @@ internal fun LazyListScope.modelSelectionItems(
                 value = customModelInput,
                 onValueChange = onCustomModelInputChange,
                 modifier = Modifier.fillMaxWidth(),
-                labelText = "模型 ID（可选，逗号分隔额外模型）",
-                placeholder = { Text("例如：gpt-4.5-preview, claude-3-7-sonnet") },
+                labelText = "Model IDs (optional, comma-separated extra models)",
+                placeholder = { Text("e.g. gpt-4.5-preview, claude-3-7-sonnet") },
                 singleLine = true,
             )
         }

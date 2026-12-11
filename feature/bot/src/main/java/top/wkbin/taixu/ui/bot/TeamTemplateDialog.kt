@@ -43,14 +43,14 @@ internal fun TeamTemplateDialog(onDismiss: () -> Unit,
                     }
                 }
                 RuntimeFilledTextField(value = name, onValueChange = { name = it.take(40) },
-                    labelText = "团队组名称", modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !saving)
+                    labelText = "Team group name", modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !saving)
                 val previewMembers = remember(template.id) { template.members.map { member ->
-                    Bot(member.key, templateMemberName(member.key), member.role ?: "团队成员", "", member.key,
+                    Bot(member.key, templateMemberName(member.key), member.role ?: "Team members", "", member.key,
                         sessionId = "preview:${member.key}", createdAt = 0, updatedAt = 0)
                 } }
                 val previewTeam = GroupTeam(template.adminKey, template.members.map { it.key }.toSet(),
                     template.members.mapNotNull { member -> member.supervisorKey?.let { member.key to it } }.toMap())
-                Text("模板架构预览", style = RuntimeTheme.typography.titleSmall)
+                Text("Template structure preview", style = RuntimeTheme.typography.titleSmall)
                 TeamArchitectureGraph(previewTeam, GroupGovernance(template.rules), previewMembers)
                 error?.let { Text(it, color = RuntimeTheme.colorScheme.error) }
             }
@@ -66,7 +66,7 @@ internal fun TeamTemplateDialog(onDismiss: () -> Unit,
     )
 }
 
-private fun templateMemberName(key: String): String = mapOf("taizi" to "太子", "zhongshu" to "中书省", "menxia" to "门下省",
-    "shangshu" to "尚书省", "libu-hr" to "吏部", "hubu" to "户部", "libu" to "礼部", "bingbu" to "兵部",
-    "xingbu" to "刑部", "gongbu" to "工部", "chief" to "交付主控", "product" to "产品", "review" to "测试审议",
-    "lead" to "研发协调", "frontend" to "前端", "backend" to "后端").getValue(key)
+private fun templateMemberName(key: String): String = mapOf("taizi" to "Crown Prince", "zhongshu" to "Secretariat", "menxia" to "Chancellery",
+    "shangshu" to "Department of State Affairs", "libu-hr" to "Ministry of Personnel", "hubu" to "Ministry of Revenue", "libu" to "Ministry of Rites", "bingbu" to "Ministry of War",
+    "xingbu" to "Ministry of Justice", "gongbu" to "Ministry of Works", "chief" to "Delivery lead", "product" to "Product", "review" to "Test review",
+    "lead" to "R&D coordination", "frontend" to "Frontend", "backend" to "Backend").getValue(key)

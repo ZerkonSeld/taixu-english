@@ -322,14 +322,14 @@ fun TaixuMemoryEmptyIllustration(
     }
 }
 
-@Preview(name = "浅色", locale = "zh", showBackground = true)
+@Preview(name = "Light", locale = "zh", showBackground = true)
 @Composable
 private fun TaixuMemoryEmptyIllustrationPreview() {
     RuntimePreview { TaixuMemoryEmptyIllustration() }
 }
 
 @Preview(
-    name = "深色",
+    name = "Dark",
     locale = "zh",
     showBackground = true,
     uiMode = Configuration.UI_MODE_NIGHT_YES,

@@ -16,14 +16,14 @@ data class GroupReviewRule(
 @Serializable
 data class GroupGovernance(val rules: List<GroupReviewRule> = emptyList()) {
     fun validate(team: GroupTeam) {
-        require(rules.size <= 20 && rules.map { it.id }.distinct().size == rules.size) { "审议规则重复或超过20条" }
-        require(team.memberIds.all { executionRules(team, it).size <= 1 }) { "执行团队不能被多条规则重复覆盖" }
-        require(rules.all { executionRules(team, it.authorId).isEmpty() && executionRules(team, it.reviewerId).isEmpty() }) { "起草或审核成员不能处于受控执行团队内" }
+        require(rules.size <= 20 && rules.map { it.id }.distinct().size == rules.size) { "Review rules are duplicated or exceed 20" }
+        require(team.memberIds.all { executionRules(team, it).size <= 1 }) { "An execution team cannot be covered by multiple rules" }
+        require(rules.all { executionRules(team, it.authorId).isEmpty() && executionRules(team, it.reviewerId).isEmpty() }) { "Drafting or reviewing members cannot be in the controlled execution team" }
         rules.forEach {
-            require(it.id.isNotBlank() && it.name.isNotBlank()) { "请填写规则名称" }
-            require(setOf(it.authorId, it.reviewerId, it.executorId).size == 3) { "起草、审核和执行须由不同成员负责" }
-            require(listOf(it.authorId, it.reviewerId, it.executorId).all { id -> id in team.memberIds }) { "规则成员必须在本群" }
-            require(it.maxRevisions in 1..10) { "修改上限须为1至10轮" }
+            require(it.id.isNotBlank() && it.name.isNotBlank()) { "Please enter a rule name" }
+            require(setOf(it.authorId, it.reviewerId, it.executorId).size == 3) { "Drafting, reviewing and execution must be handled by different members" }
+            require(listOf(it.authorId, it.reviewerId, it.executorId).all { id -> id in team.memberIds }) { "Rule members must be in this group" }
+            require(it.maxRevisions in 1..10) { "Revision limit must be 1 to 10 rounds" }
         }
     }
 

@@ -63,8 +63,8 @@ internal fun StorageSunburstCard(
     categories: List<StorageCategory>,
     onEntryClick: (StorageCategory, StorageEntry) -> Unit,
 ) = SettingsDetailCard(Modifier.fillMaxWidth()) {
-    Text("占用旭日图", style = RuntimeTheme.typography.titleMedium)
-    Text("内环为分类，外环为其细项 · 点击环段查看", style = RuntimeTheme.typography.bodySmall,
+    Text("Usage sunburst", style = RuntimeTheme.typography.titleMedium)
+    Text("Inner ring is categories, outer ring their items · tap a segment to view", style = RuntimeTheme.typography.bodySmall,
         color = RuntimeTheme.colorScheme.onSurfaceVariant)
     val visible = categories.filter { c -> c.entries.any { it.bytes > 0 } }
     val total = visible.sumOf { c -> c.entries.sumOf { it.bytes } }
@@ -83,7 +83,7 @@ internal fun StorageSunburstCard(
         Column(Modifier.widthIn(max = 120.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val bytes = focus?.entries?.sumOf { it.bytes } ?: total
             Text(formatStorageSize(bytes), style = RuntimeTheme.typography.titleLarge, maxLines = 1)
-            Text(focus?.name ?: "已管理", style = RuntimeTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Text(focus?.name ?: "Managed", style = RuntimeTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             if (focus != null) Text(formatStorageShare(bytes, total), style = RuntimeTheme.typography.labelSmall,
                 color = storageCategoryColor(focus.id))
@@ -96,11 +96,11 @@ internal fun StorageSunburstCard(
             StorageDot(arc.color, 12.dp)
             Column(Modifier.weight(1f)) {
                 Text(arc.label, style = RuntimeTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${formatStorageSize(arc.bytes)} · 占分类 ${formatStorageShare(arc.bytes, focus.entries.sumOf { it.bytes })}",
+                Text("${formatStorageSize(arc.bytes)} · ${formatStorageShare(arc.bytes, focus.entries.sumOf { it.bytes })} of category",
                     style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
             if (entry != null) RuntimeFilledTonalButton(onClick = { onEntryClick(focus, entry) }) {
-                Text(if (entry.cleanable) "清理" else "详情", style = RuntimeTheme.typography.labelMedium, maxLines = 1)
+                Text(if (entry.cleanable) "Clean up" else "Details", style = RuntimeTheme.typography.labelMedium, maxLines = 1)
             }
         }
     } else {
@@ -128,7 +128,7 @@ private fun sunArcs(categories: List<StorageCategory>, total: Long): List<SunArc
             inner += s
         }
         if (rest > 0) result += SunArc(category.id, true, inner, 360f * rest / total,
-            storageEntryShade(base, kept.size, kept.size + 1).copy(alpha = 0.55f), rest, label = "其他细项")
+            storageEntryShade(base, kept.size, kept.size + 1).copy(alpha = 0.55f), rest, label = "Other items")
         cursor += sweep
     }
     return result
@@ -142,7 +142,7 @@ private fun SunburstCanvas(arcs: List<SunArc>, selectedCategory: String?, onSele
         LaunchedEffect(Unit) { reveal.animateTo(1f, tween(durationMillis = 900, easing = FastOutSlowInEasing)) }
         Canvas(
             Modifier.size(260.dp)
-                .semantics { contentDescription = arcs.filter { !it.outer }.joinToString("；") { "${it.label} ${formatStorageSize(it.bytes)}" } }
+                .semantics { contentDescription = arcs.filter { !it.outer }.joinToString("; ") { "${it.label} ${formatStorageSize(it.bytes)}" } }
                 .pointerInput(arcs) {
                     detectTapGestures { offset ->
                         val c = Offset(size.width / 2f, size.height / 2f)

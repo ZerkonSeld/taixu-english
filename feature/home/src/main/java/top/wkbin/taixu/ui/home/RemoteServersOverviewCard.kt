@@ -42,9 +42,9 @@ private fun RemoteServersOverviewCard(
         containerColor = RuntimeTheme.colorScheme.surfaceContainer,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("远程服务器", style = RuntimeTheme.typography.titleMedium)
+            Text("Remote servers", style = RuntimeTheme.typography.titleMedium)
             Text(
-                "查看指标不切换本机主系统；也可在聊天侧边栏按服务器新建对话。",
+                "Viewing metrics doesn't switch the local primary system; you can also start a new chat per server from the chat sidebar.",
                 style = RuntimeTheme.typography.bodySmall,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
             )

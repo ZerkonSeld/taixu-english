@@ -2,20 +2,20 @@ package top.wkbin.taixu.core.model
 
 /** 太墟·小玄猫情绪枚举。 */
 enum class XuanCatMood(val label: String) {
-    IDLE("待机"),
-    THINKING("思索"),
-    WORKING("执行"),
-    LISTENING("聆听"),
-    HAPPY("开心"),
-    ALERT("警觉"),
-    SLEEPING("打盹"),
+    IDLE("Idle"),
+    THINKING("Thinking"),
+    WORKING("Executing"),
+    LISTENING("Listening"),
+    HAPPY("Happy"),
+    ALERT("Alert"),
+    SLEEPING("Napping"),
 }
 
 /** 悬浮小玄猫呈现形态。 */
 enum class XuanCatDisplayMode(val id: String, val label: String) {
-    ISLAND("island", "顶部灵动岛"),
-    PET("pet", "侧边贴边桌宠"),
-    BOTH("both", "二合一（灵动岛+桌宠）"),
+    ISLAND("island", "Top Dynamic Island"),
+    PET("pet", "Edge-docked desktop pet"),
+    BOTH("both", "2-in-1 (Dynamic Island + desktop pet)"),
     ;
 
     companion object {
@@ -58,50 +58,50 @@ fun resolveXuanCatState(
     return when {
         vadSpeaking -> XuanCatState(
             mood = XuanCatMood.LISTENING,
-            statusText = "小玄猫正在聆听",
-            detailText = "语音活动检测已捕获人声",
+            statusText = "Little black cat is listening",
+            detailText = "Voice activity detection captured speech",
             active = true,
             hiddenForCapture = hiddenForCapture,
         )
         pendingApprovalsCount > 0 -> XuanCatState(
             mood = XuanCatMood.ALERT,
-            statusText = if (pendingApprovalsCount == 1) "等你批准喵" else "有 $pendingApprovalsCount 项待批准",
-            detailText = "点击回到太墟查看并批准",
+            statusText = if (pendingApprovalsCount == 1) "Waiting for your approval, meow" else "$pendingApprovalsCount items awaiting approval",
+            detailText = "Tap to return to TaiXu to review and approve",
             active = true,
             hiddenForCapture = hiddenForCapture,
         )
         workflowActive || phase == "FAILED" || phase == "CANCELLED" || phase == "SUCCESS" -> when (phase) {
             "FAILED" -> XuanCatState(
                 mood = XuanCatMood.ALERT,
-                statusText = "任务受阻喵",
-                detailText = step.ifEmpty { "请回到太墟查看执行细节" },
+                statusText = "Task blocked, meow",
+                detailText = step.ifEmpty { "Please return to TaiXu to see execution details" },
                 active = false,
                 hiddenForCapture = hiddenForCapture,
             )
             "CANCELLED" -> XuanCatState(
                 mood = XuanCatMood.ALERT,
-                statusText = "任务已中止",
+                statusText = "Task aborted",
                 detailText = step,
                 active = false,
                 hiddenForCapture = hiddenForCapture,
             )
             "SUCCESS" -> XuanCatState(
                 mood = XuanCatMood.HAPPY,
-                statusText = "任务圆满完成",
+                statusText = "Task completed successfully",
                 detailText = step,
                 active = false,
                 hiddenForCapture = hiddenForCapture,
             )
             "ACTING" -> XuanCatState(
                 mood = XuanCatMood.WORKING,
-                statusText = step.ifEmpty { "执行屏幕操作中…" },
+                statusText = step.ifEmpty { "Performing screen actions…" },
                 detailText = status,
                 active = true,
                 hiddenForCapture = hiddenForCapture,
             )
             else -> XuanCatState(
                 mood = XuanCatMood.THINKING,
-                statusText = step.ifEmpty { "太墟推演中…" },
+                statusText = step.ifEmpty { "TaiXu is reasoning…" },
                 detailText = status,
                 active = true,
                 hiddenForCapture = hiddenForCapture,
@@ -109,32 +109,32 @@ fun resolveXuanCatState(
         }
         agentThinking -> XuanCatState(
             mood = XuanCatMood.THINKING,
-            statusText = status.ifEmpty { "小玄猫深度思索中…" },
+            statusText = status.ifEmpty { "Little black cat is thinking deeply…" },
             active = true,
             hiddenForCapture = hiddenForCapture,
         )
         agentRunning -> XuanCatState(
             mood = XuanCatMood.WORKING,
-            statusText = status.ifEmpty { "正在推进任务…" },
+            statusText = status.ifEmpty { "Advancing the Task…" },
             active = true,
             hiddenForCapture = hiddenForCapture,
         )
         pettingBoost -> XuanCatState(
             mood = XuanCatMood.HAPPY,
-            statusText = "喵～",
-            detailText = "随时准备协助你",
+            statusText = "Meow~",
+            detailText = "Ready to help you anytime",
             active = false,
             hiddenForCapture = hiddenForCapture,
         )
         hourOfDay in 0..5 -> XuanCatState(
             mood = XuanCatMood.SLEEPING,
-            statusText = "夜深啦，小玄猫打盹待命中…",
+            statusText = "It's late, little black cat is napping on standby…",
             active = false,
             hiddenForCapture = hiddenForCapture,
         )
         else -> XuanCatState(
             mood = XuanCatMood.IDLE,
-            statusText = "待命中",
+            statusText = "Standing by",
             active = false,
             hiddenForCapture = hiddenForCapture,
         )

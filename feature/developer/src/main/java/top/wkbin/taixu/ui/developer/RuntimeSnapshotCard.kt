@@ -73,39 +73,39 @@ internal fun RuntimeSnapshotCard(
         val targetDistro = info.manifest?.distroId ?: state.selectedDistro
         RuntimeAlertDialog(
             onDismissRequest = { pendingRestore = null },
-            title = { Text("恢复容器快照？") },
+            title = { Text("Restore container snapshot?") },
             text = {
-                Text("将使用 ${info.file.name}（SHA-256 校验 + 原子切换）覆盖恢复「${targetDistro}」RootFS 与主目录。")
+                Text("This will use ${info.file.name} (SHA-256 verified + atomic switch) to overwrite and restore the \"${targetDistro}\" RootFS and home directory.")
             },
             confirmButton = {
                 RuntimeButton(onClick = { pendingRestore = null; viewModel?.restoreSnapshot(info, targetDistro) }) {
-                    Text("确认恢复")
+                    Text("Confirm restore")
                 }
             },
-            dismissButton = { RuntimeTextButton(onClick = { pendingRestore = null }) { Text("取消") } },
+            dismissButton = { RuntimeTextButton(onClick = { pendingRestore = null }) { Text("Cancel") } },
         )
     }
 
     pendingDelete?.let { info ->
         RuntimeAlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("删除快照文件？") },
-            text = { Text("将永久删除本地快照 ${info.file.name} 及其 `.sha256` 校验文件。") },
+            title = { Text("Delete snapshot file?") },
+            text = { Text("This will permanently delete the local snapshot ${info.file.name} and its `.sha256` checksum file.") },
             confirmButton = {
-                RuntimeButton(onClick = { pendingDelete = null; viewModel?.deleteSnapshot(info) }) { Text("删除") }
+                RuntimeButton(onClick = { pendingDelete = null; viewModel?.deleteSnapshot(info) }) { Text("Delete") }
             },
-            dismissButton = { RuntimeTextButton(onClick = { pendingDelete = null }) { Text("取消") } },
+            dismissButton = { RuntimeTextButton(onClick = { pendingDelete = null }) { Text("Cancel") } },
         )
     }
 
     pendingExternalUri?.let { uri ->
         RuntimeAlertDialog(
             onDismissRequest = { pendingExternalUri = null },
-            title = { Text("从外部快照导入沙箱") },
+            title = { Text("Import Sandbox from external snapshot") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "指定目标沙箱 ID（若不存在将创建独立实例；若同名则原子覆盖）。",
+                        "Specify the target Sandbox ID (a separate instance is created if it doesn't exist; an existing one with the same name is atomically overwritten).",
                         style = RuntimeTheme.typography.bodySmall,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
@@ -113,7 +113,7 @@ internal fun RuntimeSnapshotCard(
                         value = importTargetDistro,
                         onValueChange = { importTargetDistro = it },
                         modifier = Modifier.fillMaxWidth(),
-                        labelText = resolveLocalizedString("目标沙箱 ID"),
+                        labelText = resolveLocalizedString("Target Sandbox ID"),
                         singleLine = true,
                     )
                 }
@@ -125,20 +125,20 @@ internal fun RuntimeSnapshotCard(
                         viewModel?.importSnapshotFromUri(context, uri, importTargetDistro)
                     },
                     enabled = importTargetDistro.isNotBlank(),
-                ) { Text("开始导入") }
+                ) { Text("Start import") }
             },
-            dismissButton = { RuntimeTextButton(onClick = { pendingExternalUri = null }) { Text("取消") } },
+            dismissButton = { RuntimeTextButton(onClick = { pendingExternalUri = null }) { Text("Cancel") } },
         )
     }
 
     if (showCloneDialog) {
         RuntimeAlertDialog(
             onDismissRequest = { showCloneDialog = false },
-            title = { Text("克隆「${state.selectedDistro}」为独立沙箱") },
+            title = { Text("Clone \"${state.selectedDistro}\" as a separate Sandbox") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "完整复制 RootFS 与用户主目录到新沙箱，互不干扰。",
+                        "Fully copies the RootFS and user home directory into a new Sandbox; the two are fully independent.",
                         style = RuntimeTheme.typography.bodySmall,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
@@ -146,7 +146,7 @@ internal fun RuntimeSnapshotCard(
                         value = cloneTargetDistro,
                         onValueChange = { cloneTargetDistro = it },
                         modifier = Modifier.fillMaxWidth(),
-                        labelText = resolveLocalizedString("新沙箱 ID"),
+                        labelText = resolveLocalizedString("New Sandbox ID"),
                         singleLine = true,
                     )
                 }
@@ -158,9 +158,9 @@ internal fun RuntimeSnapshotCard(
                         viewModel?.cloneCurrentDistro(cloneTargetDistro)
                     },
                     enabled = cloneTargetDistro.isNotBlank() && cloneTargetDistro.trim() != state.selectedDistro,
-                ) { Text("开始克隆") }
+                ) { Text("Start clone") }
             },
-            dismissButton = { RuntimeTextButton(onClick = { showCloneDialog = false }) { Text("取消") } },
+            dismissButton = { RuntimeTextButton(onClick = { showCloneDialog = false }) { Text("Cancel") } },
         )
     }
 
@@ -172,9 +172,9 @@ internal fun RuntimeSnapshotCard(
         ) {
             IconTile(RuntimeIconName.Package)
             Column(modifier = Modifier.weight(1f)) {
-                Text("容器快照备份、迁移与克隆", style = RuntimeTheme.typography.titleMedium)
+                Text("Container snapshot backup, migration and cloning", style = RuntimeTheme.typography.titleMedium)
                 Text(
-                    "支持导出到设备公共存储跨机迁移、外部快照导入及一键克隆沙箱",
+                    "Export to shared device storage for cross-device migration, import external snapshots, and clone Sandboxes in one tap",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -185,21 +185,21 @@ internal fun RuntimeSnapshotCard(
             RuntimeButton(
                 onClick = { viewModel?.exportSnapshot() },
                 enabled = !state.busy && state.selectedDistro in state.installedDistros,
-            ) { Text("导出快照") }
+            ) { Text("Export snapshot") }
             RuntimeOutlinedButton(
                 onClick = { showCloneDialog = true },
                 enabled = !state.busy && state.selectedDistro in state.installedDistros,
-            ) { Text("克隆沙箱") }
+            ) { Text("Clone Sandbox") }
             RuntimeOutlinedButton(
                 onClick = {
                     importFromDeviceLauncher.launch(arrayOf("application/gzip", "application/x-gzip", "application/x-xz", "application/zstd", "application/octet-stream"))
                 },
                 enabled = !state.busy,
-            ) { Text("导入外部快照") }
+            ) { Text("Import external snapshot") }
         }
         Spacer(Modifier.height(12.dp))
         if (state.snapshots.isEmpty()) {
-            Text("暂无本地容器快照。", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+            Text("No local container snapshots yet.", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.snapshots.forEach { info ->
@@ -219,7 +219,7 @@ internal fun RuntimeSnapshotCard(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             val sizeMb = String.format("%.1f MB", info.sizeBytes.toDouble() / (1024.0 * 1024.0))
-                            val distroLabel = info.manifest?.distroId ?: "未知系统"
+                            val distroLabel = info.manifest?.distroId ?: "Unknown system"
                             Text(
                                 "$distroLabel · $sizeMb · ${formatSnapshotTs(info.manifest?.createdAtMs ?: info.lastModifiedMs)}",
                                 style = RuntimeTheme.typography.labelSmall,
@@ -232,9 +232,9 @@ internal fun RuntimeSnapshotCard(
                                 saveToDeviceLauncher.launch(info.file.name)
                             },
                             enabled = !state.busy,
-                        ) { Text("另存") }
-                        RuntimeOutlinedButton(onClick = { pendingRestore = info }, enabled = !state.busy) { Text("恢复") }
-                        RuntimeTextButton(onClick = { pendingDelete = info }, enabled = !state.busy) { Text("删除") }
+                        ) { Text("Save as") }
+                        RuntimeOutlinedButton(onClick = { pendingRestore = info }, enabled = !state.busy) { Text("Restore") }
+                        RuntimeTextButton(onClick = { pendingDelete = info }, enabled = !state.busy) { Text("Delete") }
                     }
                 }
             }

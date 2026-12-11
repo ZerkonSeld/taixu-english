@@ -60,13 +60,13 @@ fun AppManagementScreen(
     val systemApps = apps.filter { it.isSystemApp }
 
     RuntimeSettingsScaffold(
-        title = "应用管理", onBack = onBack, itemSpacing = 12.dp,
-        statusText = if (syncing) "正在同步" else "普通读取 · 特权增强",
+        title = "App management", onBack = onBack, itemSpacing = 12.dp,
+        statusText = if (syncing) "Syncing" else "Normal read · Privileged enhanced",
     ) {
         item {
             SettingsDetailCard(contentPadding = PaddingValues(16.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("受控应用索引", style = RuntimeTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                    Text("Managed app index", style = RuntimeTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
                     Text(
                         stringResource(R.string.settings_app_inventory_summary),
                         style = RuntimeTheme.typography.bodySmall,
@@ -75,9 +75,9 @@ fun AppManagementScreen(
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         RuntimeButton(onClick = { viewModel?.synchronize() }, enabled = !syncing) {
                             if (syncing) RuntimeCircularProgressIndicator(Modifier.size(18.dp)) else RuntimeIcon(RuntimeIconName.Refresh, Modifier.size(18.dp))
-                            Text(if (syncing) "同步中" else "立即同步", modifier = Modifier.padding(start = 8.dp))
+                            Text(if (syncing) "Syncing" else "Sync now", modifier = Modifier.padding(start = 8.dp))
                         }
-                        Text("共 ${apps.size} 个", style = RuntimeTheme.typography.labelLarge)
+                        Text("${apps.size} total", style = RuntimeTheme.typography.labelLarge)
                     }
                     message?.let {
                         Text(it, color = if (messageIsError) RuntimeTheme.colorScheme.error else RuntimeTheme.colorScheme.primary, style = RuntimeTheme.typography.bodySmall)
@@ -90,7 +90,7 @@ fun AppManagementScreen(
                 // 纯计数标签：不可交互，避免伪装成可点击的 FilterChip
                 Surface(shape = CircleShape, color = RuntimeTheme.colorScheme.secondaryContainer) {
                     Text(
-                        "用户应用 (${userApps.size})",
+                        "User apps (${userApps.size})",
                         style = RuntimeTheme.typography.labelMedium,
                         color = RuntimeTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -100,18 +100,18 @@ fun AppManagementScreen(
                     shape = CircleShape,
                     selected = showSystemApps,
                     onClick = { showSystemApps = !showSystemApps },
-                    label = { Text("显示系统应用 (${systemApps.size})") },
+                    label = { Text("Show system apps (${systemApps.size})") },
                 )
             }
         }
         if (userApps.isEmpty() && !syncing) {
-            item { Text("暂无应用数据，请执行一次同步。", color = RuntimeTheme.colorScheme.onSurfaceVariant) }
+            item { Text("No app data yet. Please run a sync.", color = RuntimeTheme.colorScheme.onSurfaceVariant) }
         }
         items(userApps, key = { it.packageName }) { app -> AndroidAppRow(app) }
         if (showSystemApps && systemApps.isNotEmpty()) {
             item {
                 Text(
-                    "系统应用",
+                    "System app",
                     style = RuntimeTheme.typography.labelLarge,
                     fontWeight = FontWeight.Medium,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
@@ -146,14 +146,14 @@ private fun AndroidAppRow(app: AndroidAppEntity) {
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    if (app.isEnabled) "已开启" else "已冻结",
+                    if (app.isEnabled) "Enabled" else "Frozen",
                     style = RuntimeTheme.typography.labelSmall,
                     color = if (app.isEnabled) RuntimeTheme.colorScheme.primary else RuntimeTheme.colorScheme.error,
                 )
                 if (app.isNetworkRestricted) {
                     // 「已冻结」已由上方状态文案表达，此处只补充联网受限信息，避免重复
                     Text(
-                        "联网受限",
+                        "Network restricted",
                         style = RuntimeTheme.typography.labelSmall,
                         color = RuntimeTheme.colorScheme.error,
                     )

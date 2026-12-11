@@ -31,21 +31,21 @@ internal object TaiXuA2uiMediaPolicy {
     fun formatMessage(pattern: String, locale: Locale, arguments: Map<String, Any>): String {
         val trimmed = pattern.trim()
         val head = PLURAL_HEAD.find(trimmed) ?: return literalOrReject(trimmed)
-        if (!trimmed.endsWith('}')) throw IllegalArgumentException("plural 模板不完整")
+        if (!trimmed.endsWith('}')) throw IllegalArgumentException("plural template is incomplete")
         val name = head.groupValues[1]
         val body = trimmed.substring(head.range.last + 1, trimmed.length - 1)
-        val raw = arguments[name] ?: throw IllegalArgumentException("缺少文案参数：$name")
+        val raw = arguments[name] ?: throw IllegalArgumentException("Missing text parameter: $name")
         val number = (raw as? Number)?.toDouble()
             ?: raw.toString().toDoubleOrNull()
-            ?: throw IllegalArgumentException("文案参数 $name 不是数字")
+            ?: throw IllegalArgumentException("Text parameter $name is not a number")
         val forms = parsePluralBody(body)
-        val other = forms["other"] ?: throw IllegalArgumentException("plural 缺少 other")
+        val other = forms["other"] ?: throw IllegalArgumentException("plural is missing other")
         val text = forms[selectPluralCategory(locale, number)] ?: other
         return text.replace("#", NumberFormat.getNumberInstance(locale).format(number))
     }
 
     private fun literalOrReject(pattern: String): String {
-        if ('{' in pattern) throw IllegalArgumentException("无法解析文案模板")
+        if ('{' in pattern) throw IllegalArgumentException("Unable to parse text template")
         return pattern
     }
 
@@ -58,10 +58,10 @@ internal object TaiXuA2uiMediaPolicy {
             val nameStart = index
             while (index < body.length && body[index].isLetter()) index++
             val category = body.substring(nameStart, index)
-            if (category.isEmpty()) throw IllegalArgumentException("plural 分类名为空")
+            if (category.isEmpty()) throw IllegalArgumentException("plural category name is empty")
             while (index < body.length && body[index].isWhitespace()) index++
             if (index >= body.length || body[index] != '{') {
-                throw IllegalArgumentException("plural 分类 $category 缺少内容")
+                throw IllegalArgumentException("plural category $category is missing content")
             }
             index++
             val contentStart = index
@@ -73,7 +73,7 @@ internal object TaiXuA2uiMediaPolicy {
                 }
                 if (depth > 0) index++
             }
-            if (depth != 0) throw IllegalArgumentException("plural 分类 $category 括号不闭合")
+            if (depth != 0) throw IllegalArgumentException("plural category $category has unclosed brackets")
             forms[category] = body.substring(contentStart, index)
             index++
         }

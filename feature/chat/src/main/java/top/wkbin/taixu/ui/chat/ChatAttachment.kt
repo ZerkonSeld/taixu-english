@@ -171,11 +171,11 @@ object AttachmentHelper {
             throw e
         } catch (e: PayloadTooLargeException) {
             // 流式拷贝中触发超限：以实际观测大小构造提示，保证"大小范围"信息完整
-            Log.w(TAG, "附件超限 uri=$uri size=${e.actualBytesObserved} max=${e.maxBytes}")
+            Log.w(TAG, "Attachment too large uri=$uri size=${e.actualBytesObserved} max=${e.maxBytes}")
             AttachmentProcessResult.TooLarge(name, e.actualBytesObserved, e.maxBytes)
         } catch (e: Exception) {
             // 失败不能静默：记录日志并由 ChatViewModel 统计后以 Toast 上抛给用户
-            Log.w(TAG, "附件处理失败 uri=$uri", e)
+            Log.w(TAG, "Attachment processing failed uri=$uri", e)
             AttachmentProcessResult.Failed(name)
         }
     }
@@ -188,7 +188,7 @@ object AttachmentHelper {
     fun deleteHostFile(path: String?) {
         if (path == null) return
         runCatching { File(path).delete() }
-            .onFailure { Log.w(TAG, "删除附件 host 文件失败 path=$path", it) }
+            .onFailure { Log.w(TAG, "Failed to delete attachment host file path=$path", it) }
     }
 
     /**
@@ -199,7 +199,7 @@ object AttachmentHelper {
     fun writePastedText(context: Context, text: String, sessionId: String? = null): File? = runCatching {
         val attachmentsDir = AttachmentPaths.session(context.filesDir, sessionId).apply { mkdirs() }
         File(attachmentsDir, "${System.currentTimeMillis()}_paste.txt").apply { writeText(text) }
-    }.onFailure { Log.w(TAG, "粘贴文本落盘失败", it) }.getOrNull()
+    }.onFailure { Log.w(TAG, "Failed to save pasted text to disk", it) }.getOrNull()
 
     /** 纯聚合：按 TooLarge/Failed 计数拼装提示；无异常时返回 null（保持单测不依赖 Context） */
     internal fun buildAttachmentNotice(
@@ -213,7 +213,7 @@ object AttachmentHelper {
         return buildList {
             if (tooLargeCount > 0) add(tooLargeMessage(tooLargeCount, limitLabel))
             if (failedCount > 0) add(failedMessage(failedCount))
-        }.joinToString("；")
+        }.joinToString("; ")
     }
 
     /** 批量处理附件并聚合超限/失败提示；通知文案在此拼装，保持 ViewModel 精简 */
@@ -248,7 +248,7 @@ object AttachmentHelper {
             failedMessage = { count -> context.getString(R.string.chat_attachment_process_failed, count) },
         )
         val notices = (listOfNotNull(overflowNotice, notice) + items.mapNotNull { it.documentNotice }).distinct()
-        return AttachmentProcessOutcome(items, notices.joinToString("；").ifEmpty { null })
+        return AttachmentProcessOutcome(items, notices.joinToString("; ").ifEmpty { null })
     }
 
     fun formatFileSize(bytes: Long): String {

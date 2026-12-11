@@ -6,7 +6,7 @@ object WorkflowApprovalTimeout {
 
     fun validationError(raw: String?): String? =
         if (raw == null || raw.toLongOrNull()?.let { it in 1L..3600L } == true) null
-        else "审批等待上限必须为 1–3600 秒的整数；不限时请移除 timeoutSeconds 配置"
+        else "Approval wait limit must be an integer of 1–3600 seconds; to remove the time limit, remove the timeoutSeconds config"
 
     fun milliseconds(raw: String?): Long? {
         require(validationError(raw) == null) { validationError(raw).orEmpty() }

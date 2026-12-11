@@ -65,7 +65,7 @@ internal class ChatRemoteSessionSupport(
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            onNotice(e.message ?: "会话创建失败，请检查执行环境")
+            onNotice(e.message ?: "Failed to create session, please check the execution environment")
         }
     }
 
@@ -85,7 +85,7 @@ internal class ChatRemoteSessionSupport(
                     workingDirectory = "/root",
                     distributionId = distribution,
                 )
-            }.onFailure { onNotice(it.message ?: "远程终端创建失败") }.isSuccess
+            }.onFailure { onNotice(it.message ?: "Failed to create remote terminal") }.isSuccess
             onResult(ok)
         }
     }

@@ -57,19 +57,19 @@ internal fun ProcessExitDiagnosticsCard() {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(RuntimeIconName.Info)
             Column(Modifier.weight(1f)) {
-                Text("系统历史退出原因", style = RuntimeTheme.typography.titleMedium)
+                Text("System historical exit reasons", style = RuntimeTheme.typography.titleMedium)
                 Text(
-                    "Android 11+ ApplicationExitInfo（LMK / ANR / 冻结强杀，仅采集无内容元数据）",
+                    "Android 11+ ApplicationExitInfo (LMK / ANR / freeze kills, collects content-free metadata only)",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
             }
             val current = snapshot
             val badgeText = when {
-                current == null -> "读取中"
-                !current.supported -> "需 Android 11+"
-                !current.available -> "不可用"
-                else -> "${current.records.size} 条"
+                current == null -> "Reading"
+                !current.supported -> "Requires Android 11+"
+                !current.available -> "Unavailable"
+                else -> "${current.records.size} records"
             }
             StatusBadge(badgeText)
         }
@@ -79,7 +79,7 @@ internal fun ProcessExitDiagnosticsCard() {
             if (current.records.isEmpty()) {
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "暂无最近进程异常退出记录",
+                    "No recent abnormal process exits",
                     style = RuntimeTheme.typography.bodyMedium,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -110,18 +110,18 @@ internal fun ProcessExitDiagnosticsCard() {
             Spacer(Modifier.height(12.dp))
             RuntimeActionRow {
                 OutlinedButton(onClick = { refreshTick++ }, modifier = Modifier) {
-                    Text("刷新")
+                    Text("Refresh")
                 }
                 OutlinedButton(
                     onClick = {
                         val summary = ProcessExitDiagnostics.formatSummary(current)
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         clipboard.setPrimaryClip(ClipData.newPlainText("TaiXu Process Exits", summary))
-                        Toast.makeText(context, "已复制进程退出诊断摘要", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Process exit diagnostic summary copied", Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier,
                 ) {
-                    Text("复制摘要")
+                    Text("Copy summary")
                 }
             }
         }

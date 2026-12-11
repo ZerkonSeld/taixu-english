@@ -151,7 +151,7 @@ class BotDetailViewModel(
 
     fun issueRuntimeToken(label: String, expiresAt: Long? = null) {
         val bot = _uiState.value.bot ?: return
-        val service = externalRuntime ?: run { emit("外部运行时服务不可用"); return }
+        val service = externalRuntime ?: run { emit("External Runtime service unavailable"); return }
         launchBusy {
             val outcome = executeIssueRuntimeToken(bot.id, label, expiresAt, service, externalRuntimeServer)
             refreshRuntimeTokens(bot.id)
@@ -163,7 +163,7 @@ class BotDetailViewModel(
     fun revokeRuntimeToken(tokenId: String) {
         val bot = _uiState.value.bot ?: return
         val service = externalRuntime ?: return
-        launchBusy { service.revokeToken(tokenId); refreshRuntimeTokens(bot.id); "已撤销令牌" }
+        launchBusy { service.revokeToken(tokenId); refreshRuntimeTokens(bot.id); "Token revoked" }
     }
 
     fun revokeExpiredRuntimeTokens() {
@@ -172,7 +172,7 @@ class BotDetailViewModel(
         launchBusy {
             val cleaned = service.revokeExpiredTokens(bot.id)
             refreshRuntimeTokens(bot.id)
-            if (cleaned == 0) "没有可清理的过期令牌" else "已清理 $cleaned 个过期令牌"
+            if (cleaned == 0) "No expired tokens to clean up" else "Cleaned up $cleaned expired tokens"
         }
     }
 
@@ -183,15 +183,15 @@ class BotDetailViewModel(
             service.restoreLocalRuntime(bot.id)
             refreshRuntimeTokens(bot.id)
             _uiState.update { it.copy(issuedRuntimeToken = null) }
-            "已切回手机内执行；未完成的外部租约已重新入队"
+            "Switched back to on-phone execution; unfinished external leases have been re-queued"
         }
     }
 
     fun toggleExternalRuntimeServer(enabled: Boolean) {
-        val server = externalRuntimeServer ?: run { emit("局域网运行时服务不可用"); return }
+        val server = externalRuntimeServer ?: run { emit("LAN Runtime service unavailable"); return }
         viewModelScope.launch(Dispatchers.IO) {
             val ok = if (enabled) server.start() else true.also { server.stop() }
-            if (enabled && !ok) emit("运行时服务启动失败")
+            if (enabled && !ok) emit("Runtime service failed to start")
         }
     }
 
@@ -209,13 +209,13 @@ class BotDetailViewModel(
         val repo = secretRepository ?: return
         launchBusy {
             repo.saveSecretValue(name, rawValue, purpose, if (onlyThisBot || bot.isPrivate) bot.id else null)
-            "已保存凭据 $name"
+            "Saved credential $name"
         }
     }
 
     fun deleteSecret(name: String) {
         val repo = secretRepository ?: return
-        launchBusy { repo.deleteSecret(name); "已删除凭据 $name" }
+        launchBusy { repo.deleteSecret(name); "Deleted credential $name" }
     }
 
     fun saveIdentity(
@@ -273,7 +273,7 @@ class BotDetailViewModel(
     ) {
         val bot = _uiState.value.bot ?: return
         if (name.isBlank() || role.isBlank() || persona.isBlank()) {
-            emit("请填写名称、职责与人格设定")
+            emit("Please fill in name, role and persona")
             return
         }
         launchBusy {
@@ -301,7 +301,7 @@ class BotDetailViewModel(
                 _uiState.update { it.copy(memoryScope = MemoryScopeKind.BOT, selectedMemoryGroupId = null) }
             }
             refreshMemory(bot.id)
-            "已保存"
+            "Saved"
         }
     }
 
@@ -312,7 +312,7 @@ class BotDetailViewModel(
             scheduleRepository.deleteForBot(bot.id)
             wakeup?.request()
             _deleted.tryEmit(Unit)
-            "已删除 ${bot.name}"
+            "Deleted ${bot.name}"
         }
     }
 
@@ -322,7 +322,7 @@ class BotDetailViewModel(
         launchBusy {
             val result = orchestrator.rollbackMemory(repoId, hash)
             refreshMemory(bot.id)
-            "已恢复到 ${hash.take(8)}，恢复前快照 ${result.backupHash.take(8)} 已保留"
+            "Restored to ${hash.take(8)}; pre-restore snapshot ${result.backupHash.take(8)} kept"
         }
     }
 
@@ -335,23 +335,23 @@ class BotDetailViewModel(
     suspend fun memoryDiff(repoId: String, hash: String) = memoryManager.getCommitDiff(repoId, hash)
 
     suspend fun saveMemoryDocument(repoId: String, document: BotMemoryDocument, content: String) {
-        val botId = boundBotId ?: error("Bot 已切换，未保存")
+        val botId = boundBotId ?: error("Bot switched, not saved")
         orchestrator.saveMemoryDocument(repoId, document.path, content, document.revision)
         refreshMemory(botId)
     }
 
     fun addSchedule(cron: String, instruction: String, groupId: String?) {
         val bot = _uiState.value.bot ?: return
-        if (instruction.isBlank()) { emit("请填写到点执行的指令"); return }
+        if (instruction.isBlank()) { emit("Please enter the instruction to run at the scheduled time"); return }
         val next = runCatching { CronSchedule.parse(cron).nextAfter(System.currentTimeMillis()) }
-            .getOrElse { emit("Cron 表达式无效：${it.message}"); return }
-            ?: run { emit("Cron 表达式在未来两年内没有触发时间"); return }
+            .getOrElse { emit("Invalid Cron expression: ${it.message}"); return }
+            ?: run { emit("Cron expression has no trigger time in the next two years"); return }
         launchBusy {
             scheduleRepository.saveSchedule(
                 BotSchedule(UUID.randomUUID().toString(), bot.id, groupId, cron.trim(), instruction.trim(), true, next, null, System.currentTimeMillis()),
             )
             wakeup?.request()
-            "已添加定时任务"
+            "Scheduled task added"
         }
     }
 
@@ -360,12 +360,12 @@ class BotDetailViewModel(
             val next = if (enabled) CronSchedule.parse(schedule.cron).nextAfter(System.currentTimeMillis()) ?: Long.MAX_VALUE else schedule.nextRunAt
             scheduleRepository.saveSchedule(schedule.copy(enabled = enabled, nextRunAt = next))
             wakeup?.request()
-            if (enabled) "已启用定时任务" else "已停用定时任务"
+            if (enabled) "Scheduled task enabled" else "Scheduled task disabled"
         }
     }
 
     fun deleteSchedule(id: String) {
-        launchBusy { scheduleRepository.deleteSchedule(id); wakeup?.request(); "已删除定时任务" }
+        launchBusy { scheduleRepository.deleteSchedule(id); wakeup?.request(); "Scheduled task deleted" }
     }
 
     private suspend fun refreshMemory(botId: String) {
@@ -379,7 +379,7 @@ class BotDetailViewModel(
     private fun launchBusy(block: suspend () -> String) {
         viewModelScope.launch {
             _uiState.update { it.copy(busy = true) }
-            runCatching { block() }.onSuccess { emit(it) }.onFailure { emit("操作失败：${it.message}") }
+            runCatching { block() }.onSuccess { emit(it) }.onFailure { emit("Operation failed: ${it.message}") }
             _uiState.update { it.copy(busy = false) }
         }
     }

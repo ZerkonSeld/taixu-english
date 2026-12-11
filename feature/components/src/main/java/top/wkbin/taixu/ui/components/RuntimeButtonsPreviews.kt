@@ -25,14 +25,14 @@ private fun RuntimeButtonsPreview() {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 RuntimeActionRow {
-                    RuntimeButton(onClick = {}) { Text("开始") }
-                    RuntimeFilledTonalButton(onClick = {}) { Text("编辑配置") }
-                    RuntimeOutlinedButton(onClick = {}) { Text("导入") }
-                    RuntimeTextButton(onClick = {}) { Text("取消") }
+                    RuntimeButton(onClick = {}) { Text("Start") }
+                    RuntimeFilledTonalButton(onClick = {}) { Text("Edit config") }
+                    RuntimeOutlinedButton(onClick = {}) { Text("Import") }
+                    RuntimeTextButton(onClick = {}) { Text("Cancel") }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RuntimeButton(onClick = {}, enabled = false) { Text("暂不可用") }
-                    RuntimeIconButton(onClick = {}, contentDescription = "添加") {
+                    RuntimeButton(onClick = {}, enabled = false) { Text("Unavailable") }
+                    RuntimeIconButton(onClick = {}, contentDescription = "Add") {
                         RuntimeIcon(name = RuntimeIconName.Plus)
                     }
                 }

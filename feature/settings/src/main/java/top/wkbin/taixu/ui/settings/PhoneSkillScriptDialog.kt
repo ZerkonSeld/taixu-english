@@ -49,11 +49,11 @@ internal fun PhoneSkillScriptDialog(
     editingParam?.let { oldName ->
         RuntimeAlertDialog(
             onDismissRequest = { editingParam = null },
-            title = { Text("重命名参数「$oldName」", fontWeight = FontWeight.Medium) },
+            title = { Text("Rename parameter \"$oldName\"", fontWeight = FontWeight.Medium) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "仅支持字母、数字或下划线（如 keyword、recipient），不可与现有参数重名。",
+                        "Only letters, digits or underscores (e.g. keyword, recipient); must not duplicate an existing parameter.",
                         style = RuntimeTheme.typography.bodySmall,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
@@ -61,7 +61,7 @@ internal fun PhoneSkillScriptDialog(
                         value = newParamName,
                         onValueChange = { newParamName = it },
                         modifier = Modifier.fillMaxWidth(),
-                        labelText = resolveLegacyString("新参数名"),
+                        labelText = resolveLegacyString("New parameter name"),
                         singleLine = true,
                     )
                 }
@@ -74,18 +74,18 @@ internal fun PhoneSkillScriptDialog(
                             .onSuccess { updated ->
                                 script = updated
                                 editingParam = null
-                                feedback = "参数已重命名为 $trimmed" to false
+                                feedback = "Parameter renamed to $trimmed" to false
                             }
                             .onFailure { err ->
                                 editingParam = null
-                                feedback = (err.message ?: "参数重命名失败") to true
+                                feedback = (err.message ?: "Failed to rename parameter") to true
                             }
                     },
                     enabled = newParamName.isNotBlank(),
-                ) { Text("确认") }
+                ) { Text("Confirm") }
             },
             dismissButton = {
-                RuntimeTextButton(onClick = { editingParam = null }) { Text("取消") }
+                RuntimeTextButton(onClick = { editingParam = null }) { Text("Cancel") }
             },
         )
     }
@@ -99,7 +99,7 @@ internal fun PhoneSkillScriptDialog(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(record.displayName, modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium)
-                script?.let { StatusBadge("确定性 ${it.steps.size} 步") }
+                script?.let { StatusBadge("Deterministic ${it.steps.size} steps") }
             }
         },
         text = {
@@ -117,11 +117,11 @@ internal fun PhoneSkillScriptDialog(
                         RuntimeOutlinedButton(
                             onClick = { showMarkdown = false },
                             enabled = showMarkdown,
-                        ) { Text("确定性脚本") }
+                        ) { Text("Deterministic Script") }
                         RuntimeOutlinedButton(
                             onClick = { showMarkdown = true },
                             enabled = !showMarkdown,
-                        ) { Text("技能说明文档") }
+                        ) { Text("Skill Documentation") }
                     }
                 }
                 if (currentScript == null || showMarkdown) {
@@ -136,14 +136,14 @@ internal fun PhoneSkillScriptDialog(
                             if (fp.versionCode != null) "${fp.packageName} (v${fp.versionCode})" else fp.packageName
                         }
                         Text(
-                            "关联应用：$appSummary",
+                            "Related apps: $appSummary",
                             style = RuntimeTheme.typography.labelSmall,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     if (currentScript.parameters.isNotEmpty()) {
                         Text(
-                            "可绑定参数（${currentScript.parameters.size}）",
+                            "Bindable parameters (${currentScript.parameters.size})",
                             style = RuntimeTheme.typography.titleSmall,
                         )
                         currentScript.parameters.forEach { param ->
@@ -173,11 +173,11 @@ internal fun PhoneSkillScriptDialog(
                                         newParamName = param.name
                                         editingParam = param.name
                                     },
-                                ) { Text("重命名") }
+                                ) { Text("Rename") }
                             }
                         }
                     }
-                    Text("编译步骤与后置校验", style = RuntimeTheme.typography.titleSmall)
+                    Text("Compiled Steps & Post-checks", style = RuntimeTheme.typography.titleSmall)
                     currentScript.steps.forEachIndexed { index, step ->
                         Column(
                             modifier = Modifier
@@ -192,8 +192,8 @@ internal fun PhoneSkillScriptDialog(
                                 color = RuntimeTheme.colorScheme.onSurface,
                             )
                             Text(
-                                "校验：${describeCondition(step.expect)} · 超时 ${step.timeoutMs}ms" +
-                                    if (step.optional) " · 可选" else "",
+                                "Check: ${describeCondition(step.expect)} · Timeout ${step.timeoutMs}ms" +
+                                    if (step.optional) " · Optional" else "",
                                 style = RuntimeTheme.typography.labelSmall,
                                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
                             )
@@ -203,30 +203,30 @@ internal fun PhoneSkillScriptDialog(
             }
         },
         confirmButton = {
-            RuntimeTextButton(onClick = onDismiss) { Text("关闭") }
+            RuntimeTextButton(onClick = onDismiss) { Text("Close") }
         },
     )
 }
 
 private fun describeAction(action: SkillStepAction): String = when (action) {
-    is SkillStepAction.Launch -> "启动应用 ${action.packageName}"
+    is SkillStepAction.Launch -> "Launch app ${action.packageName}"
     is SkillStepAction.Tap -> buildString {
-        append(if (action.longPress) "长按 " else if (action.doubleTap) "双击 " else "点击 ")
+        append(if (action.longPress) "Long press " else if (action.doubleTap) "Double tap " else "Tap ")
         append(action.selector.describe())
     }
     is SkillStepAction.TypeText ->
-        "向 ${action.selector?.describe() ?: "当前焦点"} 输入 {{${action.paramName}}}"
-    is SkillStepAction.Key -> "按键 ${action.key}"
-    is SkillStepAction.Swipe -> "滑动 (${action.x1},${action.y1}) → (${action.x2},${action.y2})"
-    is SkillStepAction.Wait -> "等待 ${action.durationMs}ms"
+        "Type {{${action.paramName}}} into ${action.selector?.describe() ?: "current focus"}"
+    is SkillStepAction.Key -> "Key ${action.key}"
+    is SkillStepAction.Swipe -> "Swipe (${action.x1},${action.y1}) → (${action.x2},${action.y2})"
+    is SkillStepAction.Wait -> "Wait ${action.durationMs}ms"
 }
 
 private fun describeCondition(condition: SkillPostcondition): String = when (condition) {
-    is SkillPostcondition.AppForeground -> "前台应用=${condition.packageName}"
-    is SkillPostcondition.NodeExists -> "控件出现(${condition.selector.describe()})"
-    is SkillPostcondition.NodeGone -> "控件消失(${condition.selector.describe()})"
-    is SkillPostcondition.TextEquals -> "文本=${condition.expectedText}"
-    SkillPostcondition.ScreenChanged -> "界面发生变化"
-    is SkillPostcondition.AllOf -> "满足全部(${condition.conditions.size})"
-    is SkillPostcondition.AnyOf -> "满足任一(${condition.conditions.size})"
+    is SkillPostcondition.AppForeground -> "Foreground app=${condition.packageName}"
+    is SkillPostcondition.NodeExists -> "View appears(${condition.selector.describe()})"
+    is SkillPostcondition.NodeGone -> "View disappears(${condition.selector.describe()})"
+    is SkillPostcondition.TextEquals -> "Text=${condition.expectedText}"
+    SkillPostcondition.ScreenChanged -> "Screen changed"
+    is SkillPostcondition.AllOf -> "All of(${condition.conditions.size})"
+    is SkillPostcondition.AnyOf -> "Any of(${condition.conditions.size})"
 }

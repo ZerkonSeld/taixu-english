@@ -93,7 +93,7 @@ internal fun SystemSetupPage(viewModel: OnboardingViewModel?, modifier: Modifier
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = if (probingMirrors) "正在并发测速各镜像节点…" else "镜像源实时连通性探测",
+                            text = if (probingMirrors) "Testing speed of mirror nodes concurrently…" else "Live mirror connectivity probe",
                             style = RuntimeTheme.typography.titleSmall,
                             color = RuntimeTheme.colorScheme.onSurface,
                         )
@@ -101,7 +101,7 @@ internal fun SystemSetupPage(viewModel: OnboardingViewModel?, modifier: Modifier
                             onClick = { viewModel?.probeMirrors() },
                             enabled = !probingMirrors && !installing,
                         ) {
-                            Text(if (mirrorLatencies.isEmpty()) "一键测速" else "重新测速")
+                            Text(if (mirrorLatencies.isEmpty()) "Speed test" else "Retest")
                         }
                     }
                     if (mirrorLatencies.isNotEmpty()) {
@@ -109,7 +109,7 @@ internal fun SystemSetupPage(viewModel: OnboardingViewModel?, modifier: Modifier
                         val reachableText = reachable
                             .take(4)
                             .joinToString(" · ") { "${it.label}(${it.channel}) ${it.latencyMs}ms" }
-                            .ifBlank { "暂未探测到可达镜像，请检查网络或切换镜像线路" }
+                            .ifBlank { "No reachable mirrors detected; check your network or switch mirror lines" }
                         Text(
                             text = reachableText,
                             style = RuntimeTheme.typography.bodySmall,
@@ -121,15 +121,15 @@ internal fun SystemSetupPage(viewModel: OnboardingViewModel?, modifier: Modifier
                         )
                         val fastestOci = reachable.firstOrNull { it.channel == "OCI" }
                         val recommended = when {
-                            fastestOci?.id == "daocloud" -> "china" to "国内加速（DaoCloud）"
-                            fastestOci?.id == "dockerhub" -> "official" to "官方源（Docker Hub）"
-                            reachable.isNotEmpty() -> "auto" to "自动优选"
+                            fastestOci?.id == "daocloud" -> "china" to "China acceleration (DaoCloud)"
+                            fastestOci?.id == "dockerhub" -> "official" to "Official source (Docker Hub)"
+                            reachable.isNotEmpty() -> "auto" to "Auto select"
                             else -> null
                         }
                         if (recommended != null && recommended.first != mirror && !installing) {
                             RuntimeTextButton(
                                 onClick = { viewModel?.selectMirror(recommended.first) },
-                            ) { Text("切换至推荐线路：${recommended.second}") }
+                            ) { Text("Switched to recommended line: ${recommended.second}") }
                         }
                     }
                 }

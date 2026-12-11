@@ -18,8 +18,8 @@ internal fun joinQqGroup(context: Context, groupId: String = "964382207") {
         context.startActivity(intent)
     }.onFailure {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        clipboard?.setPrimaryClip(ClipData.newPlainText("太墟官方交流群", groupId))
-        Toast.makeText(context, "已复制 QQ 群号：$groupId，可打开 QQ 搜索加入", Toast.LENGTH_LONG).show()
+        clipboard?.setPrimaryClip(ClipData.newPlainText("TaiXu official community group", groupId))
+        Toast.makeText(context, "Copied QQ group number: $groupId, open QQ and search to join", Toast.LENGTH_LONG).show()
     }
 }
 
@@ -33,6 +33,6 @@ internal fun openBrowser(context: Context, url: String) {
     }.onFailure {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         clipboard?.setPrimaryClip(ClipData.newPlainText("URL", url))
-        Toast.makeText(context, "已复制链接：$url", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, "Copied link: $url", Toast.LENGTH_SHORT).show()
     }
 }

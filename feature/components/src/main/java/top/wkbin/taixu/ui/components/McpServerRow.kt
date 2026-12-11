@@ -61,7 +61,7 @@ fun McpServerRow(
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stateLabel, style = MiuixTheme.textStyles.footnote1, color = mcpStateColor(enabled, connectionState))
-                if (toolCount != null && toolCount > 0) Text("$toolCount 工具", style = MiuixTheme.textStyles.footnote1,
+                if (toolCount != null && toolCount > 0) Text("$toolCount tools", style = MiuixTheme.textStyles.footnote1,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant)
                 authLabel?.let { label -> Text(label, style = MiuixTheme.textStyles.footnote1,
                     color = if (authOk) RuntimeTheme.colorScheme.onSurfaceVariant else RuntimeTheme.colorScheme.error) }
@@ -88,11 +88,11 @@ private fun mcpStateColor(enabled: Boolean, state: McpConnectionState): Color = 
 }
 
 private fun mcpStateLabel(enabled: Boolean, state: McpConnectionState): String = when {
-    !enabled -> "已停用"
-    state == McpConnectionState.ONLINE -> "在线"
-    state == McpConnectionState.SLEEPING -> "已就绪（休眠）"
-    state == McpConnectionState.WAKING -> "正在唤醒"
-    state == McpConnectionState.CHECKING -> "检测中"
-    state == McpConnectionState.OFFLINE -> "离线"
-    else -> "状态未知"
+    !enabled -> "Disabled"
+    state == McpConnectionState.ONLINE -> "Online"
+    state == McpConnectionState.SLEEPING -> "Ready (sleeping)"
+    state == McpConnectionState.WAKING -> "Waking up"
+    state == McpConnectionState.CHECKING -> "Checking"
+    state == McpConnectionState.OFFLINE -> "Offline"
+    else -> "Status unknown"
 }

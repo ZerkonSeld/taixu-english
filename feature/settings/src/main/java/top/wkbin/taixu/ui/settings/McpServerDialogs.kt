@@ -82,8 +82,8 @@ internal fun McpServerDetailDialog(
         actions = if (onEdit != null || !server.isBuiltin) {
             {
                 RuntimeActionRow(modifier = Modifier.fillMaxWidth(), spacing = RuntimeSpacing.dialogActionGap, scrollable = true) {
-                    onEdit?.let { action -> OutlinedButton(onClick = action) { Text("编辑") } }
-                    if (!server.isBuiltin) TextButton(onClick = onDelete) { Text("删除服务", color = RuntimeTheme.colorScheme.error) }
+                    onEdit?.let { action -> OutlinedButton(onClick = action) { Text("Edit") } }
+                    if (!server.isBuiltin) TextButton(onClick = onDelete) { Text("Delete service", color = RuntimeTheme.colorScheme.error) }
                 }
             }
         } else {
@@ -103,7 +103,7 @@ internal fun McpServerDetailDialog(
                 // 启动命令 / URL 预览
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        if (server.transportType == McpTransportType.STDIO) "启动命令" else "服务端点 URL",
+                        if (server.transportType == McpTransportType.STDIO) "Start command" else "Service endpoint URL",
                         style = RuntimeTheme.typography.titleSmall,
                         color = RuntimeTheme.colorScheme.primary,
                     )
@@ -132,7 +132,7 @@ internal fun McpServerDetailDialog(
                                 onClick = {
                                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                     clipboard?.setPrimaryClip(ClipData.newPlainText("mcp_cmd", cmdText))
-                                    Toast.makeText(context, "命令已复制", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "Command copied", Toast.LENGTH_SHORT).show()
                                 },
                                 modifier = Modifier.size(48.dp),
                             ) {
@@ -150,7 +150,7 @@ internal fun McpServerDetailDialog(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
-                            "MCP JSON 配置 (Cursor / Claude 格式)",
+                            "MCP JSON config (Cursor / Claude format)",
                             style = RuntimeTheme.typography.titleSmall,
                             color = RuntimeTheme.colorScheme.primary,
                         )
@@ -158,11 +158,11 @@ internal fun McpServerDetailDialog(
                             onClick = {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                 clipboard?.setPrimaryClip(ClipData.newPlainText("mcp_json", jsonConfig))
-                                Toast.makeText(context, "JSON 配置已复制", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "JSON config copied", Toast.LENGTH_SHORT).show()
                             },
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
                         ) {
-                            Text("复制 JSON", style = RuntimeTheme.typography.labelSmall)
+                            Text("Copy JSON", style = RuntimeTheme.typography.labelSmall)
                         }
                     }
                     Surface(
@@ -185,7 +185,7 @@ internal fun McpServerDetailDialog(
                 if (server.authMode == McpAuthMode.OAUTH) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            "身份与授权",
+                            "Identity & authorization",
                             style = RuntimeTheme.typography.titleSmall,
                             color = RuntimeTheme.colorScheme.primary,
                         )
@@ -195,18 +195,18 @@ internal fun McpServerDetailDialog(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             val label = when (authState) {
-                                McpAuthState.Unauthenticated -> "未授权"
-                                McpAuthState.Authorizing -> "授权中…"
-                                is McpAuthState.Authorized -> "已授权"
-                                is McpAuthState.Error -> "授权失败"
-                                McpAuthState.Unsupported -> "不支持"
+                                McpAuthState.Unauthenticated -> "Not authorized"
+                                McpAuthState.Authorizing -> "Authorizing…"
+                                is McpAuthState.Authorized -> "Authorized"
+                                is McpAuthState.Error -> "Authorization failed"
+                                McpAuthState.Unsupported -> "Not supported"
                             }
                             Text(label, modifier = Modifier.weight(1f), style = RuntimeTheme.typography.bodySmall)
                             when (authState) {
                                 McpAuthState.Unauthenticated, is McpAuthState.Error ->
-                                    Button(onClick = onAuthorize, enabled = server.oauthClientId.isNotBlank()) { Text("授权") }
+                                    Button(onClick = onAuthorize, enabled = server.oauthClientId.isNotBlank()) { Text("Authorize") }
                                 is McpAuthState.Authorized ->
-                                    OutlinedButton(onClick = onLogout) { Text("退出授权") }
+                                    OutlinedButton(onClick = onLogout) { Text("Revoke authorization") }
                                 McpAuthState.Authorizing ->
                                     CircularProgressIndicator(modifier = Modifier.size(18.dp))
                                 McpAuthState.Unsupported -> Unit
@@ -223,7 +223,7 @@ internal fun McpServerDetailDialog(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
-                            "沙箱连通性与工具探测",
+                            "Sandbox connectivity & Tool probe",
                             style = RuntimeTheme.typography.titleSmall,
                             color = RuntimeTheme.colorScheme.primary,
                         )
@@ -237,10 +237,10 @@ internal fun McpServerDetailDialog(
                                         testing = false
                                         res.onSuccess { tools ->
                                             discoveredTools = tools
-                                            Toast.makeText(context, "成功探测到 ${tools.size} 个工具", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, "Successfully detected ${tools.size} Tools", Toast.LENGTH_SHORT).show()
                                         }.onFailure { err ->
-                                            testError = err.message ?: "连接失败"
-                                            Toast.makeText(context, "连接失败：${err.message}", Toast.LENGTH_LONG).show()
+                                            testError = err.message ?: "Connection failed"
+                                            Toast.makeText(context, "Connection failed: ${err.message}", Toast.LENGTH_LONG).show()
                                         }
                                     }
                                 }
@@ -252,13 +252,13 @@ internal fun McpServerDetailDialog(
                                 CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 2.dp)
                                 Spacer(Modifier.width(6.dp))
                             }
-                            Text("探测工具", style = RuntimeTheme.typography.labelLarge)
+                            Text("Probe Tools", style = RuntimeTheme.typography.labelLarge)
                         }
                     }
 
                     testError?.let {
                         Text(
-                            "探测失败: $it",
+                            "Probe failed: $it",
                             style = RuntimeTheme.typography.bodyMedium,
                             color = RuntimeTheme.colorScheme.error,
                         )
@@ -268,7 +268,7 @@ internal fun McpServerDetailDialog(
                     if (tools.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                "工具 (${tools.size}) · 开关影响模型可见面；风险覆盖影响审批等级（服务端注解仍只升不降）",
+                                "Tools (${tools.size}) · toggles affect what the Model can see; risk overrides affect approval level (server annotations can only raise, never lower)",
                                 style = RuntimeTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                                 color = RuntimeTheme.colorScheme.primary,
                             )
@@ -283,7 +283,7 @@ internal fun McpServerDetailDialog(
                         }
                     } else if (discoveredTools != null) {
                         Text(
-                            "该服务已连通，但未返回任何工具定义",
+                            "The service is connected but returned no Tool definitions",
                             style = RuntimeTheme.typography.bodySmall,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                         )

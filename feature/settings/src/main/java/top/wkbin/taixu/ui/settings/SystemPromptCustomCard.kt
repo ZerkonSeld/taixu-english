@@ -59,10 +59,10 @@ internal fun SystemPromptCustomCard(
             if (defaultPromptAsset.isBlank()) {
                 defaultPromptAsset = runCatching {
                     androidContext.assets.open("prompts/system/core.md").bufferedReader().use { it.readText() }
-                }.getOrDefault("（默认系统提示词加载失败）")
+                }.getOrDefault("(Failed to load default system prompt)")
             }
         }
-        AgentPromptSheet(title = "默认系统提示词", prompt = defaultPromptAsset,
+        AgentPromptSheet(title = "Default System Prompt", prompt = defaultPromptAsset,
             onDismiss = { showDefaultPromptDialog = false })
     }
 
@@ -87,18 +87,18 @@ You are a helpful and expert AI assistant called {{char}}, based on model {{mode
     """.trimIndent()
 
     val availableVariables = listOf(
-        "{{cur_date}}" to "日期",
-        "{{cur_time}}" to "时间",
-        "{{cur_datetime}}" to "日期时间",
-        "{{model_name}}" to "模型名称",
-        "{{model_id}}" to "模型ID",
-        "{{locale}}" to "语言环境",
-        "{{timezone}}" to "时区",
-        "{{device_info}}" to "设备信息",
-        "{{system_version}}" to "系统版本",
-        "{{battery_level}}" to "电池电量",
-        "{{char}}" to "助手名称",
-        "{{user}}" to "用户名称",
+        "{{cur_date}}" to "Date",
+        "{{cur_time}}" to "Time",
+        "{{cur_datetime}}" to "Date and time",
+        "{{model_name}}" to "Model name",
+        "{{model_id}}" to "Model ID",
+        "{{locale}}" to "Locale",
+        "{{timezone}}" to "Time zone",
+        "{{device_info}}" to "Device info",
+        "{{system_version}}" to "System version",
+        "{{battery_level}}" to "Battery level",
+        "{{char}}" to "Assistant name",
+        "{{user}}" to "User name",
     )
 
     RuntimeCard(Modifier.fillMaxWidth(), shape = RuntimeTheme.shapes.extraLarge) {
@@ -106,35 +106,35 @@ You are a helpful and expert AI assistant called {{char}}, based on model {{mode
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 RuntimeIcon(RuntimeIconName.Prompt, Modifier.size(24.dp), RuntimeTheme.colorScheme.onSurface)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("自定义系统提示词", style = RuntimeTheme.typography.bodyLarge)
-                    Text("覆盖默认提示词，支持动态宏变量", style = RuntimeTheme.typography.bodyMedium,
+                    Text("Custom System Prompt", style = RuntimeTheme.typography.bodyLarge)
+                    Text("Override the default prompt; supports dynamic macro variables", style = RuntimeTheme.typography.bodyMedium,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant)
                 }
                 RuntimeSwitch(enabled, onEnabledChange,
-                    modifier = Modifier.semantics { contentDescription = "启用自定义系统提示词" })
+                    modifier = Modifier.semantics { contentDescription = "Enable custom system prompt" })
             }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("称呼与人设", style = RuntimeTheme.typography.titleSmall,
+                Text("Names and persona", style = RuntimeTheme.typography.titleSmall,
                     modifier = Modifier.align(Alignment.CenterVertically))
                 RuntimeTextButton(onClick = { showDefaultPromptDialog = true }) {
                     RuntimeIcon(RuntimeIconName.Visibility, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("查看默认系统提示词")
+                    Text("View default system prompt")
                 }
             }
             RuntimeFilledTextField(charNameBuffer, { charNameBuffer = it },
- labelText = resolveLegacyString("模型自称"),
-                placeholder = { Text("太墟智枢") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+ labelText = resolveLegacyString("Model's self-name"),
+                placeholder = { Text("TaiXu Hub") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             RuntimeFilledTextField(userNameBuffer, { userNameBuffer = it },
- labelText = resolveLegacyString("对用户的称呼"),
-                placeholder = { Text("用户") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Text("称呼对所有对话生效，留空恢复默认；模板中的 {{char}} 和 {{user}} 也使用这两个值。",
+ labelText = resolveLegacyString("How to address the user"),
+                placeholder = { Text("User") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Text("Names apply to all chats; leave blank to restore defaults. {{char}} and {{user}} in templates also use these two values.",
                 style = RuntimeTheme.typography.bodyMedium, color = RuntimeTheme.colorScheme.onSurfaceVariant)
             if (enabled) {
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("提示词模板", style = RuntimeTheme.typography.titleSmall,
+                    Text("Prompt Templates", style = RuntimeTheme.typography.titleSmall,
                         modifier = Modifier.align(Alignment.CenterVertically))
                     RuntimeTextButton(onClick = {
                         textBuffer = defaultPromptTemplate
@@ -142,15 +142,15 @@ You are a helpful and expert AI assistant called {{char}}, based on model {{mode
                     }) {
                         RuntimeIcon(RuntimeIconName.Refresh, Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("重置模板")
+                        Text("Reset template")
                     }
                 }
                 RuntimeFilledTextField(textBuffer, { textBuffer = it },
- labelText = resolveLegacyString("自定义提示词"),
-                    placeholder = { Text("支持 {{cur_datetime}} 等宏变量") }, minLines = 5, maxLines = 10,
+ labelText = resolveLegacyString("Custom Prompt"),
+                    placeholder = { Text("Supports macro variables such as {{cur_datetime}}") }, minLines = 5, maxLines = 10,
                     modifier = Modifier.fillMaxWidth(),
                     textStyle = RuntimeTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace))
-                Text("插入动态宏变量", style = RuntimeTheme.typography.titleSmall)
+                Text("Insert Dynamic Macro Variable", style = RuntimeTheme.typography.titleSmall)
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     availableVariables.forEach { (variable, label) ->
                         SuggestionChip(onClick = {

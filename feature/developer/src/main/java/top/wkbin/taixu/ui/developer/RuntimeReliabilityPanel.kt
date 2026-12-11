@@ -42,7 +42,7 @@ internal fun RuntimeReliabilityPanel(
     val state by viewModel?.uiState?.collectAsStateWithLifecycle()
         ?: previewStateOf(RuntimeReliabilityUiState())
 
-    SectionHeader("运行时自愈与快照", "PRoot 进程回收、.l2s 迁移、LKG 健康基线及容器快照备份")
+    SectionHeader("Runtime self-healing & snapshots", "PRoot process reaping, .l2s migration, LKG health baseline and container snapshot backup")
 
     state.statusMessage?.let { msg ->
         NoticeBanner(text = msg, isError = state.statusIsError)
@@ -52,9 +52,9 @@ internal fun RuntimeReliabilityPanel(
         val report = state.report
         val safeState = report?.safeMode?.state ?: SafeModeState.OFF
         val safeBadge = when (safeState) {
-            SafeModeState.OFF -> "正常运行"
-            SafeModeState.PROBATION -> "恢复观察期"
-            SafeModeState.ON -> "救援模式"
+            SafeModeState.OFF -> "Running normally"
+            SafeModeState.PROBATION -> "Recovery observation period"
+            SafeModeState.ON -> "Rescue mode"
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -63,10 +63,10 @@ internal fun RuntimeReliabilityPanel(
         ) {
             IconTile(RuntimeIconName.Shield)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("自愈诊断（${state.selectedDistro}）", style = RuntimeTheme.typography.titleMedium)
+                Text("Self-healing diagnostics (${state.selectedDistro})", style = RuntimeTheme.typography.titleMedium)
                 Text(
-                    if (report == null) "正在收集诊断基线…"
-                    else "异常记录 ${report.recentErrorCount} · 阶段事件 ${report.recentStageCount}",
+                    if (report == null) "Collecting diagnostic baseline…"
+                    else "Errors ${report.recentErrorCount} · Stage events ${report.recentStageCount}",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -85,17 +85,17 @@ internal fun RuntimeReliabilityPanel(
             }
         }
         Spacer(Modifier.height(12.dp))
-        InfoRow("高危启动配置", "${report?.hazards?.size ?: 0} 项")
+        InfoRow("High-risk startup config", "${report?.hazards?.size ?: 0} items")
         Spacer(Modifier.height(6.dp))
         val l2sText = report?.l2sSummary?.let {
-            if (!it.present) "无" else "${it.entryCount} 条（${if (it.isSymlinkHazard) "异常链接" else "正常"}）"
+            if (!it.present) "None" else "${it.entryCount} entries (${if (it.isSymlinkHazard) "bad links" else "OK"})"
         } ?: "-"
-        InfoRow("PRoot .l2s 缓存", l2sText)
+        InfoRow("PRoot .l2s cache", l2sText)
         Spacer(Modifier.height(6.dp))
         val lkgText = state.lkgSnapshot?.let { snap ->
-            "${formatTimestamp(snap.recordedAtMs)} · 工具 ${snap.installedTools.size}"
-        } ?: "尚未固化"
-        InfoRow("LKG 健康基线", lkgText)
+            "${formatTimestamp(snap.recordedAtMs)} · Tools ${snap.installedTools.size}"
+        } ?: "Not pinned yet"
+        InfoRow("LKG health baseline", lkgText)
 
         report?.recommendations?.take(3)?.takeIf { it.isNotEmpty() }?.let { tips ->
             Spacer(Modifier.height(10.dp))
@@ -114,20 +114,20 @@ internal fun RuntimeReliabilityPanel(
 
         Spacer(Modifier.height(12.dp))
         RuntimeActionRow(modifier = Modifier.fillMaxWidth()) {
-            RuntimeOutlinedButton(onClick = { viewModel?.refresh() }, enabled = !state.busy) { Text("刷新") }
-            RuntimeOutlinedButton(onClick = { viewModel?.reapOrphanedProot() }, enabled = !state.busy) { Text("清理孤儿进程") }
-            RuntimeOutlinedButton(onClick = { viewModel?.materializeL2s() }, enabled = !state.busy) { Text("物化 .l2s") }
+            RuntimeOutlinedButton(onClick = { viewModel?.refresh() }, enabled = !state.busy) { Text("Refresh") }
+            RuntimeOutlinedButton(onClick = { viewModel?.reapOrphanedProot() }, enabled = !state.busy) { Text("Clean orphan processes") }
+            RuntimeOutlinedButton(onClick = { viewModel?.materializeL2s() }, enabled = !state.busy) { Text("Materialize .l2s") }
         }
         Spacer(Modifier.height(8.dp))
         RuntimeActionRow(modifier = Modifier.fillMaxWidth()) {
-            RuntimeOutlinedButton(onClick = { viewModel?.pinLkgNow() }, enabled = !state.busy) { Text("固化 LKG") }
+            RuntimeOutlinedButton(onClick = { viewModel?.pinLkgNow() }, enabled = !state.busy) { Text("Pin LKG") }
             if ((report?.hazards?.size ?: 0) > 0) {
-                RuntimeButton(onClick = { viewModel?.quarantineAllHazards() }, enabled = !state.busy) { Text("隔离高危项") }
+                RuntimeButton(onClick = { viewModel?.quarantineAllHazards() }, enabled = !state.busy) { Text("Quarantine high-risk items") }
             }
             if (safeState == SafeModeState.ON) {
-                RuntimeButton(onClick = { viewModel?.toggleSafeMode(enter = false) }, enabled = !state.busy) { Text("退出救援") }
+                RuntimeButton(onClick = { viewModel?.toggleSafeMode(enter = false) }, enabled = !state.busy) { Text("Exit rescue") }
             } else {
-                RuntimeTextButton(onClick = { viewModel?.toggleSafeMode(enter = true) }, enabled = !state.busy) { Text("进入救援") }
+                RuntimeTextButton(onClick = { viewModel?.toggleSafeMode(enter = true) }, enabled = !state.busy) { Text("Enter rescue") }
             }
         }
     }

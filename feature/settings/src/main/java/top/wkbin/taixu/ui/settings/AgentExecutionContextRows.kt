@@ -12,9 +12,9 @@ import top.wkbin.taixu.ui.components.RuntimeIconName
 internal fun ApprovalModeSelectorRow(mode: ApprovalMode, onModeChange: (ApprovalMode) -> Unit) {
     val options = listOf(ApprovalMode.REQUEST, ApprovalMode.ASSISTED, ApprovalMode.FULL_ACCESS)
     top.wkbin.taixu.ui.components.RuntimeOverlayDropdownPreference(
-        title = resolveLegacyString("全局工具权限"),
-        summary = resolveLegacyString("修改后立即同步覆盖所有会话；聊天顶部的单独切换会被下一次全局修改覆盖。"),
-        items = listOf("请求批准", "帮我批准", "完全访问").map { resolveLegacyString(it) },
+        title = resolveLegacyString("Global Tool permissions"),
+        summary = resolveLegacyString("Changes sync immediately and override all Sessions; per-chat toggles at the top of a chat will be overridden by the next global change."),
+        items = listOf("Ask for approval", "Approve for me", "Full access").map { resolveLegacyString(it) },
         selectedIndex = options.indexOf(mode),
         startAction = { SettingsRowIcon(RuntimeIconName.Shield) },
         onSelectedIndexChange = { onModeChange(options[it]) },
@@ -25,9 +25,9 @@ internal fun ApprovalModeSelectorRow(mode: ApprovalMode, onModeChange: (Approval
 internal fun RunModeSelectorRow(mode: RunMode, onModeChange: (RunMode) -> Unit) {
     val options = listOf(RunMode.BUILD, RunMode.PLAN)
     top.wkbin.taixu.ui.components.RuntimeOverlayDropdownPreference(
-        title = resolveLegacyString("新会话默认运行意图"),
-        summary = resolveLegacyString("仅作为新建会话初始值，已存在会话可在聊天顶部单独切换。"),
-        items = listOf("构建", "规划").map { resolveLegacyString(it) },
+        title = resolveLegacyString("Default run intent for new Sessions"),
+        summary = resolveLegacyString("Only used as the initial value for new Sessions; existing Sessions can be switched individually at the top of the chat."),
+        items = listOf("Build", "Plan").map { resolveLegacyString(it) },
         selectedIndex = options.indexOf(mode),
         startAction = { SettingsRowIcon(RuntimeIconName.Code) },
         onSelectedIndexChange = { onModeChange(options[it]) },

@@ -116,7 +116,7 @@ internal fun BundleSectionHeader(
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
             ) {
                 Text(
-                    if (checking) "检查中..." else "检查更新",
+                    if (checking) "Checking..." else "Check for updates",
                     style = RuntimeTheme.typography.labelSmall,
                     maxLines = 1,
                     softWrap = false,
@@ -175,7 +175,7 @@ internal fun McpComponentUpdateRow(
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
             ) {
                 Text(
-                    if (upgrading) "升级中..." else "升级到 v${status.latestVersion}",
+                    if (upgrading) "Upgrading..." else "Upgrade to v${status.latestVersion}",
                     style = RuntimeTheme.typography.labelSmall,
                     maxLines = 1,
                     softWrap = false,

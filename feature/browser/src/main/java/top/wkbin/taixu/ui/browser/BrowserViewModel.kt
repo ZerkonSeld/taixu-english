@@ -124,13 +124,13 @@ class BrowserViewModel(
     fun loadNetworkDetail(id: String) = viewModelScope.launch {
         _networkDetail.value = runCatching {
             registry.getDefault().networkDetail(id)
-        }.getOrNull() ?: "（无详情：引擎未就绪，或 body 未捕获）"
+        }.getOrNull() ?: "(No details: engine not ready, or body not captured)"
     }
 
     /** 手动放行 CDP 暂停（断点/异常挂起）；恢复全部已暂停的 tab。 */
     fun resumeDebugger() = viewModelScope.launch {
         runCatching { registry.getDefault().debugResume(null) }
-            .onFailure { _toolMessage.value = "恢复失败：${it.message ?: "CDP 未启用"}" }
+            .onFailure { _toolMessage.value = "Resume failed: ${it.message ?: "CDP not enabled"}" }
     }
 
     init {
@@ -206,7 +206,7 @@ class BrowserViewModel(
         val raw = url.trim()
         if (raw.isBlank()) return
         val target = normalizeUrl(raw) ?: run {
-            _toolMessage.value = "不支持的链接：仅允许 http/https（或 about:blank）"
+            _toolMessage.value = "Unsupported link: only http/https (or about:blank) allowed"
             return
         }
         viewModelScope.launch {
@@ -217,8 +217,8 @@ class BrowserViewModel(
                 else if (separateTab || active == null) engine.openTab(target, activate = true)
                 else engine.navigate(active, target)
                 _urlInput.value = target
-                _toolMessage.value = "已打开 $target"
-            }.onFailure { _toolMessage.value = it.message ?: "导航失败" }
+                _toolMessage.value = "Opened $target"
+            }.onFailure { _toolMessage.value = it.message ?: "Navigation failed" }
             syncTabs()
         }
     }
@@ -286,9 +286,9 @@ class BrowserViewModel(
     fun onOpenSnapshot() {
         eventBus.snapshot.value?.snapshot?.let { _snapshotSheet.value = SnapshotSheetState(it.url, it.title, it); return }
         viewModelScope.launch {
-            runCatching { val e = registry.getDefault(); e.snapshot(e.activeTab() ?: error("当前没有已打开的页面标签")) }
+            runCatching { val e = registry.getDefault(); e.snapshot(e.activeTab() ?: error("No page tab is currently open")) }
                 .onSuccess { _snapshotSheet.value = SnapshotSheetState(it.url, it.title, it) }
-                .onFailure { _toolMessage.value = it.message ?: "无法抓取页面快照" }
+                .onFailure { _toolMessage.value = it.message ?: "Unable to capture page snapshot" }
         }
     }
     fun dismissSnapshot() { _snapshotSheet.value = null }
@@ -303,7 +303,7 @@ class BrowserViewModel(
         runCatching {
             val engine = registry.getDefault()
             if (engine.activeTab() == null) engine.openTab(TaiXuNewTab.URL, activate = true)
-        }.onFailure { _toolMessage.value = it.message ?: "浏览器引擎尚未就绪" }
+        }.onFailure { _toolMessage.value = it.message ?: "Browser engine is not ready yet" }
         syncTabs()
     }
 

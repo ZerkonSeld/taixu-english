@@ -17,5 +17,5 @@ internal suspend fun exportBotPackage(
     val safeName = bot.name.replace(Regex("[^\\p{L}\\p{N}_-]"), "_")
     val target = File(dir, "$safeName-${System.currentTimeMillis()}.zip")
     packageService.exportBot(bot.id, target, includeHistory)
-    return "已导出到 ${target.absolutePath}"
+    return "Exported to ${target.absolutePath}"
 }

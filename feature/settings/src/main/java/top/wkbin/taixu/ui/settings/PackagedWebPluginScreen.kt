@@ -86,7 +86,7 @@ fun PackagedWebPluginScreen(toolId: String, version: String, pluginId: String, o
                 },
                 capabilities = spec.capabilities.filter { it.name != "SERVICE_WRITE" }.map { declared ->
                     val host = requireNotNull(PACKAGE_HOST_ACTIONS.find { it.capability == declared.name && it.target == declared.target }) {
-                        "不支持的 Web 插件能力"
+                        "Unsupported Web plugin capability"
                     }
                     WebPluginCapability(PluginCapability(host.action, host.target),
                         title = { stringResource(host.title) },

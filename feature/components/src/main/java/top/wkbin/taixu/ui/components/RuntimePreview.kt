@@ -13,9 +13,9 @@ import top.wkbin.taixu.ui.theme.TaiXuTheme
 /** Device windows cover the outer display, an intermediate window and the large inner display.
  * These are layout previews; device presets do not inject a hardware hinge angle.
  */
-@Preview(name = "折叠态 · 外屏", device = Devices.PHONE, showSystemUi = true, locale = "zh")
-@Preview(name = "中间态 · 中等窗口", device = Devices.FOLDABLE, showSystemUi = true, locale = "zh")
-@Preview(name = "展开态 · 内屏", device = Devices.PIXEL_9_PRO_FOLD, showSystemUi = true, locale = "zh")
+@Preview(name = "Folded · outer screen", device = Devices.PHONE, showSystemUi = true, locale = "zh")
+@Preview(name = "Half-open · medium window", device = Devices.FOLDABLE, showSystemUi = true, locale = "zh")
+@Preview(name = "Unfolded · inner screen", device = Devices.PIXEL_9_PRO_FOLD, showSystemUi = true, locale = "zh")
 @Target(AnnotationTarget.FUNCTION, AnnotationTarget.ANNOTATION_CLASS)
 @Retention(AnnotationRetention.BINARY)
 annotation class FoldablePreviews

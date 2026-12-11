@@ -486,8 +486,8 @@ internal fun SubagentResultSheet(
 }
 
 private fun subagentTaskDetails(prompt: String): String {
-    val details = prompt.substringAfter("任务详情：", missingDelimiterValue = prompt)
-        .substringBefore("你是被主智能体派发的子智能体")
+    val details = prompt.substringAfter("Task details: ", missingDelimiterValue = prompt)
+        .substringBefore("You are a sub-agent dispatched by the main agent")
         .trim()
     return details.ifBlank { prompt.trim() }
 }
@@ -616,7 +616,7 @@ internal fun RuntimeTimelineSheet(
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                text = pad.key.ifBlank { "草稿" },
+                                                text = pad.key.ifBlank { "Draft" },
                                                 style = RuntimeTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
                                                 color = RuntimeTheme.colorScheme.tertiary,
                                             )
@@ -916,7 +916,7 @@ private fun RoundSection(
         }
         group.userPromptMessage?.let { userMsg ->
             val cleanPrompt = userMsg.text
-                .substringBefore("\n\n[附件：")
+                .substringBefore("\n\n[Attachment: ")
                 .substringBefore("\n\n[Attachment:")
                 .trim()
             Surface(
@@ -1133,7 +1133,7 @@ private fun PayloadBox(label: String, text: String) {
                 onClick = {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                     clipboard?.setPrimaryClip(ClipData.newPlainText(label, text))
-                    Toast.makeText(context, "已复制", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
                 },
                 modifier = Modifier.size(20.dp),
             ) {
@@ -1284,8 +1284,8 @@ private fun eventVisual(event: HarnessEvent): EventVisual = when (event) {
             "RUNNING" -> RuntimeTheme.colorScheme.primary
             else -> semanticColors().agent
         },
-        "工序 ${event.stepId} · ${event.title}",
-        event.resultSummary ?: "状态: ${event.status}",
+        "Step ${event.stepId} · ${event.title}",
+        event.resultSummary ?: "Status: ${event.status}",
     )
 }
 
@@ -1329,7 +1329,7 @@ private fun prettyArgs(args: JsonObject): String =
 
 internal fun limitDiagnosticText(text: String, maxChars: Int = MAX_DIAGNOSTIC_TEXT_CHARS): String {
     if (text.length <= maxChars) return text
-    return text.take(maxChars) + "\n…（内容过长，已截断）"
+    return text.take(maxChars) + "\n… (content too long, truncated)"
 }
 
 /**
@@ -1363,12 +1363,12 @@ internal fun sanitizeModelResponseForDiagnostics(
                 .take(40)
                 .ifBlank { "image" }
             if (out.isNotEmpty() && !out.last().isWhitespace()) out.append(' ')
-            out.append("[图片数据已隐藏：").append(mime).append(']')
+            out.append("[Image data hidden: ").append(mime).append(']')
             val end = text.indexOfAny(charArrayOf(')', '"', '\'', '>', ' ', '\n', '\r', '\t'), dataStart)
             cursor = if (end >= 0) end + 1 else text.length
         } else {
             out.append(text, cursor, minOf(jsonKeyStart, cursor + (maxChars - out.length)))
-            out.append("\"b64_json\":\"[图片 Base64 已隐藏]\"")
+            out.append("\"b64_json\":\"[Image Base64 hidden]\"")
             val colon = text.indexOf(':', jsonKeyStart + 10)
             val valueStart = if (colon >= 0) text.indexOf('"', colon + 1) else -1
             val valueEnd = if (valueStart >= 0) text.indexOf('"', valueStart + 1) else -1

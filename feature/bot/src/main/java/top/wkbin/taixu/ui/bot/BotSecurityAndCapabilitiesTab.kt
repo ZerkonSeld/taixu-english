@@ -108,20 +108,20 @@ internal fun BotSecurityAndCapabilitiesTab(
                     )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            "应用连接器与网页授权",
+                            "App connectors & web authorization",
                             style = RuntimeTheme.typography.titleSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            "接入 Notion / GitHub / Gmail、网页登录态与手机技能",
+                            "Connect Notion / GitHub / Gmail, web sign-in sessions and phone Skills",
                             style = RuntimeTheme.typography.labelSmall,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    BotCompactPill(text = "管理", primary = true, onClick = onOpenConnectors)
+                    BotCompactPill(text = "Manage", primary = true, onClick = onOpenConnectors)
                 }
             }
         }

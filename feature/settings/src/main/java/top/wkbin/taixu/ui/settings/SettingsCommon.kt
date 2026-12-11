@@ -56,7 +56,7 @@ fun WebChatBridgeDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 RuntimeIcon(RuntimeIconName.Globe, Modifier.size(24.dp), tint = RuntimeTheme.colorScheme.onSurface)
-                Text("太墟智枢 Web 协作台")
+                Text("TaiXu Hub Web workspace")
             }
         },
         text = {
@@ -65,7 +65,7 @@ fun WebChatBridgeDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
-                    text = "在同一 Wi-Fi / 局域网下，通过电脑浏览器连接太墟智枢，同步处理 Agent 任务、对话与 Linux 工作区文件。",
+                    text = "On the same Wi-Fi / LAN, connect to TaiXu Hub from a computer browser to work on Agent tasks, chats and Linux Workspace files in sync.",
                     style = RuntimeTheme.typography.bodyMedium,
                 )
 
@@ -79,7 +79,7 @@ fun WebChatBridgeDialog(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "协作服务状态",
+                                text = "Collaboration service status",
                                 style = RuntimeTheme.typography.titleSmall,
                             )
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -101,7 +101,7 @@ fun WebChatBridgeDialog(
                         if (status.isRunning) {
 
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("浏览器访问地址", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+                                Text("Browser access URL", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
                                 Row(
                                     Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -118,15 +118,15 @@ fun WebChatBridgeDialog(
                                     TextButton(
                                         onClick = {
                                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                            clipboard.setPrimaryClip(ClipData.newPlainText("太墟智枢协作地址", status.accessUrl))
-                                            Toast.makeText(context, "已复制基础链接", Toast.LENGTH_SHORT).show()
+                                            clipboard.setPrimaryClip(ClipData.newPlainText("TaiXu Hub collaboration URL", status.accessUrl))
+                                            Toast.makeText(context, "Base link copied", Toast.LENGTH_SHORT).show()
                                         }
-                                    ) { Text("复制") }
+                                    ) { Text("Copy") }
                                 }
                             }
 
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("安全配对码 (PIN)", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+                                Text("Secure pairing code (PIN)", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
                                 Row(
                                     Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -141,9 +141,9 @@ fun WebChatBridgeDialog(
                                         onClick = {
                                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                             clipboard.setPrimaryClip(ClipData.newPlainText("PIN", status.pinCode))
-                                            Toast.makeText(context, "已复制配对码", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, "Pairing code copied", Toast.LENGTH_SHORT).show()
                                         }
-                                    ) { Text("复制") }
+                                    ) { Text("Copy") }
                                 }
                             }
 
@@ -151,20 +151,20 @@ fun WebChatBridgeDialog(
                             Button(
                                 onClick = {
                                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                    clipboard.setPrimaryClip(ClipData.newPlainText("太墟智枢直连地址", directUrl))
-                                    Toast.makeText(context, "已复制免密直达链接，在电脑浏览器打开即可！", Toast.LENGTH_SHORT).show()
+                                    clipboard.setPrimaryClip(ClipData.newPlainText("TaiXu Hub direct URL", directUrl))
+                                    Toast.makeText(context, "Password-free direct link copied, just open it in a computer browser!", Toast.LENGTH_SHORT).show()
                                 },
                                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                                 shape = RuntimeTheme.shapes.medium,
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     RuntimeIcon(RuntimeIconName.Copy, Modifier.size(16.dp))
-                                    Text("一键复制免密直达链接 (免输PIN)")
+                                    Text("Copy password-free direct link (no PIN needed)")
                                 }
                             }
 
                             Text(
-                                text = "请确认电脑与手机同一 Wi-Fi；若手机开着 VPN/代理，请临时关闭或允许局域网，否则可能出现地址能打开但页面无响应。当前在线：${status.activeConnections} 台",
+                                text = "Make sure the computer and phone are on the same Wi-Fi; if the phone has a VPN/proxy on, temporarily turn it off or allow LAN, otherwise the address may open but the page may not respond. Online now: ${status.activeConnections} devices",
                                 style = RuntimeTheme.typography.labelSmall,
                                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
                             )
@@ -175,7 +175,7 @@ fun WebChatBridgeDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("完成")
+                Text("Done")
             }
         },
     )

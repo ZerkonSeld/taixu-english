@@ -32,8 +32,8 @@ internal fun buildStudioStateJson(
         val activeTask = task?.takeIf { it.status.isActive }
         val elapsedSec = activeTask?.let { ((nowMs - it.startedAt).coerceAtLeast(0L)) / 1000L } ?: 0L
         val bubble = when {
-            bot.id in secretWaitingBotIds -> "⚠️ 待密钥授权"
-            bot.sessionId in waitingSessionIds -> "⚠️ 待审批确认"
+            bot.id in secretWaitingBotIds -> "⚠️ Awaiting secret authorization"
+            bot.sessionId in waitingSessionIds -> "⚠️ Awaiting approval"
             st != BotAvatarState.IDLE -> liveTextByBot[bot.id] ?: stateLabels[bot.id].orEmpty()
             else -> ""
         }

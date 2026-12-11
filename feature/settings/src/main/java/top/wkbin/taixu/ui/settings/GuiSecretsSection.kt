@@ -44,20 +44,20 @@ internal fun GuiSecretsSection(
     var showAddDialog by remember { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        RuntimeSectionTitle(text = "零明文凭据保险箱（type_secret）")
+        RuntimeSectionTitle(text = "Zero-plaintext credential vault (type_secret)")
         RuntimeCard(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    "预存测试账号密码或验证码密钥后，手机操作模型只能看到凭据 ID（如 login_pwd），执行时由本地直接安全填入，明文绝不上传给大模型或写入轨迹日志。",
+                    "After pre-storing test account passwords or verification code secrets, the phone-operating model only sees the credential ID (e.g. login_pwd); at execution time it is filled in securely locally, and the plaintext is never uploaded to the LLM or written to trace logs.",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
                 if (secrets.isEmpty()) {
                     Text(
-                        "当前尚未添加凭据。",
+                        "No credentials added yet.",
                         style = RuntimeTheme.typography.bodyMedium,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
@@ -86,7 +86,7 @@ internal fun GuiSecretsSection(
                                 }
                             }
                             RuntimeTextButton(onClick = { onDeleteSecret(item.id) }) {
-                                Text("删除")
+                                Text("Delete")
                             }
                         }
                     }
@@ -95,7 +95,7 @@ internal fun GuiSecretsSection(
                     onClick = { showAddDialog = true },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("添加凭据")
+                    Text("Add credential")
                 }
             }
         }
@@ -125,7 +125,7 @@ private fun AddGuiSecretDialog(
 
     RuntimeAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("添加 GUI 凭据") },
+        title = { Text("Add GUI credential") },
         text = {
             Column(
                 modifier = Modifier
@@ -137,7 +137,7 @@ private fun AddGuiSecretDialog(
                     value = secretId,
                     onValueChange = { secretId = it; errorText = null },
                     modifier = Modifier.fillMaxWidth(),
-                    labelText = resolveLegacyString("凭据 ID（仅英文/数字/_/-）"),
+                    labelText = resolveLegacyString("Credential ID (English letters/digits/_/- only)"),
                     placeholder = { Text("login_password") },
                     singleLine = true,
                 )
@@ -145,15 +145,15 @@ private fun AddGuiSecretDialog(
                     value = label,
                     onValueChange = { label = it; errorText = null },
                     modifier = Modifier.fillMaxWidth(),
-                    labelText = resolveLegacyString("用途备注（模型可见，勿填密码）"),
-                    placeholder = { Text("测试环境账号登录密码") },
+                    labelText = resolveLegacyString("Purpose note (visible to the model, do not enter passwords)"),
+                    placeholder = { Text("Test environment account login password") },
                     singleLine = true,
                 )
                 RuntimeFilledTextField(
                     value = secretValue,
                     onValueChange = { secretValue = it; errorText = null },
                     modifier = Modifier.fillMaxWidth(),
-                    labelText = resolveLegacyString("凭据密文内容（模型不可见）"),
+                    labelText = resolveLegacyString("Credential secret content (hidden from the model)"),
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     singleLine = true,
@@ -169,12 +169,12 @@ private fun AddGuiSecretDialog(
         },
         confirmButton = {
             RuntimeActionRow(modifier = Modifier.fillMaxWidth()) {
-                RuntimeTextButton(onClick = onDismiss) { Text("取消") }
+                RuntimeTextButton(onClick = onDismiss) { Text("Cancel") }
                 RuntimeButton(
                     onClick = {
                         onConfirm(secretId, label, secretValue) { errorText = it }
                     },
-                ) { Text("保存") }
+                ) { Text("Save") }
             }
         },
     )

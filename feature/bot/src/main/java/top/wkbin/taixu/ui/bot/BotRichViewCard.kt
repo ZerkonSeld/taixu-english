@@ -92,8 +92,8 @@ internal fun BotRichViewCard(
                                 val trend = metric.trend
                                 val trendColor = when {
                                     trend == null -> RuntimeTheme.colorScheme.onSurfaceVariant
-                                    trend.startsWith("+") || trend.contains("正常") || trend.contains("通过") -> sem.success
-                                    trend.startsWith("-") || trend.contains("告警") || trend.contains("异常") -> RuntimeTheme.colorScheme.error
+                                    trend.startsWith("+") || trend.contains("Normal") || trend.contains("Pass") -> sem.success
+                                    trend.startsWith("-") || trend.contains("Warning") || trend.contains("Error") -> RuntimeTheme.colorScheme.error
                                     else -> RuntimeTheme.colorScheme.primary
                                 }
                                 Column(

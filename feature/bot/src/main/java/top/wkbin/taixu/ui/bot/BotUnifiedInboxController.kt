@@ -61,8 +61,8 @@ class BotUnifiedInboxController(
                 val groupRef = groupRefs[req.sessionId]
                 val privateOwner = botByPrivateSession[req.sessionId]
                 val ownerName = privateOwner?.name
-                    ?: groupRef?.let { "群聊 · ${it.groupName}" }
-                    ?: "独立任务会话"
+                    ?: groupRef?.let { "Group chat · ${it.groupName}" }
+                    ?: "Standalone task session"
                 BotPendingApprovalItem(
                     request = req,
                     botId = privateOwner?.id,

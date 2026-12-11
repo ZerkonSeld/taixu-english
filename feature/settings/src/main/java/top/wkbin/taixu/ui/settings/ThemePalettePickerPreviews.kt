@@ -9,9 +9,9 @@ import androidx.compose.ui.unit.dp
 import top.wkbin.taixu.core.model.ThemePalette
 import top.wkbin.taixu.ui.theme.TaiXuTheme
 
-@Preview(name = "外观 · 玫瑰色", widthDp = 360, locale = "zh")
-@Preview(name = "外观 · 深色", widthDp = 360, locale = "zh", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
-@Preview(name = "外观 · 大字体", widthDp = 320, fontScale = 1.5f, locale = "zh")
+@Preview(name = "Appearance · Rose", widthDp = 360, locale = "zh")
+@Preview(name = "Appearance · Dark", widthDp = 360, locale = "zh", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Appearance · Large Font", widthDp = 320, fontScale = 1.5f, locale = "zh")
 @Composable
 private fun ThemePalettePickerPreview() {
     val palette = ThemePalette(colorId = "rose")

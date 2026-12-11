@@ -20,6 +20,6 @@ internal object ReleaseTagValidator {
         if (raw.isNullOrBlank()) return null
         val tag = raw.trim()
         if (PATTERN.matches(tag)) return null
-        return "无效的 release tag \"$tag\"：应为 v<主>.<次>.<补丁>[-后缀]，如 v0.2.1-dev"
+        return "Invalid release tag \\\"$tag\\\": expected v<major>.<minor>.<patch>[-suffix], e.g. v0.2.1-dev"
     }
 }

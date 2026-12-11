@@ -85,7 +85,7 @@ internal fun ProactiveWorkflowBanner(
                         onClick = { onLaunch(suggestion) },
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     ) {
-                        Text("运行", style = RuntimeTheme.typography.labelSmall)
+                        Text("Run", style = RuntimeTheme.typography.labelSmall)
                     }
                     IconButton(
                         onClick = { onDismiss(suggestion.workflowId) },

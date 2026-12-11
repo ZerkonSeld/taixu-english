@@ -93,7 +93,7 @@ internal fun ModelDialog(
             if (filteredGroups.isNotEmpty()) {
                 item(key = "groups-header") {
                     Text(
-                        "故障转移组",
+                        "Failover group",
                         style = RuntimeTheme.typography.labelMedium,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
@@ -120,7 +120,7 @@ internal fun ModelDialog(
                 if (filtered.isNotEmpty()) {
                     item(key = "profiles-header") {
                         Text(
-                            "单模型档案",
+                            "Single model profile",
                             style = RuntimeTheme.typography.labelMedium,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),

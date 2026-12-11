@@ -49,15 +49,15 @@ internal fun ModelProfileCard(
             append(model.provider)
             if (modelIds.isNotEmpty()) {
                 append(" · ")
-                append(modelIds.take(2).joinToString("、"))
-                if (modelIds.size > 2) append(" · 另有 ${modelIds.size - 2} 个")
+                append(modelIds.take(2).joinToString(", "))
+                if (modelIds.size > 2) append(" · ${modelIds.size - 2} more")
             }
         }
     }
     val tokens = model.contextTokens ?: ModelContextWindows.resolve(model.model, model.provider)
     val details = buildList {
-        tokens?.let { add("${formatModelContext(it)} 上下文") }
-        if (model.apiKeyCount > 0) add("${model.apiKeyCount} 个 Key")
+        tokens?.let { add("${formatModelContext(it)} context") }
+        if (model.apiKeyCount > 0) add("${model.apiKeyCount} Keys")
         if (model.requestsPerMinutePerKey > 0) add("${model.requestsPerMinutePerKey} RPM/Key")
     }.joinToString(" · ")
     // 选中态走 miuix：同色卡片 + 实色 primary 描边，不用 M3 secondaryContainer 填色。
@@ -79,10 +79,10 @@ internal fun ModelProfileCard(
                     entries = listOf(
                         DropdownEntry(
                             items = buildList {
-                                add(DropdownItem(text = "编辑档案", icon = { mod -> RuntimeIcon(RuntimeIconName.Edit, mod) }, onClick = onEdit))
-                                add(DropdownItem(text = "导出配置", icon = { mod -> RuntimeIcon(RuntimeIconName.OpenInNew, mod) }, onClick = onExport))
-                                if (!model.isActive) add(DropdownItem(text = "设为全局默认", icon = { mod -> RuntimeIcon(RuntimeIconName.Check, mod) }, onClick = onActivate))
-                                add(DropdownItem(text = "删除档案", icon = { mod -> RuntimeIcon(RuntimeIconName.Trash, mod, RuntimeTheme.colorScheme.error) }, onClick = onDelete))
+                                add(DropdownItem(text = "Edit Profile", icon = { mod -> RuntimeIcon(RuntimeIconName.Edit, mod) }, onClick = onEdit))
+                                add(DropdownItem(text = "Export Config", icon = { mod -> RuntimeIcon(RuntimeIconName.OpenInNew, mod) }, onClick = onExport))
+                                if (!model.isActive) add(DropdownItem(text = "Set as Global Default", icon = { mod -> RuntimeIcon(RuntimeIconName.Check, mod) }, onClick = onActivate))
+                                add(DropdownItem(text = "Delete Profile", icon = { mod -> RuntimeIcon(RuntimeIconName.Trash, mod, RuntimeTheme.colorScheme.error) }, onClick = onDelete))
                             },
                         ),
                     ),
@@ -94,7 +94,7 @@ internal fun ModelProfileCard(
             bottomAction = if (!model.isActive) {
                 {
                     RuntimeActionRow {
-                        RuntimeFilledTonalButton(onActivate) { Text("设为默认") }
+                        RuntimeFilledTonalButton(onActivate) { Text("Set as Default") }
                     }
                 }
             } else {
@@ -125,7 +125,7 @@ internal fun ModelProfileCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (model.isActive) StatusBadge("全局默认")
+                    if (model.isActive) StatusBadge("Global Default")
                     if (details.isNotEmpty()) {
                         Text(
                             details,

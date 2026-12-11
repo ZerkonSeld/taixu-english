@@ -147,7 +147,7 @@ class BotDirectChatViewModel(
             runCatching {
                 orchestrator.ensureSession(current)
                 sessionControl.prepareRemoteSession(current.sessionId)
-            }.onFailure { _notices.tryEmit("会话加载失败：${it.message}") }
+            }.onFailure { _notices.tryEmit("Failed to load session: ${it.message}") }
         }
     }
 
@@ -160,13 +160,13 @@ class BotDirectChatViewModel(
             runCatching {
                 orchestrator.ensureSession(current)
                 val prepared = if (attachments.isNotEmpty()) {
-                    requireNotNull(attachmentPreparer) { "附件服务不可用" }.prepare(attachments)
+                    requireNotNull(attachmentPreparer) { "Attachment service unavailable" }.prepare(attachments)
                 } else null
                 val fullPrompt = buildString {
                     if (trimmed.isNotEmpty()) append(trimmed)
                     if (!prepared?.description.isNullOrBlank()) {
                         if (isNotEmpty()) append("\n\n")
-                        appendLine("【用户随消息上传的附件（已挂载至沙箱）】")
+                        appendLine("[Attachments uploaded by the user with the message (mounted in the Sandbox)]")
                         append(prepared.description)
                     }
                 }
@@ -176,9 +176,9 @@ class BotDirectChatViewModel(
                 orchestrator.sendMessageToBot(current.id, fullPrompt, prepared?.imageUrls.orEmpty())
             }.onSuccess { res ->
                 if (res is PromptSubmission.Rejected) {
-                    _notices.tryEmit("发送被拒绝：${res.reason}")
+                    _notices.tryEmit("Send rejected: ${res.reason}")
                 }
-            }.onFailure { _notices.tryEmit("发送失败：${it.message}") }
+            }.onFailure { _notices.tryEmit("Send failed: ${it.message}") }
             _sending.value = false
         }
     }
@@ -208,7 +208,7 @@ class BotDirectChatViewModel(
                 sessionControl.deleteSession(current.sessionId)
                 orchestrator.ensureSession(current)
                 sessionControl.prepareRemoteSession(current.sessionId)
-            }.onFailure { _notices.tryEmit("清空失败：${it.message}") }
+            }.onFailure { _notices.tryEmit("Clear failed: ${it.message}") }
         }
     }
 
@@ -218,7 +218,7 @@ class BotDirectChatViewModel(
             runCatching {
                 val newId = orchestrator.createDirectSession(current.id)
                 sessionControl.prepareRemoteSession(newId)
-            }.onFailure { _notices.tryEmit("新建对话失败：${it.message}") }
+            }.onFailure { _notices.tryEmit("Failed to create new chat: ${it.message}") }
         }
     }
 
@@ -229,7 +229,7 @@ class BotDirectChatViewModel(
             runCatching {
                 orchestrator.switchDirectSession(current.id, sessionId)
                 sessionControl.prepareRemoteSession(sessionId)
-            }.onFailure { _notices.tryEmit("切换对话失败：${it.message}") }
+            }.onFailure { _notices.tryEmit("Failed to switch chat: ${it.message}") }
         }
     }
 
@@ -240,7 +240,7 @@ class BotDirectChatViewModel(
                 sessionControl.cancel(sessionId)
                 val nextId = orchestrator.deleteDirectSession(current.id, sessionId)
                 sessionControl.prepareRemoteSession(nextId)
-            }.onFailure { _notices.tryEmit("删除对话失败：${it.message}") }
+            }.onFailure { _notices.tryEmit("Failed to delete chat: ${it.message}") }
         }
     }
 
@@ -250,7 +250,7 @@ class BotDirectChatViewModel(
         viewModelScope.launch {
             runCatching {
                 sessionRepository?.rename(sessionId, clean, System.currentTimeMillis())
-            }.onFailure { _notices.tryEmit("重命名失败：${it.message}") }
+            }.onFailure { _notices.tryEmit("Rename failed: ${it.message}") }
         }
     }
 }
@@ -271,7 +271,7 @@ internal fun projectBotDirectMessages(
                 id = item.id,
                 groupId = bot.sessionId,
                 senderId = "user_me",
-                senderName = "我",
+                senderName = "Me",
                 senderType = GroupSenderType.USER,
                 contentText = ChunkedText.of(item.text),
                 timestamp = item.createdAt,
@@ -359,7 +359,7 @@ internal fun extractCreatedGroupsByTurn(raw: List<HarnessMessage>): Map<String, 
     return out
 }
 
-private val CREATED_GROUP_REGEX = Regex("""已创建群聊「([^」]+)」[（(]group_id=([A-Za-z0-9._-]+)[）)]""")
+private val CREATED_GROUP_REGEX = Regex("""Created group chat "([^"]+)" ?[（(]group_id=([A-Za-z0-9._-]+)[）)]""")
 
 private fun summarizeToolStep(argSummary: String, output: String?): String? {
     if (output != null && output.contains("```taixu-view")) {

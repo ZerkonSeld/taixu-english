@@ -70,9 +70,9 @@ fun SshSettingsScreen(
     message?.let { current ->
         RuntimeAlertDialog(
             onDismissRequest = { viewModel?.consumeMessage() },
-            title = { Text(if (messageIsError) "SSH 操作未完成" else "SSH 远程访问") },
+            title = { Text(if (messageIsError) "SSH operation not completed" else "SSH remote access") },
             text = { Text(current) },
-            confirmButton = { RuntimeTextButton(onClick = { viewModel?.consumeMessage() }) { Text("知道了") } },
+            confirmButton = { RuntimeTextButton(onClick = { viewModel?.consumeMessage() }) { Text("Got it") } },
         )
     }
 
@@ -92,31 +92,31 @@ fun SshSettingsScreen(
     }
 
     val statusText = when (serviceState) {
-        is SshServiceState.Stopped -> "已停止"
-        is SshServiceState.Installing -> "正在安装 OpenSSH"
-        is SshServiceState.Starting -> "正在启动"
-        is SshServiceState.Running -> "运行中"
-        is SshServiceState.Failed -> "启动失败"
+        is SshServiceState.Stopped -> "Stopped"
+        is SshServiceState.Installing -> "Installing OpenSSH"
+        is SshServiceState.Starting -> "Starting"
+        is SshServiceState.Running -> "Running"
+        is SshServiceState.Failed -> "Failed to start"
     }
     val busy = operating || serviceState is SshServiceState.Installing || serviceState is SshServiceState.Starting
 
     RuntimeSettingsScaffold(
-        title = "SSH 远程访问", onBack = onBack,
+        title = "SSH remote access", onBack = onBack,
         statusText = statusText,
     ) {
         item {
             NoticeBanner(
-                text = "SSH 按当前 Linux 发行版独立配置。首次启用会按需安装 OpenSSH；支持传统 root + 密码登录，也可使用公钥。",
+                text = "SSH is configured separately for each Linux distribution. First enable installs OpenSSH on demand; classic root + password login is supported, and public keys can also be used.",
             )
         }
 
         item {
-            RuntimeSectionTitle("服务状态")
+            RuntimeSectionTitle("Service status")
             PreferenceSurface {
                 SettingsRow(
                     icon = RuntimeIconName.Server,
-                    title = "启用 SSH 服务",
-                    subtitle = "保持启用并随 Linux 运行时自动启动",
+                    title = "Enable SSH service",
+                    subtitle = "Keep enabled and start automatically with the Linux Runtime",
                     trailing = {
                         if (busy) {
                             RuntimeCircularProgressIndicator(
@@ -148,28 +148,28 @@ fun SshSettingsScreen(
         }
 
         item {
-            RuntimeSectionTitle("登录认证")
+            RuntimeSectionTitle("Login authentication")
             PreferenceSegments {
                 row {
                     SettingsRow(
                         icon = RuntimeIconName.Admin,
-                        title = "登录用户名",
-                        subtitle = "PRoot Linux 沙箱管理员账户",
+                        title = "Login username",
+                        subtitle = "PRoot Linux Sandbox administrator account",
                     )
                 }
                 row {
                     SettingsRow(
                         icon = RuntimeIconName.Key,
-                        title = "登录密码",
-                        subtitle = if (settings.passwordConfigured) "密码已加密保存，可点击修改或清除" else "尚未设置，使用密码登录前必须配置",
+                        title = "Login password",
+                        subtitle = if (settings.passwordConfigured) "Password is stored encrypted; tap to change or clear" else "Not set; must be configured before password login",
                         onClick = { showPasswordDialog = true },
                     )
                 }
                 row {
                     SettingsRow(
                         icon = RuntimeIconName.Shield,
-                        title = "允许密码登录",
-                        subtitle = if (settings.passwordAuthEnabled) "连接时输入 root 对应密码" else "密码认证已关闭",
+                        title = "Allow password login",
+                        subtitle = if (settings.passwordAuthEnabled) "Enter the root password when connecting" else "Password authentication disabled",
                         trailing = {
                             RuntimeSwitch(
                                 checked = settings.passwordAuthEnabled,
@@ -189,7 +189,7 @@ fun SshSettingsScreen(
         }
 
         item {
-            RuntimeSectionTitle("连接")
+            RuntimeSectionTitle("Connect")
             SettingsDetailCard(
                 modifier = Modifier.fillMaxWidth(),
                 containerColor = RuntimeTheme.colorScheme.surfaceContainerLow,
@@ -202,17 +202,17 @@ fun SshSettingsScreen(
                         color = RuntimeTheme.colorScheme.primary,
                     )
                     Text(
-                        text = "首次连接输入 yes 确认服务器指纹，然后输入 root 登录密码",
+                        text = "On first connect, type yes to confirm the server fingerprint, then enter the root login password",
                         style = RuntimeTheme.typography.bodySmall,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
                     RuntimeOutlinedButton(
-                        onClick = { copyText(context, settings.connectionCommand, "SSH 命令已复制") },
+                        onClick = { copyText(context, settings.connectionCommand, "SSH command copied") },
                         modifier = Modifier.align(Alignment.End),
                     ) {
                         RuntimeIcon(RuntimeIconName.Copy, Modifier.size(16.dp))
                         Spacer(Modifier.size(6.dp))
-                        Text("复制命令")
+                        Text("Copy command")
                     }
                 }
             }
@@ -221,30 +221,30 @@ fun SshSettingsScreen(
         if (vpnActive) {
             item {
                 NoticeBanner(
-                    text = "检测到手机正处于 VPN 连接中，当前 VPN 会接管本应用流量，同一局域网的电脑连接可能超时。请先关闭 VPN，或将本应用加入 VPN 直连/排除名单。",
+                    text = "Your phone is connected to a VPN. The VPN takes over this app's traffic, so connections from computers on the same LAN may time out. Turn off the VPN first, or add this app to the VPN bypass/exclusion list.",
                     isError = true,
                 )
             }
         }
 
         item {
-            RuntimeSectionTitle("网络配置")
+            RuntimeSectionTitle("Network settings")
             PreferenceSurface {
                 val portValue = portText.toIntOrNull()
                 val portValid = portValue != null && portValue in 1024..65535
                 SettingsPortEditor(
-                    label = "SSH 端口", value = portText,
+                    label = "SSH port", value = portText,
                     onValueChange = { portText = it.filter(Char::isDigit).take(5) },
                     isError = portText.isNotBlank() && !portValid,
-                    supportingText = if (portText.isNotBlank() && !portValid) "端口需在 1024–65535 范围内" else "允许范围：1024–65535",
+                    supportingText = if (portText.isNotBlank() && !portValid) "Port must be in the range 1024–65535" else "Allowed range: 1024–65535",
                 ) {
-                    RuntimeOutlinedButton(onClick = { viewModel?.savePort(portText) }, enabled = !busy && portValid) { Text("保存") }
+                    RuntimeOutlinedButton(onClick = { viewModel?.savePort(portText) }, enabled = !busy && portValid) { Text("Save") }
                 }
             }
         }
 
         item {
-            RuntimeSectionTitle("公钥登录（可选）")
+            RuntimeSectionTitle("Public key login (optional)")
             SettingsDetailCard(
                 modifier = Modifier.fillMaxWidth(),
                 containerColor = RuntimeTheme.colorScheme.surfaceContainerLow,
@@ -252,7 +252,7 @@ fun SshSettingsScreen(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "无需公钥也可以使用密码登录。需要免密连接时，每行添加一个 OpenSSH 公钥。",
+                        "Password login works without a public key. For passwordless connections, add one OpenSSH public key per line.",
                         style = RuntimeTheme.typography.bodySmall,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
@@ -274,7 +274,7 @@ fun SshSettingsScreen(
                     ) {
                         RuntimeIcon(RuntimeIconName.Save, Modifier.size(16.dp))
                         Spacer(Modifier.size(6.dp))
-                        Text("保存公钥")
+                        Text("Save public keys")
                     }
                 }
             }
@@ -282,7 +282,7 @@ fun SshSettingsScreen(
 
         if (logs.isNotEmpty()) {
             item {
-                RuntimeSectionTitle("最近日志")
+                RuntimeSectionTitle("Recent logs")
                 SettingsDetailCard(
                     modifier = Modifier.fillMaxWidth(),
                     containerColor = RuntimeTheme.colorScheme.surfaceContainerLow,
@@ -317,7 +317,7 @@ private fun PasswordSettingsDialog(
     val matches = password == confirmation
     RuntimeAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (passwordConfigured) "修改 SSH 登录密码" else "设置 SSH 登录密码") },
+        title = { Text(if (passwordConfigured) "Change SSH login password" else "Set SSH login password") },
         text = {
             Column(
                 modifier = Modifier
@@ -326,15 +326,15 @@ private fun PasswordSettingsDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
-                    "密码将通过 Android Keystore 加密保存，并应用到当前 Linux 发行版的 root 账户。",
+                    "The password is stored encrypted via Android Keystore and applied to the root account of the current Linux distribution.",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
                 RuntimeFilledTextField(
                     value = password,
                     onValueChange = { password = it.take(128) },
-                    labelText = resolveLegacyString("新密码"),
-                    supportingText = { Text("至少 8 个字符，不能包含冒号") },
+                    labelText = resolveLegacyString("New password"),
+                    supportingText = { Text("At least 8 characters, no colons") },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     singleLine = true,
@@ -343,10 +343,10 @@ private fun PasswordSettingsDialog(
                 RuntimeFilledTextField(
                     value = confirmation,
                     onValueChange = { confirmation = it.take(128) },
-                    labelText = resolveLegacyString("再次输入密码"),
+                    labelText = resolveLegacyString("Re-enter password"),
                     isError = confirmation.isNotEmpty() && !matches,
                     supportingText = {
-                        if (confirmation.isNotEmpty() && !matches) Text("两次输入的密码不一致")
+                        if (confirmation.isNotEmpty() && !matches) Text("The passwords do not match")
                     },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -359,14 +359,14 @@ private fun PasswordSettingsDialog(
             RuntimeTextButton(
                 onClick = { onSave(password) },
                 enabled = password.length >= 8 && matches && ':' !in password,
-            ) { Text("保存并启用") }
+            ) { Text("Save and enable") }
         },
         dismissButton = {
 
                 if (passwordConfigured) {
-                    RuntimeTextButton(onClick = onClear) { Text("清除密码") }
+                    RuntimeTextButton(onClick = onClear) { Text("Clear password") }
                 }
-                RuntimeTextButton(onClick = onDismiss) { Text("取消") }
+                RuntimeTextButton(onClick = onDismiss) { Text("Cancel") }
 
         },
     )

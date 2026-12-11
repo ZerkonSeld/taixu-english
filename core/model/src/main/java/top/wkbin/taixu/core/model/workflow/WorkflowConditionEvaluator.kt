@@ -23,13 +23,13 @@ object WorkflowConditionEvaluator {
         val raw = expression?.trim().orEmpty()
         if (raw.isEmpty()) {
             val code = upstream?.exitCode ?: 0
-            return Result(code == 0, "默认规则：exitCode == 0（实际 $code）")
+            return Result(code == 0, "Default rule: exitCode == 0 (actual $code)")
         }
         return runCatching {
             val matched = evalOr(raw, context, upstream)
-            Result(matched, "表达式「$raw」→ $matched")
+            Result(matched, "Expression \"$raw\" → $matched")
         }.getOrElse { error ->
-            Result(false, "条件求值失败：${error.message ?: error::class.java.simpleName}")
+            Result(false, "Condition evaluation failed: ${error.message ?: error::class.java.simpleName}")
         }
     }
 
@@ -43,12 +43,12 @@ object WorkflowConditionEvaluator {
                 if (comparison?.groupValues?.get(2) in setOf(">", ">=", "<", "<=")) {
                     val left = numericValidationSample(comparison!!.groupValues[1])
                     val right = numericValidationSample(comparison.groupValues[3])
-                    require(left.toDoubleOrNull() != null) { "左侧不是数字：$left" }
-                    require(right.toDoubleOrNull() != null) { "右侧不是数字：$right" }
+                    require(left.toDoubleOrNull() != null) { "Left side is not a number: $left" }
+                    require(right.toDoubleOrNull() != null) { "Right side is not a number: $right" }
                 } else evalAtom(atom, context, null)
             }
             null
-        }.exceptionOrNull()?.message?.let { "条件表达式无效：$it" }
+        }.exceptionOrNull()?.message?.let { "Invalid condition expression: $it" }
     }
 
     private fun numericValidationSample(rawToken: String): String {
@@ -71,7 +71,7 @@ object WorkflowConditionEvaluator {
 
     private fun evalAtom(expression: String, context: WorkflowRuntimeContext, upstream: NodeExecutionOutput?): Boolean {
         val expr = expression.trim()
-        require(expr.isNotEmpty()) { "空条件片段" }
+        require(expr.isNotEmpty()) { "Empty condition fragment" }
 
         when (expr.lowercase()) {
             "true", "yes", "1" -> return true
@@ -107,18 +107,18 @@ object WorkflowConditionEvaluator {
                 "contains" -> left.contains(right, ignoreCase = true)
                 "matches" -> Regex(right).containsMatchIn(left)
                 ">", ">=", "<", "<=" -> compareNumbers(left, right, op)
-                else -> error("不支持的运算符：$op")
+                else -> error("Unsupported operator: $op")
             }
         }
 
         // Bare regex against upstream/previous output (legacy edge style)
         return runCatching { Regex(expr).containsMatchIn(upstream?.textOutput ?: context.previousOutput()) }
-            .getOrElse { error("无法解析条件：$expr") }
+            .getOrElse { error("Cannot parse condition: $expr") }
     }
 
     private fun compareNumbers(left: String, right: String, op: String): Boolean {
-        val a = left.trim().toDoubleOrNull() ?: error("左侧不是数字：$left")
-        val b = right.trim().toDoubleOrNull() ?: error("右侧不是数字：$right")
+        val a = left.trim().toDoubleOrNull() ?: error("Left side is not a number: $left")
+        val b = right.trim().toDoubleOrNull() ?: error("Right side is not a number: $right")
         return when (op) {
             ">" -> a > b
             ">=" -> a >= b

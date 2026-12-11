@@ -32,7 +32,7 @@ fun RuntimeSearchBar(
     query: String,
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "搜索...",
+    placeholder: String = "Search...",
     leadingIcon: (@Composable () -> Unit)? = null,
     onSearch: ((String) -> Unit)? = null,
     onClear: (() -> Unit)? = null,

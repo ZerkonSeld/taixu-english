@@ -54,7 +54,7 @@ internal fun BatchImportKeysDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 RuntimeIcon(RuntimeIconName.Key, Modifier.size(20.dp), RuntimeTheme.colorScheme.onSurface)
-                Text("批量导入密钥")
+                Text("Bulk import keys")
             }
         },
         text = {
@@ -65,7 +65,7 @@ internal fun BatchImportKeysDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(
-                    "粘贴多个 API 密钥，一行一个，遇到换行即为下一个 Key：",
+                    "Paste multiple API keys, one per line; each line break starts the next Key:",
                     style = RuntimeTheme.typography.bodyMedium,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -89,14 +89,14 @@ internal fun BatchImportKeysDialog(
                             if (clipText.isNotBlank()) {
                                 text = clipText
                             } else {
-                                Toast.makeText(context, "剪贴板为空", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Clipboard is empty", Toast.LENGTH_SHORT).show()
                             }
                         },
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         shape = RuntimeTheme.shapes.medium,
                         contentPadding = PaddingValues(horizontal = 8.dp),
                     ) {
-                        Text("从剪贴板粘贴", style = RuntimeTheme.typography.labelMedium)
+                        Text("Paste from clipboard", style = RuntimeTheme.typography.labelMedium)
                     }
                     if (parsedCount > 0) {
                         Surface(
@@ -104,7 +104,7 @@ internal fun BatchImportKeysDialog(
                             color = RuntimeTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                         ) {
                             Text(
-                                text = "已识别 $parsedCount 个",
+                                text = "$parsedCount detected",
                                 style = RuntimeTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                                 color = RuntimeTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
@@ -119,12 +119,12 @@ internal fun BatchImportKeysDialog(
                 onClick = { onConfirm(text) },
                 enabled = parsedCount > 0,
             ) {
-                Text("导入")
+                Text("Import")
             }
         },
         dismissButton = {
             RuntimeTextButton(onClick = onDismiss) {
-                Text("取消")
+                Text("Cancel")
             }
         },
     )
@@ -143,7 +143,7 @@ internal fun QuickImportJsonDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 RuntimeIcon(RuntimeIconName.Code, Modifier.size(20.dp), RuntimeTheme.colorScheme.onSurface)
-                Text("从 JSON 填入模型配置")
+                Text("Fill Model config from JSON")
             }
         },
         text = {
@@ -154,7 +154,7 @@ internal fun QuickImportJsonDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(
-                    "粘贴太墟导出的模型配置或 OpenAI 兼容 JSON，将自动解析并填入当前表单：",
+                    "Paste a Model config exported from TaiXu or OpenAI-compatible JSON; it will be parsed and filled into the current form automatically:",
                     style = RuntimeTheme.typography.bodyMedium,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -173,12 +173,12 @@ internal fun QuickImportJsonDialog(
                         if (clipText.isNotBlank()) {
                             text = clipText
                         } else {
-                            Toast.makeText(context, "剪贴板为空", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Clipboard is empty", Toast.LENGTH_SHORT).show()
                         }
                     },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) {
-                    Text("从剪贴板粘贴")
+                    Text("Paste from clipboard")
                 }
             }
         },
@@ -187,12 +187,12 @@ internal fun QuickImportJsonDialog(
                 onClick = { onConfirm(text) },
                 enabled = text.isNotBlank(),
             ) {
-                Text("解析并填入")
+                Text("Parse and fill")
             }
         },
         dismissButton = {
             RuntimeTextButton(onClick = onDismiss) {
-                Text("取消")
+                Text("Cancel")
             }
         },
     )

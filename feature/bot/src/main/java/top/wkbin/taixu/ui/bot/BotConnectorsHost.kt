@@ -106,10 +106,10 @@ internal fun BotCookieIsolationCard(
             ) {
                 RuntimeIcon(RuntimeIconName.Globe, Modifier.size(20.dp), tint = RuntimeTheme.colorScheme.primary)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("独立网页账号槽位（Cookie 隔离）", style = RuntimeTheme.typography.titleSmall)
+                    Text("Private web account slot (cookie isolation)", style = RuntimeTheme.typography.titleSmall)
                     Text(
-                        if (isPrivate) "隐私 Bot 已强制启用独立 Cookie 槽位，不与全局网页登录态互通"
-                        else "开启后该 Bot 拥有加密隔离的网页 Cookie，可登录副账号且无法读取主账号登录态",
+                        if (isPrivate) "Private Bot has a forced private cookie slot, not shared with the global web sign-in session"
+                        else "When on, this Bot has encrypted, isolated web cookies; it can sign in to a secondary account and cannot read the main account's sign-in session",
                         style = RuntimeTheme.typography.labelSmall,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
@@ -127,12 +127,12 @@ internal fun BotCookieIsolationCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        "独立槽位已保存 $domainCount 个站点的登录态",
+                        "Private slot has saved sign-in sessions for $domainCount sites",
                         style = RuntimeTheme.typography.labelSmall,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
                     BotCompactPill(
-                        text = "清空槽位",
+                        text = "Clear slot",
                         onClick = {
                             scope.launch {
                                 cookieSlotManager.clearBotSlot(botId)

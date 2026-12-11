@@ -86,7 +86,7 @@ internal fun BrowserTakeoverBanner(
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
-                text = if (isUrgent) "🖐️ Bot 请求人工接管浏览器" else "🖐️ 人工接管浏览器中",
+                text = if (isUrgent) "🖐️ Bot requests manual takeover of the browser" else "🖐️ Browser under manual takeover",
                 style = RuntimeTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -97,8 +97,8 @@ internal fun BrowserTakeoverBanner(
                     if (!state.helpDetail.isNullOrBlank() && state.lastRefusedTool == "browser.request_takeover") {
                         append(state.helpDetail)
                     } else {
-                        state.lastRefusedTool?.let { append("已拦截 $it · ") }
-                        append("点此打开网页处理，完成后交还控制权")
+                        state.lastRefusedTool?.let { append("Blocked $it · ") }
+                        append("Tap to open the page and handle it, then hand control back")
                     }
                 },
                 style = RuntimeTheme.typography.labelSmall,
@@ -108,7 +108,7 @@ internal fun BrowserTakeoverBanner(
             )
         }
         BotCompactPill(
-            text = if (isUrgent) "接手" else "交还",
+            text = if (isUrgent) "Take over" else "Hand back",
             primary = isUrgent,
             onClick = if (isUrgent) onOpenTakeover else onReleaseQuick,
         )
@@ -163,7 +163,7 @@ internal fun BotBrowserTakeoverSheet(
     ModalBottomSheet(
         onDismissRequest = closeAndRestore,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        title = pageTitle.take(24).ifBlank { "网页授权与人工接管" },
+        title = pageTitle.take(24).ifBlank { "Web authorization & manual takeover" },
     ) {
         Column(
             modifier = Modifier
@@ -181,13 +181,13 @@ internal fun BotBrowserTakeoverSheet(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    StatusBadge(if (state.humanInControl) "🖐️ 人工接管中" else "🤖 共浏览开启")
+                    StatusBadge(if (state.humanInControl) "🖐️ Manual takeover" else "🤖 Co-browsing on")
                     if (remember(currentUrl, cookieTick) { BotConnectorCatalog.hasWebCookie(currentUrl) }) {
-                        StatusBadge("🟢 已登录")
+                        StatusBadge("🟢 Signed in")
                     }
                     if (targetBotId != null && cookieSlotManager != null) {
                         BotCompactPill(
-                            text = if (isSlotIsolated) "🔒 独立槽位" else "🌐 共享槽位",
+                            text = if (isSlotIsolated) "🔒 Private slot" else "🌐 Shared slot",
                             primary = isSlotIsolated,
                             onClick = {
                                 scope.launch {
@@ -203,14 +203,14 @@ internal fun BotBrowserTakeoverSheet(
                 RuntimeIconButton(
                     onClick = { if (webViewRef?.canGoBack() == true) webViewRef?.goBack() },
                     modifier = Modifier.size(34.dp),
-                    contentDescription = "后退",
+                    contentDescription = "Back",
                 ) {
                     RuntimeIcon(RuntimeIconName.Back, Modifier.size(17.dp))
                 }
                 RuntimeIconButton(
                     onClick = { webViewRef?.reload() },
                     modifier = Modifier.size(34.dp),
-                    contentDescription = "刷新",
+                    contentDescription = "Refresh",
                 ) {
                     RuntimeIcon(RuntimeIconName.Refresh, Modifier.size(17.dp))
                 }
@@ -224,12 +224,12 @@ internal fun BotBrowserTakeoverSheet(
                 RuntimeFilledTextField(
                     value = urlInput,
                     onValueChange = { urlInput = it },
-                    placeholder = { Text("输入网址…") },
+                    placeholder = { Text("Enter URL…") },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
                 BotCompactPill(
-                    text = "前往",
+                    text = "Go",
                     primary = true,
                     onClick = {
                         val normalized = normalizeWebUrl(urlInput)
@@ -316,7 +316,7 @@ internal fun BotBrowserTakeoverSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BotSheetActionButton(
-                    text = "暂不交还",
+                    text = "Don't hand back yet",
                     primary = false,
                     onClick = {
                         takeoverBus.bumpCookieVersion()
@@ -325,7 +325,7 @@ internal fun BotBrowserTakeoverSheet(
                     modifier = Modifier.weight(0.38f),
                 )
                 BotSheetActionButton(
-                    text = if (onHandbackAndResume != null) "完成并交还 Bot" else "完成授权",
+                    text = if (onHandbackAndResume != null) "Done, hand back to Bot" else "Finish authorization",
                     leadingIcon = RuntimeIconName.Check,
                     primary = true,
                     onClick = {

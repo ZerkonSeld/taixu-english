@@ -395,7 +395,7 @@ internal fun ReasoningEffortSlider(
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "思考强度",
+                    text = "Thinking effort",
                     style = RuntimeTheme.typography.labelLarge,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )

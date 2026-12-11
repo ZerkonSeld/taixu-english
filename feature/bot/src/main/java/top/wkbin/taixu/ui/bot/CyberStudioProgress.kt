@@ -39,12 +39,12 @@ internal enum class CyberAchievement(
     val title: String,
     val hint: String,
 ) {
-    FIRST_BOOST("first_boost", "☕", "能量补给官", "冲咖啡或全员提神 1 次"),
-    CAT_WHISPERER("cat_whisperer", "🐾", "首席吸猫官", "抚摸工作室猫咪 3 次"),
-    SKY_HUNTER("sky_hunter", "🛸", "空域猎手", "点中天际线巡航飞艇"),
-    SIGNAL_MASTER("signal_master", "📡", "全频指挥官", "点击塔顶发射全频扫描"),
-    COMBO_KING("combo_king", "🔥", "超频连击王", "达成 5 次以上连续互动暴击"),
-    TASK_FINISHER("task_finisher", "🎯", "任务终结者", "见证 Bot 完成协作任务 1 次"),
+    FIRST_BOOST("first_boost", "☕", "Energy Supply Officer", "Brew coffee or boost everyone once"),
+    CAT_WHISPERER("cat_whisperer", "🐾", "Chief Cat Petter", "Pet the studio cat 3 times"),
+    SKY_HUNTER("sky_hunter", "🛸", "Sky Hunter", "Tap the airship cruising the skyline"),
+    SIGNAL_MASTER("signal_master", "📡", "Full-Spectrum Commander", "Tap the tower top to launch a full-spectrum scan"),
+    COMBO_KING("combo_king", "🔥", "Overclock Combo King", "Reach a combo crit of 5+ consecutive interactions"),
+    TASK_FINISHER("task_finisher", "🎯", "Task Terminator", "Witness a Bot complete a collaborative task once"),
 }
 
 internal data class CyberStudioProgressState(
@@ -89,12 +89,12 @@ internal fun CyberAchievementsDialog(
     RuntimeAlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text("指挥舱勋章 · Lv.${state.level}（${state.xp} XP）")
+            Text("Command Deck Badges · Lv.${state.level} (${state.xp} XP)")
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "距离下一级还差 ${100 - state.levelProgress} XP · 已解锁 ${state.unlockedIds.size}/${CyberAchievement.entries.size}",
+                    text = "${100 - state.levelProgress} XP to next level · Unlocked ${state.unlockedIds.size}/${CyberAchievement.entries.size}",
                     style = RuntimeTheme.typography.labelSmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -140,7 +140,7 @@ internal fun CyberAchievementsDialog(
                                 )
                             }
                             Text(
-                                text = if (unlocked) "已解锁" else "未解锁",
+                                text = if (unlocked) "Unlocked" else "Locked",
                                 style = RuntimeTheme.typography.labelSmall,
                                 color = if (unlocked) RuntimeTheme.colorScheme.primary
                                 else RuntimeTheme.colorScheme.outline,
@@ -151,7 +151,7 @@ internal fun CyberAchievementsDialog(
             }
         },
         confirmButton = {
-            RuntimeTextButton(onClick = onDismiss) { Text("关闭") }
+            RuntimeTextButton(onClick = onDismiss) { Text("Close") }
         },
     )
 }
@@ -195,7 +195,7 @@ internal class CyberStudioGameController(private val context: Context) {
         if (newly != null) unlockedBanner = newly
         progress = progress.copy(xp = progress.xp + baseXp * bonus, catPets = nextPets, unlockedIds = nextUnlocked)
         CyberStudioProgressStore.save(context, progress)
-        val text = if (comboCount >= 3) "🔥 连击x$comboCount $label" else label
+        val text = if (comboCount >= 3) "🔥 Combo x$comboCount $label" else label
         popupSeq += 1L
         popups = (popups.filter { now - it.createdAtMs < 1500L } + CyberGamePopup(popupSeq, roomX, roomY, text, color, now)).takeLast(12)
     }
@@ -210,7 +210,7 @@ internal class CyberStudioGameController(private val context: Context) {
             roomX = actor.x.toFloat(),
             roomY = actor.y.toFloat(),
             baseXp = 25,
-            label = "🎉 任务完成 +25XP",
+            label = "🎉 Task complete +25XP",
             color = color,
             unlock = CyberAchievement.TASK_FINISHER,
         )
@@ -228,7 +228,7 @@ internal class CyberStudioGameController(private val context: Context) {
     }
 
     private companion object {
-        val ARCADE_QUOTES = listOf("🎮 破纪录 9999 分", "🐾 猫咪才是真 CTO", "🚀 算力超频 120%", "✨ 发现隐藏彩蛋!")
+        val ARCADE_QUOTES = listOf("🎮 New record 9999 pts", "🐾 The cat is the real CTO", "🚀 Compute overclocked 120%", "✨ Found a hidden easter egg!")
     }
 }
 
@@ -261,7 +261,7 @@ internal fun CyberAchievementBanner(
         shadowElevation = 6.dp,
     ) {
         Text(
-            text = "🏆 解锁成就：${badge.badge} ${badge.title}",
+            text = "🏆 Achievement unlocked: ${badge.badge} ${badge.title}",
             style = RuntimeTheme.typography.labelMedium,
             color = palette.accentPrimary,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),

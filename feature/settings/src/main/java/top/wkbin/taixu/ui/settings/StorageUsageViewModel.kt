@@ -24,16 +24,16 @@ import top.wkbin.taixu.runtime.StorageUsage
 import top.wkbin.taixu.runtime.cleanup.StorageMaintenanceScheduler
 import top.wkbin.taixu.runtime.cleanup.WorkspaceCleanupEngine
 
-enum class StorageViewMode(val label: String) { OVERVIEW("概览"), TREEMAP("树图"), SUNBURST("环图"), INSIGHTS("分析") }
+enum class StorageViewMode(val label: String) { OVERVIEW("Overview"), TREEMAP("Treemap"), SUNBURST("Ring chart"), INSIGHTS("Analysis") }
 
 enum class StorageFilter(val label: String) {
-    ALL("全部"),
-    RECLAIMABLE("可清理"),
-    CAUTION("需谨慎"),
-    PROTECTED("受保护"),
+    ALL("All"),
+    RECLAIMABLE("Cleanable"),
+    CAUTION("Caution"),
+    PROTECTED("Protected"),
 }
 
-enum class StorageSort(val label: String) { SIZE("按大小"), RECLAIMABLE("按可释放"), FILES("按文件数") }
+enum class StorageSort(val label: String) { SIZE("By size"), RECLAIMABLE("By reclaimable"), FILES("By file count") }
 
 sealed interface CleanupDialogTarget {
     data object QuickSafe : CleanupDialogTarget
@@ -156,7 +156,7 @@ class StorageUsageViewModel(
                     if (error is CancellationException) throw error
                     Log.e(TAG, "Inspect storage failed: ${error.message}", error)
                     _uiState.update {
-                        it.copy(refreshing = false, messageIsError = true, message = "读取存储占用失败，请下拉刷新重试")
+                        it.copy(refreshing = false, messageIsError = true, message = "Failed to read storage usage. Pull down to refresh and retry")
                     }
                 }
             refreshWorkspaceCleanup()
@@ -188,7 +188,7 @@ class StorageUsageViewModel(
                 .onFailure { err ->
                     if (err is CancellationException) throw err
                     _uiState.update {
-                        it.copy(workspaceCleanup = it.workspaceCleanup.copy(busy = false), message = "生成清理计划失败：${err.message}", messageIsError = true)
+                        it.copy(workspaceCleanup = it.workspaceCleanup.copy(busy = false), message = "Failed to generate cleanup plan: ${err.message}", messageIsError = true)
                     }
                 }
         }
@@ -209,7 +209,7 @@ class StorageUsageViewModel(
             _uiState.update { it.copy(workspaceCleanup = it.workspaceCleanup.copy(busy = true)) }
             val result = engine.applyPlan(plan.planId, selectedPaths = selected, modeOverride = modeOverride)
             val msg = when (result) {
-                is AppResult.Success -> "工作区清理完成：${result.data.summary}"
+                is AppResult.Success -> "Workspace cleanup complete: ${result.data.summary}"
                 is AppResult.Failure -> result.error.message
             }
             _uiState.update {
@@ -229,7 +229,7 @@ class StorageUsageViewModel(
             _uiState.update { it.copy(workspaceCleanup = it.workspaceCleanup.copy(busy = true)) }
             val result = engine.restoreTrashBatch(ws, batchId)
             val msg = when (result) {
-                is AppResult.Success -> "已恢复 ${result.data.restoredCount} 个文件（${formatStorageSize(result.data.restoredBytes)}）"
+                is AppResult.Success -> "Restored ${result.data.restoredCount} files (${formatStorageSize(result.data.restoredBytes)})"
                 is AppResult.Failure -> result.error.message
             }
             _uiState.update {
@@ -246,7 +246,7 @@ class StorageUsageViewModel(
             _uiState.update { it.copy(workspaceCleanup = it.workspaceCleanup.copy(busy = true)) }
             val result = engine.purgeTrash(ws, batchId)
             val msg = when (result) {
-                is AppResult.Success -> "已清空 ${result.data.purgedBatches} 批回收站，释放 ${formatStorageSize(result.data.releasedBytes)}"
+                is AppResult.Success -> "Emptied ${result.data.purgedBatches} trash batches, freed ${formatStorageSize(result.data.releasedBytes)}"
                 is AppResult.Failure -> result.error.message
             }
             _uiState.update {
@@ -274,7 +274,7 @@ class StorageUsageViewModel(
 
     /** 清理扫描计划中的过期归档日志。 */
     fun quickSafeClean() = runCleanup("quick_safe", { storageManager.quickSafeClean() }) { released ->
-        if (released > 0) "归档日志清理完成，已释放 ${formatStorageSize(released)}" else "暂无符合条件的过期归档日志"
+        if (released > 0) "Archived log cleanup complete, freed ${formatStorageSize(released)}" else "No eligible expired archived logs"
     }
 
     /** 清理已识别项目的旧缓存，不根据通用目录名删除构建产物。 */
@@ -282,25 +282,25 @@ class StorageUsageViewModel(
         if (projectName != null) "project_build_$projectName" else "all_project_builds",
         { storageManager.cleanProjectBuildArtifacts(projectName) },
     ) { released ->
-        val scope = projectName?.let { "项目 $it" } ?: "已识别项目"
-        "已清理${scope}的缓存，释放 ${formatStorageSize(released)}"
+        val scope = projectName?.let { "Project $it" } ?: "recognized projects"
+        "Cleaned caches of ${scope}, freed ${formatStorageSize(released)}"
     }
 
     /** 清理 Gradle / Pip / NPM / Cargo / Go / APT 的旧下载缓存。 */
     fun cleanDependencyCaches() = runCleanup("dependency_caches", { storageManager.cleanDependencyCaches() }) { released ->
-        "依赖下载缓存清理完成，释放 ${formatStorageSize(released)}"
+        "Dependency download cache cleanup complete, freed ${formatStorageSize(released)}"
     }
 
     fun clearCategory(categoryId: String) = runCleanup(
         "category_$categoryId",
         { storageManager.clearCategory(categoryId).map { 0L } },
-    ) { "分类清理完成" }
+    ) { "Category cleanup complete" }
 
     fun clearEntry(categoryId: String, entryId: String, entryName: String) = runCleanup(
         "entry_$entryId", { storageManager.clearEntry(categoryId, entryId) },
-    ) { released -> if (released > 0) "已清理 $entryName，释放 ${formatStorageSize(released)}" else "已清理 $entryName" }
+    ) { released -> if (released > 0) "Cleaned $entryName, freed ${formatStorageSize(released)}" else "Cleaned $entryName" }
 
-    fun clearCache() = runCleanup("download_cache", { storageManager.clearCache().map { 0L } }) { "符合条件的依赖缓存已清理" }
+    fun clearCache() = runCleanup("download_cache", { storageManager.clearCache().map { 0L } }) { "Eligible dependency caches cleaned" }
 
     /** 统一的清理流程：串行执行、结果提示、完成后重新扫描以刷新清理计划。 */
     private fun runCleanup(action: String, operation: suspend () -> AppResult<Long>, success: (Long) -> String) {
@@ -310,7 +310,7 @@ class StorageUsageViewModel(
             val result = operation()
             val message = if (result.isSuccess) success(result.getOrNull() ?: 0L) else {
                 Log.e(TAG, "Cleanup $action failed: ${result.errorOrNull()?.message}")
-                result.errorOrNull()?.message ?: "清理失败，请刷新后重试"
+                result.errorOrNull()?.message ?: "Cleanup failed. Refresh and retry"
             }
             val newUsage = runCatching { storageManager.inspect() }
                 .onFailure { if (it is CancellationException) throw it }

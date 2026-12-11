@@ -17,7 +17,7 @@ internal fun TeamArchitecturePage(team: GroupTeam, governance: GroupGovernance, 
     editable: Boolean = false, onDismiss: () -> Unit, runtime: TeamGraphRuntime? = null, onSelectMember: (String) -> Unit = {}) {
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     RuntimeFullscreenPage(title = stringResource(R.string.fbot_graph_title), onBack = onDismiss,
-        statusText = runtime?.let { "${it.group.name} · 团队 v${it.group.teamVersion ?: 0}" } ?: stringResource(if (editable) R.string.fbot_graph_editable else R.string.fbot_graph_readonly)) { insets ->
+        statusText = runtime?.let { "${it.group.name} · Team v${it.group.teamVersion ?: 0}" } ?: stringResource(if (editable) R.string.fbot_graph_editable else R.string.fbot_graph_readonly)) { insets ->
         Box(Modifier.fillMaxSize().padding(insets).padding(16.dp)) {
             TeamArchitectureGraph(team, governance, members, editable = editable, fullScreen = true,
                 runtime = runtime, onSelectMember = { if (runtime != null) selected = it else onSelectMember(it) })

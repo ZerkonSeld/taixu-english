@@ -52,7 +52,7 @@ internal fun TwinPhoneCompanionPane(modifier: Modifier = Modifier) {
     val privilegeManager = koinInject<PrivilegeManager>()
     val privilege by privilegeManager.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    var status by remember { mutableStateOf("正在准备分身…") }
+    var status by remember { mutableStateOf("Preparing clone…") }
     var ready by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var bootToken by remember { mutableIntStateOf(0) }
@@ -89,7 +89,7 @@ internal fun TwinPhoneCompanionPane(modifier: Modifier = Modifier) {
     ) {
         // 冷启动 reconcile 未完成前勿误判「无权限」；等 CHECKING 结束再自动建屏。
         if (privilege.availability == PrivilegeAvailability.CHECKING) {
-            status = "正在检查权限…"
+            status = "Checking permissions…"
             ready = false
             return@LaunchedEffect
         }
@@ -103,24 +103,24 @@ internal fun TwinPhoneCompanionPane(modifier: Modifier = Modifier) {
                 else -> null
             }
             if (autoMode == null) {
-                status = "分身需要 Shizuku 或 Root。可在本页一键启用 / 刷新。"
+                status = "Clone requires Shizuku or Root. You can enable / refresh with one tap on this page."
                 ready = false
                 return@LaunchedEffect
             }
-            status = if (autoMode == ExecutionMode.SHIZUKU) "正在启用 Shizuku…" else "正在启用 Root…"
+            status = if (autoMode == ExecutionMode.SHIZUKU) "Enabling Shizuku…" else "Enabling Root…"
             val switched = withContext(Dispatchers.IO) { privilegeManager.switchMode(autoMode) }
             if (switched.getOrNull() == null) {
                 status = switched.errorOrNull()?.message
                     ?: if (autoMode == ExecutionMode.SHIZUKU) {
-                        "Shizuku 已安装，点下方启用即可。"
+                        "Shizuku is installed, just tap Enable below."
                     } else {
-                        "Root 启用失败，可点下方重试。"
+                        "Root enable failed, tap below to retry."
                     }
                 ready = false
                 return@LaunchedEffect
             }
         }
-        status = "正在创建虚拟屏…"
+        status = "Creating virtual display…"
         var displayId: Int? = null
         for (attempt in 0 until 3) {
             displayId = withContext(Dispatchers.IO) {
@@ -137,7 +137,7 @@ internal fun TwinPhoneCompanionPane(modifier: Modifier = Modifier) {
                 if (w > 0 && h > 0) TwinPhonePresence.updateContentAspect(w.toFloat() / h.toFloat())
             }
             // ensureDisplay 新建后已走 Soft Home 初始化；勿再 warm 盖 Settings/系统桌面。
-            status = "分身已就绪"
+            status = "Clone is ready"
             ready = true
         }
     }
@@ -167,11 +167,11 @@ internal fun TwinPhoneCompanionPane(modifier: Modifier = Modifier) {
                             busy = true
                             scope.launch {
                                 try {
-                                    status = "正在启用 Shizuku…"
+                                    status = "Enabling Shizuku…"
                                     val result = privilegeManager.switchMode(ExecutionMode.SHIZUKU)
                                     status = result.getOrNull()?.details
                                         ?: result.errorOrNull()?.message
-                                        ?: "Shizuku 启用失败"
+                                        ?: "Failed to enable Shizuku"
                                     bootToken++
                                 } finally {
                                     busy = false
@@ -180,7 +180,7 @@ internal fun TwinPhoneCompanionPane(modifier: Modifier = Modifier) {
                         },
                         enabled = !busy,
                     ) {
-                        Text(if (busy) "请稍候…" else "启用 Shizuku")
+                        Text(if (busy) "Please wait…" else "Enable Shizuku")
                     }
                     RuntimeTextButton(
                         onClick = {
@@ -188,7 +188,7 @@ internal fun TwinPhoneCompanionPane(modifier: Modifier = Modifier) {
                             busy = true
                             scope.launch {
                                 try {
-                                    status = "正在刷新权限…"
+                                    status = "Refreshing permissions…"
                                     val target = when {
                                         privilege.preferredMode == ExecutionMode.ROOT ->
                                             ExecutionMode.ROOT
@@ -197,7 +197,7 @@ internal fun TwinPhoneCompanionPane(modifier: Modifier = Modifier) {
                                     val result = privilegeManager.switchMode(target)
                                     status = result.getOrNull()?.details
                                         ?: result.errorOrNull()?.message
-                                        ?: "刷新完成"
+                                        ?: "Refresh complete"
                                     bootToken++
                                 } finally {
                                     busy = false
@@ -206,7 +206,7 @@ internal fun TwinPhoneCompanionPane(modifier: Modifier = Modifier) {
                         },
                         enabled = !busy,
                     ) {
-                        Text("刷新并启用")
+                        Text("Refresh and enable")
                     }
                 }
             }
@@ -294,15 +294,15 @@ private fun TwinPhoneTakeOverBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            if (compact) "先点「我来」" else "自动操作中 · 先点「我来」再触摸",
+            if (compact) "Tap \"Let me\" first" else "Auto-operating · tap \"Let me\" before touching",
             modifier = Modifier.weight(1f),
             color = RuntimeTheme.colorScheme.onSurface,
             style = RuntimeTheme.typography.bodySmall,
             maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )
-        RuntimeTextButton(onClick = onCancel) { Text("停止") }
-        RuntimeButton(onClick = onTakeOver) { Text("我来") }
+        RuntimeTextButton(onClick = onCancel) { Text("Stop") }
+        RuntimeButton(onClick = onTakeOver) { Text("Let me") }
     }
 }
 
@@ -316,18 +316,18 @@ private fun TwinPhoneWaitBar(
     compact: Boolean = false,
 ) {
     val resumeLabel = when (mode) {
-        PhoneTaskWaitMode.CONFIRM -> "允许"
-        PhoneTaskWaitMode.HANDOFF -> "我做完了"
-        PhoneTaskWaitMode.PAUSE -> "继续"
+        PhoneTaskWaitMode.CONFIRM -> "Allow"
+        PhoneTaskWaitMode.HANDOFF -> "I'm done"
+        PhoneTaskWaitMode.PAUSE -> "Resume"
     }
     val cancelLabel = when (mode) {
-        PhoneTaskWaitMode.CONFIRM -> "拒绝"
-        else -> "停止"
+        PhoneTaskWaitMode.CONFIRM -> "Reject"
+        else -> "Stop"
     }
     val hint = when (mode) {
-        PhoneTaskWaitMode.CONFIRM -> if (compact) "待确认" else "需要你确认后才会继续"
-        PhoneTaskWaitMode.HANDOFF -> if (compact) "需要你" else "需要你在分身里操作，完成后点「我做完了」"
-        PhoneTaskWaitMode.PAUSE -> if (compact) "接管中" else "你正在操作 · 接管中"
+        PhoneTaskWaitMode.CONFIRM -> if (compact) "Awaiting confirmation" else "Will continue only after you confirm"
+        PhoneTaskWaitMode.HANDOFF -> if (compact) "Needs you" else "You need to act in the clone; tap \"I'm done\" when finished"
+        PhoneTaskWaitMode.PAUSE -> if (compact) "Taking over" else "You are operating · taking over"
     }
     Row(
         modifier = if (compact) {
@@ -353,7 +353,7 @@ private fun TwinPhoneWaitBar(
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )
         onMoveToMain?.let { move ->
-            RuntimeTextButton(onClick = move) { Text("主屏") }
+            RuntimeTextButton(onClick = move) { Text("Main screen") }
         }
         RuntimeTextButton(onClick = onCancel) { Text(cancelLabel) }
         RuntimeButton(onClick = onResume) { Text(resumeLabel) }

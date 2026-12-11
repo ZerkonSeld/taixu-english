@@ -26,7 +26,7 @@ class NetworkSwitchedIOException(
     cause: Throwable? = null,
 ) : IOException(message, cause) {
     companion object {
-        const val DEFAULT_MESSAGE = "检测到系统默认网络切换，已主动中断旧连接以在新网络快速重连"
+        const val DEFAULT_MESSAGE = "System default network change detected; old connections were proactively interrupted to reconnect quickly on the new network"
     }
 }
 
@@ -191,14 +191,14 @@ class AndroidNetworkChangeBridge(
             override fun onAvailable(network: Network) {
                 val aborted = tracker.onNetworkAvailable(networkKey(network))
                 if (aborted > 0) {
-                    Log.i(TAG, "默认网络切换至 ${networkKey(network)}，已主动中断 $aborted 个陈旧 LLM 连接")
+                    Log.i(TAG, "Default network switched to ${networkKey(network)}; proactively interrupted $aborted stale LLM connections")
                 }
             }
 
             override fun onLost(network: Network) {
                 val aborted = tracker.onNetworkLost(networkKey(network))
                 if (aborted > 0) {
-                    Log.i(TAG, "默认网络 ${networkKey(network)} 丢失，已主动中断 $aborted 个挂起 LLM 连接")
+                    Log.i(TAG, "Default network ${networkKey(network)} lost; proactively aborted $aborted pending LLM connections")
                 }
             }
         }
@@ -207,7 +207,7 @@ class AndroidNetworkChangeBridge(
             registeredCallback = callback
         }.onFailure { err ->
             started.set(false)
-            Log.w(TAG, "注册默认网络切换监听失败", err)
+            Log.w(TAG, "Failed to register default network change listener", err)
         }
     }
 

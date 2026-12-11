@@ -71,11 +71,11 @@ internal fun ModelConnectionThreeWayPanel(
             if (running) {
                 RuntimeCircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(6.dp))
-                Text("三项测试中…")
+                Text("Running three tests…")
             } else {
                 RuntimeIcon(RuntimeIconName.Checklist, Modifier.size(16.dp), RuntimeTheme.colorScheme.onSurface)
                 Spacer(Modifier.width(6.dp))
-                Text("三项连接测试（非流式 / 流式 / 工具调用）")
+                Text("Three connection tests (non-streaming / streaming / Tool calling)")
             }
         }
 
@@ -86,9 +86,9 @@ internal fun ModelConnectionThreeWayPanel(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    ProbeRow("非流式补全", r.plain.success, r.plain.detail)
-                    ProbeRow("流式补全", r.stream.success, r.stream.detail)
-                    ProbeRow("工具调用", r.tool.success, r.tool.detail)
+                    ProbeRow("Non-streaming completion", r.plain.success, r.plain.detail)
+                    ProbeRow("Streaming completion", r.stream.success, r.stream.detail)
+                    ProbeRow("Tool calling", r.tool.success, r.tool.detail)
                 }
             }
         }
@@ -126,12 +126,12 @@ internal fun ModelConnectionTestBlock(
             if (testing) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     RuntimeCircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                    Text("正在测试…")
+                    Text("Testing…")
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     RuntimeIcon(RuntimeIconName.Play, Modifier.size(16.dp), RuntimeTheme.colorScheme.onSurface)
-                    Text("测试连接")
+                    Text("Test connection")
                 }
             }
         }
@@ -169,7 +169,7 @@ internal fun ModelConnectionTestBlock(
             enabled = true,
         )
         testResult?.let { resultMsg ->
-            val isSuccess = resultMsg == "连接成功"
+            val isSuccess = resultMsg == "Connected successfully"
             Surface(
                 shape = RuntimeTheme.shapes.medium,
                 color = if (isSuccess) successStatusColor().copy(alpha = 0.15f) else RuntimeTheme.colorScheme.errorContainer.copy(alpha = 0.4f),

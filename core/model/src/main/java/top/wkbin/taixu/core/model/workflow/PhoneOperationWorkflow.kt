@@ -12,13 +12,13 @@ object PhoneOperationWorkflow {
         val variables = linkedMapOf<String, String>()
         var inputIndex = 0
         val nodes = buildList {
-            add(WorkflowNode("start", WorkflowNodeType.TRIGGER, "开始"))
-            add(WorkflowNode("screen", WorkflowNodeType.HOST_ACTION, "创建虚拟屏",
+            add(WorkflowNode("start", WorkflowNodeType.TRIGGER, "Start"))
+            add(WorkflowNode("screen", WorkflowNodeType.HOST_ACTION, "Create virtual display",
                 config = mapOf("action" to "virtual_screen_ensure")))
             operations.forEachIndexed { index, operation ->
                 val def = VirtualScreenWorkflowActions.all.firstOrNull { it.id == operation.action }
-                    ?: error("不支持录制动作：${operation.action}")
-                require(operation.waitMs in 0..600_000) { "等待时间必须在 0–600000ms" }
+                    ?: error("Unsupported recorded action: ${operation.action}")
+                require(operation.waitMs in 0..600_000) { "Wait time must be within 0–600000ms" }
                 val parameters = operation.parameters.toMutableMap()
                 if (operation.action in setOf("virtual_screen_set_text", "virtual_screen_input_text")) {
                     val key = "TEXT_${++inputIndex}"
@@ -27,7 +27,7 @@ object PhoneOperationWorkflow {
                 }
                 val wait = if (operation.action == "virtual_screen_wait")
                     parameters["duration_ms"]?.toLongOrNull() ?: 1000 else 0
-                require(wait in 0..600_000) { "等待时间必须在 0–600000ms" }
+                require(wait in 0..600_000) { "Wait time must be within 0–600000ms" }
                 add(WorkflowNode(
                     "step_${index + 1}", WorkflowNodeType.HOST_ACTION, "${index + 1}. ${def.label}",
                     config = parameters + mapOf("action" to operation.action, "wait_ms" to operation.waitMs.toString()),
@@ -35,12 +35,12 @@ object PhoneOperationWorkflow {
                     failurePolicy = FailurePolicy.ABORT,
                 ))
             }
-            add(WorkflowNode("done", WorkflowNodeType.TERMINAL_OUTPUT, "操作步骤已发出，请核对页面"))
+            add(WorkflowNode("done", WorkflowNodeType.TERMINAL_OUTPUT, "Action steps sent, please verify the page"))
         }
         return WorkflowLayout.arrange(WorkflowDefinition(
-            id, name.trim().ifBlank { "手机操作工作流" },
-            description = "从手机模型操作记录生成。点击、滑动、输入和等待均可编辑；重放前需要相同应用页面，输入发出不代表业务操作成功。",
-            category = "虚拟屏", nodes = nodes,
+            id, name.trim().ifBlank { "Phone operation workflow" },
+            description = "Generated from phone Model operation records. Taps, swipes, inputs and waits are all editable; replay requires the same app page, and input being sent does not mean the business action succeeded.",
+            category = "Virtual display", nodes = nodes,
             edges = nodes.zipWithNext().mapIndexed { index, (from, to) ->
                 WorkflowEdge("edge_$index", from.id, "success", to.id)
             },

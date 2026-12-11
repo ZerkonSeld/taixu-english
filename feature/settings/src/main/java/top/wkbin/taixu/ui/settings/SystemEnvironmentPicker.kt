@@ -21,7 +21,7 @@ internal fun SystemEnvironmentPicker(
     viewModel: RemoteServerViewModel? = previewOrNull { koinViewModel() },
 ) {
     if (viewModel == null) {
-        Text("运行后端", style = RuntimeTheme.typography.titleMedium)
+        Text("Runtime Backend", style = RuntimeTheme.typography.titleMedium)
         return
     }
     val servers by viewModel.servers.collectAsStateWithLifecycle()
@@ -34,25 +34,25 @@ internal fun SystemEnvironmentPicker(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         configurationError?.let { NoticeBanner(text = it, isError = true) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text("运行后端", style = RuntimeTheme.typography.titleMedium)
-            RuntimeButton(onClick = { choose = true }) { Text("添加系统") }
+            Text("Runtime Backend", style = RuntimeTheme.typography.titleMedium)
+            RuntimeButton(onClick = { choose = true }) { Text("Add System") }
         }
-        NoticeBanner(text = "首页、工坊与系统状态始终使用本机 PRoot。SSH 连接档案出现在聊天侧边栏，可按服务器新建对话，无需切换主系统。")
+        NoticeBanner(text = "Home, Workshop and system status always use the local PRoot. SSH connection profiles appear in the chat sidebar, where you can start a new chat per server without switching the main system.")
         BackendChoiceCard(
-            title = "本地 PRoot",
-            detail = if (localCount > 0) "本机主系统（已安装 $localCount 套）" else "在手机上运行 Linux，使用本机工作区。",
+            title = "Local PRoot",
+            detail = if (localCount > 0) "Local main system ($localCount installed)" else "Run Linux on the phone using the local Workspace.",
             icon = RuntimeIconName.Linux,
             selected = true,
             onClick = { viewModel.select(null) },
         )
         connection.message?.let { Text(it, color = if (connection.tested) RuntimeTheme.colorScheme.primary else RuntimeTheme.colorScheme.error) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text("连接档案 (${servers.size})", style = RuntimeTheme.typography.titleSmall, color = RuntimeTheme.colorScheme.primary)
-            RuntimeTextButton(onClick = { viewModel.clear(); addRemote = true }) { Text("新增连接") }
+            Text("Connection profiles (${servers.size})", style = RuntimeTheme.typography.titleSmall, color = RuntimeTheme.colorScheme.primary)
+            RuntimeTextButton(onClick = { viewModel.clear(); addRemote = true }) { Text("New connection") }
         }
         if (servers.isEmpty()) {
             Text(
-                "添加 SSH 连接后，可在聊天侧边栏按服务器新建对话。",
+                "After adding an SSH connection, you can start new chats per server in the chat sidebar.",
                 style = RuntimeTheme.typography.bodySmall,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
             )
@@ -67,19 +67,19 @@ internal fun SystemEnvironmentPicker(
         }
     }
     if (choose) RuntimeAlertDialog(
-        onDismissRequest = { choose = false }, title = { Text("选择系统来源") },
+        onDismissRequest = { choose = false }, title = { Text("Choose System Source") },
         text = { Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            RuntimeOutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { choose = false; onInstallLocal() }) { Text("安装本地 Linux") }
-            RuntimeOutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { choose = false; viewModel.clear(); addRemote = true }) { Text("连接服务器") }
+            RuntimeOutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { choose = false; onInstallLocal() }) { Text("Install Local Linux") }
+            RuntimeOutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { choose = false; viewModel.clear(); addRemote = true }) { Text("Connect Server") }
         } },
         confirmButton = {},
-        dismissButton = { RuntimeTextButton(onClick = { choose = false }) { Text("取消") } },
+        dismissButton = { RuntimeTextButton(onClick = { choose = false }) { Text("Cancel") } },
     )
     if (addRemote) RemoteServerDialog(viewModel) { addRemote = false }
     editing?.let { target -> key(target.id) { RemoteServerDialog(viewModel, target) { editing = null } } }
     remove?.let { server -> RuntimeAlertDialog(
-        onDismissRequest = { remove = null }, title = { Text("移除 ${server.name}？") },
-        text = { Text("仅移除手机保存的连接与凭证，服务器文件保留。已绑定该服务器的会话需结束后重新选择环境。") },
+        onDismissRequest = { remove = null }, title = { Text("Remove ${server.name}?") },
+        text = { Text("Only the connection and credentials saved on the phone are removed; server files are kept. Sessions bound to this server must be ended and a new environment chosen.") },
         confirmButton = {
             RuntimeTextButton(
                 onClick = { viewModel.remove(server.id); remove = null },
@@ -87,8 +87,8 @@ internal fun SystemEnvironmentPicker(
                     containerColor = RuntimeTheme.colorScheme.error,
                     contentColor = RuntimeTheme.colorScheme.onError,
                 ),
-            ) { Text("移除", color = RuntimeTheme.colorScheme.onError) }
+            ) { Text("Remove", color = RuntimeTheme.colorScheme.onError) }
         },
-        dismissButton = { RuntimeTextButton(onClick = { remove = null }) { Text("取消") } },
+        dismissButton = { RuntimeTextButton(onClick = { remove = null }) { Text("Cancel") } },
     ) }
 }

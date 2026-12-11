@@ -48,12 +48,12 @@ internal fun PhoneControlToolsSection(
     var showTrajectoryViewer by remember { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        RuntimeSectionTitle("虚拟屏分身与文件诊断")
+        RuntimeSectionTitle("Virtual Screen Clone & File Diagnostics")
         RuntimeCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
             ToggleRow(
                 icon = RuntimeIconName.Phone,
-                title = "启用虚拟屏分身",
-                subtitle = "关闭后隐藏聊天页顶部「分身」切换入口、不拉起虚拟屏服务并禁用虚拟屏工具",
+                title = "Enable Virtual Screen Clone",
+                subtitle = "When off, hides the \"Clone\" toggle at the top of the chat page, does not start the virtual screen service, and disables virtual screen tools",
                 checked = virtualDisplayEnabled,
                 change = onToggleVirtualDisplay,
             )
@@ -61,20 +61,20 @@ internal fun PhoneControlToolsSection(
         if (virtualDisplayEnabled) {
             RuntimeCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
             RuntimeRadioPreference(
-                title = "总是启用画中画",
-                summary = "停留在分身页或任务运行中离开太墟时，自动收成系统小窗",
+                title = "Always Enable Picture-in-Picture",
+                summary = "Automatically shrink to a system mini window when leaving TaiXu while on the Clone page or while a task is running",
                 selected = pipMode == TwinPhonePipMode.ALWAYS,
                 onClick = { onSelectPipMode(TwinPhonePipMode.ALWAYS) },
             )
             RuntimeRadioPreference(
-                title = "仅任务进行时（推荐）",
-                summary = "仅在手机任务执行或小窗钉住时切入画中画",
+                title = "Only During Tasks (Recommended)",
+                summary = "Enter picture-in-picture only while a phone task is running or the mini window is pinned",
                 selected = pipMode == TwinPhonePipMode.TASK_ONLY,
                 onClick = { onSelectPipMode(TwinPhonePipMode.TASK_ONLY) },
             )
             RuntimeRadioPreference(
-                title = "关闭画中画",
-                summary = "离开太墟时不自动收成画中画小窗",
+                title = "Disable Picture-in-Picture",
+                summary = "Do not shrink to a picture-in-picture window when leaving TaiXu",
                 selected = pipMode == TwinPhonePipMode.OFF,
                 onClick = { onSelectPipMode(TwinPhonePipMode.OFF) },
             )
@@ -86,7 +86,7 @@ internal fun PhoneControlToolsSection(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    "管理工作区、分身操作轨迹与运行时日志：可在系统「文件」App 中直接浏览挂载目录，或打包最近轨迹与日志用于排查。",
+                    "Manage Workspace, clone operation traces and Runtime logs: browse the mounted directory directly in the system \"Files\" app, or package recent traces and logs for troubleshooting.",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -94,12 +94,12 @@ internal fun PhoneControlToolsSection(
                     RuntimeOutlinedButton(
                         onClick = { showTrajectoryViewer = true },
                     ) {
-                        Text("查看轨迹")
+                        Text("View Traces")
                     }
                     RuntimeOutlinedButton(
                         onClick = { openTaiXuDocumentsManager(context) },
                     ) {
-                        Text("管理文件")
+                        Text("Manage Files")
                     }
                     RuntimeOutlinedButton(
                         enabled = !exporting,
@@ -119,14 +119,14 @@ internal fun PhoneControlToolsSection(
                                 }.onFailure { err ->
                                     Toast.makeText(
                                         context,
-                                        err.message ?: "暂无可导出的轨迹或日志",
+                                        err.message ?: "No traces or logs to export",
                                         Toast.LENGTH_SHORT,
                                     ).show()
                                 }
                             }
                         },
                     ) {
-                        Text(if (exporting) "打包中…" else "导出轨迹与日志")
+                        Text(if (exporting) "Packaging…" else "Export Traces & Logs")
                     }
                 }
             }
@@ -152,7 +152,7 @@ private fun openTaiXuDocumentsManager(context: Context) {
         }
         val fallbackOk = runCatching { context.startActivity(treeIntent) }.isSuccess
         if (!fallbackOk) {
-            Toast.makeText(context, "未找到支持 SAF 的系统文件管理器", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "No system file manager with SAF support found", Toast.LENGTH_SHORT).show()
         }
     }
 }
@@ -162,14 +162,14 @@ private fun shareDiagnosticsArchive(context: Context, zipFile: File) {
     val shareIntent = Intent(Intent.ACTION_SEND).apply {
         type = "application/zip"
         putExtra(Intent.EXTRA_STREAM, uri)
-        putExtra(Intent.EXTRA_SUBJECT, "TaiXu 分身轨迹与运行日志")
+        putExtra(Intent.EXTRA_SUBJECT, "TaiXu Clone Traces & Runtime Logs")
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    val chooser = Intent.createChooser(shareIntent, "分享分身轨迹与日志").apply {
+    val chooser = Intent.createChooser(shareIntent, "Share Clone Traces & Logs").apply {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
     runCatching { context.startActivity(chooser) }
-        .onFailure { Toast.makeText(context, "无法打开系统分享面板", Toast.LENGTH_SHORT).show() }
+        .onFailure { Toast.makeText(context, "Unable to open system share sheet", Toast.LENGTH_SHORT).show() }
 }
 
 internal object PhoneDiagnosticsPackager {
@@ -188,7 +188,7 @@ internal object PhoneDiagnosticsPackager {
         } else {
             emptyList()
         }
-        check(logFile != null || trajectories.isNotEmpty()) { "暂无分身轨迹或运行日志可导出" }
+        check(logFile != null || trajectories.isNotEmpty()) { "No clone traces or runtime logs to export" }
 
         val exportDir = File(cacheDir, "exports").apply { mkdirs() }
         exportDir.listFiles().orEmpty()

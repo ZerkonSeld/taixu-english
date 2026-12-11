@@ -46,7 +46,7 @@ internal fun AddModelGroupMemberDialog(
     }
     RuntimeAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("添加候选模型") },
+        title = { Text("Add Candidate Model") },
         text = {
             Column(
                 modifier = Modifier
@@ -56,13 +56,13 @@ internal fun AddModelGroupMemberDialog(
             ) {
                 if (models.isEmpty()) {
                     Text(
-                        "当前还没有任何模型档案，请先在「模型档案」中添加至少一个供应商档案。",
+                        "No model profiles yet. Add at least one Provider profile in \"Model Profiles\" first.",
                         style = RuntimeTheme.typography.bodyMedium,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
                     Text(
-                        "点击具体模型即可加入降级顺位末尾；同一供应商档案下的不同子模型可分别加入。",
+                        "Tap a model to append it to the fallback order; different sub-models under the same Provider profile can be added separately.",
                         style = RuntimeTheme.typography.bodySmall,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
@@ -111,7 +111,7 @@ internal fun AddModelGroupMemberDialog(
                                         val normalizedVariant = if (variants.size <= 1) null else variant
                                         val key = "${profile.id}::${normalizedVariant?.lowercase().orEmpty()}"
                                         val alreadyAdded = key in existingKeys
-                                        val chipLabel = variant ?: "默认模型"
+                                        val chipLabel = variant ?: "Default Model"
                                         RuntimeFilterChip(
                                             selected = alreadyAdded,
                                             onClick = {
@@ -122,7 +122,7 @@ internal fun AddModelGroupMemberDialog(
                                             shape = RuntimeTheme.shapes.small,
                                             label = {
                                                 Text(
-                                                    if (alreadyAdded) "$chipLabel（已加入）" else "+ $chipLabel",
+                                                    if (alreadyAdded) "$chipLabel (added)" else "+ $chipLabel",
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                 )
@@ -138,7 +138,7 @@ internal fun AddModelGroupMemberDialog(
         },
         confirmButton = {
             RuntimeTextButton(onClick = onDismiss) {
-                Text("完成")
+                Text("Done")
             }
         },
     )

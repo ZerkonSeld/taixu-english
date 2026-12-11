@@ -36,8 +36,8 @@ internal fun QuickPhraseCard(
     val typeLabel = when (phrase.targetProjectType) {
         "ANDROID" -> "Android"
         "FLUTTER" -> "Flutter"
-        "REVERSE" -> "逆向分析"
-        else -> "通用"
+        "REVERSE" -> "Reverse Engineering"
+        else -> "General"
     }
     RuntimeCard(
         modifier = Modifier.fillMaxWidth(),
@@ -58,9 +58,9 @@ internal fun QuickPhraseCard(
             },
             bottomAction = {
                 RuntimeActionRow {
-                    RuntimeFilledTonalButton(onClick = onEdit) { Text("编辑", maxLines = 1) }
+                    RuntimeFilledTonalButton(onClick = onEdit) { Text("Edit", maxLines = 1) }
                     RuntimeTextButton(onClick = onDelete) {
-                        Text("删除", color = RuntimeTheme.colorScheme.error, maxLines = 1)
+                        Text("Delete", color = RuntimeTheme.colorScheme.error, maxLines = 1)
                     }
                 }
             },

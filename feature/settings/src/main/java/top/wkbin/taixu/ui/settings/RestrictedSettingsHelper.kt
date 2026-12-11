@@ -87,9 +87,9 @@ object RestrictedSettingsHelper {
     fun guidanceSummary(state: RestrictedSettingsState): String? = when (state) {
         RestrictedSettingsState.CLEAR -> null
         RestrictedSettingsState.GUARDED ->
-            "当前安装包触发了 Android 13+「受限制的设置」保护：若无障碍或悬浮窗开关呈灰色不可点，请先点击一次该灰色开关弹出系统提示，再点下方按钮打开「应用信息」右上角 ⋮ →「允许受限制的设置」。"
+            "This install triggered Android 13+ \"Restricted settings\" protection: if the Accessibility or overlay toggle is grayed out, tap the gray toggle once to show the system prompt, then tap the button below to open \"App info\", top-right ⋮ → \"Allow restricted settings\"."
         RestrictedSettingsState.ACKNOWLEDGED ->
-            "已触发过系统受限提示：请点下方按钮打开太墟的「应用信息」页面，点击右上角 ⋮ 菜单选择「允许受限制的设置」，即可启用无障碍与悬浮窗。"
+            "The system restriction prompt has been shown: tap the button below to open TaiXu's \"App info\" page, then tap the ⋮ menu at the top right and choose \"Allow restricted settings\" to enable Accessibility and overlay."
         RestrictedSettingsState.UNKNOWN -> null
     }
 

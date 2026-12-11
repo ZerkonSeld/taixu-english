@@ -89,12 +89,12 @@ private fun backgroundLabel(style: String): String = when (style) {
 @Composable
 internal fun UnifiedApprovalModeRow(selected: String?, onSelect: (String?) -> Unit) {
     Text(
-        "成员统一权限",
+        "Unified member permissions",
         style = RuntimeTheme.typography.labelMedium,
         color = RuntimeTheme.colorScheme.onSurfaceVariant,
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(null to "完全访问（默认）", ApprovalMode.ASSISTED.id to "询问后执行", ApprovalMode.REQUEST.id to "每次审批")
+        listOf(null to "Full access (default)", ApprovalMode.ASSISTED.id to "Ask before executing", ApprovalMode.REQUEST.id to "Approve every time")
             .forEach { (mode, label) ->
                 RuntimeFilterChip(
                     selected = selected == mode,
@@ -115,14 +115,14 @@ internal fun GroupAdminTransferDialog(
 ) {
     RuntimeAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("移交管理员") },
+        title = { Text("Transfer admin") },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    "移交后原管理员转为普通成员，群聊由新管理员调度。",
+                    "After the transfer, the original admin becomes a regular member and the group chat is coordinated by the new admin.",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )

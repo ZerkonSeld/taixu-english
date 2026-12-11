@@ -4,9 +4,9 @@ import androidx.compose.ui.graphics.Color
 
 /** 赛博指挥舱氛围主题：默认高亮通透的「极光白昼」，支持切换「深空蓝夜」「星云紫夜」。 */
 internal enum class CyberStudioAtmosphere(val label: String, val isLight: Boolean) {
-    AURORA_DAY("极光白昼", true),
-    CYBER_NEON("深空蓝夜", false),
-    NEBULA_NIGHT("星云紫夜", false),
+    AURORA_DAY("Aurora Day", true),
+    CYBER_NEON("Deep Space Blue Night", false),
+    NEBULA_NIGHT("Nebula Purple Night", false),
     ;
 
     fun next(): CyberStudioAtmosphere = entries[(ordinal + 1) % entries.size]

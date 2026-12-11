@@ -53,11 +53,11 @@ internal fun VoiceRecognitionSetupDialog(
 
     RuntimeAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("配置长按语音转文字") },
+        title = { Text("Configure long-press speech-to-text") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "多数国行系统未预装标准系统语音服务（RecognitionService）。配置任意 OpenAI 兼容 /v1/audio/transcriptions 接口即可免安装使用：",
+                    "Most China-market systems do not preinstall a standard system speech service (RecognitionService). Configure any OpenAI-compatible /v1/audio/transcriptions endpoint to use it without installing anything:",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -65,7 +65,7 @@ internal fun VoiceRecognitionSetupDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    PresetChip("硅基流动 SenseVoice") {
+                    PresetChip("SiliconFlow SenseVoice") {
                         baseUrl = "https://api.siliconflow.cn/v1"
                         model = "FunAudioLLM/SenseVoiceSmall"
                     }
@@ -87,7 +87,7 @@ internal fun VoiceRecognitionSetupDialog(
                     value = model,
                     onValueChange = { model = it },
                     modifier = Modifier.fillMaxWidth(),
-                    labelText = "语音模型名",
+                    labelText = "Speech model name",
                     placeholder = { Text("FunAudioLLM/SenseVoiceSmall") },
                     singleLine = true,
                 )
@@ -95,7 +95,7 @@ internal fun VoiceRecognitionSetupDialog(
                     value = apiKey,
                     onValueChange = { apiKey = it },
                     modifier = Modifier.fillMaxWidth(),
-                    labelText = "API Key（AES-GCM 加密保存）",
+                    labelText = "API Key (stored with AES-GCM encryption)",
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     singleLine = true,
@@ -104,21 +104,21 @@ internal fun VoiceRecognitionSetupDialog(
                     RuntimeOutlinedButton(
                         onClick = { openSystemVoiceInputSettings(context) },
                     ) {
-                        Text("系统语音输入设置")
+                        Text("System voice input settings")
                     }
                     if (initial.hasRemoteStt || baseUrl.isNotBlank() || model.isNotBlank()) {
                         RuntimeTextButton(onClick = onClear) {
-                            Text("改回系统默认")
+                            Text("Revert to system default")
                         }
                     }
                 }
             }
         },
         dismissButton = {
-            RuntimeTextButton(onClick = onDismiss) { Text("取消") }
+            RuntimeTextButton(onClick = onDismiss) { Text("Cancel") }
         },
         confirmButton = {
-            RuntimeButton(onClick = { onSave(baseUrl, model, apiKey) }) { Text("保存") }
+            RuntimeButton(onClick = { onSave(baseUrl, model, apiKey) }) { Text("Save") }
         },
     )
 }
@@ -155,5 +155,5 @@ private fun openSystemVoiceInputSettings(context: Context) {
         }.isSuccess
         if (launched) return
     }
-    Toast.makeText(context, "请在系统设置中搜索“语音输入”选择识别引擎", Toast.LENGTH_LONG).show()
+    Toast.makeText(context, "Search for \"voice input\" in system settings to choose a recognition engine", Toast.LENGTH_LONG).show()
 }
