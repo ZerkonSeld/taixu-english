@@ -52,15 +52,15 @@ internal class RootfsUpgradeTransaction(
         val rootfs = pathManager.rootfsDir(distroId)
         val backup = pathManager.rootfsPreviousDir(distroId)
         SafeFileTree.delete(backup)
-        if (rootfs.exists() && !rootfs.renameTo(backup)) error("无法暂存旧 RootFS")
+        if (rootfs.exists() && !rootfs.renameTo(backup)) error("Unable to stage old RootFS")
         syncDirectory(rootfs.parentFile)
         if (!staging.renameTo(rootfs)) {
             if (!backup.renameTo(rootfs)) {
-                logger.e("RootFS: 启用新版本失败，且恢复旧版本也失败（旧版本保留在 ${backup.path}）")
-                error("无法启用新 RootFS，且恢复失败（旧版本保留在 ${backup.path}）")
+                logger.e("RootFS: failed to enable the new version, and restoring the old version also failed (old version kept at ${backup.path})")
+                error("Unable to enable new RootFS, and restore failed (old version kept at ${backup.path})")
             }
             syncDirectory(rootfs.parentFile)
-            error("无法启用新 RootFS")
+            error("Unable to enable new RootFS")
         }
         syncDirectory(rootfs.parentFile)
         if (retainBackup) {
@@ -99,16 +99,16 @@ internal class RootfsUpgradeTransaction(
             val broken = File(rootfs.parentFile, "rootfs.broken")
             SafeFileTree.delete(broken)
             if (!rootfs.renameTo(broken)) {
-                throw IllegalStateException("无法移开当前 RootFS（旧版本保留在 ${backup.path}）")
+                throw IllegalStateException("Unable to move the current RootFS aside (old version kept at ${backup.path})")
             }
             if (!backup.renameTo(rootfs)) {
                 runCatching { broken.renameTo(rootfs) }
-                throw IllegalStateException("无法恢复旧 RootFS（旧版本保留在 ${backup.path}）")
+                throw IllegalStateException("Unable to restore old RootFS (old version kept at ${backup.path})")
             }
             syncDirectory(rootfs.parentFile)
             SafeFileTree.delete(broken)
         } else {
-            check(backup.renameTo(rootfs)) { "无法恢复旧 RootFS（旧版本保留在 ${backup.path}）" }
+            check(backup.renameTo(rootfs)) { "Unable to restore old RootFS (old version kept at ${backup.path})" }
             syncDirectory(rootfs.parentFile)
         }
         pathManager.invalidateDistroSizeCache(distroId)

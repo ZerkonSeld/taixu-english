@@ -61,7 +61,7 @@ class AndroidSdkManager(
         buildList {
             val base = File(paths.distroOptDir(distroId), "android-sdk")
             if (File(base, "build-tools/35.0.0/aapt2").isFile) {
-                add(InstalledAndroidSdk("本地套件 · 35.0.0", "/opt/android-sdk", "/opt/android-sdk/build-tools/35.0.0/aapt2"))
+                add(InstalledAndroidSdk("Local kit · 35.0.0", "/opt/android-sdk", "/opt/android-sdk/build-tools/35.0.0/aapt2"))
             }
             artifacts(distroId).listFiles().orEmpty().filter { it.isDirectory && it.name.startsWith("homu-") }.forEach { dir ->
                 val revision = File(dir, "ready").takeIf { it.isFile }?.readText()?.trim() ?: return@forEach
@@ -80,7 +80,7 @@ class AndroidSdkManager(
         onProgress: (String, Float?) -> Unit,
     ): InstalledAndroidSdk = mutex.withLock {
         withContext(Dispatchers.IO) {
-            val checksum = requireNotNull(release.sha256) { "上游未提供 SHA-256，已拒绝安装可执行 SDK" }
+            val checksum = requireNotNull(release.sha256) { "Upstream did not provide SHA-256; refused to install executable SDK" }
             local.requireLocal()
             // Reconstruct and validate the destination independently of UI state or remote metadata.
             require(release.directoryName.matches(Regex("homu-[0-9]+(?:\\.[0-9]+){1,3}(?:-[A-Za-z0-9.-]+)?-musl")))
@@ -96,19 +96,19 @@ class AndroidSdkManager(
                     maxBytes = 512L * 1024 * 1024,
                 )).collect { event ->
                     when (event) {
-                        is DownloadEvent.Progress -> onProgress("正在下载 ${release.version}", event.totalBytes?.takeIf { it > 0 }?.let { event.downloadedBytes.toFloat() / it })
-                        DownloadEvent.Verifying -> onProgress("正在校验 SHA-256", null)
+                        is DownloadEvent.Progress -> onProgress("Downloading ${release.version}", event.totalBytes?.takeIf { it > 0 }?.let { event.downloadedBytes.toFloat() / it })
+                        DownloadEvent.Verifying -> onProgress("Verifying SHA-256", null)
                         else -> Unit
                     }
                 }
             }
             val parent = artifacts(distroId).apply { mkdirs() }
             val destination = File(parent, release.directoryName)
-            check(!destination.exists()) { "版本目录已存在但安装记录不完整，请检查 ${destination.name}" }
+            check(!destination.exists()) { "Version directory exists but the install record is incomplete; please check ${destination.name}" }
             parent.listFiles().orEmpty().filter { it.name.startsWith(".install-") }.forEach(::deleteStaging)
             val staging = File(parent, ".install-${UUID.randomUUID()}")
             try {
-                onProgress("正在解压 ${release.version}", null)
+                onProgress("Extracting ${release.version}", null)
                 val installContext = coroutineContext
                 val input = object : FilterInputStream(archive.inputStream().buffered()) {
                     override fun read(): Int {
@@ -127,12 +127,12 @@ class AndroidSdkManager(
                 val sdk = File(staging, "android-sdk")
                 val buildTools = File(sdk, "build-tools").listFiles().orEmpty().filter {
                     it.isDirectory && File(it, "aapt2").isFile && File(it, "lib/d8.jar").isFile
-                }.singleOrNull() ?: error("归档缺少唯一完整的 Build-Tools 目录")
+                }.singleOrNull() ?: error("Archive lacks a single complete Build-Tools directory")
                 require(buildTools.name.matches(Regex("[0-9]+(?:\\.[0-9]+){1,3}(?:-[A-Za-z0-9.-]+)?")))
                 ElfInspector().requireAarch64(File(buildTools, "aapt2"))
                 File(staging, "ready").writeText(buildTools.name)
                 local.requireLocal()
-                check(staging.renameTo(destination)) { "无法发布 SDK 安装目录" }
+                check(staging.renameTo(destination)) { "Cannot publish SDK install directory" }
                 archive.delete()
             } finally {
                 deleteStaging(staging)
@@ -145,7 +145,7 @@ class AndroidSdkManager(
     suspend fun validate(distroId: String, sdk: InstalledAndroidSdk) = mutex.withLock {
         withContext(Dispatchers.IO) {
             local.requireLocal()
-            check(sdk in installed(distroId)) { "SDK 安装已失效，请重新扫描" }
+            check(sdk in installed(distroId)) { "SDK installation is no longer valid; please rescan" }
             val root = ShellQuote.of(sdk.path)
             val aapt2 = ShellQuote.of(sdk.aapt2Path)
             val script = """
@@ -161,15 +161,15 @@ class AndroidSdkManager(
                         ln -s /opt/android-sdk/build-tools/35.0.0 "${'$'}sdk/build-tools/35.0.0"
                     fi
                 fi
-                test -f "${'$'}sdk/platforms/android-34/android.jar" || { echo '请先安装 Android Platform 34 基础环境'; exit 2; }
-                test -f "${'$'}sdk/build-tools/35.0.0/lib/d8.jar" || { echo '请先安装 Build-Tools 35 基础环境'; exit 2; }
+                test -f "${'$'}sdk/platforms/android-34/android.jar" || { echo 'Please install the Android Platform 34 base environment first'; exit 2; }
+                test -f "${'$'}sdk/build-tools/35.0.0/lib/d8.jar" || { echo 'Please install the Build-Tools 35 base environment first'; exit 2; }
                 test "${'$'}(od -An -t x1 -j 18 -N 2 $aapt2 | tr -d '[:space:]')" = b700
                 timeout 10 $aapt2 version
             """.trimIndent()
             val result = runtime.execute(ShellCommand(script, timeoutMs = 30_000), distroId)
-            check(result.isSuccess) { "SDK 验证失败\n${result.stdout}\n${result.stderr}" }
+            check(result.isSuccess) { "SDK verification failed\n${result.stdout}\n${result.stderr}" }
             local.requireLocal()
-            check(runtime.activeDistroId.value == distroId) { "Linux 系统已切换，请在当前系统重新选择 SDK" }
+            check(runtime.activeDistroId.value == distroId) { "The Linux system has been switched; please reselect the SDK in the current system" }
         }
     }
 

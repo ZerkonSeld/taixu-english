@@ -57,7 +57,7 @@ sealed interface GuiLocalOcrResult {
 /** 显式未安装后端占位，明确区分"引擎缺失"与"页面无文字"。 */
 object NoLocalOcr : GuiLocalOcr {
     override val id: String = "none"
-    override val displayName: String = "未安装"
+    override val displayName: String = "Not installed"
     override val unavailableReason: GuiLocalOcrResult.Reason = GuiLocalOcrResult.Reason.NOT_INSTALLED
 
     override fun recognize(

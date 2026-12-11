@@ -60,7 +60,7 @@ object PhoneSkillBundleCodec {
             )
             PhoneSkillBundleEntry(record = cleanRecord, body = body, script = script)
         }
-        require(entries.isNotEmpty()) { "没有可导出的有效手机技能" }
+        require(entries.isNotEmpty()) { "No valid phone Skills to export" }
         json.encodeToString(
             PhoneSkillBundle.serializer(),
             PhoneSkillBundle(
@@ -77,10 +77,10 @@ object PhoneSkillBundleCodec {
     ): Result<SkillBundleImportReport> = runCatching {
         val bundle = json.decodeFromString(PhoneSkillBundle.serializer(), rawJson)
         require(bundle.formatVersion == PhoneSkillBundle.CURRENT_VERSION) {
-            "不支持的技能包版本：${bundle.formatVersion}"
+            "Unsupported Skill bundle version: ${bundle.formatVersion}"
         }
         require(bundle.entries.size <= MAX_IMPORT_ENTRIES) {
-            "技能包条目数超过上限（最多 $MAX_IMPORT_ENTRIES 条）"
+            "Skill bundle entry count exceeds the limit (max $MAX_IMPORT_ENTRIES)"
         }
 
         val imported = mutableListOf<String>()
@@ -98,7 +98,7 @@ object PhoneSkillBundleCodec {
             )
             val saved = store.saveDraft(safeRecord, body)
             if (saved.isFailure) {
-                skipped += rec.name to (saved.exceptionOrNull()?.message ?: "正文校验未通过")
+                skipped += rec.name to (saved.exceptionOrNull()?.message ?: "Body validation failed")
                 continue
             }
             val script = entry.script
@@ -106,7 +106,7 @@ object PhoneSkillBundleCodec {
                 val scriptResult = runCatching { script.validate() }
                     .mapCatching { store.saveScript(rec.name, script).getOrThrow() }
                 if (scriptResult.isFailure) {
-                    skipped += rec.name to "脚本被拒：${scriptResult.exceptionOrNull()?.message ?: "格式非法"}"
+                    skipped += rec.name to "Script rejected: ${scriptResult.exceptionOrNull()?.message ?: "invalid format"}"
                     continue
                 }
             }

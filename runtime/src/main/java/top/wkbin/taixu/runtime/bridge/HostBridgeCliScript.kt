@@ -25,7 +25,7 @@ die() {
   exit "@@3"
 }
 
-# 失败分类 -> 退出码；没有分类时按 HTTP 状态兜底
+# failure category -> exit code; fall back to HTTP status when uncategorized
 exit_for() {
   case "@@1" in
     usage) echo 2 ;;
@@ -57,7 +57,7 @@ finish() {
 }
 
 post() {
-  # 先让各子命令完成参数校验，再检查凭据：缺参数应报用法，而不是先报未授权。
+  # Let each subcommand validate args first, then check credentials: missing args should report usage, not unauthorized.
   [ -z "@@{TAIXU_BRIDGE_TOKEN:-}" ] && \
     die permission_denied "missing host credential: restart the TaiXu session to refresh it" 126
   RESP=@@(curl -s -m 120 -w '\n%{http_code}' -X POST "@@{BRIDGE_URL}@@1" -H 'Content-Type: application/json' -H "@@AUTH" -d "@@2")
@@ -76,8 +76,8 @@ jesc() {
   }'
 }
 
-# 只接受规范十进制整数（拒绝空串、前导 0 和非数字），再嵌入 JSON 数值。
-# 裸插坐标或时长时，带引号的片段会改写 op。
+# Only accept canonical decimal integers (reject empty, leading 0 and non-digits) before embedding as JSON numbers.
+# When coordinates or durations are inserted bare, quoted fragments could rewrite op.
 is_uint() { case "@@1" in ''|*[!0-9]*|0[0-9]*) return 1 ;; *) return 0 ;; esac }
 
 command -v curl >/dev/null 2>&1 || die unavailable "curl not installed" 69
@@ -139,7 +139,7 @@ case "@@1" in
     PRIO="@@{3:-V}"
     KW="@@{4:-}"
     LINES="@@{5:-200}"
-    is_uint "@@LINES" || die usage "lines 必须是十进制整数" 2
+    is_uint "@@LINES" || die usage "lines must be a decimal integer" 2
     if command -v jq >/dev/null 2>&1; then
       BODY=@@(jq -nc --arg p "@@PKG" --arg t "@@TAG" --arg pr "@@PRIO" --arg k "@@KW" --arg l "@@LINES" '{package:@@p, tag:@@t, priority:@@pr, keyword:@@k, lines:(@@l|tonumber)}')
     else
@@ -196,14 +196,14 @@ case "@@1" in
       observe) post /api/screen '{"op":"observe"}' ;;
       tap)
         [ @@# -lt 4 ] && die usage "Usage: taixu-host screen tap <x> <y>" 2
-        is_uint "@@3" && is_uint "@@4" || die usage "x/y 必须是十进制整数" 2
+        is_uint "@@3" && is_uint "@@4" || die usage "x/y must be decimal integers" 2
         post /api/screen "{\"op\":\"tap\",\"x\":@@3,\"y\":@@4}"
         ;;
       swipe)
         [ @@# -lt 6 ] && die usage "Usage: taixu-host screen swipe <x1> <y1> <x2> <y2> [duration_ms]" 2
-        is_uint "@@3" && is_uint "@@4" && is_uint "@@5" && is_uint "@@6" || die usage "坐标必须是十进制整数" 2
+        is_uint "@@3" && is_uint "@@4" && is_uint "@@5" && is_uint "@@6" || die usage "coordinates must be decimal integers" 2
         SWIPE_MS="@@{7:-300}"
-        is_uint "@@SWIPE_MS" || die usage "duration_ms 必须是十进制整数" 2
+        is_uint "@@SWIPE_MS" || die usage "duration_ms must be a decimal integer" 2
         post /api/screen "{\"op\":\"swipe\",\"x1\":@@3,\"y1\":@@4,\"x2\":@@5,\"y2\":@@6,\"duration_ms\":@@SWIPE_MS}"
         ;;
       shot)

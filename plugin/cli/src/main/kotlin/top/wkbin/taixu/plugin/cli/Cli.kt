@@ -20,14 +20,14 @@ class Cli(private val out: PrintStream, private val err: PrintStream) {
                 "check" -> check(arguments)
                 "pack" -> pack(arguments)
                 "inspect" -> inspect(arguments)
-                else -> throw UsageException("未知命令：${arguments[0]}")
+                else -> throw UsageException("Unknown command: ${arguments[0]}")
             }
         } catch (failure: UsageException) {
             err.println(failure.message)
             usage()
             2
         } catch (failure: Exception) {
-            err.println("失败：${failure.message ?: failure::class.java.simpleName}")
+            err.println("Failed: ${failure.message ?: failure::class.java.simpleName}")
             1
         }
     }
@@ -38,64 +38,64 @@ class Cli(private val out: PrintStream, private val err: PrintStream) {
         Summary.print(out, project.manifest, project.files.values)
         val issues = project.integrityIssues()
         if (issues.isEmpty()) {
-            out.println("完整性：与 payload 一致")
+            out.println("Integrity: matches payload")
             return 0
         }
-        err.println("完整性检查失败：")
+        err.println("Integrity check failed:")
         issues.forEach(err::println)
         return 1
     }
 
     private fun pack(arguments: Array<String>): Int {
-        if (arguments.size < 2) throw UsageException("用法：pack <工程目录> [--output <插件包>] [--write-manifest]")
+        if (arguments.size < 2) throw UsageException("Usage: pack <project dir> [--output <plugin package>] [--write-manifest]")
         var output: Path? = null
         var writeManifest = false
         var index = 2
         while (index < arguments.size) {
             when (val option = arguments[index]) {
                 "-o", "--output" -> {
-                    if (index + 1 >= arguments.size) throw UsageException("缺少 --output 路径")
+                    if (index + 1 >= arguments.size) throw UsageException("Missing --output path")
                     output = Path.of(arguments[++index])
                 }
                 "--write-manifest" -> writeManifest = true
-                else -> throw UsageException("未知选项：$option")
+                else -> throw UsageException("Unknown option: $option")
             }
             index++
         }
         val project = PluginProject.load(Path.of(arguments[1]))
         val issues = project.integrityIssues()
         if (issues.isNotEmpty()) {
-            out.println("提示：清单完整性已按 payload 重新计算（${issues.size} 处差异）")
+            out.println("Note: manifest integrity was recomputed from payload (${issues.size} differences)")
         }
         val target = output ?: project.root.resolve("dist")
             .resolve("${project.manifest.id}-${project.manifest.version}.txplugin")
         val archive = ArchiveWriter.pack(project, target, writeManifest)
-        out.println("已生成：$archive")
-        out.println("大小：${formatBytes(Files.size(archive))}")
-        if (writeManifest) out.println("已更新：${project.root.resolve("manifest.json")}")
+        out.println("Generated: $archive")
+        out.println("Size: ${formatBytes(Files.size(archive))}")
+        if (writeManifest) out.println("Updated: ${project.root.resolve("manifest.json")}")
         return 0
     }
 
     private fun inspect(arguments: Array<String>): Int {
-        if (arguments.size != 2) throw UsageException("用法：inspect <插件包>")
+        if (arguments.size != 2) throw UsageException("Usage: inspect <plugin package>")
         val inspection = ArchiveInspector.inspect(Path.of(arguments[1]))
         Summary.print(out, inspection.manifest, inspection.files.values)
-        out.println("完整性：与 payload 一致")
+        out.println("Integrity: matches payload")
         return 0
     }
 
     private fun requireProjectArgument(arguments: Array<String>, command: String) {
-        if (arguments.size != 2) throw UsageException("用法：$command <工程目录>")
+        if (arguments.size != 2) throw UsageException("Usage: $command <project dir>")
     }
 
     private fun usage() {
         out.println(
             """
-            太墟插件作者工具
-            用法：
-              taixu-plugin check <工程目录>
-              taixu-plugin pack <工程目录> [--output <插件包>] [--write-manifest]
-              taixu-plugin inspect <插件包>
+            TaiXu Plugin author tool
+            Usage:
+              taixu-plugin check <project dir>
+              taixu-plugin pack <project dir> [--output <plugin package>] [--write-manifest]
+              taixu-plugin inspect <plugin package>
             """.trimIndent(),
         )
     }

@@ -15,7 +15,7 @@ import top.wkbin.taixu.core.model.SshCredentials
 import top.wkbin.taixu.runtime.environment.ExecutionEnvironment
 import top.wkbin.taixu.runtime.environment.ExecutionEnvironmentId
 
-class HostKeyConfirmationRequired(val fingerprint: String) : Exception("请核对服务器主机指纹")
+class HostKeyConfirmationRequired(val fingerprint: String) : Exception("Please verify the server host fingerprint")
 
 class SshConnectionException(message: String) : Exception(message)
 
@@ -70,7 +70,7 @@ class SshConnector(
             session.disconnect()
             currentCoroutineContext().ensureActive()
             if (observed.isNotEmpty() && server.fingerprint.isBlank()) throw HostKeyConfirmationRequired(observed)
-            if (observed.isNotEmpty() && server.fingerprint != observed) error("服务器主机指纹已变化，拒绝连接")
+            if (observed.isNotEmpty() && server.fingerprint != observed) error("Server host fingerprint changed; connection refused")
             throw t
         } finally { client.removeAllIdentity() }
     }
@@ -83,7 +83,7 @@ class SshConnector(
                     val channel = session.openChannel("sftp") as ChannelSftp
                     try {
                         channel.connect(CONNECT_TIMEOUT_MS)
-                        require(channel.stat(server.workspace).isDir) { "远程工作目录不存在或不是目录" }
+                        require(channel.stat(server.workspace).isDir) { "Remote working directory does not exist or is not a directory" }
                     } finally { channel.disconnect() }
                 }
             } finally { session.disconnect() }
@@ -104,13 +104,13 @@ class SshConnector(
 }
 
 internal fun shellQuote(value: String): String {
-    require('\u0000' !in value) { "命令参数包含非法字符" }
+    require('\u0000' !in value) { "Command arguments contain illegal characters" }
     return "'" + value.replace("'", "'\"'\"'") + "'"
 }
 
 internal fun remoteCommand(command: String, cwd: String, environment: Map<String, String>): String {
     val exports = environment.entries.joinToString(" ") { (key, value) ->
-        require(key.matches(Regex("[A-Za-z_][A-Za-z0-9_]*"))) { "非法环境变量名称" }
+        require(key.matches(Regex("[A-Za-z_][A-Za-z0-9_]*"))) { "Illegal environment variable name" }
         "export $key=${shellQuote(value)};"
     }
     return "cd -- ${shellQuote(cwd)} && { $exports $command\n}"

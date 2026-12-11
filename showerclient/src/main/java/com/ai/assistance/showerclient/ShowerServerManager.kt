@@ -76,7 +76,7 @@ object ShowerServerManager {
         val runner = ShowerEnvironment.shellRunner
         if (runner == null) {
             ShowerLog.e(TAG, "No ShellRunner configured in ShowerEnvironment; cannot start server")
-            onFailure("未配置 Shower ShellRunner")
+            onFailure("Shower ShellRunner not configured")
             return false
         }
 
@@ -125,7 +125,7 @@ object ShowerServerManager {
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             ShowerLog.e(TAG, "Failed to copy shower-server.jar from assets", e)
-            onFailure("无法准备 shower-server.jar（${e.message}）")
+            onFailure("Cannot prepare shower-server.jar (${e.message})")
             return false
         }
         val copyCmd = "cp \"${jarFile.absolutePath}\" $remoteJarPath"
@@ -136,7 +136,7 @@ object ShowerServerManager {
             jarFile.delete()
         }
         if (!copyResult.success) {
-            onFailure("无法复制 Shower 服务文件（exit=${copyResult.exitCode}）：${copyResult.stderr.take(500)}")
+            onFailure("Cannot copy Shower service file (exit=${copyResult.exitCode}): ${copyResult.stderr.take(500)}")
             ShowerLog.e(
                 TAG,
                 "Failed to copy Shower jar to $remoteJarPath (exitCode=${copyResult.exitCode}). stdout='${copyResult.stdout}', stderr='${copyResult.stderr}'"
@@ -167,7 +167,7 @@ object ShowerServerManager {
             ShowerLog.d(TAG, "Starting Shower server with command: $startCmd")
             val startResult = runner.run(startCmd, ShellIdentity.SHELL)
             if (!startResult.success && !startResult.stdout.contains(START_OK_MARK)) {
-                onFailure("Shower 启动命令失败（exit=${startResult.exitCode}）：${startResult.stderr.take(500)}")
+                onFailure("Shower start command failed (exit=${startResult.exitCode}): ${startResult.stderr.take(500)}")
                 ShowerLog.e(
                     TAG,
                     "Failed to start Shower server (exitCode=${startResult.exitCode}). stdout='${startResult.stdout}', stderr='${startResult.stderr}'"
@@ -189,10 +189,10 @@ object ShowerServerManager {
             }
 
             val serverLog = readServerLog(runner, remoteLogPath)
-            onFailure("Shower 启动后 10 秒内未收到 Binder。服务日志：\n$serverLog")
+            onFailure("No Binder received within 10 seconds of Shower starting. Service log:\n$serverLog")
             ShowerLog.e(
                 TAG,
-                "Shower Binder was not received within the expected time。\n" +
+                "Shower Binder was not received within the expected time.\n" +
                     "--- $remoteLogPath ---\n$serverLog"
             )
             return false
@@ -249,7 +249,7 @@ object ShowerServerManager {
         }.getOrNull() ?: return true
         val trusted = uid == -1 || uid == 0 || uid == 1000 || uid == 2000
         if (!trusted) {
-            ShowerLog.w(TAG, "拒绝来源不明的 Binder 广播：sentFromUid=$uid")
+            ShowerLog.w(TAG, "Rejected Binder broadcast from unknown source: sentFromUid=$uid")
         }
         return trusted
     }
@@ -261,15 +261,15 @@ object ShowerServerManager {
             ?: ShowerEnvironment.workDirCandidates.firstOrNull()?.let { "$it/shower.log" }
             ?: return null
         val text = readServerLog(runner, path)
-        return text.takeIf { it.isNotBlank() && it != "(空)" }
+        return text.takeIf { it.isNotBlank() && it != "(empty)" }
     }
 
     /** 读回 server 落盘日志的尾部，用于定位启动失败原因；本身绝不抛异常。 */
     private suspend fun readServerLog(runner: ShellRunner, path: String): String {
         val result = runner.run("tail -c $SERVER_LOG_TAIL_BYTES $path 2>/dev/null", ShellIdentity.DEFAULT)
         return when {
-            !result.success -> "(读取失败 exit=${result.exitCode})"
-            result.stdout.isBlank() -> "(空)"
+            !result.success -> "(read failed exit=${result.exitCode})"
+            result.stdout.isBlank() -> "(empty)"
             else -> result.stdout
         }
     }
@@ -293,14 +293,14 @@ object ShowerServerManager {
 
     private fun logWorkDirAttempt(dir: String, result: ShellCommandResult, step: ShowerWorkDirStep) {
         when (step) {
-            is ShowerWorkDirStep.Use -> ShowerLog.d(TAG, "resolveWorkDir: 选用 $dir")
+            is ShowerWorkDirStep.Use -> ShowerLog.d(TAG, "resolveWorkDir: using $dir")
             ShowerWorkDirStep.TryNext -> ShowerLog.w(
                 TAG,
-                "resolveWorkDir: $dir 不可写（exit=${result.exitCode}），尝试下一个候选",
+                "resolveWorkDir: $dir not writable (exit=${result.exitCode}), trying next candidate",
             )
             is ShowerWorkDirStep.ChannelUnavailable -> ShowerLog.w(
                 TAG,
-                "resolveWorkDir: $dir 探测未执行：${step.detail.take(200)}",
+                "resolveWorkDir: $dir probe not executed: ${step.detail.take(200)}",
             )
         }
     }

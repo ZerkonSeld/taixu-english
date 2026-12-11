@@ -31,7 +31,7 @@ object WebViewDebugging {
                 "WebView debugging=$value failed; pid=${android.os.Process.myPid()}",
                 e
             )
-            throw IllegalStateException("WebView 调试开关设置失败（enabled=$value）: $lastFailure", e)
+            throw IllegalStateException("Failed to set WebView debugging switch (enabled=$value): $lastFailure", e)
         }
     }
 

@@ -38,17 +38,17 @@ class ConditionNodeExecutor() : NodeExecutor {
         val expression = node.config["expression"]?.takeIf { it.isNotBlank() }
             ?: node.config["condition"]?.takeIf { it.isNotBlank() }
             ?: "exitCode == 0"
-        onProgress(NodeRunStatus.RUNNING, "求值条件：$expression")
+        onProgress(NodeRunStatus.RUNNING, "Evaluating condition: $expression")
         val result = WorkflowConditionEvaluator.evaluate(expression, context, upstream)
         val matched = result.matched
         return NodeExecutionOutput(
             status = NodeRunStatus.SUCCESS,
             exitCode = if (matched) 0 else 1,
             textOutput = buildString {
-                append(if (matched) "✔ 条件成立" else "✘ 条件不成立")
+                append(if (matched) "✔ Condition met" else "✘ Condition not met")
                 append('\n').append(result.detail)
                 upstream?.textOutput?.takeIf { it.isNotBlank() }?.let {
-                    append("\n\n—— 上游输出 ——\n").append(it.take(8_000))
+                    append("\n\n—— Upstream output ——\n").append(it.take(8_000))
                 }
             },
             variables = mapOf(
@@ -73,22 +73,22 @@ class SetVariableNodeExecutor() : NodeExecutor {
             .filter { it.isNotEmpty() && !it.startsWith("#") }
             .forEach { line ->
                 val idx = line.indexOf('=')
-                require(idx > 0) { "变量赋值格式应为 KEY=value：$line" }
+                require(idx > 0) { "Variable assignment must be in KEY=value format: $line" }
                 val key = line.substring(0, idx).trim()
                 val value = interpolate(line.substring(idx + 1).trim(), context)
-                require(KEY.matches(key)) { "变量名不合法：$key" }
+                require(KEY.matches(key)) { "Invalid variable name: $key" }
                 assignments[key] = value
             }
         // Also accept single key/value fields for simple editor forms.
         val singleKey = node.config["key"]?.trim().orEmpty()
         if (singleKey.isNotEmpty()) {
-            require(KEY.matches(singleKey)) { "变量名不合法：$singleKey" }
+            require(KEY.matches(singleKey)) { "Invalid variable name: $singleKey" }
             assignments[singleKey] = interpolate(node.config["value"].orEmpty(), context)
         }
         if (assignments.isEmpty()) {
-            return NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 2, error = "未配置任何变量赋值")
+            return NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 2, error = "No variable assignments configured")
         }
-        onProgress(NodeRunStatus.RUNNING, "写入 ${assignments.size} 个变量")
+        onProgress(NodeRunStatus.RUNNING, "Set ${assignments.size} variables")
         return NodeExecutionOutput(
             status = NodeRunStatus.SUCCESS,
             textOutput = assignments.entries.joinToString("\n") { "${it.key}=${it.value}" },
@@ -118,7 +118,7 @@ class HostActionNodeExecutor(
     ): NodeExecutionOutput = withContext(Dispatchers.IO) {
         val action = node.config["action"]?.trim().orEmpty().ifBlank { "status" }
         val def = HostWorkflowActions.find(action)
-        onProgress(NodeRunStatus.RUNNING, "宿主动作：$action")
+        onProgress(NodeRunStatus.RUNNING, "Host action: $action")
         if (def?.privilege == HostWorkflowPrivilege.PRIVILEGED) {
             requirePrivilege()?.let { err ->
                 return@withContext NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 13, error = err)
@@ -149,17 +149,17 @@ class HostActionNodeExecutor(
         onProgress: suspend (NodeRunStatus, String) -> Unit,
     ): NodeExecutionOutput {
         fun cfg(key: String): String = interpolate(node.config[key].orEmpty(), context).trim()
-        fun requireCfg(key: String): String = cfg(key).also { require(it.isNotBlank()) { "缺少参数：$key" } }
+        fun requireCfg(key: String): String = cfg(key).also { require(it.isNotBlank()) { "Missing parameter: $key" } }
 
         return when (action) {
             "status" -> {
                 val info = privilegeManager.getPrivilegeInfo()
                 ok(
                     buildString {
-                        append("当前生效模式：").append(info.mode.title)
-                        append("\n权限状态：").append(if (info.modeActive) "已授权" else "未授权")
-                        append("\nShizuku：").append(if (info.shizukuAvailable) "可用" else "不可用")
-                        append("\nRoot：").append(if (info.rootAvailable) "可用" else "不可用或未选择")
+                        append("Currently active mode: ").append(info.mode.title)
+                        append("\nPermission status: ").append(if (info.modeActive) "Authorized" else "Not authorized")
+                        append("\nShizuku: ").append(if (info.shizukuAvailable) "Free" else "Unavailable")
+                        append("\nRoot: ").append(if (info.rootAvailable) "Free" else "Unavailable or not selected")
                     },
                     mapOf(
                         "HOST_MODE" to info.mode.name,
@@ -172,7 +172,7 @@ class HostActionNodeExecutor(
                 val artifact = node.config["artifactFrom"]?.let { context.nodeOutputs[it]?.artifacts?.lastOrNull() }
                     ?: context.globalVariables["APK_PATH"]?.takeIf { it.isNotBlank() }
                     ?: cfg("path").takeIf { it.isNotBlank() }
-                    ?: error("未找到 APK：请配置 artifactFrom、path 或变量 APK_PATH")
+                    ?: error("APK not found: configure artifactFrom, path or the APK_PATH variable")
                 shellViaBridge("taixu-host install-apk ${ShellQuote.of(artifact)}", context, artifacts = listOf(artifact))
             }
             "device_status" -> privileged(
@@ -264,7 +264,7 @@ class HostActionNodeExecutor(
             }
             "volume_set" -> {
                 val value = requireCfg("value").toIntOrNull()?.coerceIn(0, 100)
-                    ?: error("volume_set.value 必须是整数")
+                    ?: error("volume_set.value must be an integer")
                 privileged("/system/bin/media volume --show --stream 3 --set $value")
             }
             "screen_observe" -> {
@@ -277,7 +277,7 @@ class HostActionNodeExecutor(
                             mapOf("FOREGROUND_PKG" to pkg, "FOREGROUND_ACTIVITY" to act),
                         )
                     },
-                    onFailure = { error(it.message ?: "感知屏幕失败") },
+                    onFailure = { error(it.message ?: "Failed to perceive screen") },
                 )
             }
             "screen_click" -> gui.click(requireInt(cfg("x"), "x"), requireInt(cfg("y"), "y")).toOutput()
@@ -300,7 +300,7 @@ class HostActionNodeExecutor(
                     "down" -> ScrollDirection.DOWN
                     "left" -> ScrollDirection.LEFT
                     "right" -> ScrollDirection.RIGHT
-                    else -> error("direction 仅支持 up/down/left/right")
+                    else -> error("direction only supports up/down/left/right")
                 }
                 val ratio = cfg("distanceRatio").toFloatOrNull()?.coerceIn(0.15f, 0.8f) ?: 0.45f
                 val dur = cfg("durationMs").toLongOrNull()?.coerceIn(50L, 5_000L) ?: 350L
@@ -328,15 +328,15 @@ class HostActionNodeExecutor(
             "vibrate" -> gui.vibrate(cfg("durationMs").toLongOrNull() ?: 200L).toOutput()
             "clipboard_set" -> gui.clipboardSet(requireCfg("text")).toOutput()
             "clipboard_get" -> gui.clipboardGet().fold(
-                onSuccess = { text -> ok(text.ifBlank { "(空)" }, mapOf("CLIPBOARD" to text)) },
-                onFailure = { error(it.message ?: "读取剪贴板失败") },
+                onSuccess = { text -> ok(text.ifBlank { "(empty)" }, mapOf("CLIPBOARD" to text)) },
+                onFailure = { error(it.message ?: "Failed to read clipboard") },
             )
             "notification" -> postNotification(requireCfg("title"), requireCfg("text"))
             "shell" -> privileged(requireCfg("command"))
             "cmd" -> privileged(buildSafeAndroidCmd(requireCfg("service"), cfg("args")))
             else -> {
                 // Escape hatch: treat unknown action as host shell command template.
-                val command = cfg("command").ifBlank { error("未知宿主动作：$action；请在编辑器中选择支持的动作，或提供 command") }
+                val command = cfg("command").ifBlank { error("Unknown Host action: $action; select a supported action in the editor, or provide a command") }
                 requirePrivilege()?.let { err -> error(err) }
                 privileged(command)
             }
@@ -345,7 +345,7 @@ class HostActionNodeExecutor(
 
     private suspend fun sendBroadcast(node: WorkflowNode, context: WorkflowRuntimeContext): NodeExecutionOutput {
         fun cfg(key: String) = interpolate(node.config[key].orEmpty(), context).trim()
-        val action = cfg("intentAction").ifBlank { error("缺少 intentAction") }
+        val action = cfg("intentAction").ifBlank { error("Missing intentAction") }
         val pkg = cfg("package").ifBlank { null }
         val component = cfg("component").ifBlank { null }
         val extras = parseExtras(cfg("extras"))
@@ -393,7 +393,7 @@ class HostActionNodeExecutor(
         val channelId = "taixu_workflow"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
-                NotificationChannel(channelId, "太墟工作流", NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(channelId, "TaiXu Workflow", NotificationManager.IMPORTANCE_DEFAULT),
             )
         }
         val notification = Notification.Builder(appContext, channelId)
@@ -405,7 +405,7 @@ class HostActionNodeExecutor(
             .build()
         val id = (System.currentTimeMillis() % Int.MAX_VALUE).toInt()
         manager.notify(id, notification)
-        return ok("已发送通知：$title", mapOf("NOTIFICATION_ID" to id.toString()))
+        return ok("Notification sent: $title", mapOf("NOTIFICATION_ID" to id.toString()))
     }
 
     private suspend fun privileged(command: String): NodeExecutionOutput {
@@ -419,7 +419,7 @@ class HostActionNodeExecutor(
             textOutput = capHostOutput(
                 listOf(result.stdout, result.stderr).filter { it.isNotBlank() }.joinToString("\n").trim(),
             ),
-            error = result.stderr.takeIf { !result.success }?.ifBlank { "宿主命令失败 exit=${result.exitCode}" },
+            error = result.stderr.takeIf { !result.success }?.ifBlank { "Host command failed exit=${result.exitCode}" },
         )
     }
 
@@ -444,7 +444,7 @@ class HostActionNodeExecutor(
     private suspend fun requirePrivilege(): String? {
         val info = privilegeManager.getPrivilegeInfo()
         return if (info.mode == ExecutionMode.PROOT || !info.modeActive) {
-            "此动作需要 Shizuku 或 Root。请到设置中授权并切换执行模式后再运行。"
+            "This action requires Shizuku or Root. Grant authorization in Settings and switch execution mode before running."
         } else null
     }
 
@@ -461,12 +461,12 @@ class HostActionNodeExecutor(
 
     private fun requireNamespace(raw: String): String {
         val ns = raw.lowercase()
-        require(ns in setOf("system", "secure", "global")) { "namespace 仅支持 system/secure/global" }
+        require(ns in setOf("system", "secure", "global")) { "namespace only supports system/secure/global" }
         return ns
     }
 
     private fun requireInt(raw: String, name: String): Int =
-        raw.toIntOrNull() ?: error("$name 必须是整数")
+        raw.toIntOrNull() ?: error("$name must be an integer")
 
     private fun parseBool(raw: String): Boolean =
         raw.equals("true", true) || raw == "1" || raw.equals("on", true) || raw.equals("yes", true)

@@ -24,7 +24,7 @@ internal fun OkHttpClient.forRootfsDownloads(): OkHttpClient = newBuilder()
             response.request.url.isHttps && response.request.url.resolve(location)?.isHttps == false
         ) {
             response.close()
-            throw IOException("RootFS 下载禁止从 HTTPS 重定向到 HTTP")
+            throw IOException("RootFS download must not redirect from HTTPS to HTTP")
         }
         response
     }
@@ -39,7 +39,7 @@ internal fun readMetadataBody(body: ResponseBody?, url: String): ByteArray {
     val raw = body?.bytes() ?: ByteArray(0)
     if (declared > 0L && raw.size.toLong() < declared) {
         throw IOException(
-            "Registry 元数据响应被截断（$url）：Content-Length 声明 $declared 字节，实际收到 ${raw.size} 字节",
+            "Registry metadata response truncated ($url): Content-Length declared $declared bytes, actually received ${raw.size} bytes",
         )
     }
     return raw

@@ -96,13 +96,13 @@ internal class StorageStatsCollector(
         private const val DAY_MS = 24L * 60 * 60 * 1000
         private val DISTRO_PATH = Regex("files/linux-runtime/distros/([^/]+)/([^/]+)/(.*)")
         private val TYPE_ORDER = listOf(
-            "code" to "源码与脚本", "archive" to "压缩包与安装包", "binary" to "程序与库",
-            "model" to "模型与数据库", "media" to "图片与音视频", "document" to "文档与配置",
-            "log" to "日志", "other" to "其他文件",
+            "code" to "Sources & scripts", "archive" to "Archives & installers", "binary" to "Programs & libraries",
+            "model" to "Models & databases", "media" to "Images & media", "document" to "Documents & config",
+            "log" to "Logs", "other" to "Other files",
         )
         private val AGE_ORDER = listOf(
-            "week" to "7 天内", "month" to "30 天内", "quarter" to "90 天内",
-            "year" to "1 年内", "older" to "1 年以上",
+            "week" to "Within 7 days", "month" to "Within 30 days", "quarter" to "Within 90 days",
+            "year" to "Within 1 year", "older" to "Over 1 year",
         )
         private val SIZE_ORDER = listOf(
             "tiny" to "< 64 KB", "small" to "64 KB – 1 MB", "medium" to "1 – 16 MB",

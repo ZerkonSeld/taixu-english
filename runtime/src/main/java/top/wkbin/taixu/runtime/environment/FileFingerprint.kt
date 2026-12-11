@@ -18,7 +18,7 @@ suspend fun fingerprintStream(input: InputStream, maxBytes: Long): FileFingerpri
         val read = input.read(buffer, 0, minOf(buffer.size.toLong(), maxBytes - count + 1).toInt())
         if (read < 0) break
         count += read
-        require(count <= maxBytes) { "文件指纹读取超过字节限制" }
+        require(count <= maxBytes) { "File fingerprint read exceeded the byte limit" }
         digest.update(buffer, 0, read)
     }
     currentCoroutineContext().ensureActive()

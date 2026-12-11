@@ -208,7 +208,7 @@ class CdpDebugController(
     }
 
     private fun requirePaused(what: String) {
-        check(_paused.value != null) { "tab $tabId not paused (cannot $what)；请先 browser.debug_set_breakpoint 触发暂停" }
+        check(_paused.value != null) { "tab $tabId not paused (cannot $what); trigger a pause with browser.debug_set_breakpoint first" }
     }
 
     private suspend fun propertyNames(objectId: String): List<String> {

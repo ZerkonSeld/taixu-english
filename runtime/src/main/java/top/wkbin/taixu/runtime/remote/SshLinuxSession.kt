@@ -57,7 +57,7 @@ internal class SshLinuxSession private constructor(private val channel: ChannelE
                 channel.sendSignal("KILL")
                 repeat(20) { if (isAlive) delay(100) }
             }
-            check(!isAlive) { "服务器未确认远程进程退出，保留连接以便重试停止" }
+            check(!isAlive) { "Server didn't confirm the remote process exited; keeping the connection to retry stopping" }
         }
         channel.disconnect()
     }

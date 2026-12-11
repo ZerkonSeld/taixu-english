@@ -137,7 +137,7 @@ class WorkspaceBuildRunner(
 ) {
     fun launchPackageInstaller(apkFile: File): Boolean {
         return runCatching {
-            check(apkFile.isFile && apkFile.length() > 0L) { "APK 文件不存在或为空" }
+            check(apkFile.isFile && apkFile.length() > 0L) { "APK file does not exist or is empty" }
             val stagedApk = stageApkForInstall(apkFile)
             val uri = FileProvider.getUriForFile(
                 context,
@@ -163,7 +163,7 @@ class WorkspaceBuildRunner(
             .forEach { it.delete() }
         val staged = File(dir, "${apkFile.nameWithoutExtension}-$now-${apkFile.length()}.apk")
         apkFile.inputStream().use { input -> staged.outputStream().use { output -> input.copyTo(output) } }
-        check(staged.isFile && staged.length() == apkFile.length()) { "APK 临时副本不完整" }
+        check(staged.isFile && staged.length() == apkFile.length()) { "APK temporary copy incomplete" }
         return staged
     }
 
@@ -201,11 +201,11 @@ class WorkspaceBuildRunner(
             if (keystore == null) {
                 send(
                     BuildRunProgress(
-                        step = "缺少签名",
+                        step = "Signing missing",
                         isRunning = false,
                         isSuccess = false,
-                        message = "Release 构建需要签名文件，请先在【工坊设置 - 签名管理】中创建或导入签名",
-                        logOutput = "[TaiXu Build] ❌ Release 构建未选择签名文件\n",
+                        message = "Release builds need a signing file, please create or import one in [Workshop Settings - Signing Management] first",
+                        logOutput = "[TaiXu Build] ❌ No signing file selected for Release build\n",
                     )
                 )
                 return@channelFlow
@@ -215,11 +215,11 @@ class WorkspaceBuildRunner(
             if (env == null) {
                 send(
                     BuildRunProgress(
-                        step = "签名准备失败",
+                        step = "Signing preparation failed",
                         isRunning = false,
                         isSuccess = false,
-                        message = prepared.errorOrNull()?.message ?: "签名文件准备失败",
-                        logOutput = "[TaiXu Build] ❌ ${prepared.errorOrNull()?.message ?: "签名文件准备失败"}\n",
+                        message = prepared.errorOrNull()?.message ?: "Signing file preparation failed",
+                        logOutput = "[TaiXu Build] ❌ ${prepared.errorOrNull()?.message ?: "Signing file preparation failed"}\n",
                     )
                 )
                 return@channelFlow
@@ -285,7 +285,7 @@ class WorkspaceBuildRunner(
                     val excess = logs.length - MAX_LOG_CHARS
                     val cutIdx = logs.indexOf("\n", excess).let { if (it == -1) excess else it + 1 }
                     logs.delete(0, cutIdx)
-                    logs.insert(0, "[...前面日志已丢弃...]\n")
+                    logs.insert(0, "[...earlier log discarded...]\n")
                 }
             }
         }
@@ -310,7 +310,7 @@ class WorkspaceBuildRunner(
 
         // 心跳：Gradle/JVM/Flutter 在管道(非TTY)下可能长时间无输出（全缓冲或依赖静默下载），
         // 周期性向 UI 推送“仍在构建中”进度，避免用户误以为卡死直到超时。
-        var heartbeatStep = "正在构建，请稍候..."
+        var heartbeatStep = "Building, please wait..."
         var heartbeatProgress = 0.35f
         var dependencyObservation = DependencyObservation()
         // ⚠️ 必须持有心跳 Job 并在 finally 里 cancel：channelFlow 要等所有子协程
@@ -325,11 +325,11 @@ class WorkspaceBuildRunner(
                 val silentForSec = (System.currentTimeMillis() - lastOutputAt) / 1000
                 // 静默超过 15s 时在步骤文案上明示：不是 UI 卡死，是构建进程暂时没有输出
                 val silenceHint = if (silentForSec >= 15) {
-                    "（已 ${silentForSec}s 无新输出：JVM 启动/依赖下载静默期，进程仍在运行）"
+                    " (no new output for ${silentForSec}s: JVM startup/dependency download quiet period, process still running)"
                 } else ""
                 progressChannel.trySend(
                     BuildRunProgress(
-                        step = "$heartbeatStep 已运行 ${(System.currentTimeMillis() - buildStartedAt) / 1000}s$silenceHint",
+                        step = "$heartbeatStep running for ${(System.currentTimeMillis() - buildStartedAt) / 1000}s$silenceHint",
                         progress = heartbeatProgress,
                         isRunning = true,
                         logOutput = snapshotLogs(),
@@ -342,16 +342,16 @@ class WorkspaceBuildRunner(
             }
         }
 
-        log("[TaiXu Build Engine] 开始分析工程: ${project.name} (${project.projectType.displayName})")
-        log("[TaiXu Build] 📄 完整构建日志: ${project.linuxPath}/.taixu/logs/${buildLogFile.name} (宿主路径: ${buildLogFile.absolutePath})")
-        send(BuildRunProgress(step = "正在分析项目环境...", progress = 0.1f, logOutput = snapshotLogs()))
+        log("[TaiXu Build Engine] Analyzing project: ${project.name} (${project.projectType.displayName})")
+        log("[TaiXu Build] 📄 Full build log: ${project.linuxPath}/.taixu/logs/${buildLogFile.name} (host path: ${buildLogFile.absolutePath})")
+        send(BuildRunProgress(step = "Analyzing project environment...", progress = 0.1f, logOutput = snapshotLogs()))
 
         // finally 兜底：任何 return@channelFlow、异常或用户取消都要落盘并关闭日志文件
         try {
         when (project.projectType) {
             ProjectType.ANDROID -> {
-                log("[TaiXu Build] Linux 路径: ${project.linuxPath}")
-                send(BuildRunProgress(step = "正在预检 Android 构建环境...", progress = 0.15f, logOutput = snapshotLogs()))
+                log("[TaiXu Build] Linux path: ${project.linuxPath}")
+                send(BuildRunProgress(step = "Preflighting Android build environment...", progress = 0.15f, logOutput = snapshotLogs()))
 
                 // 1. 预检完整 Android 工具链；失败时不启动 Gradle。
                 val qemuEnabled = runtimePreferences.qemuCompatibilityEnabled.first()
@@ -372,22 +372,22 @@ class WorkspaceBuildRunner(
                     }.getOrNull()
                     if (qemuProbe?.isSuccess == true) {
                         useQemuBuild = true
-                        log("[TaiXu Build] ARM64 工具架构不兼容，QEMU x86_64 环境预检通过")
+                        log("[TaiXu Build] ARM64 tool architecture incompatible, QEMU x86_64 environment preflight passed")
                     }
                 }
                 if (!probe.isSuccess && !useQemuBuild) {
                     val reason = (probe.stderr + "\n" + probe.stdout).trim().takeLast(800)
                     // 按实际失败项点名，避免把 cmake/ninja/java 等失败误导成"缺 Gradle"
                     val missing = BuildEnvironmentPreflight.describeFailure(reason)
-                    log("[TaiXu Build] ⚠️ 未检测到 Android 构建环境${missing?.let { "：$it" } ?: ""}")
-                    log("[TaiXu Build] 预检原因: $reason")
-                    log("[TaiXu Build] 💡 提示：请先在【插件与工具中心】中装配【Android & 移动全栈开发套件】")
+                    log("[TaiXu Build] ⚠️ Android build environment not detected${missing?.let { ": $it" } ?: ""}")
+                    log("[TaiXu Build] Preflight reason: $reason")
+                    log("[TaiXu Build] 💡 Tip: install [Android & Mobile Full-Stack Dev Kit] in [Plugin & Tool Center] first")
                     send(
                         BuildRunProgress(
-                            step = "缺少 Android 构建环境",
+                            step = "Android build environment missing",
                             isRunning = false,
                             isSuccess = false,
-                            message = "Android 构建前置检查失败：${missing ?: reason.ifBlank { "工具链不完整" }}",
+                            message = "Android build precheck failed: ${missing ?: reason.ifBlank { "toolchain incomplete" }}",
                             logOutput = snapshotLogs(),
                             suggestedSuiteId = "android-suite",
                         )
@@ -395,14 +395,14 @@ class WorkspaceBuildRunner(
                     return@channelFlow
                 }
 
-                log("[TaiXu Build] 执行 Gradle 编译 ($androidTask)...")
-                send(BuildRunProgress(step = "正在执行 Gradle 编译 ($androidTask)...", progress = 0.3f, logOutput = snapshotLogs()))
+                log("[TaiXu Build] Running Gradle compile ($androidTask)...")
+                send(BuildRunProgress(step = "Running Gradle compile ($androidTask)...", progress = 0.3f, logOutput = snapshotLogs()))
 
                 // 构建阶段时长追踪
                 val buildStartTime = System.currentTimeMillis()
                 val stepHistory = mutableListOf<StepDuration>()
                 var lastStepTime = buildStartTime
-                var previousStep = "正在执行 Gradle 构建任务..."
+                var previousStep = "Running Gradle build tasks..."
                 fun recordStepDuration(newStep: String) {
                     val now = System.currentTimeMillis()
                     val duration = now - lastStepTime
@@ -411,7 +411,7 @@ class WorkspaceBuildRunner(
                     lastStepTime = now
                 }
 
-                heartbeatStep = "正在执行 Gradle 编译 ($androidTask)..."
+                heartbeatStep = "Running Gradle compile ($androidTask)..."
                 heartbeatProgress = 0.35f
                 val buildCmd = if (androidScriptPath.endsWith("taixu-build.sh")) {
                     "/bin/sh $androidScriptPath android \"${project.linuxPath}\" $androidTask"
@@ -419,7 +419,7 @@ class WorkspaceBuildRunner(
                     "/bin/sh $androidScriptPath \"${project.linuxPath}\" $androidTask"
                 } + if (useQemuBuild) " --qemu" else ""
                 var lastEmitTime = System.currentTimeMillis()
-                var currentStep = "正在执行 Gradle 构建任务..."
+                var currentStep = "Running Gradle build tasks..."
                 var currentProgress = 0.35f
 
                 var outcome = linuxRuntime.execute(
@@ -438,29 +438,29 @@ class WorkspaceBuildRunner(
                             val lower = chunk.lowercase()
                             when {
                                 lower.contains("downloading") || lower.contains("get ") || lower.contains("fetching") -> {
-                                    if (currentStep != "正在拉取依赖资源库...") recordStepDuration("正在拉取依赖资源库...")
-                                    currentStep = "正在拉取依赖资源库..."
+                                    if (currentStep != "Fetching dependency repositories...") recordStepDuration("Fetching dependency repositories...")
+                                    currentStep = "Fetching dependency repositories..."
                                     currentProgress = 0.4f
                                 }
                                 chunk.contains(":compileDebugKotlin") || chunk.contains(":compileReleaseKotlin") -> {
-                                    if (currentStep != "正在编译 Kotlin / Compose 源码...") recordStepDuration("正在编译 Kotlin / Compose 源码...")
-                                    currentStep = "正在编译 Kotlin / Compose 源码..."
+                                    if (currentStep != "Compiling Kotlin / Compose sources...") recordStepDuration("Compiling Kotlin / Compose sources...")
+                                    currentStep = "Compiling Kotlin / Compose sources..."
                                     currentProgress = 0.55f
                                 }
                                 chunk.contains(":compileDebugJavaWithJavac") || chunk.contains(":compileReleaseJavaWithJavac") -> {
-                                    if (currentStep != "正在编译 Java 源码...") recordStepDuration("正在编译 Java 源码...")
-                                    currentStep = "正在编译 Java 源码..."
+                                    if (currentStep != "Compiling Java sources...") recordStepDuration("Compiling Java sources...")
+                                    currentStep = "Compiling Java sources..."
                                     currentProgress = 0.65f
                                 }
                                 chunk.contains(":dexBuilderDebug") || chunk.contains(":mergeExtDexDebug") || chunk.contains(":mergeLibDexDebug") ||
                                     chunk.contains(":dexBuilderRelease") || chunk.contains(":mergeExtDexRelease") || chunk.contains(":mergeLibDexRelease") -> {
-                                    if (currentStep != "正在进行 Dex 字节码转换与优化...") recordStepDuration("正在进行 Dex 字节码转换与优化...")
-                                    currentStep = "正在进行 Dex 字节码转换与优化..."
+                                    if (currentStep != "Converting and optimizing Dex bytecode...") recordStepDuration("Converting and optimizing Dex bytecode...")
+                                    currentStep = "Converting and optimizing Dex bytecode..."
                                     currentProgress = 0.75f
                                 }
                                 chunk.contains(":packageDebug") || chunk.contains(":packageRelease") -> {
-                                    if (currentStep != "正在打包生成 APK...") recordStepDuration("正在打包生成 APK...")
-                                    currentStep = "正在打包生成 APK..."
+                                    if (currentStep != "Packaging APK...") recordStepDuration("Packaging APK...")
+                                    currentStep = "Packaging APK..."
                                     currentProgress = 0.85f
                                 }
                             }
@@ -486,8 +486,8 @@ class WorkspaceBuildRunner(
                 )
 
                 if (!useQemuBuild && !outcome.isSuccess && shouldRetryWithQemu(outcome) && qemuEnabled) {
-                    log("[TaiXu Build] ARM64 工具链无法执行，检测到兼容开关已开启，切换隔离 x86_64 QEMU 构建环境...")
-                    send(BuildRunProgress(step = "正在切换 QEMU x86_64 兼容环境...", progress = 0.25f, logOutput = snapshotLogs()))
+                    log("[TaiXu Build] ARM64 toolchain cannot execute, compatibility switch is on, switching to isolated x86_64 QEMU build environment...")
+                    send(BuildRunProgress(step = "Switching to QEMU x86_64 compatibility environment...", progress = 0.25f, logOutput = snapshotLogs()))
                     outcome = runCatching {
                         linuxRuntime.execute(ShellCommand(
                             commandLine = if (androidScriptPath.endsWith("taixu-build.sh")) "/bin/sh $androidScriptPath android \"${project.linuxPath}\" $androidTask --qemu" else "/bin/sh $androidScriptPath \"${project.linuxPath}\" $androidTask --qemu",
@@ -503,13 +503,13 @@ class WorkspaceBuildRunner(
                                 val now = System.currentTimeMillis()
                                 if (now - lastEmitTime > 100) {
                                     lastEmitTime = now
-                                    progressChannel.trySend(BuildRunProgress(step = "正在执行 QEMU x86_64 Android 构建...", progress = 0.5f, logOutput = snapshotLogs(), currentDependency = dependencyObservation.current, dependencyItemsObserved = dependencyObservation.seenItems.size, dependenciesTotal = dependencyObservation.total, dependencyProgressPercent = dependencyObservation.percent))
+                                    progressChannel.trySend(BuildRunProgress(step = "Running QEMU x86_64 Android build...", progress = 0.5f, logOutput = snapshotLogs(), currentDependency = dependencyObservation.current, dependencyItemsObserved = dependencyObservation.seenItems.size, dependenciesTotal = dependencyObservation.total, dependencyProgressPercent = dependencyObservation.percent))
                                 }
                                 }
                             },
                         ))
                     }.getOrElse { error ->
-                        CommandResult(-1, "", error.message ?: "QEMU 兼容环境启动失败", 0L)
+                        CommandResult(-1, "", error.message ?: "QEMU compatibility environment failed to start", 0L)
                     }
                 }
 
@@ -531,14 +531,14 @@ class WorkspaceBuildRunner(
                         .take(8)
                         .joinToString("\n")
                     val errLog = (diagnostic.ifBlank { rawFailureLog.takeLast(1600) }).takeLast(1600)
-                    log("[TaiXu Build] ❌ Gradle 构建失败，Exit Code: ${outcome.exitCode}")
-                    recordStepDuration("编译失败")
+                    log("[TaiXu Build] ❌ Gradle build failed, Exit Code: ${outcome.exitCode}")
+                    recordStepDuration("Compilation failed")
                     send(
                         BuildRunProgress(
-                            step = "编译失败",
+                            step = "Compilation failed",
                             isRunning = false,
                             isSuccess = false,
-                            message = errLog.ifBlank { "Gradle 构建失败 (exit code ${outcome.exitCode})" },
+                            message = errLog.ifBlank { "Gradle build failed (exit code ${outcome.exitCode})" },
                             logOutput = snapshotLogs(),
                             stepDurations = stepHistory.toList(),
                             totalDurationMs = System.currentTimeMillis() - buildStartTime,
@@ -547,9 +547,9 @@ class WorkspaceBuildRunner(
                     return@channelFlow
                 }
 
-                log("[TaiXu Build] ✅ Gradle 编译完成，耗时: ${outcome.durationMs}ms")
-                log("[TaiXu Build] 检索 APK 产物...")
-                send(BuildRunProgress(step = "编译成功，正在检索 APK 产物...", progress = 0.9f, logOutput = snapshotLogs()))
+                log("[TaiXu Build] ✅ Gradle compile finished, took: ${outcome.durationMs}ms")
+                log("[TaiXu Build] Searching for APK output...")
+                send(BuildRunProgress(step = "Compiled successfully, searching for APK output...", progress = 0.9f, logOutput = snapshotLogs()))
 
                 // 取最新 mtime 的 APK：目录里可能残留历史构建的旧 APK（目录序
                 // firstOrNull 会任意挑），产物校验必须对准本次构建刚写出的文件。
@@ -564,26 +564,26 @@ class WorkspaceBuildRunner(
                     .maxByOrNull { it.lastModified() }
 
                 if (apkFile == null || !apkFile.exists()) {
-                    log("[TaiXu Build] ❌ 未在 outputs 目录找到 APK 产物")
+                    log("[TaiXu Build] ❌ No APK output found in outputs directory")
                     send(
                         BuildRunProgress(
-                            step = "未找到生成的 APK 产物",
+                            step = "Generated APK output not found",
                             isRunning = false,
                             isSuccess = false,
-                            message = "构建完成但未在 outputs 目录找到 APK",
+                            message = "Build finished but no APK found in outputs directory",
                             logOutput = snapshotLogs(),
                         )
                     )
                     return@channelFlow
                 }
 
-                log("[TaiXu Build] 校验 APK 产物: ${apkFile.absolutePath} (${apkFile.length() / 1024} KB)")
+                log("[TaiXu Build] Verifying APK output: ${apkFile.absolutePath} (${apkFile.length() / 1024} KB)")
                 val artifactVerification = ApkArtifactVerifier.verify(apkFile)
-                log("[TaiXu Build] APK 产物校验: ${artifactVerification.message}")
+                log("[TaiXu Build] APK output verification: ${artifactVerification.message}")
                 if (!artifactVerification.isValid) {
                     send(
                         BuildRunProgress(
-                            step = "APK 架构校验失败",
+                            step = "APK architecture verification failed",
                             isRunning = false,
                             isSuccess = false,
                             message = artifactVerification.message,
@@ -593,48 +593,48 @@ class WorkspaceBuildRunner(
                     return@channelFlow
                 }
 
-                log("[TaiXu Build] 找到 APK: ${apkFile.absolutePath} (${apkFile.length() / 1024} KB)")
+                log("[TaiXu Build] Found APK: ${apkFile.absolutePath} (${apkFile.length() / 1024} KB)")
 
                 // 导出到手机公共存储 Download 目录
-                send(BuildRunProgress(step = "正在导出 APK 到手机下载目录...", progress = 0.93f, logOutput = snapshotLogs()))
+                send(BuildRunProgress(step = "Exporting APK to phone Download folder...", progress = 0.93f, logOutput = snapshotLogs()))
                 val downloadDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
                 val totalApkBytes = apkFile.length()
                 val targetApk = copyApkAtomically(apkFile, File(downloadDir, "${project.name}.apk")) { copied, _ ->
                     val fraction = if (totalApkBytes > 0) copied.toFloat() / totalApkBytes else 0f
                     progressChannel.trySend(
                         BuildRunProgress(
-                            step = "正在导出 APK 到手机下载目录... ${copied / 1024 / 1024} MB / ${totalApkBytes / 1024 / 1024} MB",
+                            step = "Exporting APK to phone Download folder... ${copied / 1024 / 1024} MB / ${totalApkBytes / 1024 / 1024} MB",
                             progress = 0.93f + 0.04f * fraction.coerceIn(0f, 1f),
                             logOutput = snapshotLogs(),
                         ),
                     )
                 }
-                log("[TaiXu Build] APK 已成功导出至: ${targetApk.absolutePath}")
+                log("[TaiXu Build] APK exported successfully to: ${targetApk.absolutePath}")
 
                 // 多通道安装调度：1. 无线 ADB 直装；2. 调起系统原生 PackageInstaller
-                send(BuildRunProgress(step = "正在安装到手机...", progress = 0.97f, logOutput = snapshotLogs()))
-                var installNotice = "APK 已导出至手机 Download/${targetApk.name}"
+                send(BuildRunProgress(step = "Installing to phone...", progress = 0.97f, logOutput = snapshotLogs()))
+                var installNotice = "APK exported to phone Download/${targetApk.name}"
                 val adbInstallResult = runCatching { embeddedAdbManager.installApk(targetApk) }
                 if (adbInstallResult.isSuccess) {
-                    log("[TaiXu Build] ✅ 通过内置 ADB 成功直装到手机！")
-                    installNotice = "已通过内置 ADB 成功直装到手机！"
+                    log("[TaiXu Build] ✅ Installed directly to phone via built-in ADB!")
+                    installNotice = "Installed directly to phone via built-in ADB!"
                     if (project.packageName.isNotBlank()) {
-                        log("[TaiXu Build] 启动应用: ${project.packageName} ...")
+                        log("[TaiXu Build] Launching app: ${project.packageName} ...")
                         embeddedAdbManager.executeShell("monkey -p ${project.packageName} -c android.intent.category.LAUNCHER 1")
                     }
                 } else {
-                    log("[TaiXu Build] 自动调起系统应用安装器 (PackageInstaller)...")
+                    log("[TaiXu Build] Opening system app installer (PackageInstaller)...")
                     val installerLaunched = launchPackageInstaller(targetApk)
                     if (installerLaunched) {
-                        installNotice = "已自动调起系统安装器，请在弹窗中点击【安装】"
+                        installNotice = "System installer opened, tap [Install] in the dialog"
                     }
                 }
 
                 flushLogBuffer()
-                recordStepDuration("运行就绪")
+                recordStepDuration("Ready to run")
                 send(
                     BuildRunProgress(
-                        step = "运行就绪",
+                        step = "Ready to run",
                         progress = 1.0f,
                         isRunning = false,
                         isSuccess = true,
@@ -647,8 +647,8 @@ class WorkspaceBuildRunner(
                 )
             }
             ProjectType.FLUTTER -> {
-                log("[TaiXu Build] Flutter 跨平台编译，环境: PUB_HOSTED_URL=https://pub.flutter-io.cn")
-                send(BuildRunProgress(step = "正在预检 Flutter 跨端开发环境...", progress = 0.15f, logOutput = snapshotLogs()))
+                log("[TaiXu Build] Flutter cross-platform compile, environment: PUB_HOSTED_URL=https://pub.flutter-io.cn")
+                send(BuildRunProgress(step = "Preflighting Flutter cross-platform environment...", progress = 0.15f, logOutput = snapshotLogs()))
 
                 // 1. 预检 Flutter、Dart 与 Android ARM64 工具链。
                 val qemuEnabled = runtimePreferences.qemuCompatibilityEnabled.first()
@@ -669,22 +669,22 @@ class WorkspaceBuildRunner(
                     }.getOrNull()
                     if (qemuProbe?.isSuccess == true) {
                         useQemuBuild = true
-                        log("[TaiXu Build] Flutter ARM64 工具架构不兼容，QEMU x86_64 环境预检通过")
+                        log("[TaiXu Build] Flutter ARM64 tool architecture incompatible, QEMU x86_64 environment preflight passed")
                     }
                 }
                 if (!probeFlutter.isSuccess && !useQemuBuild) {
                     val reason = (probeFlutter.stderr + "\n" + probeFlutter.stdout).trim().takeLast(800)
                     // 按实际失败项点名，避免把工具链单项缺失误导成整体环境缺失
                     val missing = BuildEnvironmentPreflight.describeFailure(reason)
-                    log("[TaiXu Build] ⚠️ 未检测到 Flutter 构建环境${missing?.let { "：$it" } ?: ""}")
-                    log("[TaiXu Build] 预检原因: $reason")
-                    log("[TaiXu Build] 💡 提示：请先在【插件与工具中心】中装配【Android & 移动全栈开发套件 (含 Flutter)】")
+                    log("[TaiXu Build] ⚠️ Flutter build environment not detected${missing?.let { ": $it" } ?: ""}")
+                    log("[TaiXu Build] Preflight reason: $reason")
+                    log("[TaiXu Build] 💡 Tip: install [Android & Mobile Full-Stack Dev Kit (with Flutter)] in [Plugin & Tool Center] first")
                     send(
                         BuildRunProgress(
-                            step = "缺少 Flutter 构建环境",
+                            step = "Flutter build environment missing",
                             isRunning = false,
                             isSuccess = false,
-                            message = "Flutter 构建前置检查失败：${missing ?: reason.ifBlank { "工具链不完整" }}",
+                            message = "Flutter build precheck failed: ${missing ?: reason.ifBlank { "toolchain incomplete" }}",
                             logOutput = snapshotLogs(),
                             suggestedSuiteId = "flutter-suite",
                         )
@@ -692,10 +692,10 @@ class WorkspaceBuildRunner(
                     return@channelFlow
                 }
 
-                log("[TaiXu Build] 执行 Flutter APK 构建 (flutter build $flutterTarget)...")
-                send(BuildRunProgress(step = "正在执行 Flutter 构建 (flutter build $flutterTarget)...", progress = 0.3f, logOutput = snapshotLogs()))
+                log("[TaiXu Build] Running Flutter APK build (flutter build $flutterTarget)...")
+                send(BuildRunProgress(step = "Running Flutter build (flutter build $flutterTarget)...", progress = 0.3f, logOutput = snapshotLogs()))
 
-                heartbeatStep = "正在执行 Flutter 构建 (flutter build $flutterTarget)..."
+                heartbeatStep = "Running Flutter build (flutter build $flutterTarget)..."
                 heartbeatProgress = 0.5f
                 val buildCmd = if (flutterScriptPath.endsWith("taixu-build.sh")) {
                     "/bin/sh $flutterScriptPath flutter \"${project.linuxPath}\" $flutterTarget"
@@ -719,7 +719,7 @@ class WorkspaceBuildRunner(
                             val now = System.currentTimeMillis()
                             if (now - lastEmitTime > 100) {
                                 lastEmitTime = now
-                                progressChannel.trySend(BuildRunProgress(step = "正在执行 Flutter 构建...", progress = 0.5f, logOutput = snapshotLogs(), currentDependency = dependencyObservation.current, dependencyItemsObserved = dependencyObservation.seenItems.size, dependenciesTotal = dependencyObservation.total, dependencyProgressPercent = dependencyObservation.percent))
+                                progressChannel.trySend(BuildRunProgress(step = "Running Flutter build...", progress = 0.5f, logOutput = snapshotLogs(), currentDependency = dependencyObservation.current, dependencyItemsObserved = dependencyObservation.seenItems.size, dependenciesTotal = dependencyObservation.total, dependencyProgressPercent = dependencyObservation.percent))
                             }
                             }
                         },
@@ -727,8 +727,8 @@ class WorkspaceBuildRunner(
                 )
 
                 if (!useQemuBuild && !outcome.isSuccess && shouldRetryWithQemu(outcome) && qemuEnabled) {
-                    log("[TaiXu Build] Flutter ARM64 工具链无法执行，切换隔离 x86_64 QEMU 构建环境...")
-                    send(BuildRunProgress(step = "正在切换 QEMU x86_64 Flutter 环境...", progress = 0.25f, logOutput = snapshotLogs()))
+                    log("[TaiXu Build] Flutter ARM64 toolchain cannot execute, switching to isolated x86_64 QEMU build environment...")
+                    send(BuildRunProgress(step = "Switching to QEMU x86_64 Flutter environment...", progress = 0.25f, logOutput = snapshotLogs()))
                     outcome = runCatching {
                         linuxRuntime.execute(ShellCommand(
                             commandLine = if (flutterScriptPath.endsWith("taixu-build.sh")) "/bin/sh $flutterScriptPath flutter \"${project.linuxPath}\" --qemu" else "/bin/sh $flutterScriptPath \"${project.linuxPath}\" --qemu",
@@ -744,13 +744,13 @@ class WorkspaceBuildRunner(
                                 val now = System.currentTimeMillis()
                                 if (now - lastEmitTime > 100) {
                                     lastEmitTime = now
-                                    progressChannel.trySend(BuildRunProgress(step = "正在执行 QEMU x86_64 Flutter 构建...", progress = 0.5f, logOutput = snapshotLogs(), currentDependency = dependencyObservation.current, dependencyItemsObserved = dependencyObservation.seenItems.size, dependenciesTotal = dependencyObservation.total, dependencyProgressPercent = dependencyObservation.percent))
+                                    progressChannel.trySend(BuildRunProgress(step = "Running QEMU x86_64 Flutter build...", progress = 0.5f, logOutput = snapshotLogs(), currentDependency = dependencyObservation.current, dependencyItemsObserved = dependencyObservation.seenItems.size, dependenciesTotal = dependencyObservation.total, dependencyProgressPercent = dependencyObservation.percent))
                                 }
                                 }
                             },
                         ))
                     }.getOrElse { error ->
-                        CommandResult(-1, "", error.message ?: "QEMU 兼容环境启动失败", 0L)
+                        CommandResult(-1, "", error.message ?: "QEMU compatibility environment failed to start", 0L)
                     }
                 }
 
@@ -769,14 +769,14 @@ class WorkspaceBuildRunner(
                         .take(8)
                         .joinToString("\n")
                     val errLog = (diagnostic.ifBlank { rawFailureLog.takeLast(1600) }).takeLast(1600)
-                    log("[TaiXu Build] ❌ Flutter 构建失败，Exit Code: ${outcome.exitCode}")
+                    log("[TaiXu Build] ❌ Flutter build failed, Exit Code: ${outcome.exitCode}")
                     flushLogBuffer()
                     send(
                         BuildRunProgress(
-                            step = "Flutter 编译失败",
+                            step = "Flutter compilation failed",
                             isRunning = false,
                             isSuccess = false,
-                            message = errLog.ifBlank { "Flutter 构建失败 (exit code ${outcome.exitCode})" },
+                            message = errLog.ifBlank { "Flutter build failed (exit code ${outcome.exitCode})" },
                             logOutput = snapshotLogs(),
                             totalDurationMs = outcome.durationMs,
                         )
@@ -784,8 +784,8 @@ class WorkspaceBuildRunner(
                     return@channelFlow
                 }
 
-                log("[TaiXu Build] ✅ Flutter 编译完成，耗时: ${outcome.durationMs}ms")
-                send(BuildRunProgress(step = "编译成功，正在导出 APK...", progress = 0.8f, logOutput = snapshotLogs()))
+                log("[TaiXu Build] ✅ Flutter compile finished, took: ${outcome.durationMs}ms")
+                send(BuildRunProgress(step = "Compiled successfully, exporting APK...", progress = 0.8f, logOutput = snapshotLogs()))
 
                 // 取最新 mtime 的 APK（理由同 Android 路径）：flutter-apk 目录可能
                 // 残留旧构建的胖 APK，目录序 firstOrNull 会任意挑导致误判。
@@ -800,26 +800,26 @@ class WorkspaceBuildRunner(
                     .maxByOrNull { it.lastModified() }
 
                 if (apkFile == null || !apkFile.exists()) {
-                    log("[TaiXu Build] ❌ 未在 outputs 目录找到 Flutter APK 产物")
+                    log("[TaiXu Build] ❌ No Flutter APK output found in outputs directory")
                     send(
                         BuildRunProgress(
-                            step = "未找到生成的 Flutter APK 产物",
+                            step = "Generated Flutter APK output not found",
                             isRunning = false,
                             isSuccess = false,
-                            message = "构建完成但未在 outputs 目录找到 APK",
+                            message = "Build finished but no APK found in outputs directory",
                             logOutput = snapshotLogs(),
                         )
                     )
                     return@channelFlow
                 }
 
-                log("[TaiXu Build] 校验 Flutter APK 产物: ${apkFile.absolutePath} (${apkFile.length() / 1024} KB)")
+                log("[TaiXu Build] Verifying Flutter APK output: ${apkFile.absolutePath} (${apkFile.length() / 1024} KB)")
                 val artifactVerification = ApkArtifactVerifier.verify(apkFile)
-                log("[TaiXu Build] Flutter APK 产物校验: ${artifactVerification.message}")
+                log("[TaiXu Build] Flutter APK output verification: ${artifactVerification.message}")
                 if (!artifactVerification.isValid) {
                     send(
                         BuildRunProgress(
-                            step = "Flutter APK 架构校验失败",
+                            step = "Flutter APK architecture verification failed",
                             isRunning = false,
                             isSuccess = false,
                             message = artifactVerification.message,
@@ -829,39 +829,39 @@ class WorkspaceBuildRunner(
                     return@channelFlow
                 }
 
-                log("[TaiXu Build] 找到 Flutter APK: ${apkFile.absolutePath}")
+                log("[TaiXu Build] Found Flutter APK: ${apkFile.absolutePath}")
                 val downloadDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
                 val totalApkBytes = apkFile.length()
                 val targetApk = copyApkAtomically(apkFile, File(downloadDir, "${project.name}.apk")) { copied, _ ->
                     val fraction = if (totalApkBytes > 0) copied.toFloat() / totalApkBytes else 0f
                     progressChannel.trySend(
                         BuildRunProgress(
-                            step = "正在导出 APK 到手机下载目录... ${copied / 1024 / 1024} MB / ${totalApkBytes / 1024 / 1024} MB",
+                            step = "Exporting APK to phone Download folder... ${copied / 1024 / 1024} MB / ${totalApkBytes / 1024 / 1024} MB",
                             progress = 0.93f + 0.04f * fraction.coerceIn(0f, 1f),
                             logOutput = snapshotLogs(),
                         ),
                     )
                 }
-                log("[TaiXu Build] Flutter APK 已导出至: ${targetApk.absolutePath}")
+                log("[TaiXu Build] Flutter APK exported to: ${targetApk.absolutePath}")
 
-                send(BuildRunProgress(step = "正在安装到手机...", progress = 0.95f, logOutput = snapshotLogs()))
-                var installNotice = "Flutter APK 已导出至手机 Download/${targetApk.name}"
+                send(BuildRunProgress(step = "Installing to phone...", progress = 0.95f, logOutput = snapshotLogs()))
+                var installNotice = "Flutter APK exported to phone Download/${targetApk.name}"
                 val adbInstallResult = runCatching { embeddedAdbManager.installApk(targetApk) }
                 if (adbInstallResult.isSuccess) {
-                    log("[TaiXu Build] ✅ 通过内置 ADB 成功直装 Flutter App！")
-                    installNotice = "已通过内置 ADB 成功直装 Flutter App 到手机！"
+                    log("[TaiXu Build] ✅ Flutter app installed directly via built-in ADB!")
+                    installNotice = "Flutter app installed directly to phone via built-in ADB!"
                 } else {
-                    log("[TaiXu Build] 自动调起系统应用安装器 (PackageInstaller)...")
+                    log("[TaiXu Build] Opening system app installer (PackageInstaller)...")
                     val installerLaunched = launchPackageInstaller(targetApk)
                     if (installerLaunched) {
-                        installNotice = "已自动调起系统安装器，请在弹窗中点击【安装】"
+                        installNotice = "System installer opened, tap [Install] in the dialog"
                     }
                 }
 
                 flushLogBuffer()
                 send(
                     BuildRunProgress(
-                        step = "运行就绪",
+                        step = "Ready to run",
                         progress = 1.0f,
                         isRunning = false,
                         isSuccess = true,
@@ -873,13 +873,13 @@ class WorkspaceBuildRunner(
                 )
             }
             ProjectType.REVERSE -> {
-                log("[TaiXu Build] APK 逆向工程，无编译流程；直接提供 jadx / apktool 分析指引")
+                log("[TaiXu Build] APK reverse engineering, no compile step; showing jadx / apktool analysis guide")
                 send(
                     BuildRunProgress(
-                        step = "APK 逆向工程",
+                        step = "APK reverse engineering",
                         isRunning = false,
                         isSuccess = true,
-                        message = "逆向工程无需编译。打开专属终端或对话 Agent，使用 jadx / apktool 对工程内 APK 进行解包反编译（详见工程内 REVERSE.md）",
+                        message = "Reverse engineering needs no compile. Open the dedicated terminal or chat Agent and use jadx / apktool to unpack and decompile the APK in the project (see REVERSE.md in the project)",
                         logOutput = snapshotLogs(),
                     )
                 )
@@ -894,7 +894,7 @@ class WorkspaceBuildRunner(
         } finally {
             // 先停心跳再收尾：保证终态是通道里最后一条消息（见 heartbeatJob 声明处说明）。
             heartbeatJob.cancel()
-            log("[TaiXu Build] 📄 构建结束，完整日志已保存至: ${project.linuxPath}/.taixu/logs/${buildLogFile.name}")
+            log("[TaiXu Build] 📄 Build finished, full log saved to: ${project.linuxPath}/.taixu/logs/${buildLogFile.name}")
             runCatching {
                 flushLogBuffer()
                 buildLogWriter.flush()
@@ -935,7 +935,7 @@ class WorkspaceBuildRunner(
         target: File,
         onProgress: (copiedBytes: Long, totalBytes: Long) -> Unit = { _, _ -> },
     ): File {
-        check(source.isFile && source.length() > 0L) { "APK 源文件不存在或为空：${source.absolutePath}" }
+        check(source.isFile && source.length() > 0L) { "APK source file does not exist or is empty: ${source.absolutePath}" }
         target.parentFile?.mkdirs()
         val temporary = File(target.parentFile, ".${target.name}.${System.nanoTime()}.part")
         try {
@@ -956,15 +956,15 @@ class WorkspaceBuildRunner(
                 }
             }
             check(temporary.length() == source.length()) {
-                "APK 导出不完整：${temporary.length()} / ${source.length()} 字节"
+                "APK export incomplete: ${temporary.length()} / ${source.length()} bytes"
             }
             // 优先覆盖固定名；若旧文件受 scoped storage 保护无法覆盖，则回退到带时间戳的唯一文件名。
             val exported = if (replaceTarget(temporary, target)) target else {
                 val unique = uniqueTarget(target)
-                check(replaceTarget(temporary, unique)) { "APK 导出失败：无法写入手机 Download 目录" }
+                check(replaceTarget(temporary, unique)) { "APK export failed: cannot write to phone Download directory" }
                 unique
             }
-            check(exported.isFile && exported.length() == source.length()) { "APK 导出目标无效" }
+            check(exported.isFile && exported.length() == source.length()) { "Invalid APK export target" }
             return exported
         } finally {
             temporary.delete()

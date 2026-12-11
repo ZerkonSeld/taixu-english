@@ -57,7 +57,7 @@ class CdpTargetMatcher(
         val pages = listTargets().filter { it.type == "page" && it.webSocketDebuggerUrl.isNotEmpty() }
         return when {
             pages.isEmpty() -> TargetMatch.NotFound(
-                "devtools /json 中没有 page target（页面可能尚未加载完成）",
+                "No page target in devtools /json (the page may not have finished loading)",
                 emptyList(),
             )
             pages.size == 1 -> TargetMatch.Matched(pages[0])
@@ -76,8 +76,8 @@ class CdpTargetMatcher(
         val probed = pages.firstOrNull { probeMarker(it) == tabId }
         if (probed != null) return TargetMatch.Matched(probed)
         return TargetMatch.NotFound(
-            "多个 page target 且无法定位 tab $tabId（URL/marker 均未命中；" +
-                "tabUrl=${tabUrl ?: "unknown"}）",
+            "Multiple page targets and tab $tabId cannot be located (neither URL nor marker matched; " +
+                "tabUrl=${tabUrl ?: "unknown"})",
             pages,
         )
     }

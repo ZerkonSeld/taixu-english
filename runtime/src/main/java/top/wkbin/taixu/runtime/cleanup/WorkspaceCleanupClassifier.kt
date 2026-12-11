@@ -99,7 +99,7 @@ internal object WorkspaceCleanupClassifier {
                 relativePath = path, sizeBytes = scanned.sizeBytes, lastModifiedAt = scanned.modified.toMillis(),
                 tier = WorkspaceCleanupTier.PROTECTED, category = record?.category ?: WorkspaceFileCategory.CONFIG,
                 registered = record != null, sessionId = record?.sessionId, originTool = record?.originTool,
-                purpose = record?.purpose.orEmpty(), protectedReason = "敏感配置或密钥文件受保护",
+                purpose = record?.purpose.orEmpty(), protectedReason = "Sensitive config or key file is protected",
             )
         }
         if (path in gitProtected) {
@@ -107,7 +107,7 @@ internal object WorkspaceCleanupClassifier {
                 relativePath = path, sizeBytes = scanned.sizeBytes, lastModifiedAt = scanned.modified.toMillis(),
                 tier = WorkspaceCleanupTier.PROTECTED, category = record?.category ?: WorkspaceFileCategory.SOURCE,
                 registered = record != null, sessionId = record?.sessionId, originTool = record?.originTool,
-                purpose = record?.purpose.orEmpty(), protectedReason = "Git 已跟踪或存在未提交改动",
+                purpose = record?.purpose.orEmpty(), protectedReason = "Tracked by Git or has uncommitted changes",
             )
         }
         if (record != null && record.sessionId.isNotBlank() && record.sessionId in activeSessionIds) {
@@ -116,7 +116,7 @@ internal object WorkspaceCleanupClassifier {
                 tier = WorkspaceCleanupTier.PROTECTED, category = record.category,
                 registered = true, sessionId = record.sessionId, originTool = record.originTool,
                 purpose = record.purpose, rebuildable = record.rebuildable,
-                protectedReason = "当前活跃会话正在使用",
+                protectedReason = "In use by the current active Session",
             )
         }
         if (record == null) {
@@ -124,16 +124,16 @@ internal object WorkspaceCleanupClassifier {
                 return WorkspaceCleanupItem(
                     relativePath = path, sizeBytes = scanned.sizeBytes, lastModifiedAt = scanned.modified.toMillis(),
                     tier = WorkspaceCleanupTier.LOW_RISK, category = WorkspaceFileCategory.TEMP,
-                    registered = false, purpose = "托管临时目录（$MANAGED_TEMP_DIR_NAME）产物",
+                    registered = false, purpose = "Managed temp directory ($MANAGED_TEMP_DIR_NAME) artifact",
                     rebuildable = true,
                     recommendedMode = recommendedModeFor(scanned.sizeBytes, rebuildable = true),
-                    recoveryHint = "临时目录文件，默认移入回收站保留 7 天",
+                    recoveryHint = "Temp directory file, moved to the Recycle Bin by default and kept for 7 days",
                 )
             }
             return WorkspaceCleanupItem(
                 relativePath = path, sizeBytes = scanned.sizeBytes, lastModifiedAt = scanned.modified.toMillis(),
                 tier = WorkspaceCleanupTier.PROTECTED, category = WorkspaceFileCategory.USER_FILE,
-                registered = false, protectedReason = "未登记文件默认保留（禁止自动清理）",
+                registered = false, protectedReason = "Unregistered files are kept by default (automatic cleanup forbidden)",
             )
         }
         if (!record.deletable || record.category in PROTECTED_CATEGORIES || record.lifecycle == WorkspaceFileLifecycle.PERMANENT) {
@@ -145,9 +145,9 @@ internal object WorkspaceCleanupClassifier {
                 tier = tier, category = record.category, registered = true,
                 sessionId = record.sessionId, originTool = record.originTool, purpose = record.purpose,
                 rebuildable = record.rebuildable,
-                protectedReason = if (tier == WorkspaceCleanupTier.PROTECTED) "源码/配置或持久文件受保护" else null,
+                protectedReason = if (tier == WorkspaceCleanupTier.PROTECTED) "Source/config or persistent file is protected" else null,
                 recommendedMode = WorkspaceDeletionMode.TRASH,
-                recoveryHint = if (tier == WorkspaceCleanupTier.REVIEW_ONLY) "长期未改动，需人工逐项确认；默认进回收站" else "",
+                recoveryHint = if (tier == WorkspaceCleanupTier.REVIEW_ONLY) "Unchanged for a long time, requires manual item-by-item confirmation; goes to the Recycle Bin by default" else "",
             )
         }
         val tier = when {
@@ -161,9 +161,9 @@ internal object WorkspaceCleanupClassifier {
         }
         val mode = recommendedModeFor(scanned.sizeBytes, record.rebuildable)
         val hint = when {
-            mode == WorkspaceDeletionMode.DIRECT -> "大体积可重建产物，建议直接释放空间（删后需重新构建或下载）"
-            record.rebuildable -> "可重建，默认移入回收站保留 7 天"
-            else -> "默认移入回收站保留 7 天，可按批次撤销"
+            mode == WorkspaceDeletionMode.DIRECT -> "Large rebuildable artifact; recommended to free the space directly (requires rebuild or re-download after deletion)"
+            record.rebuildable -> "Rebuildable, moved to the Recycle Bin by default and kept for 7 days"
+            else -> "Moved to the Recycle Bin by default and kept for 7 days; can be undone per batch"
         }
         return WorkspaceCleanupItem(
             relativePath = path, sizeBytes = scanned.sizeBytes, lastModifiedAt = scanned.modified.toMillis(),

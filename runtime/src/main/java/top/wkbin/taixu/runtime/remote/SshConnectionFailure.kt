@@ -1,14 +1,14 @@
 package top.wkbin.taixu.runtime.remote
 
-internal const val SSH_FAILURE_HOST_KEY = "服务器主机指纹已变化，拒绝连接"
-internal const val SSH_FAILURE_TIMEOUT = "TCP 连接超时：未能在时限内连上 SSH 端口。若开启了 VPN 或分应用代理，局域网流量可能被送进隧道"
-internal const val SSH_FAILURE_REFUSED = "TCP 连接被拒绝：目标端口没有接受连接"
-internal const val SSH_FAILURE_UNREACHABLE = "TCP 无法到达目标主机：请确认与服务器处于同一网络"
-internal const val SSH_FAILURE_CLOSED = "TCP 连接已关闭：SSH 握手尚未完成，连接可能被代理中断"
-internal const val SSH_FAILURE_AUTH = "认证失败：请检查用户名、密码或私钥"
-internal const val SSH_FAILURE_SFTP = "SFTP 或远程工作目录不可用：请确认 SFTP 子系统已开启，且工作目录存在并是目录"
-internal const val SSH_FAILURE_GENERIC = "连接失败：请检查网络、认证信息、主机指纹和远程目录"
-internal const val SSH_FAILURE_LOCAL_NETWORK = "无法访问局域网。${LocalNetworkAccess.USER_HINT}"
+internal const val SSH_FAILURE_HOST_KEY = "Server host fingerprint changed; connection refused"
+internal const val SSH_FAILURE_TIMEOUT = "TCP connection timed out: couldn't reach the SSH port in time. If a VPN or per-app proxy is on, LAN traffic may be routed into the tunnel"
+internal const val SSH_FAILURE_REFUSED = "TCP connection refused: the target port isn't accepting connections"
+internal const val SSH_FAILURE_UNREACHABLE = "TCP can't reach the target host: make sure you're on the same network as the server"
+internal const val SSH_FAILURE_CLOSED = "TCP connection closed: SSH handshake not completed; the connection may have been interrupted by a proxy"
+internal const val SSH_FAILURE_AUTH = "Authentication failed: check the username, password or private key"
+internal const val SSH_FAILURE_SFTP = "SFTP or remote working directory unavailable: make sure the SFTP subsystem is enabled and the working directory exists and is a directory"
+internal const val SSH_FAILURE_GENERIC = "Connection failed: check the network, credentials, host fingerprint and remote directory"
+internal const val SSH_FAILURE_LOCAL_NETWORK = "Unable to access the LAN. ${LocalNetworkAccess.USER_HINT}"
 
 private val LAN_HINT_STAGES = setOf(
     SSH_FAILURE_TIMEOUT,
@@ -26,7 +26,7 @@ private val LAN_HINT_STAGES = setOf(
 internal fun sshTestFailure(error: Throwable, host: String? = null): SshConnectionException {
     val lan = host != null && LocalNetworkAccess.isLanLiteral(host)
     val base = classifySshFailure(error, lan)
-    val message = if (lan && base in LAN_HINT_STAGES) "$base。${LocalNetworkAccess.USER_HINT}" else base
+    val message = if (lan && base in LAN_HINT_STAGES) "$base. ${LocalNetworkAccess.USER_HINT}" else base
     return SshConnectionException(message)
 }
 
@@ -47,7 +47,7 @@ private fun classifySshFailure(error: Throwable, lan: Boolean): String {
             text.contains("closed by foreign host") -> SSH_FAILURE_CLOSED
         text.contains("Auth fail") || text.contains("Auth cancel") || text.contains("USERAUTH") ||
             text.contains("invalid privatekey") -> SSH_FAILURE_AUTH
-        chain.any { it.javaClass.simpleName == "SftpException" } || text.contains("远程工作目录") ||
+        chain.any { it.javaClass.simpleName == "SftpException" } || text.contains("Remote working directory") ||
             text.contains("sftp", ignoreCase = true) || text.contains("channel is not opened") -> SSH_FAILURE_SFTP
         lan && isLocalNetworkDenial(names, text) -> SSH_FAILURE_LOCAL_NETWORK
         else -> SSH_FAILURE_GENERIC

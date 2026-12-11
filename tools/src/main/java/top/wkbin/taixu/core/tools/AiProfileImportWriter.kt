@@ -49,7 +49,7 @@ internal suspend fun importModelProfiles(
             val keys = (profile.apiKeys + listOfNotNull(profile.apiKey))
                 .flatMap { it.lines() }.map(String::trim).filter(String::isNotBlank).distinct()
                 .ifEmpty { old?.secretRef?.takeIf(String::isNotBlank)?.let { credentials.readModelApiKeys(it) }.orEmpty() }
-            check(old == null || old.apiKeyCount == 0 || keys.isNotEmpty()) { "现有模型凭据无法读取，请重新配置后再导入" }
+            check(old == null || old.apiKeyCount == 0 || keys.isNotEmpty()) { "Existing Model credential cannot be read; reconfigure before importing" }
             val secretRef = "model_import_${UUID.randomUUID().toString().replace("-", "")}"
             // Register before writing: a failed store operation may have written its reference already.
             stagedRefs.add(secretRef)

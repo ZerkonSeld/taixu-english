@@ -54,7 +54,7 @@ object ReminderTimeResolver {
         val offsets = zone.rules.getValidOffsets(local)
         if (selectedOffsetSeconds != null) {
             require(offsets.any { it.totalSeconds == selectedOffsetSeconds }) {
-                "所选时区偏移（${selectedOffsetSeconds}s）在该本地时刻无效"
+                "The selected time zone offset (${selectedOffsetSeconds}s) is invalid at this local time"
             }
         }
         val filtered = if (selectedOffsetSeconds == null) {
@@ -88,7 +88,7 @@ object ReminderTimeResolver {
         zoneId: String = ZoneId.systemDefault().id,
     ): TimeResolution {
         require(delayMinutes in MIN_DELAY_MINUTES..MAX_DELAY_MINUTES) {
-            "延时分钟数必须在 $MIN_DELAY_MINUTES..$MAX_DELAY_MINUTES 之间"
+            "Delay minutes must be between $MIN_DELAY_MINUTES..$MAX_DELAY_MINUTES"
         }
         val zone = ZoneId.of(zoneId.trim().ifEmpty { ZoneId.systemDefault().id })
         val targetInstant = Instant.ofEpochMilli(nowMs + delayMinutes * 60_000L)

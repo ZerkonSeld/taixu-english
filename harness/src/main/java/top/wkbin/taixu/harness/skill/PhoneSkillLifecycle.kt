@@ -77,7 +77,7 @@ object PhoneSkillSanitizer {
     /**
      * 将具体网址、邮箱、金额、长数字串及引号内字面量脱敏为参数占位符，保留显式声明的应用包名。
      */
-    fun sanitize(text: String, allowedPackages: Set<String> = emptySet(), placeholder: String = "<参数>"): String {
+    fun sanitize(text: String, allowedPackages: Set<String> = emptySet(), placeholder: String = "<param>"): String {
         val placeholders = HashMap<String, String>()
         var working = text
         allowedPackages.forEachIndexed { idx, pkg ->
@@ -114,28 +114,28 @@ object PhoneSkillValidator {
 
     fun validate(name: String, body: String): ValidationResult {
         if (!NAME_REGEX.matches(name)) {
-            return ValidationResult(false, "技能标识必须匹配 phone-<小写字母数字连字符>")
+            return ValidationResult(false, "Skill ID must match phone-<lowercase letters, digits, hyphens>")
         }
         if (body.length > MAX_BODY_CHARS) {
-            return ValidationResult(false, "技能正文超过 $MAX_BODY_CHARS 字符上限")
+            return ValidationResult(false, "Skill body exceeds the $MAX_BODY_CHARS character limit")
         }
         if (PhoneSkillSanitizer.containsSecretFieldReference(body)) {
-            return ValidationResult(false, "技能正文包含敏感秘密字段词，已拒绝落盘")
+            return ValidationResult(false, "Skill body contains sensitive secret field words; refused to save")
         }
         val sections = when {
             ZH_SECTIONS.all { body.contains(it) } -> ZH_SECTIONS
             EN_SECTIONS.all { body.contains(it) } -> EN_SECTIONS
-            else -> return ValidationResult(false, "缺少固定五节结构（入口/步骤/容易出错的地方/怎样算办成/什么时候停下交给你）")
+            else -> return ValidationResult(false, "Missing the fixed five-section structure (Entry/Steps/Common pitfalls/What counts as done/When to stop and hand over to you)")
         }
         val positions = sections.map { body.indexOf(it) }
         if (positions.zipWithNext().any { (a, b) -> a >= b }) {
-            return ValidationResult(false, "五节顺序不正确")
+            return ValidationResult(false, "The five sections are in the wrong order")
         }
         for (i in sections.indices) {
             val start = positions[i] + sections[i].length
             val end = if (i + 1 < sections.size) positions[i + 1] else body.length
             if (body.substring(start, end).trim().isEmpty()) {
-                return ValidationResult(false, "节「${sections[i]}」不能为空")
+                return ValidationResult(false, "Section \"${sections[i]}\" cannot be empty")
             }
         }
         return ValidationResult(true)

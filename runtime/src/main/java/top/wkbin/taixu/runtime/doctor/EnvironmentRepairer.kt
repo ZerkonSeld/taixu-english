@@ -68,14 +68,14 @@ class EnvironmentRepairer(
         if (linuxRuntime.state.value !is RuntimeState.Ready) {
             emit(
                 RepairProgress(
-                    stepTitle = "Linux 沙箱未就绪",
+                    stepTitle = "Linux Sandbox not ready",
                     stepIndex = 0,
                     totalSteps = totalSteps,
                     progress = 0.0f,
-                    logs = listOf("错误: Linux 沙箱未初始化或处于异常状态，无法执行自愈修复"),
+                    logs = listOf("Error: Linux Sandbox is not initialized or is in an abnormal state; cannot run self-repair"),
                     isCompleted = false,
                     isFailed = true,
-                    errorMessage = "Linux 沙箱未就绪，请先初始化沙箱",
+                    errorMessage = "Linux Sandbox not ready, please initialize the Sandbox first",
                 ),
             )
             return@flow
@@ -87,18 +87,18 @@ class EnvironmentRepairer(
             // ==========================================
             emit(
                 RepairProgress(
-                    stepTitle = "正在配置高可用 DNS 与 SSL 根证书...",
+                    stepTitle = "Configuring high-availability DNS and SSL root certificates...",
                     stepIndex = 1,
                     totalSteps = totalSteps,
                     progress = 0.15f,
                     logs = logs.toList(),
                 ),
             )
-            addLog("[Step 1/5] 写入公共 DNS (114.114.114.114, 223.5.5.5, 8.8.8.8)")
+            addLog("[Step 1/5] Writing public DNS (114.114.114.114, 223.5.5.5, 8.8.8.8)")
             val dnsCmd = "mkdir -p /etc && printf 'nameserver 114.114.114.114\\nnameserver 223.5.5.5\\nnameserver 8.8.8.8\\noptions single-request-reopen\\n' > /etc/resolv.conf"
             val dnsRes = executeCommand(dnsCmd, logs)
             if (!dnsRes.isSuccess) {
-                addLog("警告: 写入 /etc/resolv.conf 失败: ${dnsRes.stderr}")
+                addLog("Warning: failed to write /etc/resolv.conf: ${dnsRes.stderr}")
             }
 
             // ==========================================
@@ -106,19 +106,19 @@ class EnvironmentRepairer(
             // ==========================================
             emit(
                 RepairProgress(
-                    stepTitle = "正在配置清华大学国内镜像加速源...",
+                    stepTitle = "Configuring Tsinghua University China mirror sources...",
                     stepIndex = 2,
                     totalSteps = totalSteps,
                     progress = 0.35f,
                     logs = logs.toList(),
                 ),
             )
-            addLog("[Step 2/5] 清理 dpkg/apt 事务锁并替换国内源")
+            addLog("[Step 2/5] Clearing dpkg/apt transaction locks and switching to China sources")
             val mirrorScript = """
                 rm -rf /var/lib/dpkg/updates/* /var/lib/apt/lists/lock /var/cache/apt/archives/lock /var/lib/dpkg/lock* 2>/dev/null || true
                 DEBIAN_FRONTEND=noninteractive dpkg --configure -a 2>/dev/null || true
                 mkdir -p /etc/apt/sources.list.d
-                # 停用所有自带官方源与旧源，避免与新源冲突或引发 404
+                # Disable all bundled official and old sources to avoid conflicts with the new source or 404s
                 for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
                     if [ -f "${'$'}f" ] && [ "${'$'}(basename "${'$'}f")" != "taixu-mirrors.list" ]; then
                         mv "${'$'}f" "${'$'}f.taixu-disabled" 2>/dev/null || true
@@ -136,7 +136,7 @@ class EnvironmentRepairer(
                         printf "deb https://mirrors.tuna.tsinghua.edu.cn/kali kali-rolling main contrib non-free\n" > /etc/apt/sources.list.d/taixu-mirrors.list
                     fi
                 fi
-                # 清理旧的 apt lists 缓存，确保重新从镜像拉取完整的 index
+                # Clear old apt lists cache to ensure the full index is pulled fresh from the mirror
                 rm -rf /var/lib/apt/lists/* 2>/dev/null || true
             """.trimIndent()
             executeCommand(mirrorScript, logs)
@@ -146,17 +146,17 @@ class EnvironmentRepairer(
             // ==========================================
             emit(
                 RepairProgress(
-                    stepTitle = "正在更新 APT 软件包索引...",
+                    stepTitle = "Updating APT package index...",
                     stepIndex = 3,
                     totalSteps = totalSteps,
                     progress = 0.55f,
                     logs = logs.toList(),
                 ),
             )
-            addLog("[Step 3/5] 执行 apt-get update 刷新索引")
+            addLog("[Step 3/5] Running apt-get update to refresh the index")
             val updateRes = executeCommand("rm -rf /var/lib/dpkg/updates/* /var/lib/dpkg/lock* 2>/dev/null || true; DEBIAN_FRONTEND=noninteractive dpkg --configure -a 2>/dev/null || true; DEBIAN_FRONTEND=noninteractive apt-get update -y", logs, timeoutMs = 120_000L)
             if (!updateRes.isSuccess) {
-                addLog("提示: apt-get update 产生部分非致命提示")
+                addLog("Note: apt-get update produced some non-fatal notices")
             }
 
             // ==========================================
@@ -164,18 +164,18 @@ class EnvironmentRepairer(
             // ==========================================
             emit(
                 RepairProgress(
-                    stepTitle = "正在安装核心工具链 (Git / Curl / Tar / XZ)...",
+                    stepTitle = "Installing core toolchain (Git / Curl / Tar / XZ)...",
                     stepIndex = 4,
                     totalSteps = totalSteps,
                     progress = 0.75f,
                     logs = logs.toList(),
                 ),
             )
-            addLog("[Step 4/5] 安装 ca-certificates, curl, git, tar, xz-utils, procps, file")
+            addLog("[Step 4/5] Installing ca-certificates, curl, git, tar, xz-utils, procps, file")
             val installToolsCmd = "DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates curl git tar xz-utils procps file"
             val installToolsRes = executeCommand(installToolsCmd, logs, timeoutMs = 180_000L)
             if (!installToolsRes.isSuccess) {
-                addLog("警告: 基础工具链安装异常: ${installToolsRes.stderr.ifBlank { installToolsRes.stdout }}")
+                addLog("Warning: base toolchain installation error: ${installToolsRes.stderr.ifBlank { installToolsRes.stdout }}")
             }
 
             // ==========================================
@@ -183,34 +183,34 @@ class EnvironmentRepairer(
             // ==========================================
             emit(
                 RepairProgress(
-                    stepTitle = "正在就绪/升级 Node.js 运行时与 NPM/PIP 国内镜像...",
+                    stepTitle = "Preparing/upgrading Node.js Runtime and NPM/PIP China mirrors...",
                     stepIndex = 5,
                     totalSteps = totalSteps,
                     progress = 0.90f,
                     logs = logs.toList(),
                 ),
             )
-            addLog("[Step 5/5] 检查并自动升级 Node.js (>= v20 LTS) 及配置镜像加速")
+            addLog("[Step 5/5] Checking and auto-upgrading Node.js (>= v20 LTS) and configuring mirror acceleration")
             val setupNodeAndMirrors = """
                 NODE_VER=${'$'}(node -v 2>/dev/null | tr -d 'v' | cut -d. -f1)
                 if [ -z "${'$'}NODE_VER" ] || [ "${'$'}NODE_VER" -lt 20 ]; then
-                    echo "检测到 Node.js 缺失或版本较低 (当前: ${'$'}{NODE_VER:-未安装})，正在下载安装 Node.js v22 (LTS ARM64)..."
+                    echo "Node.js missing or outdated (current: ${'$'}{NODE_VER:-not installed}), downloading and installing Node.js v22 (LTS ARM64)..."
                     mkdir -p /tmp/node_setup
                     curl -fsSL --connect-timeout 10 --max-time 180 https://npmmirror.com/mirrors/node/v22.14.0/node-v22.14.0-linux-arm64.tar.xz -o /tmp/node_setup/node.tar.xz || \
                     curl -fsSL --connect-timeout 10 --max-time 180 https://nodejs.org/dist/v22.14.0/node-v22.14.0-linux-arm64.tar.xz -o /tmp/node_setup/node.tar.xz || true
                     if [ -f /tmp/node_setup/node.tar.xz ]; then
                         tar -xJf /tmp/node_setup/node.tar.xz -C /usr/local --strip-components=1
                         rm -rf /tmp/node_setup
-                        echo "Node.js v22 升级完成: ${'$'}(node -v 2>/dev/null)"
+                        echo "Node.js v22 upgrade complete: ${'$'}(node -v 2>/dev/null)"
                     else
-                        echo "预编译包拉取受限，尝试通过系统包管理器就绪基础 Node..."
+                        echo "Prebuilt package download restricted, trying to set up base Node via the system package manager..."
                         DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends nodejs npm || true
                     fi
                 fi
                 which npm >/dev/null 2>&1 && npm config set registry https://registry.npmmirror.com || true
                 mkdir -p ${'$'}HOME/.pip
                 printf '[global]\nindex-url = https://pypi.tuna.tsinghua.edu.cn/simple\n' > ${'$'}HOME/.pip/pip.conf 2>/dev/null || true
-                echo "运行时就绪状态: Node ${'$'}(node -v 2>/dev/null || echo '未就绪'), NPM ${'$'}(npm -v 2>/dev/null || echo '未就绪')"
+                echo "Runtime readiness: Node ${'$'}(node -v 2>/dev/null || echo 'not ready'), NPM ${'$'}(npm -v 2>/dev/null || echo 'not ready')"
                 if [ -d /opt/android-sdk ] || [ -d /opt/taixu/toolchains/android ]; then
                     if [ ! -f /etc/profile.d/taixu-android.sh ]; then
                         mkdir -p /etc/profile.d
@@ -240,12 +240,12 @@ EOF
             executeCommand(setupNodeAndMirrors, logs, timeoutMs = 240_000L)
 
             // 触发重新体检
-            addLog("自愈修复已全部执行完成，正在刷新环境体检报告...")
+            addLog("Self-healing repair fully completed, refreshing the environment checkup report...")
             environmentDoctor.check()
 
             emit(
                 RepairProgress(
-                    stepTitle = "环境自愈与加速配置完成！",
+                    stepTitle = "Environment self-healing and acceleration setup complete!",
                     stepIndex = 5,
                     totalSteps = totalSteps,
                     progress = 1.0f,
@@ -255,32 +255,32 @@ EOF
                 ),
             )
         } catch (cancellation: CancellationException) {
-            addLog("修复流程被用户取消")
+            addLog("Repair process cancelled by user")
             emit(
                 RepairProgress(
-                    stepTitle = "修复已取消",
+                    stepTitle = "Repair cancelled",
                     stepIndex = 0,
                     totalSteps = totalSteps,
                     progress = 0.0f,
                     logs = logs.toList(),
                     isCompleted = false,
                     isFailed = true,
-                    errorMessage = "修复任务已被手动取消",
+                    errorMessage = "Repair Task was cancelled manually",
                 ),
             )
             throw cancellation
         } catch (throwable: Throwable) {
-            addLog("修复异常: ${throwable.message}")
+            addLog("Repair error: ${throwable.message}")
             emit(
                 RepairProgress(
-                    stepTitle = "自愈修复失败",
+                    stepTitle = "Self-healing repair failed",
                     stepIndex = 0,
                     totalSteps = totalSteps,
                     progress = 0.0f,
                     logs = logs.toList(),
                     isCompleted = false,
                     isFailed = true,
-                    errorMessage = throwable.message ?: "环境自愈修复发生未知异常",
+                    errorMessage = throwable.message ?: "Unknown error during environment self-healing repair",
                 ),
             )
         }
@@ -297,7 +297,7 @@ EOF
             CommandResult(
                 exitCode = 1,
                 stdout = "",
-                stderr = it.message ?: "执行命令出错",
+                stderr = it.message ?: "Command execution error",
                 durationMs = 0L,
             )
         }

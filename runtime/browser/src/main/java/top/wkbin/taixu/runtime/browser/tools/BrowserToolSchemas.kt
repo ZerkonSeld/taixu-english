@@ -103,7 +103,7 @@ internal suspend fun handleBrowserRequestTakeover(
     engine: BrowserEngine,
     args: JsonObject,
 ): BrowserMcpTools.InvokeResult {
-    val reason = args["reason"]?.asString()?.trim().orEmpty().ifBlank { "需要人工登录或确认页面操作" }
+    val reason = args["reason"]?.asString()?.trim().orEmpty().ifBlank { "Manual login or page action confirmation required" }
     val targetUrl = args["url"]?.asString()?.trim().orEmpty()
     if (targetUrl.startsWith("http://") || targetUrl.startsWith("https://")) {
         runCatching {
@@ -115,6 +115,6 @@ internal suspend fun handleBrowserRequestTakeover(
     BrowserHelpRequests.resetDebounceForTest()
     BrowserHelpRequests.notifyPageActionRefused("browser.request_takeover", reason)
     return BrowserMcpTools.InvokeResult.okMessage(
-        "已切换为人工接管状态并在用户界面弹出接管提醒（原因：$reason）。请立即暂停后续网页点击操作，向用户说明需要协助完成的步骤，等待用户交还控制权后再继续。",
+        "Switched to manual takeover and showed a takeover alert in the UI (reason: $reason). Immediately pause further page clicks, explain to the user which steps need their help, and wait for the user to hand back control before continuing.",
     )
 }

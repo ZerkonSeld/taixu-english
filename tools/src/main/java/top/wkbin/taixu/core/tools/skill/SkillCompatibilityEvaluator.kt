@@ -26,7 +26,7 @@ class SkillCompatibilityEvaluator(
             val hasOverlap = declaredRuntimes.any { it.lowercase() in supportedInTaiXu }
             if (!hasOverlap) {
                 unsupportedRuntimes.addAll(declaredRuntimes)
-                notes.add("该技能声明的目标运行环境 (${declaredRuntimes.joinToString()}) 与太墟 Android PRoot (arm64-v8a) 不匹配")
+                notes.add("This Skill's declared target runtime (${declaredRuntimes.joinToString()}) does not match TaiXu Android PRoot (arm64-v8a)")
             }
         }
 
@@ -41,7 +41,7 @@ class SkillCompatibilityEvaluator(
 
                 if (!isBuiltinLinuxCommand && !isRegisteredInTaiXu) {
                     missingTools.add(tool)
-                    notes.add("缺少前置工具依赖: `$tool`（可在沙箱内通过 apt 安装或在工具中心配置对应 Recipe）")
+                    notes.add("Missing prerequisite Tool dependency: `$tool` (install it in the Sandbox via apt or configure the matching Recipe in the Tool Center)")
                 }
             }
         }
@@ -54,7 +54,7 @@ class SkillCompatibilityEvaluator(
         }
 
         if (level == CompatibilityLevel.COMPATIBLE) {
-            notes.add("与当前太墟沙箱 (Debian arm64-v8a) 完全兼容，所有前置依赖均已就绪。")
+            notes.add("Fully compatible with the current TaiXu Sandbox (Debian arm64-v8a); all prerequisites are ready.")
         }
 
         return SkillCompatibilityResult(

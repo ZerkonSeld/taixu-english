@@ -17,7 +17,7 @@ class GuiActionDeadline(
 
     private var dispatched: Boolean = false
 
-    class Expired(val dispatched: Boolean) : RuntimeException("GUI 操作已超过单次调用截止时间")
+    class Expired(val dispatched: Boolean) : RuntimeException("GUI operation exceeded the per-call deadline")
 
     fun permits(): Boolean {
         if (expired) return false

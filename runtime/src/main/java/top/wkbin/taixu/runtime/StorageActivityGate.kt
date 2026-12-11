@@ -8,7 +8,7 @@ internal class StorageActivityGate {
 
     suspend fun <T> activity(block: suspend () -> T): T {
         synchronized(monitor) {
-            check(!cleaning) { "正在清理存储，请稍后再启动任务" }
+            check(!cleaning) { "Cleaning storage; please start the Task later" }
             active++
         }
         try { return block() } finally { synchronized(monitor) { active-- } }
@@ -16,7 +16,7 @@ internal class StorageActivityGate {
 
     suspend fun <T> cleanup(block: suspend () -> T): T {
         synchronized(monitor) {
-            check(!cleaning && active == 0) { "有命令或构建正在运行，请结束后再清理" }
+            check(!cleaning && active == 0) { "A command or Build is running; clean up after it ends" }
             cleaning = true
         }
         try { return block() } finally { synchronized(monitor) { cleaning = false } }

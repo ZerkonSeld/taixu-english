@@ -33,8 +33,8 @@ internal class WebChatRunTracker(
     /** Reserves correlation before admission, so duplicate IDs cannot dispatch a second input. */
     suspend fun submit(sessionId: String, requestId: String, admit: suspend () -> WebChatInputReceipt): WebChatInputReceipt {
         val run = synchronized(lock) {
-            check(enabled) { "Web 服务已停止" }
-            require(requestId !in runs) { "任务 ID 已在使用" }
+            check(enabled) { "Web service stopped" }
+            require(requestId !in runs) { "Task ID already in use" }
             Run(sessionId).also { runs[requestId] = it }
         }
         try {

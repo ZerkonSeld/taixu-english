@@ -87,7 +87,7 @@ internal object PhoneSelfCheckTargetRegistry {
     }
 
     fun openTicket(runId: String, fullMode: Boolean): Ticket {
-        require(PhoneSelfCheckContract.validRunId(runId)) { "无效的自检 runId" }
+        require(PhoneSelfCheckContract.validRunId(runId)) { "Invalid self-check runId" }
         val previous: Ticket?
         val created = Ticket(runId, fullMode)
         synchronized(lock) {

@@ -87,7 +87,7 @@ class PhoneSkillScriptReplay(
         val traces = mutableListOf<ReplayStepTrace>()
         val handoffNotes = mutableListOf<String>()
         appVersionDrifts.forEach { drift ->
-            handoffNotes += "检测到应用版本变化（${drift.summary()}），若页面改版将由视觉模型接力。"
+            handoffNotes += "App version change detected (${drift.summary()}); if the page was redesigned, the vision model will take over."
         }
         var completed = 0
 
@@ -128,7 +128,7 @@ class PhoneSkillScriptReplay(
             val stepNum = idx + 1
             val desc = describeStep(step)
             if (!host.isSafeToContinue()) {
-                val msg = "第 $stepNum 步前任务状态失效或人工介入，终止回放：$desc"
+                val msg = "Task state invalid or manual intervention before step $stepNum; replay terminated: $desc"
                 traces += ReplayStepTrace(stepNum, desc, completed = false, detail = msg)
                 return finish(ReplayOutcome.STOPPED, stepNum, msg)
             }
@@ -166,17 +166,17 @@ class PhoneSkillScriptReplay(
                         resolvedNode = node
                     }
                     is PhoneSkillPostconditions.SelectorMatch.Ambiguous -> {
-                        val msg = "第 $stepNum 步控件不唯一（命中 ${match.candidates.size} 个匹配项）：${targetSelector.describe()}"
+                        val msg = "Step $stepNum widget is not unique (${match.candidates.size} matches): ${targetSelector.describe()}"
                         traces += ReplayStepTrace(stepNum, desc, completed = false, autoDismissedLabels = dismissed, detail = msg)
                         return finish(ReplayOutcome.AMBIGUOUS, stepNum, msg)
                     }
                     PhoneSkillPostconditions.SelectorMatch.NotFound -> {
                         if (step.optional) {
-                            traces += ReplayStepTrace(stepNum, desc, completed = true, skippedOptional = true, autoDismissedLabels = dismissed, detail = "可选步骤未出现，已跳过")
+                            traces += ReplayStepTrace(stepNum, desc, completed = true, skippedOptional = true, autoDismissedLabels = dismissed, detail = "Optional step did not appear; skipped")
                             completed++
                             continue
                         }
-                        val msg = "第 $stepNum 步找不到控件（界面可能已改版）：${targetSelector.describe()}"
+                        val msg = "Step $stepNum widget not found (the UI may have been redesigned): ${targetSelector.describe()}"
                         traces += ReplayStepTrace(stepNum, desc, completed = false, autoDismissedLabels = dismissed, detail = msg)
                         return finish(ReplayOutcome.NOT_FOUND, stepNum, msg)
                     }
@@ -190,7 +190,7 @@ class PhoneSkillScriptReplay(
                     completed++
                     continue
                 }
-                val msg = "第 $stepNum 步执行失败：${dispatchOutcome.second}"
+                val msg = "Step $stepNum failed: ${dispatchOutcome.second}"
                 traces += ReplayStepTrace(stepNum, desc, completed = false, autoDismissedLabels = dismissed, detail = msg)
                 return finish(ReplayOutcome.EXECUTION_FAILED, stepNum, msg)
             }
@@ -204,18 +204,18 @@ class PhoneSkillScriptReplay(
             val expectMet = awaitPostcondition(step.expect, step.timeoutMs, before, host, dismissed)
             if (!expectMet) {
                 if (step.optional) {
-                    traces += ReplayStepTrace(stepNum, desc, completed = true, skippedOptional = true, autoDismissedLabels = dismissed, detail = "可选步骤后置条件未触发，继续")
+                    traces += ReplayStepTrace(stepNum, desc, completed = true, skippedOptional = true, autoDismissedLabels = dismissed, detail = "Optional step post-condition not triggered; continuing")
                     completed++
                     continue
                 }
-                val msg = "第 $stepNum 步后置校验超时未满足（界面状态未按预期变化）"
+                val msg = "Step $stepNum post-check timed out unmet (UI state did not change as expected)"
                 traces += ReplayStepTrace(stepNum, desc, completed = false, autoDismissedLabels = dismissed, detail = msg)
                 return finish(ReplayOutcome.EXPECT_FAILED, stepNum, msg)
             }
 
             completed++
             traces += ReplayStepTrace(stepNum, desc, completed = true, autoDismissedLabels = dismissed)
-            handoffNotes += "$stepNum. [脚本回放] $desc：已完成校验"
+            handoffNotes += "$stepNum. [Script replay] $desc: verified"
         }
 
         return finish(ReplayOutcome.DONE)
@@ -264,24 +264,24 @@ class PhoneSkillScriptReplay(
     ): Pair<Boolean, String> = when (val act = step.action) {
         is SkillStepAction.Launch -> {
             val ok = host.launchApp(act.packageName)
-            ok to if (ok) "启动 ${act.packageName}" else "启动失败 ${act.packageName}"
+            ok to if (ok) "Launch ${act.packageName}" else "Launch failed ${act.packageName}"
         }
         is SkillStepAction.Tap -> {
-            val n = node ?: return false to "未解析到点击目标"
+            val n = node ?: return false to "Tap target not resolved"
             host.tapPixels(n.centerX, n.centerY, longPress = act.longPress, doubleTap = act.doubleTap)
         }
         is SkillStepAction.TypeText -> {
-            val text = step.boundText ?: return false to "缺少输入参数值"
+            val text = step.boundText ?: return false to "Missing input parameter value"
             if (node != null) {
                 val tap = host.tapPixels(node.centerX, node.centerY)
-                if (!tap.first) return false to "聚焦输入框失败：${tap.second}"
+                if (!tap.first) return false to "Failed to focus input field: ${tap.second}"
                 host.waitMs(180L)
             }
             host.setText(text)
         }
         is SkillStepAction.Key -> host.pressKey(act.key)
         is SkillStepAction.Swipe -> {
-            val (w, h) = size ?: return false to "未知屏幕尺寸，无法换算滑动坐标"
+            val (w, h) = size ?: return false to "Unknown screen size; cannot convert swipe coordinates"
             host.swipeRelative(
                 phoneAgentPoint(act.x1, w),
                 phoneAgentPoint(act.y1, h),
@@ -289,7 +289,7 @@ class PhoneSkillScriptReplay(
                 phoneAgentPoint(act.y2, h),
             )
         }
-        is SkillStepAction.Wait -> true to "等待 ${act.durationMs}ms"
+        is SkillStepAction.Wait -> true to "Wait ${act.durationMs}ms"
     }
 
     private suspend fun awaitPostcondition(
@@ -329,21 +329,21 @@ class PhoneSkillScriptReplay(
     private fun checkNodeSafety(node: GuiNode): String? {
         val label = node.text.ifBlank { node.contentDesc }
         GuiSafetyRules.detectSensitiveConfirmWord(label, node.resourceId)?.let { word ->
-            return "回放安全拦截：目标涉及敏感确认词「$word」，需转交人工或模型确认"
+            return "Replay safety block: target involves sensitive confirmation word \"$word\"; must be handed to a human or the model to confirm"
         }
         if (GuiSafetyRules.isSecretField(label, node.resourceId, node.className)) {
-            return "回放安全拦截：目标涉及密码/验证码敏感输入字段"
+            return "Replay safety block: target involves a sensitive password/verification code input field"
         }
         return null
     }
 
     private fun describeStep(step: BoundSkillStep): String = when (val act = step.action) {
-        is SkillStepAction.Launch -> "打开应用 ${act.packageName}"
-        is SkillStepAction.Tap -> "点击 ${act.selector.describe()}"
-        is SkillStepAction.TypeText -> "向 ${act.selector?.describe() ?: "当前焦点"} 填入参数 ${act.paramName}"
-        is SkillStepAction.Key -> "按键 ${act.key}"
-        is SkillStepAction.Swipe -> "滑动 (${act.x1},${act.y1})→(${act.x2},${act.y2})"
-        is SkillStepAction.Wait -> "等待 ${act.durationMs}ms"
+        is SkillStepAction.Launch -> "Open app ${act.packageName}"
+        is SkillStepAction.Tap -> "Tap ${act.selector.describe()}"
+        is SkillStepAction.TypeText -> "Fill parameter ${act.paramName} into ${act.selector?.describe() ?: "current focus"}"
+        is SkillStepAction.Key -> "Key ${act.key}"
+        is SkillStepAction.Swipe -> "Swipe (${act.x1},${act.y1})→(${act.x2},${act.y2})"
+        is SkillStepAction.Wait -> "Wait ${act.durationMs}ms"
     }
 
     companion object {

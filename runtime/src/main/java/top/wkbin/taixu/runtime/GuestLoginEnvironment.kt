@@ -36,13 +36,13 @@ object GuestLoginEnvironment {
             export LANG=C.UTF-8
             export PATH=$path
             export HOME=/root
-            # proot-distro v5.10.3+: Firefox PRoot 兼容环境变量
+            # proot-distro v5.10.3+: Firefox PRoot compatibility environment variables
             export MOZ_FAKE_NO_SANDBOX=1
             export MOZ_SHM_NO_SEALS=1
-            # HostBridge — 沙箱通过 localhost HTTP 桥接触发宿主侧操作
+            # HostBridge — Sandbox triggers Host-side actions via a localhost HTTP bridge
             export TAIXU_BRIDGE_URL="http://127.0.0.1:7980"
             export TAIXU_BRIDGE_PORT=7980
-            # Android 二进制参考路径（用 taixu-android-exec 包装器执行）
+            # Android binary reference paths (run via the taixu-android-exec wrapper)
             export ANDROID_BIN_PATH="/system/bin:/system/xbin"
             export ANDROID_LIB_PATH="/system/lib64:/system/lib:/vendor/lib64:/vendor/lib"
             """.trimIndent() + "\n"

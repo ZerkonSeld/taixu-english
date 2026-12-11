@@ -33,22 +33,22 @@ class BundledRootfsProvisioner(
         val distroId = distribution.id.lowercase().trim()
         val direct = lookupDirect(distroId)
         if (direct != null) {
-            onStage("校验内置 RootFS 完整性")
+            onStage("Verifying built-in RootFS integrity")
             val result = verifyAndImportDirect(distroId, direct, onStage)
             if (result.errorOrNull() == null) return result
             logger.w("Direct bundled rootfs unusable for $distroId, falling back to OCI: ${result.errorOrNull()?.message}")
-            onStage("内置包不可用，回退 OCI 镜像下载")
+            onStage("Built-in package unavailable, falling back to OCI image download")
         } else {
             val bundled = lookup(distroId)
             if (bundled != null) {
-                onStage("校验内置 RootFS 完整性")
+                onStage("Verifying built-in RootFS integrity")
                 val result = verifyAndImport(distroId, bundled, onStage)
                 bundled.archive.delete()
                 if (result.errorOrNull() == null) return result
                 logger.w("Bundled rootfs unusable for $distroId, falling back to OCI: ${result.errorOrNull()?.message}")
-                onStage("内置包不可用，回退 OCI 镜像下载")
+                onStage("Built-in package unavailable, falling back to OCI image download")
             } else {
-                onStage("正在从镜像源下载 RootFS")
+                onStage("Downloading RootFS from mirror")
             }
         }
         return rootfsInstaller.installOci(distribution, route, onProgress)
@@ -79,10 +79,10 @@ class BundledRootfsProvisioner(
         }
         if (!verified) {
             return AppResult.Failure(
-                AppError(ErrorCode.INSTALLATION_FAILED, "内置 RootFS 完整性校验失败：归档长度或 SHA-256 与清单不一致"),
+                AppError(ErrorCode.INSTALLATION_FAILED, "Built-in RootFS integrity check failed: archive length or SHA-256 doesn't match the manifest"),
             )
         }
-        onStage(if (direct.openSeekable != null) "并发解压并安装内置 RootFS" else "流式解压并安装内置 RootFS")
+        onStage(if (direct.openSeekable != null) "Extracting and installing built-in RootFS concurrently" else "Stream-extracting and installing built-in RootFS")
         return rootfsInstaller.importDirectArchive(distroId, direct)
     }
 
@@ -104,10 +104,10 @@ class BundledRootfsProvisioner(
         val actual = runCatching { sha256Hex(bundled.archive) }.getOrNull()
         if (actual == null || expected.length != 64 || actual != expected) {
             return AppResult.Failure(
-                AppError(ErrorCode.INSTALLATION_FAILED, "内置 RootFS 完整性校验失败：归档 SHA-256 与清单不一致"),
+                AppError(ErrorCode.INSTALLATION_FAILED, "Built-in RootFS integrity check failed: archive SHA-256 doesn't match the manifest"),
             )
         }
-        onStage("解压并安装内置 RootFS")
+        onStage("Extracting and installing built-in RootFS")
         return rootfsInstaller.importArchive(
             distroId,
             bundled.archive,

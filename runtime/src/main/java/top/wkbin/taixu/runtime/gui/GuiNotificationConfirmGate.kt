@@ -119,9 +119,9 @@ class GuiNotificationConfirmGate(
                     val iconRes = appContext.applicationInfo.icon.takeIf { it != 0 }
                         ?: android.R.drawable.ic_dialog_alert
                     val term = verdict.matchedTerm?.take(24).orEmpty()
-                    val title = if (term.isNotEmpty()) "太墟 GUI 安全确认 · $term" else "太墟 GUI 安全确认"
-                    val targetPkg = packageName?.takeIf { it.isNotBlank() } ?: "当前应用"
-                    val body = "${verdict.reason}（目标：$targetPkg，30 秒未确认自动拒绝）"
+                    val title = if (term.isNotEmpty()) "TaiXu GUI safety confirmation · $term" else "TaiXu GUI safety confirmation"
+                    val targetPkg = packageName?.takeIf { it.isNotBlank() } ?: "Current app"
+                    val body = "${verdict.reason} (target: $targetPkg, auto-denied if not confirmed within 30 seconds)"
 
                     val builder = buildNotificationBuilder(nm)
                         .setSmallIcon(iconRes)
@@ -135,7 +135,7 @@ class GuiNotificationConfirmGate(
                         .setPublicVersion(
                             buildNotificationBuilder(nm)
                                 .setSmallIcon(iconRes)
-                                .setContentTitle("太墟请求执行敏感界面操作")
+                                .setContentTitle("TaiXu requests to perform a sensitive UI operation")
                                 .build(),
                         )
                         .setDeleteIntent(broadcastIntent(CHOICE_DENY, 7))
@@ -143,15 +143,15 @@ class GuiNotificationConfirmGate(
                         builder.setTimeoutAfter(effectiveTimeout)
                     }
                     builder.addAction(
-                        Notification.Action.Builder(null, "允许一次", broadcastIntent(CHOICE_ALLOW, 0)).build(),
+                        Notification.Action.Builder(null, "Allow once", broadcastIntent(CHOICE_ALLOW, 0)).build(),
                     )
                     if (allowRound) {
                         builder.addAction(
-                            Notification.Action.Builder(null, "本轮允许", broadcastIntent(CHOICE_ROUND, 1)).build(),
+                            Notification.Action.Builder(null, "Allow this round", broadcastIntent(CHOICE_ROUND, 1)).build(),
                         )
                     }
                     builder.addAction(
-                        Notification.Action.Builder(null, "拒绝", broadcastIntent(CHOICE_DENY, 2)).build(),
+                        Notification.Action.Builder(null, "Reject", broadcastIntent(CHOICE_DENY, 2)).build(),
                     )
                     nm.notify(TAG, notificationId, builder.build())
                 } catch (_: Throwable) {
@@ -179,8 +179,8 @@ class GuiNotificationConfirmGate(
     private fun ensureChannel(nm: NotificationManager) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_CONFIRM, "GUI 安全确认", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "太墟执行敏感手机界面点击前弹出确认横幅"
+            NotificationChannel(CHANNEL_CONFIRM, "GUI safety confirmation", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Confirmation banner shown before TaiXu performs sensitive phone UI taps"
                 setShowBadge(false)
             },
         )

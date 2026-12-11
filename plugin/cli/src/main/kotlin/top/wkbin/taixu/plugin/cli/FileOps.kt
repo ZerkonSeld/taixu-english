@@ -21,7 +21,7 @@ internal object FileOps {
         while (true) {
             val count = it.read(buffer)
             if (count < 0) break
-            require(output.size().toLong() + count <= maxBytes) { "$label 超过大小限制" }
+            require(output.size().toLong() + count <= maxBytes) { "$label exceeds size limit" }
             output.write(buffer, 0, count)
         }
         output.toByteArray()
@@ -33,7 +33,7 @@ internal object FileOps {
             .onUnmappableCharacter(CodingErrorAction.REPORT)
             .decode(ByteBuffer.wrap(bytes)).toString()
     } catch (failure: CharacterCodingException) {
-        throw IllegalArgumentException("manifest.json 不是有效的 UTF-8", failure)
+        throw IllegalArgumentException("manifest.json is not valid UTF-8", failure)
     }
 
     fun sha256(file: Path): String {
@@ -51,7 +51,7 @@ internal object FileOps {
 
     fun writeAtomically(file: Path, bytes: ByteArray) {
         val target = file.toAbsolutePath().normalize()
-        val parent = requireNotNull(target.parent) { "无法确定目标目录：$target" }
+        val parent = requireNotNull(target.parent) { "Unable to determine target directory: $target" }
         Files.createDirectories(parent)
         val temporary = Files.createTempFile(parent, ".taixu-plugin-", ".tmp")
         try {

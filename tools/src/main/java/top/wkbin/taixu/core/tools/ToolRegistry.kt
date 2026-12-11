@@ -81,8 +81,8 @@ class ToolRegistry(
 
     suspend fun updateSigned(request: SignedRegistryRequest): AppResult<Int> = withContext(Dispatchers.IO) {
         try {
-            require(request.manifestUrl.startsWith("https://", ignoreCase = true)) { "工具清单必须使用 HTTPS" }
-            require(request.signatureUrl.startsWith("https://", ignoreCase = true)) { "签名地址必须使用 HTTPS" }
+            require(request.manifestUrl.startsWith("https://", ignoreCase = true)) { "Tool manifest must use HTTPS" }
+            require(request.signatureUrl.startsWith("https://", ignoreCase = true)) { "Signature URL must use HTTPS" }
 
             val publicKeyBase64 = effectivePublicKey(request)
             // 信任锚说明：官方内置清单（assets/registry/tools.json）在构建期随 APK 分发、运行时只读，
@@ -99,8 +99,8 @@ class ToolRegistry(
             val signatureBytes = decodeSignature(download(request.signatureUrl))
             verifySignature(manifestBytes, signatureBytes, publicKeyBase64)
             val manifests = parseAndValidate(manifestBytes.toString(Charsets.UTF_8))
-            val parent = persistedFile.parentFile ?: error("无法创建 Registry 目录")
-            check(parent.exists() || parent.mkdirs()) { "无法创建 Registry 目录" }
+            val parent = persistedFile.parentFile ?: error("Unable to create Registry directory")
+            check(parent.exists() || parent.mkdirs()) { "Unable to create Registry directory" }
             val staging = File(parent, "tools.json.part")
             staging.writeBytes(manifestBytes)
             commitPersistedRegistry(staging)
@@ -109,7 +109,7 @@ class ToolRegistry(
             AppResult.Failure(
                 AppError(
                     code = if (throwable is SecurityException) ErrorCode.SECURITY else ErrorCode.NETWORK,
-                    message = "工具清单更新失败：${throwable.message ?: "未知错误"}",
+                    message = "Tool manifest update failed: ${throwable.message ?: "unknown error"}",
                     cause = throwable,
                 ),
             )
@@ -125,7 +125,7 @@ class ToolRegistry(
         if (PINNED_REGISTRY_KEY_BASE64.isNotBlank()) {
             return PINNED_REGISTRY_KEY_BASE64
         }
-        require(request.publicKeyBase64.isNotBlank()) { "未配置签名公钥" }
+        require(request.publicKeyBase64.isNotBlank()) { "Signing public key not configured" }
         return request.publicKeyBase64
     }
 
@@ -149,7 +149,7 @@ class ToolRegistry(
             if (ProotWebPackagePreflight.required(manifest)) {
                 val operation = currentCoroutineContext()
                 ProotWebPackagePreflight.preview(context.cacheDir, manifest,
-                    { context.contentResolver.openInputStream(uri) ?: error("无法读取插件包") }, { operation.ensureActive() })
+                    { context.contentResolver.openInputStream(uri) ?: error("Unable to read Plugin package") }, { operation.ensureActive() })
             }
             AppResult.Success(
                 LocalPluginPreview(
@@ -160,7 +160,7 @@ class ToolRegistry(
             )
         } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
         catch (throwable: Throwable) {
-            AppResult.Failure(AppError(ErrorCode.SECURITY, "本地插件预览失败：${throwable.message ?: "未知错误"}", throwable))
+            AppResult.Failure(AppError(ErrorCode.SECURITY, "Local Plugin preview failed: ${throwable.message ?: "unknown error"}", throwable))
         }
     }
 
@@ -179,15 +179,15 @@ class ToolRegistry(
                 while (entries.hasMoreElements()) {
                     currentCoroutineContext().ensureActive()
                     val entry = entries.nextElement()
-                    require(++entryCount <= if (execution == "WEB") WebPluginPackagePolicy.MAX_ARCHIVE_ENTRIES else LocalPluginArchive.MAX_ENTRIES) { "插件包条目过多" }
+                    require(++entryCount <= if (execution == "WEB") WebPluginPackagePolicy.MAX_ARCHIVE_ENTRIES else LocalPluginArchive.MAX_ENTRIES) { "Too many entries in Plugin package" }
                     val name = validatePluginEntryName(entry.name)
                     if (name == "manifest.json" && !entry.isDirectory) {
-                        require(manifestEntry == null) { "插件包包含重复的 manifest.json" }
+                        require(manifestEntry == null) { "Plugin package contains a duplicate manifest.json" }
                         manifestEntry = entry
                     }
                 }
-                val entry = manifestEntry ?: error("插件包缺少 manifest.json")
-                require(entry.size < 0L || entry.size <= MAX_MANIFEST_BYTES) { "manifest.json 过大" }
+                val entry = manifestEntry ?: error("Plugin package is missing manifest.json")
+                require(entry.size < 0L || entry.size <= MAX_MANIFEST_BYTES) { "manifest.json is too large" }
                 return zip.getInputStream(entry).use(::readManifestText)
             }
         }
@@ -198,7 +198,7 @@ class ToolRegistry(
         return context.contentResolver.openInputStream(uri)?.use { LocalPluginArchive.inspect(it,
             checkCancellation = { operation.ensureActive() },
             maximumBytes = if (execution == "WEB") WebPluginPackagePolicy.MAX_ARCHIVE_BYTES else LocalPluginArchive.MAX_BYTES,
-            maximumEntries = if (execution == "WEB") WebPluginPackagePolicy.MAX_ARCHIVE_ENTRIES else LocalPluginArchive.MAX_ENTRIES) } ?: error("无法读取插件包")
+            maximumEntries = if (execution == "WEB") WebPluginPackagePolicy.MAX_ARCHIVE_ENTRIES else LocalPluginArchive.MAX_ENTRIES) } ?: error("Unable to read Plugin package")
     }
 
     private fun validatePluginEntryName(rawName: String) = LocalPluginArchive.entryName(rawName)
@@ -212,7 +212,7 @@ class ToolRegistry(
     ): AppResult<ToolManifest> = withContext(Dispatchers.IO) {
         try {
             AppResult.Success(localStore.import(
-                input = { context.contentResolver.openInputStream(uri) ?: error("无法读取插件包") },
+                input = { context.contentResolver.openInputStream(uri) ?: error("Unable to read Plugin package") },
                 total = queryDocumentSize(uri), expected = expected,
                 validateCandidate = { requireExecution(it, execution); validateCandidate(it) }, progress = onProgress,
                 maximumBytes = if (execution == "WEB") WebPluginPackagePolicy.MAX_ARCHIVE_BYTES else LocalPluginArchive.MAX_BYTES,
@@ -220,7 +220,7 @@ class ToolRegistry(
             ))
         } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
         catch (failure: Exception) {
-            AppResult.Failure(AppError(ErrorCode.SECURITY, "本地插件导入失败：${failure.message.orEmpty()}", failure))
+            AppResult.Failure(AppError(ErrorCode.SECURITY, "Local Plugin import failed: ${failure.message.orEmpty()}", failure))
         }
     }
 
@@ -229,24 +229,24 @@ class ToolRegistry(
     private fun requireExecution(manifest: ToolManifest, execution: String) {
         require(execution in setOf("PROCESS", "WEB"))
         require((if (WebPluginPackagePolicy.isWeb(manifest)) "WEB" else "PROCESS") == execution) {
-            "请从对应的 Web 插件或进程工具入口导入此包"
+            "Please import this package from the corresponding Web Plugin or process Tool entry"
         }
     }
 
     private fun validateCandidate(candidate: ToolManifest) {
         val previous = loadAll()
-        if (WebPluginPackagePolicy.isWeb(candidate)) require(candidate.id !in REMOVED_TOOL_IDS) { "此工具标识不能用于 Web 插件" }
+        if (WebPluginPackagePolicy.isWeb(candidate)) require(candidate.id !in REMOVED_TOOL_IDS) { "This Tool identifier can't be used for a Web Plugin" }
         val sameTool = previous.find { it.id == candidate.id }
         if (candidate.schemaVersion == 2) {
-            require(sameTool?.source != "REMOTE") { "v2 包不能覆盖内置或在线工具身份" }
-            require(sameTool?.plugin?.id?.let { it == candidate.plugin!!.id } != false) { "更新不能更换插件身份" }
-            require(sameTool == null || WebPluginPackagePolicy.isWeb(sameTool) == WebPluginPackagePolicy.isWeb(candidate)) { "更新不能更换执行形态" }
+            require(sameTool?.source != "REMOTE") { "v2 packages can't override built-in or online Tool identities" }
+            require(sameTool?.plugin?.id?.let { it == candidate.plugin!!.id } != false) { "Updates can't change the Plugin identity" }
+            require(sameTool == null || WebPluginPackagePolicy.isWeb(sameTool) == WebPluginPackagePolicy.isWeb(candidate)) { "Updates can't change the execution form" }
             if (WebPluginPackagePolicy.isWeb(candidate) && sameTool != null) {
-                require(candidate.version == sameTool.version || SemanticVersion.parse(candidate.version)!! > SemanticVersion.parse(sameTool.version)!!) { "Web 插件版本必须递增" }
+                require(candidate.version == sameTool.version || SemanticVersion.parse(candidate.version)!! > SemanticVersion.parse(sameTool.version)!!) { "Web Plugin version must increase" }
             }
-        } else require(sameTool?.plugin == null) { "不能用 v1 覆盖 v2 插件身份" }
+        } else require(sameTool?.plugin == null) { "Can't override a v2 Plugin identity with v1" }
         require(previous.none { it.id != candidate.id && PluginPackageProtocol.identity(it) == PluginPackageProtocol.identity(candidate) }) {
-            "插件身份已被其他包占用"
+            "Plugin identity is already used by another package"
         }
     }
 
@@ -267,11 +267,11 @@ class ToolRegistry(
         val response = httpClient.newCall(Request.Builder().url(url).build()).execute()
         response.use {
             if (!it.request.url.isHttps) {
-                throw RegistrySecurityException("工具清单请求被重定向到非 HTTPS 地址")
+                throw RegistrySecurityException("Tool manifest request was redirected to a non-HTTPS URL")
             }
             check(it.isSuccessful) { "HTTP ${it.code}" }
             val body = it.body
-            check(body.contentLength() <= MAX_REGISTRY_BYTES) { "工具清单超过大小限制" }
+            check(body.contentLength() <= MAX_REGISTRY_BYTES) { "Tool manifest exceeds the size limit" }
             val output = ByteArrayOutputStream(minOf(body.contentLength().coerceAtLeast(0), MAX_REGISTRY_BYTES).toInt())
             body.byteStream().use { input ->
                 val buffer = ByteArray(16 * 1024)
@@ -279,7 +279,7 @@ class ToolRegistry(
                     val read = input.read(buffer)
                     if (read < 0) break
                     if (output.size() + read > MAX_REGISTRY_BYTES) {
-                        throw IllegalStateException("工具清单超过大小限制")
+                        throw IllegalStateException("Tool manifest exceeds the size limit")
                     }
                     output.write(buffer, 0, read)
                 }
@@ -300,8 +300,8 @@ class ToolRegistry(
     ) {
         val valid = runCatching {
             PluginSignatureVerifier.verify(payload, signatureBytes, Base64.decode(publicKeyBase64, Base64.DEFAULT))
-        }.getOrElse { throw RegistrySecurityException("工具清单公钥或签名格式无效", it) }
-        if (!valid) throw RegistrySecurityException("工具清单签名校验失败")
+        }.getOrElse { throw RegistrySecurityException("Tool manifest public key or signature format is invalid", it) }
+        if (!valid) throw RegistrySecurityException("Tool manifest signature verification failed")
     }
 
     private class RegistrySecurityException(
@@ -314,8 +314,8 @@ class ToolRegistry(
             json.decodeFromString<List<ToolManifest>>(text)
         }.getOrElse {
             val document = json.decodeFromString<ToolRegistryDocument>(text)
-            require(document.schemaVersion == 1) { "不支持的 Registry Schema：${document.schemaVersion}" }
-            require(document.version > 0) { "Registry 版本必须为正数" }
+            require(document.schemaVersion == 1) { "Unsupported Registry Schema: ${document.schemaVersion}" }
+            require(document.version > 0) { "Registry version must be positive" }
             document.tools
         }
         return ToolManifestValidator.validateAll(manifests)
@@ -335,7 +335,7 @@ class ToolRegistry(
                 persistedFile.toPath(),
                 StandardCopyOption.REPLACE_EXISTING,
             )
-        }.getOrElse { throw IllegalStateException("无法提交工具清单", it) }
+        }.getOrElse { throw IllegalStateException("Unable to commit Tool manifest", it) }
     }
 
     companion object {

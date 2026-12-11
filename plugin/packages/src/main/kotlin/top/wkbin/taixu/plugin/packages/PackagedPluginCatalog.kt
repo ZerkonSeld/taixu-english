@@ -17,7 +17,7 @@ data class PackagedPluginEntry(
 object PackagedPluginCatalog {
     fun create(manifests: List<ToolManifest>, installed: Map<String, String?>, states: Map<String, String>): List<PackagedPluginEntry> {
         val descriptors = manifests.map(PluginPackageProtocol::descriptor)
-        require(descriptors.map { it.id }.distinct().size == descriptors.size) { "插件目录身份冲突" }
+        require(descriptors.map { it.id }.distinct().size == descriptors.size) { "Plugin catalog identity conflict" }
         return manifests.zip(descriptors).map { (manifest, descriptor) ->
             PackagedPluginEntry(descriptor, manifest.id, manifest.name, manifest.source, installed[manifest.id],
                 states[manifest.id] ?: "AVAILABLE", manifest)

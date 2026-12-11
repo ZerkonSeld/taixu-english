@@ -24,15 +24,15 @@ internal suspend fun resolveStorageMounts(
     val sharedEnabled = settingsDataStore.mountSharedStorageEnabled.first()
     val sharedDir = File("/storage/emulated/0")
     if (sharedEnabled && sharedDir.isDirectory && sharedDir.canRead()) {
-        add(StorageMountBinding("system-shared", "共享存储", "/storage/emulated/0", "/sdcard", true, true))
+        add(StorageMountBinding("system-shared", "Shared storage", "/storage/emulated/0", "/sdcard", true, true))
     }
     val downloadDir = File("/storage/emulated/0/Download")
     if (!sharedEnabled && settingsDataStore.mountDownloadEnabled.first() && downloadDir.isDirectory && downloadDir.canRead()) {
-        add(StorageMountBinding("system-download", "下载", "/storage/emulated/0/Download", "/sdcard/Download", true, true))
+        add(StorageMountBinding("system-download", "Download", "/storage/emulated/0/Download", "/sdcard/Download", true, true))
     }
     val documentsDir = File("/storage/emulated/0/Documents")
     if (!sharedEnabled && settingsDataStore.mountDocumentsEnabled.first() && documentsDir.isDirectory && documentsDir.canRead()) {
-        add(StorageMountBinding("system-documents", "文档", "/storage/emulated/0/Documents", "/sdcard/Documents", true, true))
+        add(StorageMountBinding("system-documents", "Docs", "/storage/emulated/0/Documents", "/sdcard/Documents", true, true))
     }
     repository.bindings.first().forEach { binding ->
         if (!binding.enabled) return@forEach
@@ -40,7 +40,7 @@ internal suspend fun resolveStorageMounts(
         if (error == null) {
             add(binding)
         } else {
-            logger.w("忽略非法存储挂载绑定（请在存储挂载设置中删除后重建） id=${binding.id} " +
+            logger.w("Ignoring invalid storage mount binding (delete and recreate it in storage mount settings) id=${binding.id} " +
                 "host=${binding.hostPath} guest=${binding.guestPath}: $error")
         }
     }

@@ -35,21 +35,21 @@ class LocalPluginPayloadManager(
     fun prepare(toolId: String, distroId: String, version: String? = null, integrity: Map<String, String>? = null): Flow<LocalPluginPreparationEvent> = flow {
         val source = registry.localPayloadRoot(toolId, version)?.takeIf { it.isDirectory }
         if (source == null) {
-            require(integrity == null) { "v2 插件 payload 不存在" }
+            require(integrity == null) { "v2 Plugin payload does not exist" }
             emit(LocalPluginPreparationEvent.Ready(null))
             return@flow
         }
         val importsRoot = File(pathManager.taixuRootDir(distroId), "imports").apply { mkdirs() }
         val target = File(importsRoot, toolId)
         val canonicalRoot = importsRoot.canonicalFile
-        require(target.canonicalFile.toPath().startsWith(canonicalRoot.toPath())) { "非法插件 ID：$toolId" }
+        require(target.canonicalFile.toPath().startsWith(canonicalRoot.toPath())) { "Invalid Plugin ID: $toolId" }
         target.deleteRecursively()
 
         val sourceFiles = source.walkTopDown().onEach {
-            require(!java.nio.file.Files.isSymbolicLink(it.toPath())) { "payload 不能包含符号链接" }
+            require(!java.nio.file.Files.isSymbolicLink(it.toPath())) { "payload must not contain symbolic links" }
         }.filter { it.isFile }.take(LocalPluginArchive.MAX_ENTRIES + 1).toList()
         require(sourceFiles.size < LocalPluginArchive.MAX_ENTRIES)
-        require(integrity == null || sourceFiles.map { it.relativeTo(source).invariantSeparatorsPath }.toSet() == integrity.keys) { "payload 文件集合已变化" }
+        require(integrity == null || sourceFiles.map { it.relativeTo(source).invariantSeparatorsPath }.toSet() == integrity.keys) { "payload file set has changed" }
         val totalBytes = sourceFiles.sumOf { it.length() }
         var copiedBytes = 0L
         var nextProgressReport = 0L
@@ -77,7 +77,7 @@ class LocalPluginPayloadManager(
                         if (copiedBytes >= nextProgressReport || copiedBytes == totalBytes) {
                             emit(
                                 LocalPluginPreparationEvent.Copying(
-                                    message = "[COPY] 正在复制到沙盒目录：$relativePath · " +
+                                    message = "[COPY] Copying to Sandbox directory: $relativePath · " +
                                         "${formatBytes(copiedBytes)}/${formatBytes(totalBytes)}",
                                     bytesCopied = copiedBytes,
                                     totalBytes = totalBytes,
@@ -88,7 +88,7 @@ class LocalPluginPayloadManager(
                     }
                 }
             }
-            require(integrity == null || digest.digest().joinToString("") { "%02x".format(it) } == integrity[relativePath]) { "payload SHA-256 校验失败" }
+            require(integrity == null || digest.digest().joinToString("") { "%02x".format(it) } == integrity[relativePath]) { "payload SHA-256 verification failed" }
             targetFile.setReadable(true, false)
             if (integrity == null && targetFile.extension.equals("sh", ignoreCase = true)) {
                 normalizeShellScript(targetFile)

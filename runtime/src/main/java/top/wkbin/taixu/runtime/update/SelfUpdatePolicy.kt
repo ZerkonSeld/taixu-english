@@ -81,7 +81,7 @@ object SelfUpdatePolicy {
     fun normalizeDigest(value: String): String {
         val trimmed = value.trim()
         if (!SHA256_REGEX.matches(trimmed)) {
-            throw SelfUpdateException("invalidDigest", "SHA-256 校验值格式无效")
+            throw SelfUpdateException("invalidDigest", "Invalid SHA-256 checksum format")
         }
         return trimmed.lowercase(Locale.ROOT)
     }
@@ -100,11 +100,11 @@ object SelfUpdatePolicy {
         if (candidate.packageName != installed.packageName) {
             throw SelfUpdateException(
                 "packageMismatch",
-                "安装包包名不一致（${candidate.packageName} != ${installed.packageName}）",
+                "Package name mismatch (${candidate.packageName} != ${installed.packageName})",
             )
         }
         if (!sameSigner(candidate.signers, installed.signers)) {
-            throw SelfUpdateException("signatureMismatch", "安装包签名与当前太墟应用不一致，已拒绝安装")
+            throw SelfUpdateException("signatureMismatch", "Package signature does not match the current TaiXu app; installation refused")
         }
         val versionValid = if (allowSameVersion) {
             candidate.versionCode >= installed.versionCode
@@ -114,27 +114,27 @@ object SelfUpdatePolicy {
         if (!versionValid) {
             throw SelfUpdateException(
                 "notNewer",
-                "安装包版本 (${candidate.versionCode}) 不高于当前版本 (${installed.versionCode})，禁止降级安装",
+                "Package version (${candidate.versionCode}) is not higher than the current version (${installed.versionCode}); downgrade not allowed",
             )
         }
         if (expectedAbi != null && candidate.abis.isNotEmpty() && expectedAbi !in candidate.abis) {
             throw SelfUpdateException(
                 "unsupportedAbi",
-                "安装包不包含 $expectedAbi 原生库（包含：${candidate.abis.joinToString()}）",
+                "Package does not include $expectedAbi native libraries (includes: ${candidate.abis.joinToString()})",
             )
         }
         if (!expectedSha256.isNullOrBlank()) {
             val expected = normalizeDigest(expectedSha256)
             val actual = actualSha256?.let(::normalizeDigest)
             if (actual == null || actual != expected) {
-                throw SelfUpdateException("hashMismatch", "安装包 SHA-256 校验失败，文件可能已损坏或被篡改")
+                throw SelfUpdateException("hashMismatch", "Package SHA-256 verification failed; the file may be corrupted or tampered with")
             }
         }
     }
 
     fun copyAndHash(input: InputStream, output: OutputStream, expectedSize: Long): String {
         if (expectedSize !in 1L..MAX_APK_BYTES) {
-            throw SelfUpdateException("sizeMismatch", "安装包大小超出安全范围（$expectedSize 字节）")
+            throw SelfUpdateException("sizeMismatch", "Package size exceeds the safe range ($expectedSize bytes)")
         }
         val digest = MessageDigest.getInstance("SHA-256")
         val buffer = ByteArray(64 * 1024)
@@ -145,14 +145,14 @@ object SelfUpdatePolicy {
             if (read > 0) {
                 total += read
                 if (total > expectedSize) {
-                    throw SelfUpdateException("sizeMismatch", "安装包在写入过程中发生增长，已中止")
+                    throw SelfUpdateException("sizeMismatch", "Package grew while being written, aborted")
                 }
                 output.write(buffer, 0, read)
                 digest.update(buffer, 0, read)
             }
         }
         if (total != expectedSize) {
-            throw SelfUpdateException("sizeMismatch", "安装包不完整（预期 $expectedSize 字节，实际 $total 字节）")
+            throw SelfUpdateException("sizeMismatch", "Package incomplete (expected $expectedSize bytes, got $total bytes)")
         }
         return hex(digest.digest())
     }
@@ -174,12 +174,12 @@ object SelfUpdatePolicy {
             return true to null
         }
         val msg = when {
-            "INSTALL_FAILED_INSUFFICIENT_STORAGE" in text -> "设备存储空间不足"
-            "INSTALL_FAILED_UPDATE_INCOMPATIBLE" in text -> "签名不兼容，系统拒绝覆盖安装"
-            "INSTALL_FAILED_VERSION_DOWNGRADE" in text -> "版本号低于当前已安装版本"
-            "INSTALL_FAILED_USER_RESTRICTED" in text || "INSTALL_FAILED_VERIFICATION_FAILURE" in text -> "系统安装策略限制或被用户拒绝"
+            "INSTALL_FAILED_INSUFFICIENT_STORAGE" in text -> "Insufficient device storage"
+            "INSTALL_FAILED_UPDATE_INCOMPATIBLE" in text -> "Incompatible signature, system refused to install over it"
+            "INSTALL_FAILED_VERSION_DOWNGRADE" in text -> "Version is lower than the currently installed version"
+            "INSTALL_FAILED_USER_RESTRICTED" in text || "INSTALL_FAILED_VERIFICATION_FAILURE" in text -> "Restricted by system install policy or rejected by the user"
             text.isNotBlank() -> text.take(200)
-            else -> "安装器未返回成功回执（exit=$exitCode）"
+            else -> "Installer returned no success receipt (exit=$exitCode)"
         }
         return false to msg
     }

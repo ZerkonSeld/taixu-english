@@ -13,9 +13,9 @@ internal object WebChatRunProtocol {
     data class Failure(val status: Int, val message: String)
 
     fun failure(failure: Throwable): Failure = if (failure is IllegalArgumentException) {
-        Failure(400, failure.message ?: "会话操作失败")
+        Failure(400, failure.message ?: "Session operation failed")
     } else {
-        Failure(500, "会话操作失败")
+        Failure(500, "Session operation failed")
     }
 
     fun parse(body: JsonObject): Input {
@@ -23,9 +23,9 @@ internal object WebChatRunProtocol {
         val images = body["attachments"]?.jsonArray.orEmpty().mapNotNull { item ->
             item.jsonObject["dataUrl"]?.jsonPrimitive?.content?.takeIf { it.startsWith("data:image/") }
         }
-        require(text.isNotBlank() || images.isNotEmpty()) { "消息不能为空" }
+        require(text.isNotBlank() || images.isNotEmpty()) { "Message cannot be empty" }
         val modeId = body["inputMode"]?.jsonPrimitive?.content ?: WebChatInputMode.NEXT_RUN.id
-        val mode = requireNotNull(WebChatInputMode.entries.find { it.id == modeId }) { "未知输入模式" }
+        val mode = requireNotNull(WebChatInputMode.entries.find { it.id == modeId }) { "Unknown input mode" }
         return Input(text, images, mode)
     }
 

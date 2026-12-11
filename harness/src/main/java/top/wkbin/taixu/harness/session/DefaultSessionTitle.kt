@@ -14,7 +14,7 @@ import top.wkbin.taixu.harness.task.AgentStateMachine
 object DefaultSessionTitle {
     const val MAX_CHARS = 80
 
-    private val PLACEHOLDERS = setOf("新建会话", "新会话", "new session")
+    private val PLACEHOLDERS = setOf("New session", "New session", "new session")
 
     fun isPlaceholder(title: String): Boolean = title.trim().lowercase(Locale.ROOT) in PLACEHOLDERS
 
@@ -68,7 +68,7 @@ class QueuedInstructionRecorder(
 
     suspend fun record(sessionId: String, pending: PendingMessage) {
         val taskId = pending.taskId ?: return
-        val description = pending.text.ifBlank { "用户发送了 ${pending.imageUrls.size} 张图片" }
+        val description = pending.text.ifBlank { "User sent ${pending.imageUrls.size} images" }
         val title = DefaultSessionTitle.fromInstruction(description)
         tasks.createQueued(
             id = taskId,

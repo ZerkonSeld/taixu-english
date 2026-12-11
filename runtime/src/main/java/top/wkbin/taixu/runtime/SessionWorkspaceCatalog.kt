@@ -24,7 +24,7 @@ class SessionWorkspaceCatalog(private val servers: RemoteServerRepository,
     }.distinctUntilChanged().flatMapLatest { (id, profile) ->
         when {
             id == null -> localProjects().map { SessionWorkspaceCatalogState(it, loading = false) }
-            profile == null -> flowOf(SessionWorkspaceCatalogState(loading = false, error = "连接档案不可用", selectionId = id))
+            profile == null -> flowOf(SessionWorkspaceCatalogState(loading = false, error = "Connection profile unavailable", selectionId = id))
             else -> observeRemote(profile, id)
         }
     }
@@ -33,7 +33,7 @@ class SessionWorkspaceCatalog(private val servers: RemoteServerRepository,
     fun observeServer(serverId: String): Flow<SessionWorkspaceCatalogState> = servers.servers.map { profiles ->
         profiles.firstOrNull { it.id == serverId }
     }.distinctUntilChanged().flatMapLatest { profile ->
-        if (profile == null) flowOf(SessionWorkspaceCatalogState(loading = false, error = "服务器配置已移除", selectionId = serverId))
+        if (profile == null) flowOf(SessionWorkspaceCatalogState(loading = false, error = "Server configuration removed", selectionId = serverId))
         else observeRemote(profile, serverId)
     }
 
@@ -57,7 +57,7 @@ class SessionWorkspaceCatalog(private val servers: RemoteServerRepository,
                 emit(
                     SessionWorkspaceCatalogState(
                         loading = false,
-                        error = "无法读取服务器项目，请检查连接与工作目录；不会使用手机项目",
+                        error = "Unable to read server projects; check the connection and working directory. Phone projects will not be used",
                         server = profile,
                         selectionId = selectionId,
                     ),
@@ -69,20 +69,20 @@ class SessionWorkspaceCatalog(private val servers: RemoteServerRepository,
 
     fun validate(state: SessionWorkspaceCatalogState, workspace: String) {
         check(state.selectionId == servers.activeId.value && state.server == servers.servers.value.firstOrNull { it.id == state.selectionId }) {
-            "执行环境已改变，请刷新项目后重新创建会话"
+            "Execution environment has changed; refresh projects and recreate the Session"
         }
-        if (workspace.isNotBlank()) check(!state.loading && state.error == null) { state.error ?: "项目列表加载中，请稍后重试" }
-        require(workspace.isBlank() || state.projects.any { it.linuxPath == workspace }) { "所选项目不属于当前执行环境" }
+        if (workspace.isNotBlank()) check(!state.loading && state.error == null) { state.error ?: "Project list is loading, please retry shortly" }
+        require(workspace.isBlank() || state.projects.any { it.linuxPath == workspace }) { "Selected project does not belong to the current execution environment" }
     }
 
     fun validateRemote(state: SessionWorkspaceCatalogState, serverId: String, workspace: String) {
         check(state.selectionId == serverId && state.server?.id == serverId &&
             state.server == servers.servers.value.firstOrNull { it.id == serverId }) {
-            "连接档案已改变，请刷新项目后重新创建会话"
+            "Connection profile has changed; refresh projects and recreate the Session"
         }
-        if (workspace.isNotBlank()) check(!state.loading && state.error == null) { state.error ?: "项目列表加载中，请稍后重试" }
+        if (workspace.isNotBlank()) check(!state.loading && state.error == null) { state.error ?: "Project list is loading, please retry shortly" }
         require(workspace.isBlank() || workspace == "/workspace" || state.projects.any { it.linuxPath == workspace }) {
-            "所选项目不属于该服务器"
+            "Selected project does not belong to this server"
         }
     }
 }

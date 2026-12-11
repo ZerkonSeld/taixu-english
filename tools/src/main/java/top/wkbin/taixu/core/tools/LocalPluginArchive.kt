@@ -17,8 +17,8 @@ internal object LocalPluginArchive {
 
     fun entryName(raw: String): String {
         val name = raw.removeSuffix("/")
-        require(PluginPackageProtocol.safePayloadPath(name)) { "插件包包含不安全路径" }
-        require(name == "manifest.json" || name == "payload" || name.startsWith("payload/")) { "插件包只允许 manifest.json 与 payload/" }
+        require(PluginPackageProtocol.safePayloadPath(name)) { "Plugin package contains unsafe paths" }
+        require(name == "manifest.json" || name == "payload" || name.startsWith("payload/")) { "Plugin package may only contain manifest.json and payload/" }
         return name
     }
 
@@ -28,7 +28,7 @@ internal object LocalPluginArchive {
         while (true) {
             val count = input.read(buffer)
             if (count < 0) break
-            require(bytes.size() + count <= MAX_MANIFEST) { "manifest.json 过大" }
+            require(bytes.size() + count <= MAX_MANIFEST) { "manifest.json is too large" }
             bytes.write(buffer, 0, count)
         }
         val decoder = Charsets.UTF_8.newDecoder()
@@ -43,7 +43,7 @@ internal object LocalPluginArchive {
         while (true) {
             checkCancellation()
             val entry = zip.nextEntry ?: break
-            require(++entries <= maximumEntries) { "插件包条目过多" }
+            require(++entries <= maximumEntries) { "Too many entries in Plugin package" }
             val name = entryName(entry.name)
             if (name == "manifest.json" && !entry.isDirectory) return readManifest(zip)
             while (true) {
@@ -51,10 +51,10 @@ internal object LocalPluginArchive {
                 val count = zip.read(buffer)
                 if (count < 0) break
                 bytes += count
-                require(bytes <= maximumBytes) { "预览扫描超过大小限制" }
+                require(bytes <= maximumBytes) { "Preview scan exceeded the size limit" }
             }
         }
-        error("插件包缺少 manifest.json")
+        error("Plugin package is missing manifest.json")
     }
 
     fun extract(input: InputStream, staging: File, total: Long?, progress: (LocalPluginImportProgress) -> Unit, checkCancellation: () -> Unit = {},
@@ -70,15 +70,15 @@ internal object LocalPluginArchive {
                 checkCancellation()
                 val entry = zip.nextEntry ?: break
                 val name = entryName(entry.name)
-                require(names.add(name) && names.size <= maximumEntries) { "插件包条目重复或过多" }
+                require(names.add(name) && names.size <= maximumEntries) { "Plugin package entries are duplicated or too many" }
                 if (entry.isDirectory) { require(name != "manifest.json"); continue }
-                require(name != "payload") { "payload 必须是目录" }
+                require(name != "payload") { "payload must be a directory" }
                 if (name == "manifest.json") {
                     text = readManifest(zip)
                     bytes += text.toByteArray(Charsets.UTF_8).size
                 } else {
                     val target = File(staging, name)
-                    require(target.canonicalFile.toPath().startsWith(root)) { "插件路径越界" }
+                    require(target.canonicalFile.toPath().startsWith(root)) { "Plugin path out of bounds" }
                     check(target.parentFile!!.mkdirs() || target.parentFile!!.isDirectory)
                     val digest = MessageDigest.getInstance("SHA-256")
                     target.outputStream().use { output ->
@@ -88,7 +88,7 @@ internal object LocalPluginArchive {
                             val count = zip.read(buffer)
                             if (count < 0) break
                             bytes += count
-                            require(bytes <= maximumBytes) { "插件包超过大小限制" }
+                            require(bytes <= maximumBytes) { "Plugin package exceeds size limit" }
                             output.write(buffer, 0, count)
                             digest.update(buffer, 0, count)
                             if (bytes - lastReport >= 4L * 1024 * 1024) {
@@ -99,21 +99,21 @@ internal object LocalPluginArchive {
                     }
                     hashes[name.removePrefix("payload/")] = digest.digest().joinToString("") { "%02x".format(it) }
                 }
-                require(bytes <= maximumBytes) { "插件包超过大小限制" }
+                require(bytes <= maximumBytes) { "Plugin package exceeds size limit" }
             }
         }
-        val manifestText = requireNotNull(text) { "插件包缺少 manifest.json" }
+        val manifestText = requireNotNull(text) { "Plugin package is missing manifest.json" }
         val manifest = PluginPackageProtocol.decode(manifestText)
         ToolManifestValidator.validateAll(listOf(manifest))
-        manifest.plugin?.let { require(it.integrity == hashes) { "payload 文件集合或 SHA-256 与清单不一致" } }
+        manifest.plugin?.let { require(it.integrity == hashes) { "payload file set or SHA-256 doesn't match the manifest" } }
         if (WebPluginPackagePolicy.isWeb(manifest)) {
             val payloadBytes = hashes.keys.sumOf { File(staging, "payload/$it").length() }
-            require(payloadBytes <= WebPluginPackagePolicy.MAX_PAYLOAD_BYTES) { "Web 插件资源超过大小限制" }
+            require(payloadBytes <= WebPluginPackagePolicy.MAX_PAYLOAD_BYTES) { "Web Plugin resources exceed the size limit" }
         }
         File(staging, "manifest.json").writeText(manifestText)
         File(staging, "payload").mkdirs()
         ProotWebPackagePreflight.verify(manifest, staging, checkCancellation)
-        progress(LocalPluginImportProgress(total ?: bytes, total, "校验完成"))
+        progress(LocalPluginImportProgress(total ?: bytes, total, "Verification complete"))
         return manifest
     }
 }

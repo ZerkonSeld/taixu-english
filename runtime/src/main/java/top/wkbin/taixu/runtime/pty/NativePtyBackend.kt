@@ -47,7 +47,7 @@ internal class NativePtyChild(private val backend: NativePtyBackend, private val
         signal(1)
         if (!awaitExit(timeoutMs)) {
             signal(9)
-            check(awaitExit(timeoutMs)) { "PTY 进程强制终止后仍未退出，保留会话供重试" }
+            check(awaitExit(timeoutMs)) { "PTY process still hasn't exited after force termination; keeping the session for retry" }
         }
     }
     private suspend fun awaitExit(timeoutMs: Long): Boolean {

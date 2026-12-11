@@ -27,12 +27,12 @@ internal suspend fun handleExternalAgentClaimRequest(
 ) {
     val ipGate = claimPerIp.getOrPut(clientIp) { Semaphore(MAX_EXTERNAL_AGENT_CLAIM_PER_IP) }
     if (!claimGlobal.tryAcquire()) {
-        sendJson(exchange, 429, errorJson("claim 并发已满", "claim_busy"))
+        sendJson(exchange, 429, errorJson("claim concurrency is full", "claim_busy"))
         return
     }
     try {
         if (!ipGate.tryAcquire()) {
-            sendJson(exchange, 429, errorJson("该地址 claim 并发已满", "claim_busy"))
+            sendJson(exchange, 429, errorJson("claim concurrency for this address is full", "claim_busy"))
             return
         }
         try {
@@ -95,7 +95,7 @@ internal suspend fun handleExternalAgentAckRequest(
 ) {
     val status = body["status"]?.jsonPrimitive?.content.orEmpty()
     if (!isValidExternalAgentAckStatus(status)) {
-        sendJson(exchange, 400, errorJson("不支持的回执状态: $status", "invalid_ack_status"))
+        sendJson(exchange, 400, errorJson("Unsupported receipt status: $status", "invalid_ack_status"))
         return
     }
     val error = body["error"]?.jsonPrimitive?.contentOrNull
@@ -109,7 +109,7 @@ internal suspend fun handleExternalAgentAckRequest(
             else ExternalAgentRuntimeClaimLeaseRef(deliveryId, claimNonce)
         }
         val settled = gateway.acknowledgeAll(token, status, error, refs)
-        if (settled == 0) sendJson(exchange, 409, errorJson("回执被拒绝（租约不匹配）", "lease_mismatch"))
+        if (settled == 0) sendJson(exchange, 409, errorJson("Receipt rejected (lease mismatch)", "lease_mismatch"))
         else sendJson(exchange, 200, buildJsonObject {
             put("ok", settled == refs.size)
             put("settled", settled)
@@ -124,6 +124,6 @@ internal suspend fun handleExternalAgentAckRequest(
         status = status,
         error = error,
     )
-    if (!ok) sendJson(exchange, 409, errorJson("回执被拒绝（租约不匹配）", "lease_mismatch"))
+    if (!ok) sendJson(exchange, 409, errorJson("Receipt rejected (lease mismatch)", "lease_mismatch"))
     else sendJson(exchange, 200, buildJsonObject { put("ok", true) })
 }

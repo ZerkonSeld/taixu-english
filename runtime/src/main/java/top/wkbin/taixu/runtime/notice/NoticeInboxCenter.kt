@@ -84,10 +84,10 @@ object NoticeInboxCenter {
     fun statusSummary(context: Context): String {
         val acc = access(context)
         return when {
-            !acc.enabled -> "未启用（开启后配合系统通知使用权，可让智能体读取近期非敏感系统通知）"
-            !acc.granted -> "已开启开关，但尚未授予系统「通知使用权」"
-            !listenerConnected -> "已授权通知使用权，等待系统绑定监听服务"
-            else -> "运行中 · 当前内存缓存 ${inbox.size()} 条通知（验证码与密码类通知自动拦截）"
+            !acc.enabled -> "Disabled (when enabled together with system notification access, lets the Agent read recent non-sensitive system notifications)"
+            !acc.granted -> "Switch is on, but system \"Notification access\" has not been granted yet"
+            !listenerConnected -> "Notification access granted; waiting for the system to bind the listener service"
+            else -> "Running · ${inbox.size()} notifications cached in memory (verification code and password notifications are blocked automatically)"
         }
     }
 
@@ -125,31 +125,31 @@ object NoticeInboxCenter {
         limit: Int = 15,
     ): String {
         val ctx = context?.applicationContext ?: appContext
-            ?: return "系统通知收件箱尚未完成应用初始化。"
+            ?: return "System notification inbox has not finished app initialization."
         val acc = access(ctx)
         if (!acc.enabled) {
-            return "系统通知收件箱未启用。请引导用户前往「设置 → 手机操作模型 → 系统通知收件箱」开启。"
+            return "System notification inbox is not enabled. Guide the user to enable it in \"Settings → Phone Operation Model → System Notification Inbox\"."
         }
         if (!acc.granted) {
-            return "尚未获得系统「通知使用权」。请引导用户在设置中授权太墟读取通知后重试。"
+            return "System \"Notification access\" not granted yet. Guide the user to authorize TaiXu to read notifications in Settings, then retry."
         }
         if (!acc.unlocked) {
-            return "设备处于锁屏状态，出于隐私保护拒绝读取系统通知；请解锁设备后重试。"
+            return "The device is locked; reading system notifications is refused for privacy protection. Unlock the device and retry."
         }
         val items = inbox.snapshot(packageFilter = packageFilter, limit = limit)
         if (items.isEmpty()) {
-            val hint = if (packageFilter.isNullOrBlank()) "近期暂无可读取的系统通知" else "应用 $packageFilter 近期暂无可读取通知"
-            return "$hint（注意：验证码、动态码、密码及常驻前台通知已被自动过滤）。"
+            val hint = if (packageFilter.isNullOrBlank()) "No readable system notifications recently" else "No readable notifications from app $packageFilter recently"
+            return "$hint (note: verification codes, dynamic codes, passwords and persistent foreground notifications are filtered automatically)."
         }
         val now = System.currentTimeMillis()
         return buildString {
-            appendLine("近期系统通知（共 ${items.size} 条，验证码/密码类已自动屏蔽）：")
+            appendLine("Recent system notifications (${items.size} total, verification code/password ones blocked automatically):")
             items.forEachIndexed { idx, item ->
                 val agoSec = ((now - item.latestAtMs).coerceAtLeast(0L)) / 1000L
                 val timeTag = when {
-                    agoSec < 60L -> "${agoSec}秒前"
-                    agoSec < 3600L -> "${agoSec / 60L}分钟前"
-                    else -> String.format(Locale.ROOT, "%.1f小时前", agoSec / 3600.0)
+                    agoSec < 60L -> "${agoSec}s ago"
+                    agoSec < 3600L -> "${agoSec / 60L} min ago"
+                    else -> String.format(Locale.ROOT, "%.1f h ago", agoSec / 3600.0)
                 }
                 val body = item.segments.joinToString(" | ") { it.text }
                 appendLine("${idx + 1}. [${item.appLabel}] (${item.packageName}) · $timeTag")

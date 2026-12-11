@@ -39,13 +39,13 @@ internal object ScreenshotFrameValidator {
      * 校验 PNG 字节非空；在真实 Android 环境下进一步抽样核验非纯黑/全透明帧。
      */
     fun validate(bytes: ByteArray): Pair<Boolean, String> {
-        if (!hasValidPngHeader(bytes)) return false to "截图为空或非有效 PNG 数据（${bytes.size} bytes）"
+        if (!hasValidPngHeader(bytes)) return false to "Screenshot is empty or not valid PNG data (${bytes.size} bytes)"
         val bmp: Bitmap? = runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }.getOrNull()
         if (bmp == null) {
-            return true to "PNG 头校验通过（${bytes.size} bytes）"
+            return true to "PNG header check passed (${bytes.size} bytes)"
         }
         return try {
-            if (bmp.width <= 0 || bmp.height <= 0) return false to "截图宽高异常"
+            if (bmp.width <= 0 || bmp.height <= 0) return false to "Abnormal screenshot dimensions"
             var nonBlackSamples = 0
             for (sy in 1..4) {
                 for (sx in 1..4) {
@@ -56,9 +56,9 @@ internal object ScreenshotFrameValidator {
                 }
             }
             if (nonBlackSamples == 0) {
-                false to "检测到纯黑帧（${bmp.width}x${bmp.height}）"
+                false to "Pure black frame detected (${bmp.width}x${bmp.height})"
             } else {
-                true to "截图正常（${bmp.width}x${bmp.height}，${bytes.size / 1024} KB）"
+                true to "Screenshot OK (${bmp.width}x${bmp.height}, ${bytes.size / 1024} KB)"
             }
         } finally {
             if (!bmp.isRecycled) bmp.recycle()
@@ -91,8 +91,8 @@ class PhoneSelfCheckRunner(
                 profile = profile,
                 overallPassed = false,
                 totalDurationMs = 0L,
-                items = listOf(PhoneSelfCheckItem(PhoneSelfCheckStage.PRIVILEGE_AND_SERVICE, StageStatus.FAIL, "已有自检任务正在运行，请稍候")),
-                summary = "自检互斥锁命中：请等待当前自检完成",
+                items = listOf(PhoneSelfCheckItem(PhoneSelfCheckStage.PRIVILEGE_AND_SERVICE, StageStatus.FAIL, "A self-check is already running, please wait")),
+                summary = "Self-check mutex held: please wait for the current self-check to finish",
             )
         }
 
@@ -111,26 +111,26 @@ class PhoneSelfCheckRunner(
             }
             if (prereqStatus == StageStatus.FAIL) {
                 coreFailed = true
-                return buildReport(runId, mode, profile, startAt, items, "前置条件未就绪：$prereqMsg")
+                return buildReport(runId, mode, profile, startAt, items, "Prerequisites not ready: $prereqMsg")
             }
 
             val launchOk = timedStep(items, PhoneSelfCheckStage.TARGET_LAUNCH) {
                 val res = driver.launchTarget(runId, profile == PhoneSelfCheckProfile.FULL)
-                if (res.isFailure) return@timedStep StageStatus.FAIL to (res.exceptionOrNull()?.message ?: "启动靶场失败")
+                if (res.isFailure) return@timedStep StageStatus.FAIL to (res.exceptionOrNull()?.message ?: "Failed to launch test target")
                 val attached = pollUntil(3_500L) { ticket.attachedDisplayId >= 0 }
-                if (attached) StageStatus.PASS to "靶场就绪（display=${ticket.attachedDisplayId}）"
-                else StageStatus.FAIL to "靶场窗口未在超时内完成挂载"
+                if (attached) StageStatus.PASS to "Test target ready (display=${ticket.attachedDisplayId})"
+                else StageStatus.FAIL to "Test target window did not finish attaching within the timeout"
             }
             if (!launchOk) {
                 coreFailed = true
-                return buildReport(runId, mode, profile, startAt, items, "靶场窗口拉起失败")
+                return buildReport(runId, mode, profile, startAt, items, "Failed to launch test target window")
             }
 
             var capturedPng: ByteArray? = null
             val shotOk = timedStep(items, PhoneSelfCheckStage.SCREENSHOT_CAPTURE) {
                 val res = driver.captureScreenshotPng()
                 val bytes = res.getOrNull()
-                    ?: return@timedStep StageStatus.FAIL to (res.exceptionOrNull()?.message ?: "截屏失败")
+                    ?: return@timedStep StageStatus.FAIL to (res.exceptionOrNull()?.message ?: "Screenshot failed")
                 capturedPng = bytes
                 val (valid, msg) = ScreenshotFrameValidator.validate(bytes)
                 (if (valid) StageStatus.PASS else StageStatus.FAIL) to msg
@@ -149,12 +149,12 @@ class PhoneSelfCheckRunner(
                 }
                 val obs = lastObs
                 if (!found || obs == null) {
-                    return@timedStep StageStatus.FAIL to "未读到靶场标识或按钮节点（请检查无障碍服务或宿主进程状态）"
+                    return@timedStep StageStatus.FAIL to "Test target identifier or button node not found (check the accessibility service or host process state)"
                 }
                 buttonNode = findByIdSuffix(obs, PhoneSelfCheckContract.BUTTON_ID_NAME)
                 editNode = findByIdSuffix(obs, PhoneSelfCheckContract.EDIT_ID_NAME)
                 val counterText = findByIdSuffix(obs, PhoneSelfCheckContract.COUNTER_ID_NAME)?.text?.trim().orEmpty()
-                StageStatus.PASS to "识别到 ${obs.nodes.size} 个控件，计数器初值=$counterText"
+                StageStatus.PASS to "Recognized ${obs.nodes.size} views, initial counter=$counterText"
             }
             if (!treeOk) coreFailed = true
 
@@ -162,9 +162,9 @@ class PhoneSelfCheckRunner(
                 timedStep(items, PhoneSelfCheckStage.LOCAL_OCR_PROBE) {
                     val res = driver.runLocalOcr(png)
                     when (res) {
-                        is GuiLocalOcrResult.Recognized -> StageStatus.PASS to "识别出 ${res.lines.size} 行文本（${GuiLocalOcrBoundary.diagnosticMessage(res)}）"
-                        is GuiLocalOcrResult.Unavailable -> StageStatus.SKIPPED to "未运行端侧 OCR：${GuiLocalOcrBoundary.diagnosticMessage(res)}"
-                        is GuiLocalOcrResult.Failed -> StageStatus.WARN to "端侧 OCR 异常：${GuiLocalOcrBoundary.diagnosticMessage(res)}"
+                        is GuiLocalOcrResult.Recognized -> StageStatus.PASS to "Recognized ${res.lines.size} lines of text (${GuiLocalOcrBoundary.diagnosticMessage(res)})"
+                        is GuiLocalOcrResult.Unavailable -> StageStatus.SKIPPED to "On-device OCR not run: ${GuiLocalOcrBoundary.diagnosticMessage(res)}"
+                        is GuiLocalOcrResult.Failed -> StageStatus.WARN to "On-device OCR error: ${GuiLocalOcrBoundary.diagnosticMessage(res)}"
                     }
                 }
             }
@@ -173,15 +173,15 @@ class PhoneSelfCheckRunner(
                 val tapOk = timedStep(items, PhoneSelfCheckStage.TAP_INJECTION) {
                     val before = ticket.tapCount
                     val res = driver.tap(btn.centerX, btn.centerY)
-                    if (res.isFailure) return@timedStep StageStatus.FAIL to (res.exceptionOrNull()?.message ?: "点击注入失败")
+                    if (res.isFailure) return@timedStep StageStatus.FAIL to (res.exceptionOrNull()?.message ?: "Tap injection failed")
                     val counted = pollUntil(2_000L) { ticket.tapCount > before }
-                    if (!counted) return@timedStep StageStatus.FAIL to "点击未送达靶场按钮"
+                    if (!counted) return@timedStep StageStatus.FAIL to "Tap did not reach the test target button"
                     val reflected = pollUntil(1_500L) {
                         val obs = driver.observeTree().getOrNull() ?: return@pollUntil false
                         findByIdSuffix(obs, PhoneSelfCheckContract.COUNTER_ID_NAME)?.text?.trim() == ticket.tapCount.toString()
                     }
-                    if (reflected) StageStatus.PASS to "点击成功（计数 ${before} → ${ticket.tapCount} 且控件树回读一致）"
-                    else StageStatus.WARN to "点击计数增至 ${ticket.tapCount}，但控件树文本刷新延迟"
+                    if (reflected) StageStatus.PASS to "Tap succeeded (count ${before} → ${ticket.tapCount} and view tree readback matches)"
+                    else StageStatus.WARN to "Tap count increased to ${ticket.tapCount}, but view tree text refresh is delayed"
                 }
                 if (!tapOk) coreFailed = true
             }
@@ -193,10 +193,10 @@ class PhoneSelfCheckRunner(
                 val zhOk = verifyTextInput(items, PhoneSelfCheckStage.TEXT_INPUT_ZH, PhoneSelfCheckContract.ZH_TEXT, edit, ticket, driver)
                 if (!zhOk) coreFailed = true
             } else if (profile == PhoneSelfCheckProfile.FULL) {
-                items += PhoneSelfCheckItem(PhoneSelfCheckStage.TEXT_INPUT_ASCII, StageStatus.SKIPPED, "前置未读到输入框节点，跳过输入校验")
+                items += PhoneSelfCheckItem(PhoneSelfCheckStage.TEXT_INPUT_ASCII, StageStatus.SKIPPED, "Input box node not found beforehand, skipping input check")
             }
 
-            val summary = if (!coreFailed) "核心控制链路全线畅通（截屏 / 控件树 / 物理点击 / 中英文输入正常）" else "发现链路异常，请查看下方失败项定位原因"
+            val summary = if (!coreFailed) "Core control pipeline fully working (screenshot / view tree / physical tap / Chinese & English input OK)" else "Pipeline issues found, see the failed items below to locate the cause"
             return buildReport(runId, mode, profile, startAt, items, summary, overallOverride = !coreFailed)
         } finally {
             withContext(NonCancellable) {
@@ -208,7 +208,7 @@ class PhoneSelfCheckRunner(
                 items += PhoneSelfCheckItem(
                     stage = PhoneSelfCheckStage.CLEANUP,
                     status = if (err == null) StageStatus.PASS else StageStatus.WARN,
-                    detail = if (err == null) "已关闭自检靶场并回收临时会话" else "清理异常：${err.message}",
+                    detail = if (err == null) "Self-check test target closed and temporary session reclaimed" else "Cleanup error: ${err.message}",
                     durationMs = (clockMs() - cleanupStart).coerceAtLeast(0L),
                 )
                 running.set(false)
@@ -225,20 +225,20 @@ class PhoneSelfCheckRunner(
         driver: PhoneSelfCheckDriver,
     ): Boolean = timedStep(items, stage) {
         val tapRes = driver.tap(editNode.centerX, editNode.centerY)
-        if (tapRes.isFailure) return@timedStep StageStatus.FAIL to "聚焦输入框失败"
+        if (tapRes.isFailure) return@timedStep StageStatus.FAIL to "Failed to focus input box"
         sleepMs(180L)
         val setRes = driver.setText(expectedText)
-        if (setRes.isFailure) return@timedStep StageStatus.FAIL to (setRes.exceptionOrNull()?.message ?: "输入文本失败")
+        if (setRes.isFailure) return@timedStep StageStatus.FAIL to (setRes.exceptionOrNull()?.message ?: "Failed to input text")
         val delivered = pollUntil(2_000L) { ticket.currentInputText.contains(expectedText) }
         if (!delivered) {
-            return@timedStep StageStatus.FAIL to "靶场未收到完整文本（实际=${ticket.currentInputText.take(24)}）"
+            return@timedStep StageStatus.FAIL to "Test target did not receive the full text (actual=${ticket.currentInputText.take(24)})"
         }
         val readback = pollUntil(1_500L) {
             val obs = driver.observeTree().getOrNull() ?: return@pollUntil false
             findByIdSuffix(obs, PhoneSelfCheckContract.EDIT_ID_NAME)?.text?.contains(expectedText) == true
         }
-        if (readback) StageStatus.PASS to "输入并回读一致（${expectedText.length} 字）"
-        else StageStatus.WARN to "靶场已收到输入，但控件树回读延迟"
+        if (readback) StageStatus.PASS to "Input and readback match (${expectedText.length} chars)"
+        else StageStatus.WARN to "Test target received input, but view tree readback is delayed"
     }
 
     private suspend fun pollUntil(timeoutMs: Long, predicate: suspend () -> Boolean): Boolean {

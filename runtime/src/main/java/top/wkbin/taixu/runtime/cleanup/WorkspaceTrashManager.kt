@@ -120,9 +120,9 @@ class WorkspaceTrashManager(
 
     fun restoreBatch(workspaceRoot: File, batchId: String): RestoreResult {
         val batchDir = resolveBatchDir(workspaceRoot, batchId)
-            ?: throw IllegalArgumentException("找不到回收站批次：$batchId")
+            ?: throw IllegalArgumentException("Recycle Bin batch not found: $batchId")
         val manifest = readManifest(batchDir)
-            ?: throw IllegalArgumentException("回收站批次清单已损坏：$batchId")
+            ?: throw IllegalArgumentException("Recycle Bin batch manifest is corrupted: $batchId")
         val rootPath = workspaceRoot.toPath().toAbsolutePath().normalize()
         val payloadDir = File(batchDir, "files").toPath()
         var restored = 0

@@ -68,7 +68,7 @@ class DistroConfigurator(
         dpkgCfgDir.mkdirs()
         File(dpkgCfgDir, "01_taixu_nodoc").writeText(
             """
-            # PRoot 性能与稳定性优化：跳过文档与手册文件以减少 I/O 并避免硬链接解包异常
+            # PRoot performance & stability: skip docs and man pages to reduce I/O and avoid hardlink unpacking errors
             path-exclude /usr/share/doc/*
             path-exclude /usr/share/man/*
             path-exclude /usr/share/groff/*
@@ -92,13 +92,13 @@ class DistroConfigurator(
         hookDir.mkdirs()
         File(hookDir, "99taixu-apt-config").writeText(
             """
-            // 提高网络波动环境下的安装鲁棒性并默认使用非交互配置
+            // Improve install robustness on unstable networks and use non-interactive config by default
             Acquire::Retries "3";
             Acquire::http::Timeout "60";
             Acquire::https::Timeout "60";
-            // 手机网络 IPv6 半残时 apt 会长时间假死，强制 IPv4
+            // apt can hang for a long time when mobile IPv6 is half-broken; force IPv4
             Acquire::ForceIPv4 "true";
-            // 跳过 Translation 翻译文件下载（省约 24MB / 次 apt update）
+            // Skip Translation file downloads (saves ~24MB per apt update)
             Acquire::Languages "en";
             DPkg::Options {
                "--force-confdef";
@@ -158,14 +158,14 @@ class DistroConfigurator(
     }
 
     private fun tunaDebianSources(codename: String): String = """
-        # TaiXu: 清华大学 TUNA 镜像站（由官方源自动切换）
+        # TaiXu: Tsinghua University TUNA mirror (auto-switched from official source)
         deb https://mirrors.tuna.tsinghua.edu.cn/debian $codename main contrib non-free non-free-firmware
         deb https://mirrors.tuna.tsinghua.edu.cn/debian $codename-updates main contrib non-free non-free-firmware
         deb https://mirrors.tuna.tsinghua.edu.cn/debian-security $codename-security main contrib non-free non-free-firmware
     """.trimIndent()
 
     private fun tunaUbuntuSources(codename: String): String = """
-        # TaiXu: 清华大学 TUNA 镜像站（由官方源自动切换）
+        # TaiXu: Tsinghua University TUNA mirror (auto-switched from official source)
         deb https://mirrors.tuna.tsinghua.edu.cn/ubuntu-ports $codename main restricted universe multiverse
         deb https://mirrors.tuna.tsinghua.edu.cn/ubuntu-ports $codename-updates main restricted universe multiverse
         deb https://mirrors.tuna.tsinghua.edu.cn/ubuntu-ports $codename-security main restricted universe multiverse
@@ -173,7 +173,7 @@ class DistroConfigurator(
     """.trimIndent()
 
     private fun tunaKaliSources(): String = """
-        # TaiXu: 清华大学 TUNA 镜像站（由官方源自动切换）
+        # TaiXu: Tsinghua University TUNA mirror (auto-switched from official source)
         deb https://mirrors.tuna.tsinghua.edu.cn/kali kali-rolling main contrib non-free
     """.trimIndent()
 
@@ -182,7 +182,7 @@ class DistroConfigurator(
         config.parentFile?.mkdirs()
         config.writeText(
             """
-            # TaiXu: 清华大学 TUNA PyPI 镜像
+            # TaiXu: Tsinghua University TUNA PyPI mirror
             [global]
             index-url = https://pypi.tuna.tsinghua.edu.cn/simple
             """.trimIndent() + "\n",
@@ -219,7 +219,7 @@ class DistroConfigurator(
             TMPDIR="${'$'}(mktemp -d /tmp/taixu-perl-fix.XXXXXX)"
             trap 'rm -rf "${'$'}TMPDIR"' EXIT INT TERM
 
-            # 优先从 apt 缓存寻找 perl deb 包，若无则尝试下载
+            # Look for the perl deb in the apt cache first; download it if missing
             PERL_DEB="${'$'}(ls -1 /var/cache/apt/archives/perl_*.deb 2>/dev/null | head -n 1 || true)"
             if [ -z "${'$'}PERL_DEB" ]; then
                 echo "[TaiXu] Downloading perl package..."
@@ -239,7 +239,7 @@ class DistroConfigurator(
             dpkg-deb -e "${'$'}PERL_DEB" "${'$'}WORKDIR/DEBIAN"
             dpkg-deb --fsys-tarfile "${'$'}PERL_DEB" | tar -C "${'$'}WORKDIR" -xf -
 
-            # 将 usr/bin/perlthanks 等硬链接转换为符号链接
+            # Convert hardlinks such as usr/bin/perlthanks to symlinks
             if [ -f "${'$'}WORKDIR/usr/bin/perlthanks" ]; then
                 rm -f "${'$'}WORKDIR/usr/bin/perlthanks"
                 ln -s perlbug "${'$'}WORKDIR/usr/bin/perlthanks"
@@ -312,7 +312,7 @@ class DistroConfigurator(
         val findCommand = "find /usr /bin /sbin -xdev -type f -perm /6000 -exec chmod ug-s {} +"
         val cleanupTmp = "rm -f /bin/*.dpkg-tmp /usr/bin/*.dpkg-tmp /usr/sbin/*.dpkg-tmp /sbin/*.dpkg-tmp 2>/dev/null || true"
         File(hookDir, "99taixu-strip-setuid").writeText(
-            "// PRoot 沙箱：setuid 不生效，保留会导致 dpkg 升级卡死（见 taixu-runtime 文档）。\n" +
+            "// PRoot Sandbox: setuid has no effect; keeping it makes dpkg upgrades hang (see taixu-runtime docs).\n" +
                 "DPkg::Pre-Invoke { \"$cleanupTmp\"; };\n" +
                 "DPkg::Post-Invoke { \"$findCommand\"; };\n",
         )

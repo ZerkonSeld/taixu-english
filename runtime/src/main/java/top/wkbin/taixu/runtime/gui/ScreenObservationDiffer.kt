@@ -51,8 +51,8 @@ internal class ScreenObservationDiffer {
         }
         if (changed.isEmpty()) {
             return buildString {
-                appendLine("【当前前台应用】${observation.packageName} (Activity: ${observation.activityName})")
-                append("（与 $prevId 完全一致，共 ${observation.nodes.size} 个节点，坐标未变）")
+                appendLine("[Current foreground app] ${observation.packageName} (Activity: ${observation.activityName})")
+                append("(Identical to $prevId, ${observation.nodes.size} nodes total, coordinates unchanged)")
             }
         }
         if (changed.size * 3 > observation.nodes.size) {
@@ -60,12 +60,12 @@ internal class ScreenObservationDiffer {
         }
 
         return buildString {
-            appendLine("【当前前台应用】${observation.packageName} (Activity: ${observation.activityName})")
-            appendLine("【屏幕增量变化】(相对 $prevId，共 ${observation.nodes.size} 个节点；以下 ${changed.size} 项有更新)")
+            appendLine("[Current foreground app] ${observation.packageName} (Activity: ${observation.activityName})")
+            appendLine("[Screen incremental changes] (relative to $prevId, ${observation.nodes.size} nodes total; ${changed.size} items updated below)")
             changed.forEach { idx ->
                 appendLine("- ${observation.nodes[idx].toCompactString()}")
             }
-            append("（仅列变化：其余 ${observation.nodes.size - changed.size} 项与 $prevId 相同，坐标不变）")
+            append("(Changes only: the other ${observation.nodes.size - changed.size} items are the same as $prevId, coordinates unchanged)")
         }
     }
 
@@ -83,17 +83,17 @@ internal class ScreenObservationDiffer {
 
     companion object {
         fun formatFullSummary(observation: ScreenObservation, maxNodes: Int = 80): String = buildString {
-            appendLine("【当前前台应用】${observation.packageName} (Activity: ${observation.activityName})")
+            appendLine("[Current foreground app] ${observation.packageName} (Activity: ${observation.activityName})")
             if (observation.nodes.isEmpty()) {
-                appendLine("【屏幕控件】当前界面未检测到交互节点或正在加载动画中")
+                appendLine("[Screen views] No interactive nodes detected on the current screen, or a loading animation is in progress")
             } else {
                 val shown = selectForDisplay(observation.nodes, maxNodes)
-                appendLine("【交互与可视节点】(共 ${observation.nodes.size} 个，展示 ${shown.size} 个；id 省略包名前缀，@x,y 为控件中心坐标可直接用于点击)")
+                appendLine("[Interactive and visible nodes] (${observation.nodes.size} total, showing ${shown.size}; ids omit the package prefix, @x,y is the view center coordinate usable directly for taps)")
                 shown.forEach { node ->
                     appendLine("- ${node.toCompactString()}")
                 }
                 if (shown.size < observation.nodes.size) {
-                    appendLine("[其余 ${observation.nodes.size - shown.size} 个节点已省略（可交互控件优先保留）...]")
+                    appendLine("[Remaining ${observation.nodes.size - shown.size} nodes omitted (interactive views kept first)...]")
                 }
             }
         }

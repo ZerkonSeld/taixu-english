@@ -61,15 +61,15 @@ class RuntimeManagerImpl(
             return AppResult.Failure(
                 AppError(
                     ErrorCode.INSTALLATION_FAILED,
-                    "Runtime ${requirement.name} 已被其他工具引用，当前版本 ${incompatible.version ?: "未知"} " +
-                        "不满足 ${requirement.constraint ?: "当前"} 要求，拒绝原地替换共享 Runtime",
+                    "Runtime ${requirement.name} is referenced by other Tools; current version ${incompatible.version ?: "unknown"} " +
+                        "doesn't satisfy the ${requirement.constraint ?: "current"} requirement; refusing to replace the shared Runtime in place",
                 ),
             )
         }
 
         return try {
             if (linuxRuntime.state.value !is RuntimeState.Ready) {
-                error("Linux Runtime 未就绪")
+                error("Linux Runtime not ready")
             }
             val packageName = packageName(requirement.name)
             // 修复上次被中断的 dpkg/apt 事务（例如安装脚本超时被强杀后，git 等包处于
@@ -106,10 +106,10 @@ class RuntimeManagerImpl(
                 version = versionResult.stdout.trim().lineSequence().firstOrNull()
             }
             if (!versionResult.isSuccess) {
-                error(versionResult.stderr.ifBlank { "无法验证 $executable" })
+                error(versionResult.stderr.ifBlank { "Unable to verify $executable" })
             }
             if (!versionSatisfies(version, requirement.constraint)) {
-                error("$packageName 版本不满足要求 ${requirement.constraint}：${version ?: "未知"}")
+                error("$packageName version doesn't satisfy requirement ${requirement.constraint}: ${version ?: "unknown"}")
             }
             val entity = RuntimeEntity(id, requirement.name.name, version, executable, STATE_INSTALLED)
             runtimeRepository.saveRuntime(entity)
@@ -120,7 +120,7 @@ class RuntimeManagerImpl(
         } catch (throwable: Throwable) {
             AppResult.Failure(AppError(
                 ErrorCode.INSTALLATION_FAILED,
-                throwable.message ?: "共享 Runtime 安装失败",
+                throwable.message ?: "Shared Runtime installation failed",
                 throwable,
             ))
         }
@@ -135,7 +135,7 @@ class RuntimeManagerImpl(
     } catch (throwable: Throwable) {
         AppResult.Failure(AppError(
             ErrorCode.IO,
-            throwable.message ?: "释放 Runtime 引用失败",
+            throwable.message ?: "Failed to release Runtime reference",
             throwable,
         ))
     }
@@ -155,10 +155,10 @@ class RuntimeManagerImpl(
             val entity = runtimeRepository.findRuntime(runtimeId)
                 ?: return@withLock AppResult.Success(Unit)
             check(runtimeRepository.referenceCount(runtimeId) == 0) {
-                "Runtime 仍被工具引用，不能清理：${entity.name}"
+                "Runtime is still referenced by Tools and can't be cleaned up: ${entity.name}"
             }
             if (linuxRuntime.state.value !is RuntimeState.Ready) {
-                error("Linux Runtime 未就绪")
+                error("Linux Runtime not ready")
             }
             val result = if (entity.executablePath.startsWith("/opt/taixu/")) {
                 runtimeBinaryInstaller.removeNode()
@@ -174,7 +174,7 @@ class RuntimeManagerImpl(
                 )
             }
             if (result != null && !result.isSuccess) {
-                error(result.stderr.ifBlank { "清理 Runtime 失败" })
+                error(result.stderr.ifBlank { "Failed to clean up Runtime" })
             }
             runtimeRepository.deleteRuntime(runtimeId)
             AppResult.Success(Unit)
@@ -184,7 +184,7 @@ class RuntimeManagerImpl(
             AppResult.Failure(
                 AppError(
                     ErrorCode.IO,
-                    throwable.message ?: "清理共享 Runtime 失败",
+                    throwable.message ?: "Failed to clean up shared Runtime",
                     throwable,
                 ),
             )

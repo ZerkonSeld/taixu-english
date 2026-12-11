@@ -224,7 +224,7 @@ object ToolSchemaValidator {
 
         (schema["required"] as? JsonArray)?.forEach { element ->
             val name = (element as? JsonPrimitive)?.contentOrNull ?: return@forEach
-            if (!obj.containsKey(name)) problems += "缺少必填参数 ${prefix}${name}"
+            if (!obj.containsKey(name)) problems += "Missing required argument ${prefix}${name}"
         }
 
         alternatives.takeIf { it.isNotEmpty() }?.let { alternatives ->
@@ -242,11 +242,11 @@ object ToolSchemaValidator {
                 }.filter { it.isNotBlank() }
                 if (combos.isNotEmpty()) {
                     val hint = if (combos.size == 1) {
-                        "至少提供 ${combos.single()}"
+                        "Provide at least ${combos.single()}"
                     } else {
-                        "${combos.joinToString(" 或 ")} 至少提供其中一组"
+                        "Provide at least one of: ${combos.joinToString(" or ")}"
                     }
-                    problems += "参数组合不满足要求：$hint"
+                    problems += "Argument combination does not meet requirements: $hint"
                 }
             }
         }
@@ -263,9 +263,9 @@ object ToolSchemaValidator {
         (schema["properties"] as? JsonObject)?.let { properties ->
             val unknown = obj.keys.filter { it !in allowedProperties }
             if (unknown.isNotEmpty() && !allowExtra) {
-                val at = if (prefix.isEmpty()) "" else "（位于 $prefix 层）"
-                problems += "不接受参数 ${unknown.joinToString("、")}$at" +
-                    "（该工具可用参数: ${properties.keys.joinToString("、").ifEmpty { "无" }}）"
+                val at = if (prefix.isEmpty()) "" else " (at level $prefix)"
+                problems += "Arguments not accepted: ${unknown.joinToString(", ")}$at" +
+                    " (available arguments for this tool: ${properties.keys.joinToString(", ").ifEmpty { "none" }})"
             }
         }
         return problems
@@ -276,14 +276,14 @@ object ToolSchemaValidator {
         val type = schema["type"]?.jsonPrimitive?.contentOrNull
 
         if (type != null && !matchesType(type, value)) {
-            problems += "参数 $label 类型错误：应为 $type，实际是${typeName(value)}"
+            problems += "Argument $label has wrong type: expected $type, got ${typeName(value)}"
             return problems // 类型不对，后续约束没有意义
         }
 
         (schema["enum"] as? JsonArray)?.takeIf { it.isNotEmpty() }?.let { allowed ->
             val content = (value as? JsonPrimitive)?.content
             if (allowed.none { (it as? JsonPrimitive)?.content == content }) {
-                problems += "参数 $label 的值 \"$content\" 不在允许范围内：${allowed.joinToString("/") { (it as? JsonPrimitive)?.content.orEmpty() }}"
+                problems += "Value \"$content\" of argument $label is not allowed: ${allowed.joinToString("/") { (it as? JsonPrimitive)?.content.orEmpty() }}"
             }
         }
 
@@ -294,11 +294,11 @@ object ToolSchemaValidator {
                 val max = schema["maximum"]?.jsonPrimitive?.contentOrNull?.toDoubleOrNull()
                 when {
                     min != null && max != null && (number < min || number > max) ->
-                        problems += "参数 $label 的值 ${formatNumber(number)} 超出允许范围 [${formatNumber(min)}, ${formatNumber(max)}]"
+                        problems += "Value ${formatNumber(number)} of argument $label is out of the allowed range [${formatNumber(min)}, ${formatNumber(max)}]"
                     min != null && number < min ->
-                        problems += "参数 $label 的值 ${formatNumber(number)} 小于最小允许值 ${formatNumber(min)}"
+                        problems += "Value ${formatNumber(number)} of argument $label is below the minimum allowed ${formatNumber(min)}"
                     max != null && number > max ->
-                        problems += "参数 $label 的值 ${formatNumber(number)} 大于最大允许值 ${formatNumber(max)}"
+                        problems += "Value ${formatNumber(number)} of argument $label is above the maximum allowed ${formatNumber(max)}"
                 }
             }
         }
@@ -312,7 +312,7 @@ object ToolSchemaValidator {
                     pattern.none { it == '(' || it == ')' || it == '|' } &&
                     pattern.count { it == '*' || it == '+' || it == '?' || it == '{' } <= 2
                 val matches = if (safe) runCatching { Regex(pattern).containsMatchIn(value.content) }.getOrDefault(true) else true
-                if (!matches) problems += "参数 $label 格式不符合要求（需匹配 $pattern）"
+                if (!matches) problems += "Argument $label has an invalid format (must match $pattern)"
             }
         }
 
@@ -350,14 +350,14 @@ object ToolSchemaValidator {
     }
 
     private fun typeName(value: JsonElement): String = when (value) {
-        is JsonObject -> "对象"
-        is JsonArray -> "数组"
+        is JsonObject -> "object"
+        is JsonArray -> "array"
         is JsonNull -> "null"
         is JsonPrimitive -> when {
-            value.isString -> "字符串"
-            value.content == "true" || value.content == "false" -> "布尔值"
-            value.contentOrNull?.toDoubleOrNull() != null -> "数字"
-            else -> "未知类型"
+            value.isString -> "string"
+            value.content == "true" || value.content == "false" -> "boolean"
+            value.contentOrNull?.toDoubleOrNull() != null -> "number"
+            else -> "unknown type"
         }
     }
 }

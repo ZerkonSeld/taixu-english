@@ -58,7 +58,7 @@ class PersistentToolServices(
                             tools.runExclusive {
                                 if (runtime.state.value is RuntimeState.Ready && runtime.activeDistroId.value == distro &&
                                     settings.autoStart(distro, tool.id).first() && !tools.isGatewayRunning(tool.id)) {
-                                    check(withTimeoutOrNull(30_000) { tools.recoverGateway(distro, manifest); true } == true) { "服务恢复启动超时" }
+                                    check(withTimeoutOrNull(30_000) { tools.recoverGateway(distro, manifest); true } == true) { "Service restart timed out" }
                                 }
                             }
                         }

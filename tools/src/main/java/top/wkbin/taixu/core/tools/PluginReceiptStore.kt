@@ -16,11 +16,11 @@ class PluginReceiptStore(private val root: File) {
     fun read(distro: String, toolId: String, version: String): PluginInstallReceipt? {
         val file = file(distro, toolId, version)
         if (!file.exists() && !File(file.path + ".bak").exists()) return null
-        require(file.length() <= 256 * 1024 && File(file.path + ".bak").length() <= 256 * 1024) { "插件安装收据过大" }
+        require(file.length() <= 256 * 1024 && File(file.path + ".bak").length() <= 256 * 1024) { "Plugin install receipt is too large" }
         val bytes = AtomicFile(file).readFully()
-        require(bytes.size <= 256 * 1024) { "插件安装收据过大" }
+        require(bytes.size <= 256 * 1024) { "Plugin install receipt is too large" }
         val receipt = Json.decodeFromString<PluginInstallReceipt>(bytes.toString(Charsets.UTF_8))
-        require(receipt.schemaVersion == 1 && receipt.toolId == toolId && receipt.version == version) { "插件安装收据身份不匹配" }
+        require(receipt.schemaVersion == 1 && receipt.toolId == toolId && receipt.version == version) { "Plugin install receipt identity mismatch" }
         return receipt
     }
 

@@ -20,9 +20,9 @@ internal suspend fun captureHostScreenshot(
     var staged: File? = null
     try {
         val capture = execute("/system/bin/screencap -p '$remote' && /system/bin/wc -c < '$remote'")
-        check(capture.success) { capture.stderr.ifBlank { "截图失败" } }
-        val size = capture.stdout.trim().toLongOrNull() ?: error("截图大小无效")
-        check(size in 8..MAX_SCREENSHOT_BYTES) { "截图为空或超过 16 MiB" }
+        check(capture.success) { capture.stderr.ifBlank { "Screenshot failed" } }
+        val size = capture.stdout.trim().toLongOrNull() ?: error("Invalid screenshot size")
+        check(size in 8..MAX_SCREENSHOT_BYTES) { "Screenshot is empty or exceeds 16 MiB" }
         check(target.parentFile!!.mkdirs() || target.parentFile!!.isDirectory)
         staged = File.createTempFile("screenshot-", ".png", target.parentFile)
         staged.outputStream().use { output ->
@@ -31,16 +31,16 @@ internal suspend fun captureHostScreenshot(
                 // Encoded output stays below HostProcessRunner's 64 KiB and Binder limits.
                 val count = minOf(CHUNK_BYTES.toLong(), size - offset).toInt()
                 val chunk = execute("/system/bin/dd if='$remote' bs=$CHUNK_BYTES skip=${offset / CHUNK_BYTES} count=1 2>/dev/null | /system/bin/base64")
-                check(chunk.success) { chunk.stderr.ifBlank { "截图传输失败" } }
+                check(chunk.success) { chunk.stderr.ifBlank { "Screenshot transfer failed" } }
                 val bytes = Base64.getDecoder().decode(chunk.stdout.filterNot { it.isWhitespace() })
-                check(bytes.size == count) { "截图传输不完整" }
-                if (offset == 0L) check(bytes.take(8).toByteArray().contentEquals(PNG_SIGNATURE)) { "截图不是 PNG" }
+                check(bytes.size == count) { "Screenshot transfer incomplete" }
+                if (offset == 0L) check(bytes.take(8).toByteArray().contentEquals(PNG_SIGNATURE)) { "Screenshot is not PNG" }
                 output.write(bytes)
                 offset += bytes.size
             }
         }
         Files.move(staged.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
-        return Result.success("屏幕截图已保存至 $targetPath")
+        return Result.success("Screenshot saved to $targetPath")
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (failure: Exception) {

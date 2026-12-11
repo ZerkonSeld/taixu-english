@@ -34,10 +34,10 @@ class PhoneSkillCoordinator(
         val matched = store.matchForTask(goal, packageName, limit = MAX_HINT_SKILLS)
         if (matched.isEmpty()) return emptyList<PhoneSkillRecord>() to null
         val text = buildString {
-            appendLine("【可参考的既有手机技能索引】")
+            appendLine("[Index of existing phone Skills for reference]")
             matched.forEachIndexed { idx, skill ->
-                val badge = if (skill.state == PhoneSkillState.TRIAL) "[试用]" else "[常用]"
-                appendLine("${idx + 1}. $badge ${skill.displayName}（${skill.name}）：${skill.description}")
+                val badge = if (skill.state == PhoneSkillState.TRIAL) "[Trial]" else "[Frequent]"
+                appendLine("${idx + 1}. $badge ${skill.displayName} (${skill.name}): ${skill.description}")
             }
         }.trimEnd()
         return matched to text
@@ -123,20 +123,20 @@ class PhoneSkillCoordinator(
         val apps = packageName.trim().takeIf { it.contains('.') }?.let { listOf(it) } ?: emptyList()
         val body = buildString {
             appendLine("## 入口")
-            appendLine(if (apps.isNotEmpty()) "打开目标应用 ${apps.first()}，确认处于初始或首页状态。" else "从桌面或目标应用首页进入对应流程。")
+            appendLine(if (apps.isNotEmpty()) "Open the target app ${apps.first()} and confirm it is in its initial or home state." else "Enter the flow from the home screen or the target app's home page.")
             appendLine("## 步骤")
             notes.take(10).forEach { stepLine -> appendLine("- $stepLine") }
             appendLine("## 容易出错的地方")
-            appendLine("- 页面未完全加载时先等待画面稳定再点击。")
+            appendLine("- If the page has not fully loaded, wait for the screen to settle before tapping.")
             appendLine("## 怎样算办成")
-            appendLine("目标「$goal」在界面上呈现明确的完成反馈。")
+            appendLine("The goal \"$goal\" shows clear completion feedback on screen.")
             appendLine("## 什么时候停下交给你")
-            appendLine("遇到身份凭证输入、交易付款确认或系统高危授权弹窗时立即交还人工处理。")
+            appendLine("Hand back to the human immediately when encountering credential input, payment confirmation or high-risk system authorization dialogs.")
         }
         val record = PhoneSkillRecord(
             name = slug,
-            displayName = goal.trim().safeTake(24).ifEmpty { "手机操作技能" },
-            description = "完成「${goal.trim().safeTake(48)}」的手机操作步骤",
+            displayName = goal.trim().safeTake(24).ifEmpty { "Phone operation Skill" },
+            description = "Phone steps to complete \"${goal.trim().safeTake(48)}\"",
             whenToUse = goal.trim().safeTake(80),
             apps = apps,
             state = PhoneSkillState.DRAFT,

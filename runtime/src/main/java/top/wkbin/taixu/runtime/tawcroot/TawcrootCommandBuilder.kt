@@ -67,7 +67,7 @@ class TawcrootCommandBuilder private constructor(
 
         val devViewDir = File(rootfsDir.parentFile ?: rootfsDir, "dev-view")
         if (!devViewEnsure(TawcrootDevView.buildSpec(devViewDir))) {
-            warnOnce("tawcroot dev-view 初始化失败，回退 PRoot")
+            warnOnce("tawcroot dev-view initialization failed, falling back to PRoot")
             return prootFallback.build(
                 prootBinary, rootfsDir, workspaceDir, homeDir, optDir, tmpDir,
                 attachmentsDir, sharedSkillsDir, command, mounts, emulatorBinary, hostCredential,
@@ -123,7 +123,7 @@ class TawcrootCommandBuilder private constructor(
 
         val devViewDir = File(rootfsDir.parentFile ?: rootfsDir, "dev-view")
         if (!devViewEnsure(TawcrootDevView.buildSpec(devViewDir))) {
-            warnOnce("tawcroot 交互会话 dev-view 初始化失败，回退 PRoot")
+            warnOnce("tawcroot interactive session dev-view initialization failed, falling back to PRoot")
             return prootFallback.buildInteractive(
                 prootBinary, rootfsDir, workspaceDir, homeDir, optDir, tmpDir,
                 attachmentsDir, sharedSkillsDir, config, ptyMarker, nativePty, mounts, emulatorBinary, hostCredential,

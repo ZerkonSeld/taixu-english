@@ -28,7 +28,7 @@ class PhoneSkillStore(private val rootDir: File) {
     ): Result<PhoneSkillRecord> = runCatching {
         val sanitized = PhoneSkillSanitizer.sanitize(rawBody, record.apps.toSet())
         val validation = PhoneSkillValidator.validate(record.name, sanitized)
-        require(validation.valid) { validation.error ?: "技能校验失败" }
+        require(validation.valid) { validation.error ?: "Skill validation failed" }
 
         val skillDir = skillDir(record.name).apply { mkdirs() }
         val mdFile = File(skillDir, "SKILL.md")
@@ -91,7 +91,7 @@ class PhoneSkillStore(private val rootDir: File) {
 
     @Synchronized
     fun saveScript(name: String, script: PhoneSkillScript): Result<Unit> = runCatching<Unit> {
-        require(PhoneSkillValidator.NAME_REGEX.matches(name)) { "技能标识不合法：$name" }
+        require(PhoneSkillValidator.NAME_REGEX.matches(name)) { "Invalid Skill identifier: $name" }
         script.validate()
         val dir = skillDir(name).apply { mkdirs() }
         val encoded = PhoneSkillScript.JSON.encodeToString(PhoneSkillScript.serializer(), script) + "\n"
@@ -134,7 +134,7 @@ class PhoneSkillStore(private val rootDir: File) {
     @Synchronized
     fun renameScriptParameter(skillName: String, oldName: String, newName: String): Result<PhoneSkillScript> =
         runCatching {
-            val existing = readScript(skillName) ?: error("技能「$skillName」尚无确定性脚本")
+            val existing = readScript(skillName) ?: error("Skill \"$skillName\" has no deterministic script yet")
             val renamed = existing.renameParameter(oldName, newName)
             saveScript(skillName, renamed).getOrThrow()
             renamed

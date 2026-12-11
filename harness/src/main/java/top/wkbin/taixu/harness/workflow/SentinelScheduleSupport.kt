@@ -69,7 +69,7 @@ suspend fun enableSentinelSchedule(
     val entity = existing ?: WorkflowScheduleEntity(
         id = scheduleRepository.newScheduleId(),
         workflowId = MorningReportSentinel.WORKFLOW_ID,
-        name = "晨报哨兵",
+        name = "Morning Report Sentinel",
         enabled = false,
         repeatType = WorkflowScheduleRepeat.DAILY.name,
         hour = null,

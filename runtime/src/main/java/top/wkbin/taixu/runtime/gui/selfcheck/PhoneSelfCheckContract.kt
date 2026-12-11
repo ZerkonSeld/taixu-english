@@ -28,31 +28,31 @@ object PhoneSelfCheckContract {
 }
 
 enum class PhoneSelfCheckMode(val label: String) {
-    MAIN_SCREEN("真机主屏"),
-    VIRTUAL_DISPLAY("分身虚拟屏"),
+    MAIN_SCREEN("Physical main screen"),
+    VIRTUAL_DISPLAY("Clone virtual display"),
 }
 
 enum class PhoneSelfCheckProfile(val label: String) {
-    QUICK("快速链路自检"),
-    FULL("完整全链路自检"),
+    QUICK("Quick pipeline self-check"),
+    FULL("Full end-to-end self-check"),
 }
 
 enum class PhoneSelfCheckStage(val label: String) {
-    PRIVILEGE_AND_SERVICE("前置权限与服务"),
-    TARGET_LAUNCH("本地靶场拉起"),
-    SCREENSHOT_CAPTURE("截屏采集与非黑帧"),
-    UI_TREE_READ("控件树与标识核验"),
-    LOCAL_OCR_PROBE("端侧 OCR 探针"),
-    TAP_INJECTION("点击注入与计数闭环"),
-    TEXT_INPUT_ASCII("英文文本输入与回读"),
-    TEXT_INPUT_ZH("中文文本输入与回读"),
-    CLEANUP("靶场清理收尾"),
+    PRIVILEGE_AND_SERVICE("Prerequisite permissions and services"),
+    TARGET_LAUNCH("Local test target launch"),
+    SCREENSHOT_CAPTURE("Screenshot capture and non-black frame"),
+    UI_TREE_READ("View tree and identifier verification"),
+    LOCAL_OCR_PROBE("On-device OCR probe"),
+    TAP_INJECTION("Tap injection and counter loop"),
+    TEXT_INPUT_ASCII("English text input and readback"),
+    TEXT_INPUT_ZH("Chinese text input and readback"),
+    CLEANUP("Test target cleanup"),
 }
 
 enum class StageStatus(val badge: String) {
-    PASS("通过"),
-    WARN("告警"),
-    FAIL("失败"),
+    PASS("Pass"),
+    WARN("Warning"),
+    FAIL("Failed"),
     SKIPPED("跳过"),
 }
 
@@ -73,10 +73,10 @@ data class PhoneSelfCheckReport(
     val summary: String,
 ) {
     fun formatDiagnosticText(): String = buildString {
-        appendLine("=== 太墟手机操控链路体检报告 ===")
-        appendLine("模式：${mode.label} · 档位：${profile.label} · 总结果：${if (overallPassed) "通过" else "存在异常"}")
-        appendLine("耗时：${totalDurationMs}ms · runId=${runId.take(8)}")
-        appendLine("结论：$summary")
+        appendLine("=== TaiXu phone control pipeline health report ===")
+        appendLine("Mode: ${mode.label} · Profile: ${profile.label} · Overall: ${if (overallPassed) "Passed" else "Issues found"}")
+        appendLine("Duration: ${totalDurationMs}ms · runId=${runId.take(8)}")
+        appendLine("Conclusion: $summary")
         items.forEach { item ->
             appendLine(String.format(Locale.ROOT, "- [%s] %s (%dms): %s", item.status.badge, item.stage.label, item.durationMs, item.detail))
         }

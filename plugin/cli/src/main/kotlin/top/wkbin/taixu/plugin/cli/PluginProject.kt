@@ -35,7 +35,7 @@ internal class PluginProject private constructor(
     fun writeManifest(updated: ToolManifest = manifestWithIntegrity()) {
         PluginPackageProtocol.validate(updated)
         val bytes = ManifestCodec.encode(updated).toByteArray(Charsets.UTF_8)
-        require(bytes.size <= MAX_MANIFEST_BYTES) { "manifest.json 超过 1 MiB" }
+        require(bytes.size <= MAX_MANIFEST_BYTES) { "manifest.json exceeds 1 MiB" }
         FileOps.writeAtomically(root.resolve("manifest.json"), bytes)
     }
 
@@ -49,34 +49,34 @@ internal class PluginProject private constructor(
 
         fun load(root: Path): PluginProject {
             val directory = root.toAbsolutePath().normalize()
-            require(Files.isDirectory(directory, NOFOLLOW_LINKS)) { "工程目录不存在：$directory" }
+            require(Files.isDirectory(directory, NOFOLLOW_LINKS)) { "Project directory does not exist: $directory" }
             val manifestPath = directory.resolve("manifest.json")
-            require(Files.isRegularFile(manifestPath, NOFOLLOW_LINKS)) { "工程缺少 manifest.json 或清单为符号链接" }
+            require(Files.isRegularFile(manifestPath, NOFOLLOW_LINKS)) { "Project is missing manifest.json or the manifest is a symlink" }
             val text = FileOps.readUtf8(manifestPath, MAX_MANIFEST_BYTES, "manifest.json")
             val decoded = try {
                 PluginPackageProtocol.decode(text)
             } catch (failure: Exception) {
-                throw IllegalArgumentException("清单校验失败：${failure.message}", failure)
+                throw IllegalArgumentException("Manifest validation failed: ${failure.message}", failure)
             }
-            require(decoded.schemaVersion == 2) { "作者 CLI 只支持 v2 清单（schemaVersion=2）" }
-            require(decoded.plugin != null) { "v2 清单缺少 plugin 声明" }
+            require(decoded.schemaVersion == 2) { "The author CLI only supports v2 manifests (schemaVersion=2)" }
+            require(decoded.plugin != null) { "v2 manifest is missing the plugin declaration" }
             AuthoringChecks.validate(decoded)
 
             val payload = directory.resolve("payload")
-            require(Files.isDirectory(payload, NOFOLLOW_LINKS)) { "payload 必须为真实目录" }
+            require(Files.isDirectory(payload, NOFOLLOW_LINKS)) { "payload must be a real directory" }
             val files = sortedMapOf<String, ContentFile>()
             val directories = mutableListOf<String>()
             Files.walkFileTree(payload, object : SimpleFileVisitor<Path>() {
                 override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult {
-                    require(!attrs.isSymbolicLink) { "payload 不允许符号链接" }
+                    require(!attrs.isSymbolicLink) { "payload does not allow symlinks" }
                     if (dir != payload) directories += payload.relativize(dir).joinToString("/")
                     return FileVisitResult.CONTINUE
                 }
 
                 override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
-                    require(attrs.isRegularFile && !attrs.isSymbolicLink) { "payload 不允许符号链接或特殊文件" }
+                    require(attrs.isRegularFile && !attrs.isSymbolicLink) { "payload does not allow symlinks or special files" }
                     val name = payload.relativize(file).joinToString("/")
-                    require(PluginPackageProtocol.safePayloadPath(name)) { "payload 路径不安全：$name" }
+                    require(PluginPackageProtocol.safePayloadPath(name)) { "Unsafe payload path: $name" }
                     files[name] = ContentFile(name, attrs.size(), FileOps.sha256(file), file)
                     return FileVisitResult.CONTINUE
                 }
@@ -87,19 +87,19 @@ internal class PluginProject private constructor(
 
     private fun checkLimits() {
         val manifestBytes = encodedManifest().size
-        require(manifestBytes <= MAX_MANIFEST_BYTES) { "manifest.json 超过 1 MiB" }
+        require(manifestBytes <= MAX_MANIFEST_BYTES) { "manifest.json exceeds 1 MiB" }
         val entries = 2 + directories.size + files.size
         if (WebPluginPackagePolicy.isWeb(manifest)) {
-            require(files.size <= WebPluginPackagePolicy.MAX_FILES) { "Web 插件最多 ${WebPluginPackagePolicy.MAX_FILES} 个文件" }
-            require(payloadBytes <= WebPluginPackagePolicy.MAX_PAYLOAD_BYTES) { "Web 插件资源超过 2 MiB" }
-            require(entries <= WebPluginPackagePolicy.MAX_ARCHIVE_ENTRIES) { "Web 插件归档条目过多" }
-            require(payloadBytes + manifestBytes <= WebPluginPackagePolicy.MAX_ARCHIVE_BYTES) { "Web 插件归档超过 3 MiB" }
-            require(1 + directories.size + files.size <= WebPluginPackagePolicy.MAX_TREE_ENTRIES) { "Web 插件目录条目过多" }
+            require(files.size <= WebPluginPackagePolicy.MAX_FILES) { "Web Plugins can have at most ${WebPluginPackagePolicy.MAX_FILES} files" }
+            require(payloadBytes <= WebPluginPackagePolicy.MAX_PAYLOAD_BYTES) { "Web Plugin resources exceed 2 MiB" }
+            require(entries <= WebPluginPackagePolicy.MAX_ARCHIVE_ENTRIES) { "Too many entries in Web Plugin archive" }
+            require(payloadBytes + manifestBytes <= WebPluginPackagePolicy.MAX_ARCHIVE_BYTES) { "Web Plugin archive exceeds 3 MiB" }
+            require(1 + directories.size + files.size <= WebPluginPackagePolicy.MAX_TREE_ENTRIES) { "Too many directory entries in Web Plugin" }
         } else {
-            require(files.size <= MAX_PROCESS_FILES) { "payload 文件过多" }
-            require(payloadBytes <= MAX_PROCESS_BYTES) { "插件包超过 8 GiB" }
-            require(entries <= MAX_ARCHIVE_ENTRIES) { "插件包条目过多" }
-            require(payloadBytes + manifestBytes <= MAX_PROCESS_BYTES) { "插件包超过 8 GiB" }
+            require(files.size <= MAX_PROCESS_FILES) { "Too many payload files" }
+            require(payloadBytes <= MAX_PROCESS_BYTES) { "Plugin package exceeds 8 GiB" }
+            require(entries <= MAX_ARCHIVE_ENTRIES) { "Too many entries in Plugin package" }
+            require(payloadBytes + manifestBytes <= MAX_PROCESS_BYTES) { "Plugin package exceeds 8 GiB" }
         }
     }
 }

@@ -59,21 +59,21 @@ class SessionTitleGenerator(
                 ?.textContent?.toString()?.lineSequence()?.firstOrNull { it.isNotBlank() }?.let { it.substring(0, safePrefixEnd(it, SNIPPET_CHARS)) } ?: return
             val prompt = buildString {
                 if (promptOverride.isNullOrBlank()) {
-                    appendLine("根据下面这轮对话生成一个不超过 16 个字的简短标题，概括用户的核心意图或主题。")
-                    appendLine("只输出标题文本本身：不要引号、书名号、句号，不要任何前缀或解释。")
+                    appendLine("Based on the conversation turn below, generate a short title of no more than 16 characters that sums up the user's core intent or topic.")
+                    appendLine("Output only the title text itself: no quotes, title marks or periods, no prefix or explanation.")
                 } else {
                     appendLine(promptOverride.trim())
                 }
                 appendLine()
-                appendLine("用户：$userText")
+                appendLine("User: $userText")
                 appendLine()
-                appendLine("助手：$assistantText")
+                appendLine("Assistant: $assistantText")
             }
             val body = modelPort.complete(
                 effectiveModelId,
                 session.modelVariant.takeIf { modelIdOverride.isNullOrBlank() },
                 listOf(
-                    ApiMessage(role = "system", content = "你是标题生成器，只输出标题文本。"),
+                    ApiMessage(role = "system", content = "You are a title generator. Output only the title text."),
                     ApiMessage(role = "user", content = prompt),
                 ),
                 sessionId,
@@ -81,20 +81,20 @@ class SessionTitleGenerator(
             val title = sanitizeTitle(body)
             if (title.isBlank() || DefaultSessionTitle.isPlaceholder(title)) return
             sessions.rename(sessionId, title, System.currentTimeMillis())
-            log.info("会话 $sessionId 自动标题：$title")
+            log.info("Session $sessionId auto title: $title")
         } catch (cancellation: CancellationException) {
             // 协程取消时归还尝试额度，下一次回合结束仍可生成
             attempted.remove(sessionId)
             throw cancellation
         } catch (failure: Throwable) {
-            log.error("自动标题生成失败（会话 $sessionId）：${failure.message}", failure)
+            log.error("Auto title generation failed (Session $sessionId): ${failure.message}", failure)
         }
     }
 
     private fun sanitizeTitle(raw: String): String {
         val line = raw.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }.orEmpty()
         // 先去尾标点再去包裹引号：「标题」。 → 标题
-        return line.removeSuffix("。").removeSuffix(".").trim()
+        return line.removeSuffix(".").removeSuffix(".").trim()
             .removeSurrounding("\"").trim()
             .removePrefix("「").removeSuffix("」").removePrefix("『").removeSuffix("』").trim()
             .let { it.substring(0, safePrefixEnd(it, MAX_TITLE_CHARS)) }

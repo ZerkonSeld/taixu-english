@@ -35,7 +35,7 @@ class AgentConnectionThreeWayProbe(private val http: OkHttpClient) {
         providerName: String? = null,
     ): ConnectionThreeWayResult = withContext(Dispatchers.IO) {
         val cleanBaseUrl = ProviderEndpointPolicy.normalizeUrl(baseUrl)
-        require(cleanBaseUrl.isNotBlank() && ProviderEndpointPolicy.isSafeBaseUrl(cleanBaseUrl)) { "Base URL 不安全或为空" }
+        require(cleanBaseUrl.isNotBlank() && ProviderEndpointPolicy.isSafeBaseUrl(cleanBaseUrl)) { "Base URL is insecure or empty" }
         val isAnthropic = protocol == ProviderProtocol.ANTHROPIC ||
             cleanBaseUrl.trimEnd('/').contains("api.anthropic.com") ||
             providerName?.contains("anthropic", ignoreCase = true) == true ||
@@ -43,17 +43,17 @@ class AgentConnectionThreeWayProbe(private val http: OkHttpClient) {
         val tester = AgentModelConnectionTester(http)
         val plain = runCatching {
             tester.test(cleanBaseUrl, model, apiKey, useResponsesApi, protocol, providerName)
-            ConnectionProbeOutcome(true, "非流式补全正常")
+            ConnectionProbeOutcome(true, "Non-streaming completion OK")
         }.getOrElse { ConnectionProbeOutcome(false, it.message ?: it::class.simpleName.orEmpty()) }
 
         val stream = runCatching {
             probeStream(cleanBaseUrl, model, apiKey, useResponsesApi, isAnthropic)
-            ConnectionProbeOutcome(true, "流式响应正常")
+            ConnectionProbeOutcome(true, "Streaming response OK")
         }.getOrElse { ConnectionProbeOutcome(false, it.message ?: it::class.simpleName.orEmpty()) }
 
         val tool = runCatching {
             probeTool(cleanBaseUrl, model, apiKey, useResponsesApi, isAnthropic)
-            ConnectionProbeOutcome(true, "工具调用往返正常")
+            ConnectionProbeOutcome(true, "Tool call round-trip OK")
         }.getOrElse { ConnectionProbeOutcome(false, it.message ?: it::class.simpleName.orEmpty()) }
 
         ConnectionThreeWayResult(plain, stream, tool)
@@ -83,7 +83,7 @@ class AgentConnectionThreeWayProbe(private val http: OkHttpClient) {
                 if (seen.contains("\"") && (line.startsWith("data:") || line.startsWith("event:"))) break
             }
             check(lines > 0 && (seen.contains("data:") || seen.contains("event:"))) {
-                "未收到 SSE 事件帧：${seen.toString().safeTake(160)}"
+                "No SSE event frames received: ${seen.toString().safeTake(160)}"
             }
         }
     }
@@ -93,26 +93,26 @@ class AgentConnectionThreeWayProbe(private val http: OkHttpClient) {
         val escaped = model.replace("\\", "\\\\").replace("\"", "\\\"")
         val (url, body) = when {
             useResponsesApi -> "${baseUrl.trimEnd('/')}/responses" to
-                """{"model":"$escaped","input":[{"role":"user","content":"查询北京天气"}],"max_output_tokens":64,""" +
-                """"tools":[{"type":"function","name":"get_weather","description":"查询天气","parameters":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"]}}],"tool_choice":{"type":"function","name":"get_weather"}}"""
+                """{"model":"$escaped","input":[{"role":"user","content":"Check the weather in Beijing"}],"max_output_tokens":64,""" +
+                """"tools":[{"type":"function","name":"get_weather","description":"Get weather","parameters":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"]}}],"tool_choice":{"type":"function","name":"get_weather"}}"""
             isAnthropic -> "${baseUrl.trimEnd('/')}/messages" to
-                """{"model":"$escaped","max_tokens":64,"messages":[{"role":"user","content":"查询北京天气"}],""" +
-                """"tools":[{"name":"get_weather","description":"查询天气","input_schema":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"]}}],"tool_choice":{"type":"tool","name":"get_weather"}}"""
+                """{"model":"$escaped","max_tokens":64,"messages":[{"role":"user","content":"Check the weather in Beijing"}],""" +
+                """"tools":[{"name":"get_weather","description":"Get weather","input_schema":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"]}}],"tool_choice":{"type":"tool","name":"get_weather"}}"""
             else -> "${baseUrl.trimEnd('/')}/chat/completions" to
-                """{"model":"$escaped","messages":[{"role":"user","content":"查询北京天气"}],"max_tokens":64,""" +
-                """"tools":[{"type":"function","function":{"name":"get_weather","description":"查询天气","parameters":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"]}}}],"tool_choice":{"type":"function","function":{"name":"get_weather"}}}"""
+                """{"model":"$escaped","messages":[{"role":"user","content":"Check the weather in Beijing"}],"max_tokens":64,""" +
+                """"tools":[{"type":"function","function":{"name":"get_weather","description":"Get weather","parameters":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"]}}}],"tool_choice":{"type":"function","function":{"name":"get_weather"}}}"""
         }
         val request = baseRequest(url, apiKey, isAnthropic).post(body.toRequestBody("application/json".toMediaType())).build()
         http.newCall(request.withOpenCodeSessionHeaders()).execute().use { response ->
             val text = response.body.string()
-            check(response.isSuccessful) { "HTTP ${response.code}：${text.safeTake(160)}" }
+            check(response.isSuccessful) { "HTTP ${response.code}: ${text.safeTake(160)}" }
             // 探针只判定「结构化工具调用出现与否」，字符串标记即可（org.json 在 JVM 单测不可用）
             val called = when {
                 useResponsesApi -> text.contains("function_call")
                 isAnthropic -> text.contains("tool_use")
                 else -> text.contains("tool_calls")
             }
-            check(called) { "响应未包含结构化工具调用：${text.safeTake(160)}" }
+            check(called) { "Response contains no structured tool call: ${text.safeTake(160)}" }
         }
     }
 

@@ -27,7 +27,7 @@ data class SkillInstallInspection(
 
 class SkillSecurityBlockedException(
     val report: SecurityAuditReport,
-    message: String = "技能包未能通过端侧静态安全审查，已被系统阻断安装",
+    message: String = "The Skill package failed on-device static security review; installation was blocked by the system",
 ) : SecurityException(message)
 
 /**
@@ -47,14 +47,14 @@ class SkillInstallationManager(
     suspend fun prepareMarketSkill(skillId: String): AppResult<SkillInstallInspection> {
         val downloadRes = clawHubClient.downloadPackage(skillId)
         if (downloadRes !is AppResult.Success) {
-            return AppResult.Failure(AppError(ErrorCode.DOWNLOAD, "下载市场技能包失败"))
+            return AppResult.Failure(AppError(ErrorCode.DOWNLOAD, "Failed to download marketplace Skill package"))
         }
 
         return runCatching {
             val inspection = inspectZipBytes(downloadRes.data, fallbackId = skillId)
             AppResult.Success(inspection)
         }.getOrElse { err ->
-            AppResult.Failure(AppError(ErrorCode.SECURITY, err.message ?: "审查失败", err))
+            AppResult.Failure(AppError(ErrorCode.SECURITY, err.message ?: "Review failed", err))
         }
     }
 
@@ -114,7 +114,7 @@ class SkillInstallationManager(
 
         val skillId = pkg.manifest.id
         if (!SKILL_ID_PATTERN.matches(skillId)) {
-            throw SecurityException("技能 id 含非法字符，已拒绝安装: $skillId")
+            throw SecurityException("Skill id contains illegal characters; installation refused: $skillId")
         }
 
         // 先写入独立暂存目录，成功后整体重命名：回滚时只需删除暂存目录，绝不触碰其他技能
@@ -129,7 +129,7 @@ class SkillInstallationManager(
                 val destFile = File(stagingDir, safePath)
                 val canonicalDest = destFile.canonicalPath
                 if (!canonicalDest.startsWith(canonicalTarget + File.separator)) {
-                    throw SecurityException("检测到非法的文件写入逃逸: $relPath")
+                    throw SecurityException("Illegal file write escape detected: $relPath")
                 }
                 destFile.parentFile?.mkdirs()
                 destFile.writeBytes(bytes)
@@ -137,7 +137,7 @@ class SkillInstallationManager(
 
             if (targetDir.exists()) targetDir.deleteRecursively()
             if (!stagingDir.renameTo(targetDir)) {
-                throw IOException("技能目录暂存重命名失败: ${stagingDir.absolutePath} -> ${targetDir.absolutePath}")
+                throw IOException("Failed to rename staged Skill directory: ${stagingDir.absolutePath} -> ${targetDir.absolutePath}")
             }
             renamed = true
 

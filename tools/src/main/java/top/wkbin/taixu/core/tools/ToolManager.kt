@@ -171,7 +171,7 @@ class ToolManager(
                     is AppResult.Failure -> LocalPluginImportState.Failed(result.error.message)
                 }
             } catch (cancelled: CancellationException) { throw cancelled } catch (failure: Exception) {
-                _localPluginImportState.value = LocalPluginImportState.Failed(failure.message ?: "插件预览失败")
+                _localPluginImportState.value = LocalPluginImportState.Failed(failure.message ?: "Plugin preview failed")
             }
         }.also { localPluginImportJob = it }
     }
@@ -182,7 +182,7 @@ class ToolManager(
         localAccess?.requireLocal()
         val pending = _localPluginImportState.value as? LocalPluginImportState.PendingConfirmation ?: return null
         if (pending.distroId != currentDistroId()) {
-            _localPluginImportState.value = LocalPluginImportState.Failed("目标系统已变化，请重新导入确认")
+            _localPluginImportState.value = LocalPluginImportState.Failed("Target system has changed; please import and confirm again")
             return null
         }
         _localPluginImportState.value = LocalPluginImportState.Importing(
@@ -220,18 +220,18 @@ class ToolManager(
                                 )
                                 is InstallEvent.Completed -> installCompleted = true
                                 is InstallEvent.Failed -> installFailure = event.message
-                                is InstallEvent.Cancelled -> installFailure = "插件安装已取消"
+                                is InstallEvent.Cancelled -> installFailure = "Plugin installation cancelled"
                                 else -> Unit
                             }
                         }
                     } catch (cancelled: CancellationException) { throw cancelled }
                     catch (throwable: Throwable) {
-                        installFailure = throwable.message ?: "插件安装失败"
+                        installFailure = throwable.message ?: "Plugin installation failed"
                     }
                     if (installCompleted) {
                         LocalPluginImportState.Succeeded(manifest.name, manifest.version)
                     } else {
-                        LocalPluginImportState.Failed(installFailure ?: "插件已解压，但安装流程未完成")
+                        LocalPluginImportState.Failed(installFailure ?: "Plugin extracted, but the installation process didn't complete")
                     }
                 }
                     is AppResult.Failure -> LocalPluginImportState.Failed(result.error.message)
@@ -240,7 +240,7 @@ class ToolManager(
                 throw cancellation
             } catch (throwable: Throwable) {
                 _localPluginImportState.value = LocalPluginImportState.Failed(
-                    "本地插件安装失败：${throwable.message ?: "未知错误"}",
+                    "Local Plugin installation failed: ${throwable.message ?: "unknown error"}",
                 )
             }
         }.also { localPluginImportJob = it }
@@ -383,7 +383,7 @@ class ToolManager(
                 installTaskRepository.upsert(
                     task.copy(
                         state = TASK_INTERRUPTED,
-                        message = "检测到应用进程被中断，请重试",
+                        message = "App process interruption detected; please retry",
                         updatedAt = System.currentTimeMillis(),
                     ),
                 )
@@ -401,7 +401,7 @@ class ToolManager(
                         distroId = taskDistro,
                         toolId = task.toolId,
                         event = TASK_INTERRUPTED,
-                        message = "${task.operation} 任务在应用进程终止后被标记为中断",
+                        message = "${task.operation} Task was marked as interrupted after the app process terminated",
                     ),
                 )
             }
@@ -424,7 +424,7 @@ class ToolManager(
                             distroId = distroId,
                             toolId = manifest.id,
                             event = "RECOVERED",
-                            message = "检测到上次安装被中断，请重试",
+                            message = "The last installation was interrupted; please retry",
                         ),
                     )
                 }
@@ -495,7 +495,7 @@ class ToolManager(
             }
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) {
-            val event = InstallEvent.Failed(toolId, secretRedactor.redact(failure.message ?: "插件安装检查失败"))
+            val event = InstallEvent.Failed(toolId, secretRedactor.redact(failure.message ?: "Plugin installation check failed"))
             updateFromEvent(event)
             emit(event)
         }
@@ -503,17 +503,17 @@ class ToolManager(
 
     private fun installRecipe(toolId: String, operation: String, distroId: String, fixed: ToolManifest, adapter: ToolRuntimeAdapter): Flow<InstallEvent> = flow {
         localAccess?.requireLocal()
-        require(isToolSupported(toolId)) { "暂不支持安装工具：$toolId" }
+        require(isToolSupported(toolId)) { "Installing this Tool is not supported yet: $toolId" }
         requireManifestEnabled(toolId)
         val currentJob = coroutineContext[Job]
-            ?: error("安装任务必须运行在协程中")
+            ?: error("Install Tasks must run in a coroutine")
         val previousTool = toolRepository.findById(distroId, toolId)
         val preservePreviousInstall = previousTool?.installedVersion != null
         installMutex.withLock {
-            check(toolId !in installJobs) { "工具正在安装：$toolId" }
+            check(toolId !in installJobs) { "Tool is being installed: $toolId" }
             installJobs[toolId] = currentJob
             installLogRepository.deleteForTool(distroId, toolId)
-            updateProgress(ToolInstallProgress(toolId, "准备安装", 0f))
+            updateProgress(ToolInstallProgress(toolId, "Preparing installation", 0f))
             toolRepository.updateState(distroId, toolId, ToolState.INSTALLING.name)
             installTaskRepository.upsert(
                 InstallTaskEntity(
@@ -521,7 +521,7 @@ class ToolManager(
                     toolId = toolId,
                     operation = if (preservePreviousInstall) OPERATION_UPDATE else operation,
                     state = TASK_RUNNING,
-                    message = "任务开始",
+                    message = "Task started",
                 ),
             )
         }
@@ -586,7 +586,7 @@ class ToolManager(
                         installedVersion = installedVer,
                     )
                     notificationNotifier.showSuccess(toolId, toolName, installedVer)
-                    updateTask(distroId, toolId, TASK_COMPLETED, "安装完成")
+                    updateTask(distroId, toolId, TASK_COMPLETED, "Installation complete")
                 }
                 emit(safeEvent)
             }
@@ -607,7 +607,7 @@ class ToolManager(
                     state = failureState(preservePreviousInstall, previousTool, cancelled = true),
                     installedVersion = if (preservePreviousInstall) previousTool.installedVersion else null,
                 )
-                updateTask(distroId, toolId, TASK_CANCELLED, "用户取消安装")
+                updateTask(distroId, toolId, TASK_CANCELLED, "User cancelled installation")
                 if (!preservePreviousInstall) releaseRuntimeReferences(toolId, distroId)
                 val event = InstallEvent.Cancelled(toolId)
                 recordEvent(distroId, event)
@@ -617,7 +617,7 @@ class ToolManager(
         } catch (throwable: Throwable) {
             val event = InstallEvent.Failed(
                 toolId,
-                secretRedactor.redact(throwable.message ?: "安装流程异常终止"),
+                secretRedactor.redact(throwable.message ?: "Installation process terminated abnormally"),
             )
             notificationNotifier.showFailed(toolId, toolName, event.message)
             withContext(NonCancellable) {
@@ -661,7 +661,7 @@ class ToolManager(
                         installedVersion = if (preservePreviousInstall) previousTool.installedVersion else null,
                     )
                     if (!preservePreviousInstall) releaseRuntimeReferences(toolId, distroId)
-                    val event = InstallEvent.Failed(toolId, "安装流程未完成")
+                    val event = InstallEvent.Failed(toolId, "Installation process incomplete")
                     updateTask(distroId, toolId, TASK_FAILED, event.message)
                     recordEvent(distroId, event)
                     updateFromEvent(event)
@@ -673,16 +673,16 @@ class ToolManager(
     fun update(toolId: String): Flow<InstallEvent> = installInternal(toolId, OPERATION_UPDATE)
 
     fun cancelInstall(toolId: String) {
-        installJobs[toolId]?.cancel(CancellationException("用户取消安装"))
+        installJobs[toolId]?.cancel(CancellationException("User cancelled installation"))
     }
 
     suspend fun uninstall(toolId: String, deleteData: Boolean = false) {
         localAccess?.requireLocal()
         val distro = currentDistroId(); toolSettingsRepository.setAutoStart(distro, toolId, false)
         packageOperations.uninstall(distro, toolId) { fixed ->
-            require(isToolSupported(toolId)) { "暂不支持卸载工具：$toolId" }
+            require(isToolSupported(toolId)) { "Uninstalling this Tool is not supported yet: $toolId" }
             installMutex.withLock {
-                check(toolId !in installJobs) { "工具正在安装：$toolId" }
+                check(toolId !in installJobs) { "Tool is being installed: $toolId" }
             }
             linuxRuntime.listBackground()
                 .filter { it.toolId == toolId }
@@ -698,13 +698,13 @@ class ToolManager(
                 toolId = toolId,
                 operation = OPERATION_UNINSTALL,
                 state = TASK_RUNNING,
-                message = "卸载任务开始",
+                message = "Uninstall Task started",
             ),
         )
         try {
             val outcome = checkNotNull(getAdapter(toolId, fixed, distroId)).uninstall(deleteData).toUninstallOutcome()
             val event = if (outcome.success) "UNINSTALLED" else "UNINSTALL_FAILED"
-            val safeMessage = secretRedactor.redact(outcome.message.ifBlank { "卸载完成" })
+            val safeMessage = secretRedactor.redact(outcome.message.ifBlank { "Uninstall complete" })
             toolRepository.updateStateAndInstalledVersion(
                 distroId = distroId,
                 id = toolId,
@@ -719,10 +719,10 @@ class ToolManager(
             updateTask(distroId, toolId, if (outcome.success) TASK_COMPLETED else TASK_FAILED, safeMessage)
             installLogRepository.insert(InstallLogEntity(distroId = distroId, toolId = toolId, event = event, message = safeMessage))
         } catch (cancellation: CancellationException) {
-            withContext(NonCancellable) { updateTask(distroId, toolId, TASK_CANCELLED, "用户取消卸载") }
+            withContext(NonCancellable) { updateTask(distroId, toolId, TASK_CANCELLED, "User cancelled uninstall") }
             throw cancellation
         } catch (throwable: Throwable) {
-            val message = secretRedactor.redact(throwable.message ?: "卸载流程异常终止")
+            val message = secretRedactor.redact(throwable.message ?: "Uninstall process terminated abnormally")
             updateTask(distroId, toolId, TASK_FAILED, message)
             throw throwable
         }
@@ -770,7 +770,7 @@ class ToolManager(
     }
 
     suspend fun verify(toolId: String): ToolVerification {
-        require(isToolSupported(toolId)) { "暂不支持验证工具：$toolId" }
+        require(isToolSupported(toolId)) { "Verifying this Tool is not supported yet: $toolId" }
         requireManifestEnabled(toolId)
         val result = requireAdapter(toolId).verify()
         val safeStdout = secretRedactor.redact(result.stdout)
@@ -780,9 +780,9 @@ class ToolManager(
             healthy = result.isSuccess,
             version = safeStdout.trim().lineSequence().firstOrNull()?.takeIf { it.isNotBlank() },
             detail = if (result.isSuccess) {
-                safeStdout.trim().ifBlank { "命令执行成功" }
+                safeStdout.trim().ifBlank { "Command executed successfully" }
             } else {
-                safeStderr.ifBlank { safeStdout }.trim().ifBlank { "命令退出码 ${result.exitCode}" }
+                safeStderr.ifBlank { safeStdout }.trim().ifBlank { "Command exit code ${result.exitCode}" }
             },
         )
         _verifications.value = _verifications.value + (toolId to verification)
@@ -817,16 +817,16 @@ class ToolManager(
     }
     internal suspend fun recoverGateway(distro: String, manifest: ToolManifest) {
         requireManifestEnabled(manifest.id)
-        check(currentDistroId() == distro) { "服务目标发行版已改变" }
+        check(currentDistroId() == distro) { "Service target distribution has changed" }
         val spec = LocalServiceSpec(manifest.id, requireNotNull(manifest.servicePort), manifest.servicePath,
             authenticated = manifest.plugin?.capabilities?.any { it.name == "LOCAL_WEB" && it.target == "authenticated-v1" } == true, distroId = distro)
         serviceController.restart(manifest.id, checkNotNull(getAdapter(manifest.id, manifest, distro)), spec)
     }
     private suspend fun requireInstalledTool(toolId: String): ToolEntity {
         val tool = toolRepository.findById(currentDistroId(), toolId)
-            ?: error("工具不在当前清单中：$toolId")
+            ?: error("Tool is not in the current manifest: $toolId")
         check(tool.state == ToolState.INSTALLED.name || tool.state == ToolState.UPDATE_AVAILABLE.name) {
-            "工具尚未安装：${tool.name}"
+            "Tool not installed yet: ${tool.name}"
         }
         return tool
     }
@@ -837,13 +837,13 @@ class ToolManager(
     ): ToolRuntimeAdapter {
         val distro = currentDistroId()
         if (requireEnabled) requireManifestEnabled(toolId)
-        return checkNotNull(getAdapter(toolId, packageOperations.runtimeManifest(distro, toolId), distro)) { "暂不支持工具：$toolId" }
+        return checkNotNull(getAdapter(toolId, packageOperations.runtimeManifest(distro, toolId), distro)) { "Tool not supported yet: $toolId" }
     }
 
     private fun requireManifestEnabled(toolId: String) {
         val manifest = toolRepository.manifest(toolId)
-            ?: error("工具不在当前清单中：$toolId")
-        check(manifest.enabled) { "工具已被 Registry 暂停：${manifest.name}" }
+            ?: error("Tool is not in the current manifest: $toolId")
+        check(manifest.enabled) { "Tool has been paused by the Registry: ${manifest.name}" }
     }
 
     private suspend fun recordEvent(distroId: String, event: InstallEvent) {
@@ -863,13 +863,13 @@ class ToolManager(
 
     private fun updateFromEvent(event: InstallEvent) {
         val state = when (event) {
-            is InstallEvent.Started -> ToolInstallProgress(event.toolId, "开始安装", 0f)
+            is InstallEvent.Started -> ToolInstallProgress(event.toolId, "Start install", 0f)
             is InstallEvent.Progress -> ToolInstallProgress(event.toolId, event.message, event.progress)
             is InstallEvent.Output -> ToolInstallProgress(event.toolId, event.line)
-            is InstallEvent.Completed -> ToolInstallProgress(event.toolId, "安装完成", 1f, terminal = true)
+            is InstallEvent.Completed -> ToolInstallProgress(event.toolId, "Installation complete", 1f, terminal = true)
             is InstallEvent.Failed -> ToolInstallProgress(event.toolId, event.message, terminal = true)
-            is InstallEvent.RolledBack -> ToolInstallProgress(event.toolId, "安装失败，正在回滚")
-            is InstallEvent.Cancelled -> ToolInstallProgress(event.toolId, "已取消安装", terminal = true)
+            is InstallEvent.RolledBack -> ToolInstallProgress(event.toolId, "Installation failed, rolling back")
+            is InstallEvent.Cancelled -> ToolInstallProgress(event.toolId, "Installation cancelled", terminal = true)
         }
         updateProgress(state)
     }

@@ -31,7 +31,7 @@ internal class HostControlEndpoints(
         return when (obj.text("op").lowercase()) {
             "get" -> respond(capabilities.settingsGet(namespace, key))
             "put" -> respond(capabilities.settingsPut(namespace, key, obj.text("value")))
-            else -> usage("op 仅支持 get / put")
+            else -> usage("op only supports get / put")
         }
     }
 
@@ -43,7 +43,7 @@ internal class HostControlEndpoints(
             "stop" -> respond(capabilities.appStop(pkg))
             "freeze" -> respond(capabilities.appFreeze(pkg, freeze = true))
             "unfreeze" -> respond(capabilities.appFreeze(pkg, freeze = false))
-            else -> usage("op 仅支持 start / stop / freeze / unfreeze")
+            else -> usage("op only supports start / stop / freeze / unfreeze")
         }
     }
 
@@ -51,13 +51,13 @@ internal class HostControlEndpoints(
         val obj = parse(body) ?: return badBody()
         return when (obj.text("op").lowercase()) {
             "observe" -> respond(capabilities.screenObserve())
-            "tap" -> respond(capabilities.screenTap(obj.int("x") ?: return usage("缺少 x"), obj.int("y") ?: return usage("缺少 y")))
+            "tap" -> respond(capabilities.screenTap(obj.int("x") ?: return usage("Missing x"), obj.int("y") ?: return usage("Missing y")))
             "swipe" -> respond(
                 capabilities.screenSwipe(
-                    x1 = obj.int("x1") ?: return usage("缺少 x1"),
-                    y1 = obj.int("y1") ?: return usage("缺少 y1"),
-                    x2 = obj.int("x2") ?: return usage("缺少 x2"),
-                    y2 = obj.int("y2") ?: return usage("缺少 y2"),
+                    x1 = obj.int("x1") ?: return usage("Missing x1"),
+                    y1 = obj.int("y1") ?: return usage("Missing y1"),
+                    x2 = obj.int("x2") ?: return usage("Missing x2"),
+                    y2 = obj.int("y2") ?: return usage("Missing y2"),
                     durationMs = obj.int("duration_ms")?.toLong() ?: 300L,
                 ),
             )
@@ -65,7 +65,7 @@ internal class HostControlEndpoints(
             "text" -> respond(capabilities.screenText(obj.text("text")))
             "type_secret" -> respond(capabilities.screenTypeSecret(obj.text("secret_id")))
             "key" -> respond(capabilities.screenKey(obj.text("key")))
-            else -> usage("op 仅支持 observe / tap / swipe / shot / text / type_secret / key")
+            else -> usage("op only supports observe / tap / swipe / shot / text / type_secret / key")
         }
     }
 

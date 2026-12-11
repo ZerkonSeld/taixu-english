@@ -60,7 +60,7 @@ internal class TaiXuDocumentPaths(appFilesDir: File) {
 
         val domainKey = clean.substringBefore('/')
         val relative = clean.substringAfter('/', missingDelimiterValue = "")
-        val domain = domainByKey[domainKey] ?: throw SecurityException("未授权的文档域：$domainKey")
+        val domain = domainByKey[domainKey] ?: throw SecurityException("Unauthorized document domain: $domainKey")
         domain.dir.mkdirs()
         val domainCanonical = domain.dir.canonicalFile
 
@@ -75,7 +75,7 @@ internal class TaiXuDocumentPaths(appFilesDir: File) {
 
         val segments = relative.split('/')
         if (segments.any { it.isEmpty() || it == "." || it == ".." }) {
-            throw SecurityException("拒绝越界相对路径：$clean")
+            throw SecurityException("Rejected out-of-bounds relative path: $clean")
         }
         val target = File(domainCanonical, segments.joinToString(File.separator))
         val targetCanonical = target.canonicalFile
@@ -114,9 +114,9 @@ internal class TaiXuDocumentPaths(appFilesDir: File) {
 
     fun sanitizeChildName(displayName: String): String {
         val trimmed = displayName.trim()
-        require(trimmed.isNotEmpty() && trimmed.length <= 255) { "文件名长度不合法" }
-        require('/' !in trimmed && '\\' !in trimmed && '\u0000' !in trimmed) { "文件名包含非法路径分隔符" }
-        require(trimmed != "." && trimmed != "..") { "非法文件名：$trimmed" }
+        require(trimmed.isNotEmpty() && trimmed.length <= 255) { "Invalid file name length" }
+        require('/' !in trimmed && '\\' !in trimmed && '\u0000' !in trimmed) { "File name contains an illegal path separator" }
+        require(trimmed != "." && trimmed != "..") { "Illegal file name: $trimmed" }
         return trimmed
     }
 
@@ -125,7 +125,7 @@ internal class TaiXuDocumentPaths(appFilesDir: File) {
         val candidatePath = candidateCanonical.path
         val inside = candidatePath == rootPath || candidatePath.startsWith(rootPath + File.separator)
         if (!inside) {
-            throw SecurityException("拒绝符号链接或目录穿越访问")
+            throw SecurityException("Symlink or directory traversal access rejected")
         }
     }
 

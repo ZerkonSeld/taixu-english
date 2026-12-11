@@ -162,13 +162,13 @@ class ModelFailoverTracker() {
         }
 
         fun failureSummary(throwable: Throwable): String = when {
-            throwable is LlmRateLimitException && throwable.quotaExhausted -> "额度耗尽"
-            throwable is LlmRateLimitException -> "请求限流(429)"
-            throwable is TransientHttpException -> "服务异常(HTTP ${throwable.httpCode})"
-            throwable is FirstResponseTimeoutException || throwable.firstResponseTimeoutOrNull() != null -> "首包响应超时"
-            throwable is LlmEmptyResponseException -> "连续返回空响应"
-            throwable is IOException -> "上游网络或服务异常"
-            else -> throwable.message?.take(80)?.ifBlank { null } ?: (throwable::class.simpleName ?: "调用异常")
+            throwable is LlmRateLimitException && throwable.quotaExhausted -> "Quota exhausted"
+            throwable is LlmRateLimitException -> "Rate limited (429)"
+            throwable is TransientHttpException -> "Service error (HTTP ${throwable.httpCode})"
+            throwable is FirstResponseTimeoutException || throwable.firstResponseTimeoutOrNull() != null -> "First-byte response timeout"
+            throwable is LlmEmptyResponseException -> "Repeated empty responses"
+            throwable is IOException -> "Upstream network or service error"
+            else -> throwable.message?.take(80)?.ifBlank { null } ?: (throwable::class.simpleName ?: "Call error")
         }
     }
 }

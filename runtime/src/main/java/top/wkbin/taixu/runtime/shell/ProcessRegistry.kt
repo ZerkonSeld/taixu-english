@@ -71,7 +71,7 @@ internal fun interface RegistrySessionFactory {
 class ProcessCleanupException(val failures: List<Throwable>) :
     // 带上第一个失败的原因：UI 只展示这条 message，不带上就只能看到「1 项进程资源清理失败」。
     IllegalStateException(
-        "${failures.size} 项进程资源清理失败：${failures.firstOrNull()?.message}",
+        "${failures.size} process resource cleanups failed: ${failures.firstOrNull()?.message}",
         failures.firstOrNull(),
     ) {
     init { failures.drop(1).forEach(::addSuppressed) }
@@ -171,7 +171,7 @@ class ProcessRegistryImpl internal constructor(
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             logKeys.forEach { key ->
                 logs.retain(key)
-                logs.append(key, "[TaiXu] 正在启动服务进程...")
+                logs.append(key, "[TaiXu] Starting service process...")
             }
             var streamFailed = false
             val lineRedactor = StreamingSecretLineRedactor(redactor)
@@ -189,7 +189,7 @@ class ProcessRegistryImpl internal constructor(
             } catch (_: Exception) {
                 streamFailed = true
             } finally {
-                val exitNotice = "[TaiXu] 服务进程已停止"
+                val exitNotice = "[TaiXu] Service process stopped"
                 if (!entry.stoppedByUser && safeModeTracker != null) {
                     val primaryKey = logKeys.first()
                     val tail = logs.get(primaryKey).takeLast(40).joinToString("\n")
@@ -197,7 +197,7 @@ class ProcessRegistryImpl internal constructor(
                     val upMs = startedAt?.let { (System.currentTimeMillis() - it).coerceAtLeast(0L) }
                     val exitCode = if (streamFailed) 1 else 137
                     val report = safeModeTracker.onProcessExited(exitCode = exitCode, outputTail = tail, upMs = upMs)
-                    val summaryLine = "[TaiXu] 故障归因: kind=${report.kind.wire}" +
+                    val summaryLine = "[TaiXu] Failure attribution: kind=${report.kind.wire}" +
                         (report.summary?.let { " | $it" } ?: "")
                     logKeys.forEach { logs.append(it, summaryLine) }
                 }

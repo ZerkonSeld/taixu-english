@@ -123,9 +123,9 @@ internal fun judgeSubagentConclusion(
             accepted = false,
             termination = SubagentTermination.INCOMPLETE,
             reason = if (roundText.isBlank()) {
-                "本轮没有输出任何结论文本，不能据此判定任务完成"
+                "This turn produced no conclusion text; Task completion cannot be determined from it"
             } else {
-                "本轮仍在输出工具调用协议，没有生成可交付的纯文本结论"
+                "This turn is still emitting Tool call protocol and produced no deliverable plain-text conclusion"
             },
         )
     }
@@ -133,23 +133,23 @@ internal fun judgeSubagentConclusion(
         return SubagentConclusionVerdict(
             accepted = false,
             termination = SubagentTermination.NEEDS_APPROVAL,
-            reason = "${deferredApprovals.size} 个需要审批的工具未执行：" +
-                deferredApprovals.joinToString("、") { it.toolName },
+            reason = "${deferredApprovals.size} Tools requiring approval were not executed:" +
+                deferredApprovals.joinToString(", ") { it.toolName },
         )
     }
     if (blockedWrites.isNotEmpty()) {
         return SubagentConclusionVerdict(
             accepted = false,
             termination = SubagentTermination.WRITE_SCOPE_BLOCKED,
-            reason = "${blockedWrites.size} 次写入被写租约拦截：${blockedWrites.take(5).joinToString("、")}",
+            reason = "${blockedWrites.size} writes blocked by the write lease: ${blockedWrites.take(5).joinToString(", ")}",
         )
     }
     if (unresolvedWriteFailures.isNotEmpty()) {
         return SubagentConclusionVerdict(
             accepted = false,
             termination = SubagentTermination.WRITE_FAILED,
-            reason = "${unresolvedWriteFailures.size} 个写入目标最终仍未成功落盘：" +
-                unresolvedWriteFailures.take(5).joinToString("、"),
+            reason = "${unresolvedWriteFailures.size} write targets still were not saved to disk:" +
+                unresolvedWriteFailures.take(5).joinToString(", "),
         )
     }
     val marker = SUBAGENT_INCOMPLETE_MARKERS.firstOrNull { roundText.contains(it, ignoreCase = true) }
@@ -157,7 +157,7 @@ internal fun judgeSubagentConclusion(
         return SubagentConclusionVerdict(
             accepted = false,
             termination = SubagentTermination.INCOMPLETE,
-            reason = "结论文本自述任务未完成（命中「$marker」）",
+            reason = "Conclusion text says the Task is not complete (matched \"$marker\")",
         )
     }
     return SubagentConclusionVerdict(accepted = true, termination = SubagentTermination.CONCLUDED, reason = "")
@@ -180,19 +180,19 @@ internal fun subagentWriteScopeRejection(
     if (isDirectMcp || (tool == HarnessTool.MCP && action !in setOf("list", "inspect", "decline")) ||
         (tool == HarnessTool.HOST && (action == null || action !in top.wkbin.taixu.harness.directory.HostCapabilityDirectory.READ_ONLY_ACTIONS))) {
         return if (writePaths.isEmpty()) {
-            "本子任务未声明 write_paths，按只读任务执行，禁止调用可能改变外部状态的能力。请改为只读能力，或让主智能体在重新派发时声明具体写租约。"
+            "This subtask declared no write_paths, so it runs as read-only and must not call capabilities that may change external state. Switch to read-only capabilities, or have the main Agent re-dispatch with a specific write lease declared."
         } else null
     }
     if (tool == HarnessTool.BUILD_SCRIPT && action in setOf("create", "update", "delete", "bind", "unbind")) {
         return if (writePaths.isEmpty()) {
-            "本子任务未声明 write_paths，按只读任务执行，禁止执行 build_script 的 $action 落盘/绑定动作。请改为 list/get，或重新派发并声明写租约。"
+            "This subtask declared no write_paths, so it runs as read-only and must not perform build_script's $action save/bind actions. Switch to list/get, or re-dispatch with a write lease declared."
         } else null
     }
     if ((tool == HarnessTool.BASE || tool == HarnessTool.PROCESS) && writePaths.isEmpty()) {
         val command = args.stringOrNull("command").orEmpty()
         if (command.isNotBlank() && looksLikeShellWrite(command)) {
-            return "本子任务未声明 write_paths，按只读任务执行，禁止通过 shell 写入（重定向、sed -i、mv/rm/cp/tee 等）。" +
-                "请把需要落盘的内容作为结论返回，或让主智能体重新派发并声明 write_paths。"
+            return "This subtask declared no write_paths, so it runs as read-only and must not write via shell (redirection, sed -i, mv/rm/cp/tee, etc.)." +
+                "Return the content that needs saving as your conclusion, or have the main Agent re-dispatch with write_paths declared."
         }
         return null
     }
@@ -202,8 +202,8 @@ internal fun subagentWriteScopeRejection(
         else -> return null
     }
     if (writePaths.isEmpty()) {
-        return "本子任务未声明 write_paths，按只读任务执行，禁止写入工作区。" +
-            "请把需要落盘的完整内容作为结论正文返回，由主智能体写入，或让主智能体在重新派发时声明 write_paths。"
+        return "This subtask declared no write_paths, so it runs as read-only and must not write to the Workspace." +
+            "Return the full content that needs saving as the body of your conclusion for the main Agent to write, or have the main Agent re-dispatch with write_paths declared."
     }
     val scopes = writePaths.map { normalizeWritePath(it, workspace) }
     if (scopes.any { it == "*" || it.isBlank() }) return null
@@ -211,14 +211,14 @@ internal fun subagentWriteScopeRejection(
     val target = normalizeWritePath(rawTarget, workspace)
     if (target.isBlank()) return null
     if (target.startsWith("../")) {
-        return "路径 $rawTarget 经 ../ 消解后逃出工作区顶层，已拦截。请使用工作区内的相对路径。"
+        return "Path $rawTarget escapes the top of the Workspace after resolving ../; blocked. Use a relative path inside the Workspace."
     }
     val allowed = scopes.any { scope -> target == scope || target.startsWith("$scope/") }
     return if (allowed) {
         null
     } else {
-        "路径 $target 超出本子任务的写租约范围（${scopes.joinToString("、")}），已拦截以保持并行子任务之间的写隔离。" +
-            "请只在租约范围内写入，或把内容作为结论返回由主智能体处理。"
+        "Path $target is outside this subtask's write lease (${scopes.joinToString(", ")}); blocked to keep writes isolated between parallel subtasks." +
+            "Write only within the lease, or return the content as your conclusion for the main Agent to handle."
     }
 }
 
@@ -254,7 +254,7 @@ internal fun declaresWriteIntent(taskPrompt: String): Boolean {
 
 private val EXPLICIT_WRITE_INTENT_MARKERS = listOf(
     "落盘",
-    "写入文件",
+    "Writing file",
     "写到文件",
     "写文件",
     "生成文件",
@@ -331,7 +331,7 @@ internal fun budgetedLaneMessages(
 }
 
 private const val TRUNCATION_NOTE =
-    "\n…[子智能体上下文预算超限，工具输出已强制截断；需要细节请用更精确的参数（offset/limit、更窄的匹配）重新读取]"
+    "\n…[Sub-Agent context budget exceeded; Tool output forcibly truncated. For details, re-read with more precise parameters (offset/limit, narrower match)]"
 
 private fun estimateLaneTokens(messages: List<HarnessMessage>): Int = messages.sumOf { message ->
     when (message) {
@@ -377,25 +377,25 @@ internal fun renderSubagentProgressDigest(transcript: List<HarnessMessage>): Str
     val lastProgress = transcript.filterIsInstance<AssistantText>().lastOrNull()?.text
 
     return buildString {
-        appendLine("**阶段成果（超时前已完成的工作，续跑时请据此接续，不要从头重复）**")
-        appendLine("- 已执行工具 ${steps.size} 次：成功 $succeeded / 失败 ${steps.size - succeeded}")
+        appendLine("**Interim results (work completed before the timeout; resume from here when continuing, do not repeat from scratch)**")
+        appendLine("- Tools executed ${steps.size} times: $succeeded succeeded / ${steps.size - succeeded} failed")
         if (mutatedTargets.isNotEmpty()) {
-            appendLine("- 已改动目标：${mutatedTargets.take(12).joinToString("、")}")
+            appendLine("- Modified targets: ${mutatedTargets.take(12).joinToString(", ")}")
         }
         val readTargets = steps.filter { !it.mutating && it.success && it.target.isNotBlank() }
             .map { it.target }
             .distinct()
         if (readTargets.isNotEmpty()) {
-            appendLine("- 已查证目标：${readTargets.takeLast(12).joinToString("、")}")
+            appendLine("- Verified targets: ${readTargets.takeLast(12).joinToString(", ")}")
         }
         if (lastFailure != null) {
             appendLine(
-                "- 最近失败：${lastFailure.toolName} ${lastFailure.target} → " +
+                "- Latest failure: ${lastFailure.toolName} ${lastFailure.target} → " +
                     lastFailure.output.replace('\n', ' ').safeTake(240),
             )
         }
         if (!lastProgress.isNullOrBlank()) {
-            appendLine("- 最后进度说明：${lastProgress.replace('\n', ' ').safeTake(600)}")
+            appendLine("- Last progress note: ${lastProgress.replace('\n', ' ').safeTake(600)}")
         }
     }.trim()
 }
@@ -406,17 +406,17 @@ internal fun buildSubagentTimeoutSummary(
     transcript: List<HarnessMessage>,
     laneName: String,
 ): String = buildString {
-    append("⚠️ 子任务执行超时（${timeoutMs / 60_000} 分钟，已执行 $toolCallCount 次工具调用），未产出最终结论。")
+    append("⚠️ Subtask timed out (${timeoutMs / 60_000} minutes, $toolCallCount Tool calls made) without producing a final conclusion.")
     append(subagentOutcomeUncertainty(transcript))
     val digest = renderSubagentProgressDigest(transcript)
     if (digest.isNotBlank()) {
         append("\n\n")
         append(digest)
         // 「上述阶段成果」只在真的还原出阶段成果时才提；空 transcript 时说这句话没有指代。
-        append("\n\n续跑建议：重新派发时把上述阶段成果写进 prompt，并把任务切小（如只处理剩余文件）。")
+        append("\n\nResume tip: when re-dispatching, put the interim results above into the prompt and split the Task smaller (e.g. only the remaining files).")
     }
     if (laneName.isNotBlank()) {
-        append("\n\n本次 Lane 标识：`").append(laneName).append("`。")
+        append("\n\nLane ID for this run: `").append(laneName).append("`.")
     }
 }
 

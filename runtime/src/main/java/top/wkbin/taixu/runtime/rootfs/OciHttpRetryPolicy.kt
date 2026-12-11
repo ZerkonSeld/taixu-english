@@ -80,10 +80,10 @@ internal class OciHttpRetryPolicy(
     }
 
     fun formatWaitText(seconds: Double): String = when {
-        !seconds.isFinite() || seconds >= 86_400.0 -> "超过 1 天"
-        seconds >= 5_400.0 -> "约 ${round(seconds / 3600.0).toLong()} 小时"
-        seconds >= 90.0 -> "约 ${round(seconds / 60.0).toLong()} 分钟"
-        else -> "${ceil(seconds).toLong().coerceAtLeast(1L)} 秒"
+        !seconds.isFinite() || seconds >= 86_400.0 -> "More than 1 day"
+        seconds >= 5_400.0 -> "About ${round(seconds / 3600.0).toLong()} hours"
+        seconds >= 90.0 -> "About ${round(seconds / 60.0).toLong()} minutes"
+        else -> "${ceil(seconds).toLong().coerceAtLeast(1L)} seconds"
     }
 
     fun isDockerHubRelay(endpointHost: String, responseUrl: HttpUrl, headers: Headers): Boolean {
@@ -103,28 +103,28 @@ internal class OciHttpRetryPolicy(
         val isDockerHub = normalizedHost.isEmpty() || normalizedHost in DOCKER_HUB_HOSTS
         val who = if (isDockerHub) "Docker Hub" else "Registry '$endpointHost'"
         val wait = parseRetryAfterSeconds(response.headers)
-        val whenText = wait?.takeIf { it > 0.0 }?.let { "${formatWaitText(it)}后" } ?: "稍后"
+        val whenText = wait?.takeIf { it > 0.0 }?.let { "in ${formatWaitText(it)}" } ?: "later"
         if (hasCredentials) {
-            return "$who 拒绝提供 '$imageRef'（HTTP 429 Too Many Requests）：当前账号已触发拉取限流，请${whenText}重试。"
+            return "$who refused to serve '$imageRef' (HTTP 429 Too Many Requests): the current account has hit the pull rate limit, please retry ${whenText}."
         }
         if (isDockerHubRelay(endpointHost, response.request.url, response.headers)) {
-            return "镜像源 '$endpointHost' 拒绝提供 '$imageRef'（HTTP 429 Too Many Requests）：该源将请求中继至 Docker Hub，所有匿名用户共享同一配额。请切换为官方 Docker Hub 线路直接拉取，或${whenText}重试。"
+            return "Mirror '$endpointHost' refused to serve '$imageRef' (HTTP 429 Too Many Requests): this mirror relays requests to Docker Hub, and all anonymous users share the same quota. Switch to the official Docker Hub route to pull directly, or retry ${whenText}."
         }
         if (isDockerHub) {
-            return "Docker Hub 拒绝提供 '$imageRef'（HTTP 429 Too Many Requests）：已触发匿名拉取限流（移动或共享网络通常多人共用同一出口 IP）。请${whenText}重试，或切换镜像线路。"
+            return "Docker Hub refused to serve '$imageRef' (HTTP 429 Too Many Requests): the anonymous pull rate limit was hit (mobile or shared networks often share one exit IP). Please retry ${whenText}, or switch mirror route."
         }
-        return "Registry '$endpointHost' 拒绝提供 '$imageRef'（HTTP 429 Too Many Requests）：已触发限流，请${whenText}重试。"
+        return "Registry '$endpointHost' refused to serve '$imageRef' (HTTP 429 Too Many Requests): rate limit hit, please retry ${whenText}."
     }
 
     fun authDeniedMessage(imageRef: String, code: Int, hasCredentials: Boolean): String = if (hasCredentials) {
-        "访问 '$imageRef' 被拒绝（HTTP $code），请检查凭据及账号拉取权限。"
+        "Access to '$imageRef' denied (HTTP $code), please check your credentials and the account's pull permissions."
     } else {
-        "未授权访问 '$imageRef'（HTTP $code）：镜像不存在或为私有镜像。"
+        "Unauthorized access to '$imageRef' (HTTP $code): the image does not exist or is private."
     }
 
     fun isRetryableException(error: IOException): Boolean {
         if (error is SSLException) return false
-        if (error.message?.contains("HTTPS 重定向到 HTTP") == true) return false
+        if (error.message?.contains("HTTPS redirected to HTTP") == true) return false
         return true
     }
 
@@ -153,7 +153,7 @@ internal class OciHttpRetryPolicy(
                                 parseRetryAfterSeconds(response.headers),
                             )
                         }
-                        error("Registry 请求失败 HTTP $code: ${response.request.url}")
+                        error("Registry request failed HTTP $code: ${response.request.url}")
                     }
                     val delayMs = retryDelayMillis(code, response.headers)
                     response.close()
@@ -192,7 +192,7 @@ internal class OciHttpRetryPolicy(
                                 parseRetryAfterSeconds(response.headers),
                             )
                         }
-                        error("Registry 请求失败 HTTP $code: ${response.request.url}")
+                        error("Registry request failed HTTP $code: ${response.request.url}")
                     }
                     val delayMs = retryDelayMillis(code, response.headers)
                     response.close()

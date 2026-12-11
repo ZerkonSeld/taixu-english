@@ -34,11 +34,11 @@ class VirtualScreenToolkit(
         withContext(Dispatchers.IO) {
             val backend = GuiBackendId.SHOWER_VIRTUAL_DISPLAY
             val controller = coordinator.controller(sessionId)
-            if (!canInject()) return@withContext GuiExecResult(false, "任务已暂停或画面已失效", backend)
+            if (!canInject()) return@withContext GuiExecResult(false, "Task paused or screen no longer valid", backend)
             if (coordinator.getDisplayId(sessionId) == null) {
                 return@withContext GuiExecResult(
                     false,
-                    "虚拟屏未创建（session=$sessionId）：请先调用 virtual_screen_ensure",
+                    "Virtual screen not created (session=$sessionId): call virtual_screen_ensure first",
                     backend,
                 )
             }
@@ -46,9 +46,9 @@ class VirtualScreenToolkit(
                 is GuiPrimitive.Tap -> {
                     if (controller.tap(action.x, action.y)) {
                         publishTrailTap(sessionId, action.x, action.y)
-                        GuiExecResult(true, "已在虚拟屏点击 (${action.x},${action.y})", backend)
+                        GuiExecResult(true, "Tapped on virtual screen (${action.x},${action.y})", backend)
                     } else {
-                        GuiExecResult(false, "虚拟屏点击失败 (${action.x},${action.y})", backend)
+                        GuiExecResult(false, "Virtual screen tap failed (${action.x},${action.y})", backend)
                     }
                 }
 
@@ -56,13 +56,13 @@ class VirtualScreenToolkit(
                     val first = controller.tap(action.x, action.y)
                     if (first) publishTrailTap(sessionId, action.x, action.y)
                     delay(action.gapMs.coerceIn(40L, 400L))
-                    if (!canInject()) return@withContext GuiExecResult(false, "双击已中止：任务暂停或画面失效", backend)
+                    if (!canInject()) return@withContext GuiExecResult(false, "Double tap aborted: Task paused or screen no longer valid", backend)
                     val second = controller.tap(action.x, action.y)
                     if (second) publishTrailTap(sessionId, action.x, action.y)
                     if (first && second) {
-                        GuiExecResult(true, "已在虚拟屏双击 (${action.x},${action.y})", backend)
+                        GuiExecResult(true, "Double-tapped on virtual screen (${action.x},${action.y})", backend)
                     } else {
-                        GuiExecResult(false, "虚拟屏双击失败 (${action.x},${action.y})", backend)
+                        GuiExecResult(false, "Virtual screen double tap failed (${action.x},${action.y})", backend)
                     }
                 }
 
@@ -73,9 +73,9 @@ class VirtualScreenToolkit(
                     // 不再执行，虚拟屏上残留一个永不抬起的触点。
                     if (controller.swipe(action.x, action.y, action.x, action.y, hold)) {
                         publishTrailTap(sessionId, action.x, action.y)
-                        GuiExecResult(true, "已在虚拟屏长按 (${action.x},${action.y}) ${hold}ms", backend)
+                        GuiExecResult(true, "Long-pressed on virtual screen (${action.x},${action.y}) ${hold}ms", backend)
                     } else {
-                        GuiExecResult(false, "虚拟屏长按失败 (${action.x},${action.y})", backend)
+                        GuiExecResult(false, "Virtual screen long press failed (${action.x},${action.y})", backend)
                     }
                 }
 
@@ -85,18 +85,18 @@ class VirtualScreenToolkit(
                         publishTrailSwipe(sessionId, action.x1, action.y1, action.x2, action.y2)
                         GuiExecResult(
                             true,
-                            "已在虚拟屏滑动 (${action.x1},${action.y1})→(${action.x2},${action.y2})",
+                            "Swiped on virtual screen (${action.x1},${action.y1})→(${action.x2},${action.y2})",
                             backend,
                         )
                     } else {
-                        GuiExecResult(false, "虚拟屏滑动失败", backend)
+                        GuiExecResult(false, "Virtual screen swipe failed", backend)
                     }
                 }
 
                 is GuiPrimitive.Scroll -> {
                     val size = coordinator.getVideoSize(sessionId)
                     if (size == null) {
-                        return@withContext GuiExecResult(false, "虚拟屏尺寸未知（视频流未就绪）", backend)
+                        return@withContext GuiExecResult(false, "Virtual screen size unknown (video stream not ready)", backend)
                     }
                     val (width, height) = size
                     val mapped = action.direction.toSwipe(
@@ -111,11 +111,11 @@ class VirtualScreenToolkit(
                         publishTrailSwipe(sessionId, mapped.x1, mapped.y1, mapped.x2, mapped.y2)
                         GuiExecResult(
                             true,
-                            "已在虚拟屏滚动 ${action.direction.name.lowercase()}",
+                            "Scrolled on virtual screen ${action.direction.name.lowercase()}",
                             backend,
                         )
                     } else {
-                        GuiExecResult(false, "虚拟屏滚动失败", backend)
+                        GuiExecResult(false, "Virtual screen scroll failed", backend)
                     }
                 }
 
@@ -123,11 +123,11 @@ class VirtualScreenToolkit(
                     if (controller.key(action.key.keyCode)) {
                         GuiExecResult(
                             true,
-                            "已在虚拟屏触发按键：${action.key.name.lowercase()} (${action.key.keyCode})",
+                            "Key triggered on virtual screen: ${action.key.name.lowercase()} (${action.key.keyCode})",
                             backend,
                         )
                     } else {
-                        GuiExecResult(false, "虚拟屏按键失败：${action.key.name.lowercase()}", backend)
+                        GuiExecResult(false, "Virtual screen key failed: ${action.key.name.lowercase()}", backend)
                     }
                 }
 
@@ -167,43 +167,43 @@ class VirtualScreenToolkit(
         sessionId: String, text: String, backend: GuiBackendId, replace: Boolean, secret: Boolean = false, canInject: () -> Boolean = { true },
     ): GuiExecResult {
         val controller = coordinator.controller(sessionId)
-        if (!canInject()) return GuiExecResult(false, "任务已暂停或画面已失效", backend)
-        if (coordinator.getDisplayId(sessionId) == null) return GuiExecResult(false, "虚拟屏未创建", backend)
+        if (!canInject()) return GuiExecResult(false, "Task paused or screen no longer valid", backend)
+        if (coordinator.getDisplayId(sessionId) == null) return GuiExecResult(false, "Virtual screen not created", backend)
         if (text.isEmpty() && !replace) {
-            return GuiExecResult(false, "粘贴文本为空", backend)
+            return GuiExecResult(false, "Paste text is empty", backend)
         }
         // 优先 UiAutomation ACTION_SET_TEXT（与 HostDisplay 一致）。
         if (canInject() && controller.setText(text, replace = replace)) {
             return GuiExecResult(
                 true,
-                if (secret) "已通过无障碍安全填入凭据（已脱敏）" else "已通过无障碍直接${if (replace) "写入" else "追加"}文本（${text.length} 字）",
+                if (secret) "Credential filled securely via accessibility (redacted)" else "Text ${if (replace) "written" else "appended"} directly via accessibility (${text.length} chars)",
                 backend,
             )
         }
         // 回退：系统剪贴板 + KEYCODE_PASTE；敏感凭据标记 EXTRA_IS_SENSITIVE 并在 finally 清空剪贴板。
         val wrote = if (secret) GuiClipboardHelper.writeClip(context, text, secret = true) else (text.isEmpty() || writeClipboard(text))
         if (text.isNotEmpty() && !wrote) {
-            return GuiExecResult(false, "写入剪贴板失败，虚拟屏粘贴中止", backend)
+            return GuiExecResult(false, "Failed to write clipboard; virtual screen paste aborted", backend)
         }
         try {
             delay(PASTE_SETTLE_MS)
-            if (!canInject()) return GuiExecResult(false, "文本输入已中止：任务暂停或画面失效", backend)
+            if (!canInject()) return GuiExecResult(false, "Text input aborted: Task paused or screen no longer valid", backend)
             if (replace) {
                 if (!controller.keyWithMeta(KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_ON)) {
-                    return GuiExecResult(false, "全选按键注入失败，文本替换中止", backend)
+                    return GuiExecResult(false, "Select-all key injection failed; text replacement aborted", backend)
                 }
                 delay(80)
             }
-            if (!canInject()) return GuiExecResult(false, "文本输入已中止：任务暂停或画面失效", backend)
+            if (!canInject()) return GuiExecResult(false, "Text input aborted: Task paused or screen no longer valid", backend)
             val accepted = controller.key(if (text.isEmpty()) KeyEvent.KEYCODE_DEL else GuiKey.PASTE.keyCode)
             return if (accepted) {
                 GuiExecResult(
                     true,
-                    if (secret) "已通过剪贴板安全填入凭据（已清空剪贴板）" else "已发送${if (replace) "替换" else "粘贴"}文本按键（${text.length} 字），请核对下一张截图",
+                    if (secret) "Credential filled securely via clipboard (clipboard cleared)" else "Sent ${if (replace) "replace" else "paste"} text keys (${text.length} chars); please verify in the next screenshot",
                     backend,
                 )
             } else {
-                GuiExecResult(false, "KEYCODE_PASTE 注入失败：目标应用可能不响应粘贴键", backend)
+                GuiExecResult(false, "KEYCODE_PASTE injection failed: the target app may not respond to the paste key", backend)
             }
         } finally {
             if (secret) GuiClipboardHelper.clearClip(context)

@@ -46,8 +46,8 @@ class GenericRecipeInstaller(
             checkReady()
 
             val localPayload = if (manifest.source == "LOCAL") {
-                check(manifest.schemaVersion != 2 || localPluginPayloadManager != null) { "v2 插件缺少资源装载器" }
-                emit(InstallEvent.Progress(toolId, "正在装载本地插件资源", 0.05f, InstallEvent.Phase.PREPARING))
+                check(manifest.schemaVersion != 2 || localPluginPayloadManager != null) { "v2 Plugin is missing a resource loader" }
+                emit(InstallEvent.Progress(toolId, "Loading local Plugin resources", 0.05f, InstallEvent.Phase.PREPARING))
                 var preparedPath: String? = null
                 localPluginPayloadManager?.prepare(toolId, linuxRuntime.activeDistroId.value, manifest.version, manifest.plugin?.integrity)?.collect { event ->
                     when (event) {
@@ -61,12 +61,12 @@ class GenericRecipeInstaller(
                         )
                         is LocalPluginPreparationEvent.Ready -> preparedPath = event.payloadPath
                     }
-                } ?: error("本地插件 payload 管理器不可用")
-                preparedPath ?: error("本地插件 payload 不存在")
+                } ?: error("Local Plugin payload manager unavailable")
+                preparedPath ?: error("Local Plugin payload does not exist")
             } else null
 
             // 1. 准备前置依赖
-            emit(InstallEvent.Progress(toolId, "正在解析并准备工具依赖...", 0.15f, InstallEvent.Phase.INSTALLING_DEPENDENCY))
+            emit(InstallEvent.Progress(toolId, "Resolving and preparing Tool dependencies...", 0.15f, InstallEvent.Phase.INSTALLING_DEPENDENCY))
             for (depString in manifest.dependencies.takeUnless { manifest.offlineOnly }.orEmpty()) {
                 val parsed = ManifestDependencyParser.parse(depString)
                 if (parsed != null) {
@@ -85,7 +85,7 @@ class GenericRecipeInstaller(
             }
 
             // 2. 准备隔离目录与环境变量
-            emit(InstallEvent.Progress(toolId, "正在配置沙箱隔离环境...", 0.35f, InstallEvent.Phase.RUNNING_INSTALLER))
+            emit(InstallEvent.Progress(toolId, "Configuring the Sandbox isolation environment...", 0.35f, InstallEvent.Phase.RUNNING_INSTALLER))
             val toolDir = ToolLayout.toolDirectory(toolId)
             val toolDataDir = ToolLayout.toolDataDirectory(toolId)
             // The framework may install compatibility helpers before the plugin recipe runs,
@@ -105,7 +105,7 @@ class GenericRecipeInstaller(
                     ShellCommand(commandLine = unzipShim, environment = baseEnvironment),
                 )
                 if (!shimResult.isSuccess) {
-                    error(shimResult.stderr.ifBlank { shimResult.stdout }.ifBlank { "无法准备 ZIP 解压兼容层" })
+                    error(shimResult.stderr.ifBlank { shimResult.stdout }.ifBlank { "Unable to prepare the ZIP extraction compatibility layer" })
                 }
             }
 
@@ -114,9 +114,9 @@ class GenericRecipeInstaller(
             linuxRuntime.execute(ShellCommand(commandLine = preflightCmd, environment = baseEnvironment))
 
             // 3. 执行安装配方脚本
-            emit(InstallEvent.Progress(toolId, "正在执行 ${manifest.name} 安装配方...", 0.55f, InstallEvent.Phase.RUNNING_INSTALLER))
+            emit(InstallEvent.Progress(toolId, "Running the ${manifest.name} install recipe...", 0.55f, InstallEvent.Phase.RUNNING_INSTALLER))
             val script = manifest.installScript?.trimIndent()
-                ?: error("工具 ${manifest.id} 未配置有效安装步骤 (installSteps)")
+                ?: error("Tool ${manifest.id} has no valid install steps configured (installSteps)")
 
             var result = executeAndReport(
                 linuxRuntime.execute(
@@ -137,7 +137,7 @@ class GenericRecipeInstaller(
                 result.stderr.contains("Could not get lock") ||
                 result.stderr.contains("is locked")
             )) {
-                emit(InstallEvent.Progress(toolId, "检测到 dpkg 事务损坏或残留锁，正在自愈修复并重试...", 0.60f, InstallEvent.Phase.RUNNING_INSTALLER))
+                emit(InstallEvent.Progress(toolId, "Detected a corrupted dpkg transaction or leftover lock; self-repairing and retrying...", 0.60f, InstallEvent.Phase.RUNNING_INSTALLER))
                 val fixCmd = "rm -rf /var/lib/dpkg/updates/* /var/lib/dpkg/lock* /var/lib/apt/lists/lock /var/cache/apt/archives/lock 2>/dev/null || true; DEBIAN_FRONTEND=noninteractive dpkg --configure -a; DEBIAN_FRONTEND=noninteractive apt-get --fix-broken install -y 2>/dev/null || true"
                 executeAndReport(linuxRuntime.execute(ShellCommand(commandLine = fixCmd, environment = baseEnvironment, timeoutMs = 120_000L)))
                 result = executeAndReport(
@@ -152,11 +152,11 @@ class GenericRecipeInstaller(
             }
 
             if (!result.isSuccess) {
-                error(result.stderr.ifBlank { result.stdout }.ifBlank { "安装配方执行失败" })
+                error(result.stderr.ifBlank { result.stdout }.ifBlank { "Install recipe failed" })
             }
 
             // 4. 创建命令入口软链接
-            emit(InstallEvent.Progress(toolId, "正在生成命令入口链接...", 0.80f, InstallEvent.Phase.VERIFYING_INSTALLATION))
+            emit(InstallEvent.Progress(toolId, "Creating command entry links...", 0.80f, InstallEvent.Phase.VERIFYING_INSTALLATION))
             val links = if (manifest.commandLinks.isNotEmpty()) {
                 manifest.commandLinks
             } else {
@@ -167,27 +167,27 @@ class GenericRecipeInstaller(
                 val targetPath = "$toolDir/bin/$linkName"
                 val linkRes = toolCommandLinker.link(linkName, targetPath, baseEnvironment)
                 if (!linkRes.isSuccess) {
-                    check(manifest.schemaVersion != 2) { "v2 命令入口创建失败" }
+                    check(manifest.schemaVersion != 2) { "v2 command entry creation failed" }
                     val fallbackTarget = "/usr/bin/$linkName"
                     toolCommandLinker.link(linkName, fallbackTarget, baseEnvironment)
                 }
             }
 
             // 5. 验证安装
-            emit(InstallEvent.Progress(toolId, "正在验证安装结果...", 0.90f, InstallEvent.Phase.VERIFYING_INSTALLATION))
+            emit(InstallEvent.Progress(toolId, "Verifying installation...", 0.90f, InstallEvent.Phase.VERIFYING_INSTALLATION))
             val verifyCmd = manifest.verifyCommand ?: "${links.first()} --version"
             val versionResult = executeAndReport(
                 linuxRuntime.execute(ShellCommand(commandLine = verifyCmd, environment = baseEnvironment, timeoutMs = 60_000L)),
             )
             if (!versionResult.isSuccess) {
-                check(manifest.schemaVersion != 2) { "v2 插件验证失败" }
+                check(manifest.schemaVersion != 2) { "v2 Plugin verification failed" }
                 // 验证命令超时挂死（退出码 124）意味着工具链本身可能已损坏——
                 // 例如 java 启动器陷入 exec 回环：进程只烧 CPU、零输出，60 秒
                 // 后被超时强杀。此时绝不能拿“文件存在/可执行位”当安装成功，
                 // 否则 poisoned 状态会被标记为 INSTALLED 并反复触发重装。
                 if (versionResult.exitCode == VERIFY_TIMEOUT_EXIT_CODE) {
                     error(
-                        "验证命令超时挂起 ($verifyCmd)，疑似安装产物损坏（如启动器 exec 回环），已回滚整个事务",
+                        "Verify command hung and timed out ($verifyCmd); install output likely corrupted (e.g. launcher exec loop); the whole transaction was rolled back",
                     )
                 }
                 // 兜底检查：验证命令以真实退出码快速失败（如工具不认识 --version
@@ -198,13 +198,13 @@ class GenericRecipeInstaller(
                     checkRes.isSuccess
                 }
                 if (!anyBinaryExists) {
-                    error("验证命令失败 ($verifyCmd): ${versionResult.stderr.ifBlank { versionResult.stdout }}")
+                    error("Verify command failed ($verifyCmd): ${versionResult.stderr.ifBlank { versionResult.stdout }}")
                 }
             }
 
             // 6. 安装验证成功后自动清理沙箱内的重量级安装包暂存 (/opt/taixu/imports/<toolId>/archives)，即时释放 1~2GB 存储
             if (manifest.source == "LOCAL") {
-                emit(InstallEvent.Progress(toolId, "正在清理安装包暂存...", 0.95f, InstallEvent.Phase.VERIFYING_INSTALLATION))
+                emit(InstallEvent.Progress(toolId, "Cleaning up install package staging...", 0.95f, InstallEvent.Phase.VERIFYING_INSTALLATION))
                 linuxRuntime.execute(ShellCommand("rm -rf /opt/taixu/imports/$toolId/archives 2>/dev/null || true", environment = baseEnvironment))
             }
 
@@ -224,7 +224,7 @@ class GenericRecipeInstaller(
                 }
             }
             emit(InstallEvent.RolledBack(toolId))
-            emit(InstallEvent.Failed(toolId, throwable.message ?: "安装失败"))
+            emit(InstallEvent.Failed(toolId, throwable.message ?: "Install failed"))
         }
     }
 
@@ -263,7 +263,7 @@ class GenericRecipeInstaller(
 
         for (link in links) {
             val removed = toolCommandLinker.remove(link, runtimeEnvironment())
-            if (manifest.schemaVersion == 2 && !removed.isSuccess) return ToolActionResult(false, "命令入口清理失败")
+            if (manifest.schemaVersion == 2 && !removed.isSuccess) return ToolActionResult(false, "Command entry cleanup failed")
         }
 
         val customUninstall = manifest.uninstallScript
@@ -276,13 +276,13 @@ class GenericRecipeInstaller(
 
         return ToolActionResult(
             success = directoryResult.isSuccess,
-            message = if (directoryResult.isSuccess) "卸载完成" else directoryResult.stderr.ifBlank { "卸载失败" },
+            message = if (directoryResult.isSuccess) "Uninstall complete" else directoryResult.stderr.ifBlank { "Uninstall failed" },
         )
     }
 
     private suspend fun acquire(name: RuntimeName, toolId: String, constraint: String? = null) {
         val result = dependencyManager.acquire(RuntimeRequirement(name, constraint), toolId)
-        if (result.isFailure) error(result.errorOrNull()?.message ?: "依赖安装失败：$name")
+        if (result.isFailure) error(result.errorOrNull()?.message ?: "Dependency installation failed: $name")
     }
 
     private suspend fun execute(command: String) = linuxRuntime.execute(
@@ -372,7 +372,7 @@ class GenericRecipeInstaller(
     ): CommandResult = executeAndReport(execute(command))
 
     private fun checkReady() = check(linuxRuntime.state.value is RuntimeState.Ready) {
-        "Linux Runtime 未就绪，请先初始化 Linux"
+        "Linux Runtime not ready; please initialize Linux first"
     }
 
     private companion object {

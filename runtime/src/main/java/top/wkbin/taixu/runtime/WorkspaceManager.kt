@@ -60,9 +60,9 @@ enum class ProjectTemplate {
 
     val displayName: String
         get() = when (this) {
-            EMPTY -> "空工程 (Empty)"
-            APK_REVERSE -> "APK 逆向"
-            GIT_IMPORT -> "从 Git 导入"
+            EMPTY -> "Empty project (Empty)"
+            APK_REVERSE -> "APK Reverse Engineering"
+            GIT_IMPORT -> "Import from Git"
         }
 }
 
@@ -160,16 +160,16 @@ class WorkspaceManager(
     ): AppResult<WorkspaceProject> = withContext(Dispatchers.IO) {
         try {
             val safeName = name.trim()
-            require(isValidProjectName(safeName)) { "名称需以文字或数字开头，只能包含文字、数字、点、下划线和短横线" }
-            require(safeName != "sdcard") { "sdcard 是系统共享空间保留名称" }
-            check(workspaceDao.findByName(safeName) == null) { "项目已存在：$safeName" }
+            require(isValidProjectName(safeName)) { "Name must start with a letter or digit and may only contain letters, digits, dots, underscores and hyphens" }
+            require(safeName != "sdcard") { "sdcard is a reserved name for system shared storage" }
+            check(workspaceDao.findByName(safeName) == null) { "Project already exists: $safeName" }
             val resolvedTemplateId = templateId
             val resolvedManifest = resolvedTemplateId.takeIf(String::isNotBlank)?.let(projectTemplateEngine::inspect)
             resolvedManifest?.variables?.firstOrNull { it.name == "projectName" }?.let { variable ->
-                require(!variable.required || safeName.isNotBlank()) { "项目名称不能为空" }
+                require(!variable.required || safeName.isNotBlank()) { "Project name cannot be empty" }
                 if (variable.validationRegex.isNotBlank()) {
                     require(Regex(variable.validationRegex).matches(safeName)) {
-                        variable.description.ifBlank { "项目名称不符合所选模板的格式要求" }
+                        variable.description.ifBlank { "Project name does not match the format required by the selected template" }
                     }
                 }
             }
@@ -178,27 +178,27 @@ class WorkspaceManager(
                 WorkspaceStorage.INTERNAL -> pathManager.workspaceDir
                 WorkspaceStorage.SHARED -> SHARED_STORAGE_ROOT
             }
-            check(base.isDirectory || base.mkdirs()) { "关联空间不可用：${base.absolutePath}" }
+            check(base.isDirectory || base.mkdirs()) { "Linked space unavailable: ${base.absolutePath}" }
             val prefix = if (storage == WorkspaceStorage.INTERNAL) "/workspace/" else "/sdcard/"
             val requested = directoryPath.trim().replace('\\', '/').removePrefix(prefix).trim('/')
             val relative = requested.ifBlank { safeName }
-            require(relative.split('/').none { it.isBlank() || it == "." || it == ".." }) { "关联目录包含无效路径" }
+            require(relative.split('/').none { it.isBlank() || it == "." || it == ".." }) { "Linked directory contains an invalid path" }
             val directory = File(base, relative).canonicalFile
-            check(isInside(base.canonicalFile, directory) && directory != base.canonicalFile) { "关联目录越界" }
+            check(isInside(base.canonicalFile, directory) && directory != base.canonicalFile) { "Linked directory out of bounds" }
             val duplicate = workspaceDao.listAll().any {
                 it.name != safeName && runCatching { File(it.path).canonicalFile == directory }.getOrDefault(false)
             }
-            check(!duplicate) { "该目录已关联其他工程" }
+            check(!duplicate) { "This directory is already linked to another project" }
             val existed = directory.exists()
             if (template == ProjectTemplate.GIT_IMPORT) {
-                require(isValidGitUrl(gitUrl)) { "Git 仓库地址必须是 HTTPS、SSH 或 git@ 地址" }
-                require(!existed || directory.isDirectory) { "Git 导入目标不是目录" }
-                require(!existed || directory.listFiles().orEmpty().isEmpty()) { "Git 导入目标目录必须为空" }
-                if (!existed) require(directory.mkdirs()) { "无法创建 Git 导入目录" }
+                require(isValidGitUrl(gitUrl)) { "Git repository URL must be an HTTPS, SSH or git@ address" }
+                require(!existed || directory.isDirectory) { "Git import target is not a directory" }
+                require(!existed || directory.listFiles().orEmpty().isEmpty()) { "Git import target directory must be empty" }
+                if (!existed) require(directory.mkdirs()) { "Unable to create Git import directory" }
             } else {
-                check((existed && directory.isDirectory) || (!existed && directory.mkdirs())) { "无法创建或访问关联目录" }
+                check((existed && directory.isDirectory) || (!existed && directory.mkdirs())) { "Unable to create or access linked directory" }
                 if (template != ProjectTemplate.EMPTY || templateId.isNotBlank()) {
-                    check(!existed || directory.listFiles().orEmpty().isEmpty()) { "模板目标目录必须为空" }
+                    check(!existed || directory.listFiles().orEmpty().isEmpty()) { "Template target directory must be empty" }
                 }
             }
             File(directory, UNLINKED_MARKER).delete()
@@ -215,7 +215,7 @@ class WorkspaceManager(
                     .ifBlank { packageName.trim() }
                     .ifBlank { packageDefault }
                     .ifBlank { "com.example.${safeName.lowercase().filter { it.isLetterOrDigit() }}" }
-                require(PACKAGE_NAME.matches(cleanPkg)) { "包名必须是合法的 Java/Kotlin 包名：$cleanPkg" }
+                require(PACKAGE_NAME.matches(cleanPkg)) { "Package name must be a valid Java/Kotlin package name: $cleanPkg" }
                 effectivePackage = cleanPkg
             }
             if (resolvedTemplateId.isNotBlank() && resolvedManifest != null) {
@@ -233,7 +233,7 @@ class WorkspaceManager(
                 }
                 val values = projectTemplateEngine.resolvedValues(resolvedManifest, suppliedValues)
                 val hasScripts = resolvedManifest.hooks.beforeCreate.isNotBlank() || resolvedManifest.hooks.afterCreate.isNotBlank()
-                require(!hasScripts || trustTemplateScripts) { "该模板包含构造脚本，请先查看并明确授权" }
+                require(!hasScripts || trustTemplateScripts) { "This template contains build scripts; review them and explicitly authorize first" }
                 if (resolvedManifest.hooks.beforeCreate.isNotBlank()) {
                     executeTemplateHook(
                         resolvedTemplateId,
@@ -287,17 +287,17 @@ class WorkspaceManager(
             )
             val createdEntity = workspaceDao.findByName(safeName)
             if (createdEntity == null) {
-                AppResult.Failure(AppError(ErrorCode.IO, "项目写入后查询失败", null))
+                AppResult.Failure(AppError(ErrorCode.IO, "Project query failed after write", null))
             } else {
                 val created = projectFromEntity(createdEntity)
                 if (created == null) {
-                    AppResult.Failure(AppError(ErrorCode.IO, "项目数据转换失败", null))
+                    AppResult.Failure(AppError(ErrorCode.IO, "Project data conversion failed", null))
                 } else {
                     AppResult.Success(created)
                 }
             }
         } catch (throwable: Throwable) {
-            AppResult.Failure(AppError(ErrorCode.IO, throwable.message ?: "创建项目失败", throwable))
+            AppResult.Failure(AppError(ErrorCode.IO, throwable.message ?: "Failed to create project", throwable))
         }
     }
 
@@ -342,8 +342,8 @@ class WorkspaceManager(
         importProject(name, directoryPath, projectType, ProjectImportSource.GITHUB) { directory, cleanupOnFailure ->
             require(isValidGitUrlForTransport(gitUrl, transport)) {
                 when (transport) {
-                    GitTransport.HTTP -> "HTTP 地址必须以 http:// 或 https:// 开头"
-                    GitTransport.SSH -> "SSH 地址必须使用 ssh:// 或 git@host:path 格式"
+                    GitTransport.HTTP -> "HTTP address must start with http:// or https://"
+                    GitTransport.SSH -> "SSH address must use ssh:// or git@host:path format"
                 }
             }
             cloneGitRepository(directory, gitUrl, cleanupOnFailure, onProgress)
@@ -353,10 +353,10 @@ class WorkspaceManager(
     /** Compresses all regular project files and exports the ZIP into a SAF-selected local directory. */
     suspend fun exportProject(name: String, targetTreeUri: String): AppResult<String> = withContext(Dispatchers.IO) {
         try {
-            require(isValidProjectName(name)) { "项目名称无效" }
-            val entity = workspaceDao.findByName(name) ?: error("项目不存在：$name")
+            require(isValidProjectName(name)) { "Invalid project name" }
+            val entity = workspaceDao.findByName(name) ?: error("Project does not exist: $name")
             val projectDir = File(entity.path).canonicalFile
-            check(projectDir.isDirectory) { "项目目录不存在：$name" }
+            check(projectDir.isDirectory) { "Project directory does not exist: $name" }
 
             val treeUri = Uri.parse(targetTreeUri)
             val parentUri = DocumentsContract.buildDocumentUriUsingTree(
@@ -369,20 +369,20 @@ class WorkspaceManager(
                 parentUri,
                 "application/zip",
                 fileName,
-            ) ?: error("无法在所选目录创建导出文件")
+            ) ?: error("Unable to create export file in the selected directory")
             val output = context.contentResolver.openOutputStream(outputUri, "w")
-                ?: error("无法写入导出文件")
+                ?: error("Unable to write export file")
             output.use { stream -> writeProjectZip(projectDir, stream) }
             AppResult.Success(fileName)
         } catch (throwable: Throwable) {
-            AppResult.Failure(AppError(ErrorCode.IO, throwable.message ?: "导出项目失败", throwable))
+            AppResult.Failure(AppError(ErrorCode.IO, throwable.message ?: "Failed to export project", throwable))
         }
     }
 
     suspend fun deleteProject(name: String): AppResult<Unit> = withContext(Dispatchers.IO) {
         try {
-            require(isValidProjectName(name)) { "项目名称无效" }
-            val entity = workspaceDao.findByName(name) ?: error("项目不存在：$name")
+            require(isValidProjectName(name)) { "Invalid project name" }
+            val entity = workspaceDao.findByName(name) ?: error("Project does not exist: $name")
             val directory = File(entity.path)
             if (entity.ownsDirectory && directory.exists()) {
                 SafeFileTree.delete(directory)
@@ -393,15 +393,15 @@ class WorkspaceManager(
             runCatching { buildScriptRepository?.value?.unbind(name) }
             AppResult.Success(Unit)
         } catch (throwable: Throwable) {
-            AppResult.Failure(AppError(ErrorCode.IO, throwable.message ?: "删除项目失败", throwable))
+            AppResult.Failure(AppError(ErrorCode.IO, throwable.message ?: "Failed to delete project", throwable))
         }
     }
 
     suspend fun linuxWorkingDirectory(name: String): String {
         if (name == "sdcard") return "/sdcard"
-        require(isValidProjectName(name)) { "项目名称无效" }
-        val entity = workspaceDao.findByName(name) ?: error("项目不存在：$name")
-        check(File(entity.path).isDirectory) { "关联目录不存在：$name" }
+        require(isValidProjectName(name)) { "Invalid project name" }
+        val entity = workspaceDao.findByName(name) ?: error("Project does not exist: $name")
+        check(File(entity.path).isDirectory) { "Linked directory does not exist: $name" }
         return linuxPathFor(File(entity.path))
     }
 
@@ -547,7 +547,7 @@ class WorkspaceManager(
         check(result.isSuccess) {
             if (cleanupOnFailure) SafeFileTree.delete(directory)
             val output = (result.stderr + "\n" + result.stdout).trim().takeLast(1200)
-            "Git clone 失败：${output.ifBlank { "请确认 Git 已安装、仓库地址和认证配置可用" }}"
+            "Git clone failed: ${output.ifBlank { "Make sure Git is installed and the repository URL and authentication are configured" }}"
         }
         SafeFileTree.delete(File(directory, ".git/hooks"))
     }
@@ -562,24 +562,24 @@ class WorkspaceManager(
         var createdDirectory: File? = null
         return try {
             val safeName = name.trim()
-            require(isValidProjectName(safeName)) { "名称需以文字或数字开头，只能包含文字、数字、点、下划线和短横线" }
-            require(safeName != "sdcard") { "sdcard 是系统共享空间保留名称" }
+            require(isValidProjectName(safeName)) { "Name must start with a letter or digit and may only contain letters, digits, dots, underscores and hyphens" }
+            require(safeName != "sdcard") { "sdcard is a reserved name for system shared storage" }
             pathManager.workspaceDir.mkdirs()
             val base = pathManager.workspaceDir.canonicalFile
-            check(base.isDirectory || base.mkdirs()) { "内部沙盒目录不可用" }
+            check(base.isDirectory || base.mkdirs()) { "Internal sandbox directory unavailable" }
             workspaceDao.findByName(safeName)?.let { existing ->
                 val existingCanonical = runCatching { File(existing.path).canonicalFile }.getOrNull()
                 if (existingCanonical != null && isInside(base, existingCanonical) && !existingCanonical.exists()) {
                     workspaceDao.delete(existing.name)
                 } else {
-                    error("项目已存在：$safeName")
+                    error("Project already exists: $safeName")
                 }
             }
             val requested = directoryPath.trim().replace('\\', '/').removePrefix("/workspace/").trim('/')
             val relative = requested.ifBlank { safeName }
-            require(relative.split('/').none { it.isBlank() || it == "." || it == ".." }) { "关联目录包含无效路径" }
+            require(relative.split('/').none { it.isBlank() || it == "." || it == ".." }) { "Linked directory contains an invalid path" }
             val directory = File(base, relative).canonicalFile
-            check(isInside(base, directory) && directory != base) { "关联目录越界" }
+            check(isInside(base, directory) && directory != base) { "Linked directory out of bounds" }
             val duplicate = workspaceDao.listAll().any { entity ->
                 val canonical = runCatching { File(entity.path).canonicalFile }.getOrNull() ?: return@any false
                 if (canonical != directory) return@any false
@@ -590,12 +590,12 @@ class WorkspaceManager(
                     true
                 }
             }
-            check(!duplicate) { "该目录已关联其他工程" }
+            check(!duplicate) { "This directory is already linked to another project" }
             val existed = directory.exists()
-            require(!existed || directory.isDirectory) { "导入目标不是目录" }
-            require(!existed || directory.listFiles().orEmpty().isEmpty()) { "导入目标目录必须为空" }
+            require(!existed || directory.isDirectory) { "Import target is not a directory" }
+            require(!existed || directory.listFiles().orEmpty().isEmpty()) { "Import target directory must be empty" }
             if (!existed) {
-                require(directory.mkdirs()) { "无法创建导入目录" }
+                require(directory.mkdirs()) { "Unable to create import directory" }
                 createdDirectory = directory
             }
             materialize(directory, !existed)
@@ -608,11 +608,11 @@ class WorkspaceManager(
             }
             val createdEntity = workspaceDao.findByName(safeName)
             if (createdEntity == null) {
-                AppResult.Failure(AppError(ErrorCode.IO, "项目写入后查询失败", null))
+                AppResult.Failure(AppError(ErrorCode.IO, "Project query failed after write", null))
             } else {
                 val created = projectFromEntity(createdEntity)
                 if (created == null) {
-                    AppResult.Failure(AppError(ErrorCode.IO, "项目数据转换失败", null))
+                    AppResult.Failure(AppError(ErrorCode.IO, "Project data conversion failed", null))
                 } else {
                     AppResult.Success(created)
                 }
@@ -628,7 +628,7 @@ class WorkspaceManager(
             if (dir != null) {
                 withContext(NonCancellable) { runCatching { SafeFileTree.delete(dir) } }
             }
-            AppResult.Failure(AppError(ErrorCode.IO, throwable.message ?: "导入项目失败", throwable))
+            AppResult.Failure(AppError(ErrorCode.IO, throwable.message ?: "Failed to import project", throwable))
         }
     }
 
@@ -638,9 +638,9 @@ class WorkspaceManager(
         checkActive: () -> Unit = {},
         onProgress: ((extractedEntries: Int, extractedBytes: Long) -> Unit)? = null,
     ) {
-        require(source.fileName.endsWith(".zip", ignoreCase = true)) { "本地导入目前仅支持 ZIP 项目压缩包" }
+        require(source.fileName.endsWith(".zip", ignoreCase = true)) { "Local import currently supports only ZIP project archives" }
         val input = context.contentResolver.openInputStream(Uri.parse(source.uri))
-            ?: error("无法读取所选项目压缩包（URI 授权可能已过期，请重新选择）")
+            ?: error("Unable to read the selected project archive (URI permission may have expired; please select again)")
         extractProjectArchive(input, source.fileName, directory, checkActive, onProgress)
     }
 
@@ -701,7 +701,7 @@ class WorkspaceManager(
                 ),
             )
             check(result.isSuccess) {
-                "模板脚本执行失败（$stage）：${result.stderr.ifBlank { result.stdout }.takeLast(2_000)}"
+                "Template script failed ($stage): ${result.stderr.ifBlank { result.stdout }.takeLast(2_000)}"
             }
         } finally {
             hookFile.delete()
@@ -738,7 +738,7 @@ class WorkspaceManager(
         name: String,
         apkSource: ApkImportSource?,
     ): ImportedApk {
-        requireNotNull(apkSource) { "APK 逆向模板必须选择安装包来源（已安装应用或 APK 文件）" }
+        requireNotNull(apkSource) { "The APK reverse engineering template requires an install package source (installed app or APK file)" }
         projectDir.mkdirs()
 
         // 1. 解析来源并拷贝安装包到工程目录
@@ -751,15 +751,15 @@ class WorkspaceManager(
             is ApkImportSource.FromInstalledApp -> {
                 val info = runCatching {
                     context.packageManager.getApplicationInfo(apkSource.packageName, 0)
-                }.getOrElse { error("无法读取已安装应用信息：${apkSource.packageName}") }
+                }.getOrElse { error("Unable to read installed app info: ${apkSource.packageName}") }
                 val source = File(info.sourceDir)
-                require(source.isFile) { "应用安装包不可读：${source.absolutePath}" }
+                require(source.isFile) { "App install package not readable: ${source.absolutePath}" }
                 apkFileName = "${apkSource.packageName}.apk"
                 sourceLabel = apkSource.appLabel
                 sourceKind = "installed-app"
                 packageHint = apkSource.packageName
                 apkFile = File(projectDir, apkFileName).canonicalFile
-                check(isInside(projectDir.canonicalFile, apkFile)) { "APK 输出路径越界" }
+                check(isInside(projectDir.canonicalFile, apkFile)) { "APK output path out of bounds" }
                 source.copyTo(apkFile, overwrite = true)
             }
             is ApkImportSource.FromFileUri -> {
@@ -776,15 +776,15 @@ class WorkspaceManager(
                 sourceKind = "file-uri"
                 packageHint = ""
                 apkFile = File(projectDir, apkFileName).canonicalFile
-                check(isInside(projectDir.canonicalFile, apkFile)) { "APK 输出路径越界" }
+                check(isInside(projectDir.canonicalFile, apkFile)) { "APK output path out of bounds" }
                 val input = context.contentResolver.openInputStream(uri)
-                    ?: error("无法读取所选 APK 文件（URI 授权可能已过期，请重新选择）")
+                    ?: error("Unable to read the selected APK file (URI permission may have expired; please select again)")
                 input.use { source ->
                     apkFile.outputStream().use { output -> source.copyTo(output) }
                 }
             }
         }
-        require(apkFile.isFile && apkFile.length() > 0) { "安装包导入失败：$apkFileName" }
+        require(apkFile.isFile && apkFile.length() > 0) { "Install package import failed: $apkFileName" }
 
         // 2. 标准 ZIP 解包 -> unpacked/
         val unpackedDir = File(projectDir, "unpacked").apply { mkdirs() }
@@ -842,78 +842,78 @@ class WorkspaceManager(
         val entryCount = unpackedDir.walkTopDown().count { it.isFile }
         File(projectDir, "REVERSE.md").writeText(
             """
-            # $name · APK 逆向工程
+            # $name · APK Reverse Engineering
 
-            > 来源：$sourceLabel
-            > 导入时间：${SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date())}
+            > Source: $sourceLabel
+            > Imported: ${SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date())}
 
-            ## 工程结构
+            ## Project structure
 
-            | 路径 | 说明 |
+            | Path | Description |
             | :--- | :--- |
-            | `$apkFileName` | 原始安装包（未改动） |
-            | `unpacked/` | 第一层 ZIP 解包产物（$entryCount 个文件）：`classes.dex`、`resources.arsc`、`AndroidManifest.xml`（二进制 AXML）、`res/`、`assets/`、`lib/` 等 |
-            | `apk-info.properties` | 来源与元数据 |
+            | `$apkFileName` | Original install package (unmodified) |
+            | `unpacked/` | First-level ZIP extraction output ($entryCount files): `classes.dex`, `resources.arsc`, `AndroidManifest.xml` (binary AXML), `res/`, `assets/`, `lib/`, etc. |
+            | `apk-info.properties` | Source and metadata |
 
-            ## 下一步：在太墟终端 / Agent 中继续深挖
+            ## Next: dig deeper in the TaiXu Terminal / Agent
 
-            沙箱内已内置逆向工具链（Android & 移动全栈开发套件 或 apktool 套件装配后可用）：
+            The Sandbox has a built-in reverse engineering toolchain (available once the Android & Mobile Full-Stack Dev Kit or the apktool suite is installed):
 
             ```bash
-            # 1) DEX -> Java 源码（推荐，可读性最好）
+            # 1) DEX -> Java source (recommended, most readable)
             jadx -d java-src "$apkFileName"
 
-            # 2) 完整解包资源 + Smali（可回编译）
+            # 2) Full resource unpack + Smali (can be recompiled)
             apktool d "$apkFileName" -o apktool-out
-            #   回编译：apktool b apktool-out -o rebuilt.apk
+            #   Recompile: apktool b apktool-out -o rebuilt.apk
 
-            # 3) 二进制清单解码（配合 apktool 产物）
-            #    aapt dump badging "$apkFileName"   # 包名 / 版本 / 权限
+            # 3) Binary manifest decoding (with apktool output)
+            #    aapt dump badging "$apkFileName"   # package name / version / permissions
             #    aapt dump xmltree "$apkFileName" AndroidManifest.xml
             ```
 
-            Agent 对话中还可启用内置 **Android 逆向 MCP 服务**（`mcp_apktool`，在 MCP 设置中开启）：
-            `decode_apk` / `analyze_manifest` / `extract_strings` / `search_smali` / `build_apk` / `sign_apk`。
+            In Agent chats you can also enable the built-in **Android reverse engineering MCP service** (`mcp_apktool`, turn it on in MCP settings):
+            `decode_apk` / `analyze_manifest` / `extract_strings` / `search_smali` / `build_apk` / `sign_apk`.
 
-            ## 分析关注点
+            ## Analysis focus
 
-            - **AndroidManifest.xml**：四大组件导出状态、权限声明、Application 类
-            - **classes.dex**：核心业务逻辑（jadx 反编译后检索 URL / 密钥 / 加解密特征）
-            - **lib/**：native .so（可用 IDA / 玄星逆核 SOMCP 深度分析）
-            - **assets/** 与 **res/**：内置资源、配置文件、可能存在的加固壳特征
+            - **AndroidManifest.xml**: export state of the four component types, permission declarations, Application class
+            - **classes.dex**: core business logic (after jadx decompilation, search for URLs / keys / crypto signatures)
+            - **lib/**: native .so (deep analysis with IDA / XuanXing SOMCP)
+            - **assets/** and **res/**: bundled resources, config files, possible packer/protector signatures
 
-            > 提示：如果打开 `unpacked/AndroidManifest.xml` 是乱码，属正常现象（AXML 二进制格式），
-            > 用 `apktool d` 或 `aapt dump xmltree` 解码即可。
+            > Tip: if `unpacked/AndroidManifest.xml` opens as garbled text, that is normal (AXML binary format);
+            > decode it with `apktool d` or `aapt dump xmltree`.
 
-            ## 识别加固壳（jadx 打开看不到真实代码时）
+            ## Identifying packers (when jadx shows no real code)
 
-            若 `unpacked/classes.dex` 反编译后只有壳的 stub 加载器，说明 APK 被加固。看 `lib/` 下的 so 名最快定位厂商：
+            If decompiling `unpacked/classes.dex` only shows the packer's stub loader, the APK is protected. The .so names under `lib/` are the fastest way to identify the vendor:
 
-            | 特征 so | 加固厂商 |
+            | Signature so | Packer vendor |
             | :--- | :--- |
-            | `libjiagu.so` / `libjiagu_art.so` | **360 加固**（入口 `com.stub.StubApp`） |
-            | `libDexHelper.so` / `libSecShell.so` / `libsecexe.so` | **梆梆（SecNeo/Bangcle）**（入口 `com.secneo.apkwrapper.ApplicationWrapper`） |
-            | `libshellx-super*.so` / `libtup.so` / `libexec.so` | **腾讯乐固 / 御安全**（`com.tencent.StubShell`） |
-            | `libnesec.so` | **网易易盾**（`com.netease.nis.wrapper`） |
-            | `ijiami.ajm` / `libexecmain.so` / `assets/ijm_lib/` | **爱加密**（入口 `s.h.e.l.l.S`） |
-            | `libbaiduprotect.so` / `assets/baiduprotect*` | **百度加固** |
-            | `libzuma.so` / `assets/qihoo/` | **阿里聚安全** |
-            | `libddog.so` / `libchaosvmp.so` | **娜迦（Nagain，VMP 壳）** |
-            | `libx3g.so` | **顶像** |
-            | `libkwscmm.so` / `libkwsgmain.so` | **几维** |
-            | `libnqshield.so` / `libmobisec.so` / `libkiroro.so` | 网秦 / 阿里旧版 / Kiro 等 |
+            | `libjiagu.so` / `libjiagu_art.so` | **360 Jiagu** (entry `com.stub.StubApp`) |
+            | `libDexHelper.so` / `libSecShell.so` / `libsecexe.so` | **Bangcle (SecNeo)** (entry `com.secneo.apkwrapper.ApplicationWrapper`) |
+            | `libshellx-super*.so` / `libtup.so` / `libexec.so` | **Tencent Legu / Yu Security** (`com.tencent.StubShell`) |
+            | `libnesec.so` | **NetEase Yidun** (`com.netease.nis.wrapper`) |
+            | `ijiami.ajm` / `libexecmain.so` / `assets/ijm_lib/` | **ijiami** (entry `s.h.e.l.l.S`) |
+            | `libbaiduprotect.so` / `assets/baiduprotect*` | **Baidu Protect** |
+            | `libzuma.so` / `assets/qihoo/` | **Alibaba Jusafe** |
+            | `libddog.so` / `libchaosvmp.so` | **Nagain (VMP packer)** |
+            | `libx3g.so` | **Dingxiang** |
+            | `libkwscmm.so` / `libkwsgmain.so` | **Kiwisec** |
+            | `libnqshield.so` / `libmobisec.so` / `libkiroro.so` | NQ / old Alibaba / Kiro, etc. |
 
-            辅助判据：`assets/` 下的特征文件（`ijiami.dat`、`bangcleplugin/`、`libjiagu*`、`appsealing*`），以及 AndroidManifest 入口 `android:name`。
+            Supporting signs: signature files under `assets/` (`ijiami.dat`, `bangcleplugin/`, `libjiagu*`, `appsealing*`), and the AndroidManifest entry `android:name`.
 
-            ## 遇到加固壳：脱壳指引
+            ## Dealing with packers: unpacking guide
 
-            | 壳级别 | 特征 | 脱壳方案 |
+            | Packer level | Signs | Unpacking approach |
             | :--- | :--- | :--- |
-            | **一代壳**（整体 dex 加密） | jadx 只能看到 stub | **通用脱壳**：FRIDA-DEXDump（`frida -U -f 包名 -l frida-dexdump.js`）、BlackDex / FullDump（免 root 一键）、MT 管理器脱壳插件 |
-            | **二代壳**（方法抽取 / 函数抽取） | 方法体运行时回填 | **主动调用脱壳**：FART / Youpk / 反射大师（定制 ROM 或 Xposed 级框架触发每个方法回填后再 dump） |
-            | **VMP 壳**（指令虚拟化，如娜迦 chaosvmp） | 代码被虚拟化保护 | 极难整体脱，通常只能**动态调试关键逻辑**（Frida hook / Unidbg 模拟执行） |
+            | **1st gen** (whole-dex encryption) | jadx only shows the stub | **Generic unpacking**: FRIDA-DEXDump (`frida -U -f <package> -l frida-dexdump.js`), BlackDex / FullDump (one-tap, no root), MT Manager unpacking plugin |
+            | **2nd gen** (method extraction / function extraction) | Method bodies refilled at runtime | **Active-invocation unpacking**: FART / Youpk / Reflection Master (custom ROM or Xposed-level framework triggers each method's refill, then dump) |
+            | **VMP packer** (instruction virtualization, e.g. Nagain chaosvmp) | Code protected by virtualization | Extremely hard to fully unpack; usually only **dynamic debugging of key logic** (Frida hook / Unidbg emulation) |
 
-            脱壳后处理：dump 出的 `classesN.dex` 可能头部/校验被破坏 → 修复 dex header 后再 `jadx` 反编译；若要改逻辑，多数壳允许在原 APK 对应 smali/so 上 patch 后重打包。
+            Post-unpacking: dumped `classesN.dex` may have a corrupted header/checksum → fix the dex header, then decompile with `jadx`; to change logic, most packers allow patching the corresponding smali/so in the original APK and repackaging.
             """.trimIndent() + "\n",
             Charsets.UTF_8,
         )
@@ -940,7 +940,7 @@ class WorkspaceManager(
         return when {
             isInside(internal, canonical) -> "/workspace/${canonical.toRelativeString(internal).replace(File.separatorChar, '/')}"
             isInside(shared, canonical) -> "/sdcard/${canonical.toRelativeString(shared).replace(File.separatorChar, '/')}"
-            else -> error("目录不在可关联空间内")
+            else -> error("Directory is not within a linkable space")
         }.trimEnd('/')
     }
 

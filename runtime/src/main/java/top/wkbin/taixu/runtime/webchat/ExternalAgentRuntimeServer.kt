@@ -76,7 +76,7 @@ class ExternalAgentRuntimeServer(
             _status.value = ExternalAgentRuntimeServerStatus(true, port, resolveWebChatLanIpv4())
             true
         }.onFailure {
-            logger.e("[ExternalAgentRuntime] 启动失败", it)
+            logger.e("[ExternalAgentRuntime] Failed to start", it)
             stop()
         }.getOrDefault(false)
     }
@@ -104,7 +104,7 @@ class ExternalAgentRuntimeServer(
             } catch (failure: Throwable) {
                 logger.e("[ExternalAgentRuntime] ${exchange.requestURI.path}", failure)
                 if (!exchange.isResponseStarted) {
-                    runCatching { sendJson(exchange, failureStatus(failure), errorJson(failure.message ?: "请求失败")) }
+                    runCatching { sendJson(exchange, failureStatus(failure), errorJson(failure.message ?: "Request failed")) }
                 }
             } finally {
                 runCatching { exchange.close() }
@@ -121,15 +121,15 @@ class ExternalAgentRuntimeServer(
     private fun bearerToken(exchange: AndroidHttpExchange): String {
         val header = exchange.requestHeaders.getFirst("Authorization").orEmpty()
         if (!header.startsWith("Bearer ", ignoreCase = true)) {
-            throw SecurityException("需要 Authorization: Bearer 外部运行时令牌")
+            throw SecurityException("Authorization: Bearer external Runtime token required")
         }
         val token = header.substringAfter(' ').trim()
-        if (!token.startsWith("tx_rt_")) throw SecurityException("需要外部运行时令牌")
+        if (!token.startsWith("tx_rt_")) throw SecurityException("External Runtime token required")
         return token
     }
 
     private suspend fun requireAuthorized(token: String): ExternalAgentRuntimeIdentity =
-        gateway.authorize(token) ?: throw SecurityException("令牌无效或已撤销")
+        gateway.authorize(token) ?: throw SecurityException("Token invalid or revoked")
 
     private fun clientIp(exchange: AndroidHttpExchange): String =
         exchange.remoteAddress?.address?.hostAddress ?: "unknown"
@@ -152,7 +152,7 @@ class ExternalAgentRuntimeServer(
         override fun handle(exchange: AndroidHttpExchange) = launchRequest(exchange) {
             if (handlePreflight(exchange)) return@launchRequest
             if (exchange.requestMethod != "GET") {
-                sendJson(exchange, 405, errorJson("仅支持 GET")); return@launchRequest
+                sendJson(exchange, 405, errorJson("Only GET is supported")); return@launchRequest
             }
             sendJson(exchange, 200, externalAgentRuntimeHealthJson())
         }
@@ -162,7 +162,7 @@ class ExternalAgentRuntimeServer(
         override fun handle(exchange: AndroidHttpExchange) = launchRequest(exchange) {
             if (handlePreflight(exchange)) return@launchRequest
             if (exchange.requestMethod != "GET") {
-                sendJson(exchange, 405, errorJson("仅支持 GET")); return@launchRequest
+                sendJson(exchange, 405, errorJson("Only GET is supported")); return@launchRequest
             }
             sendJson(exchange, 200, externalAgentRuntimeMetaJson())
         }
@@ -172,11 +172,11 @@ class ExternalAgentRuntimeServer(
         override fun handle(exchange: AndroidHttpExchange) = launchRequest(exchange) {
             if (handlePreflight(exchange)) return@launchRequest
             if (exchange.requestMethod != "GET") {
-                sendJson(exchange, 405, errorJson("仅支持 GET")); return@launchRequest
+                sendJson(exchange, 405, errorJson("Only GET is supported")); return@launchRequest
             }
             val token = bearerToken(exchange)
             requireAuthorized(token)
-            val session = gateway.session(token) ?: throw SecurityException("令牌无效或已撤销")
+            val session = gateway.session(token) ?: throw SecurityException("Token invalid or revoked")
             sendJson(exchange, 200, buildJsonObject {
                 put("botId", session.botId)
                 put("label", session.label)
@@ -198,7 +198,7 @@ class ExternalAgentRuntimeServer(
         override fun handle(exchange: AndroidHttpExchange) = launchRequest(exchange) {
             if (handlePreflight(exchange)) return@launchRequest
             if (exchange.requestMethod != "GET") {
-                sendJson(exchange, 405, errorJson("仅支持 GET")); return@launchRequest
+                sendJson(exchange, 405, errorJson("Only GET is supported")); return@launchRequest
             }
             val token = bearerToken(exchange)
             requireAuthorized(token)
@@ -226,7 +226,7 @@ class ExternalAgentRuntimeServer(
         override fun handle(exchange: AndroidHttpExchange) = launchRequest(exchange) {
             if (handlePreflight(exchange)) return@launchRequest
             if (exchange.requestMethod != "POST") {
-                sendJson(exchange, 405, errorJson("仅支持 POST")); return@launchRequest
+                sendJson(exchange, 405, errorJson("Only POST is supported")); return@launchRequest
             }
             val token = bearerToken(exchange)
             // 无效令牌不得进入 waitMs 长轮询（否则每 250ms 打一次库）。
@@ -252,7 +252,7 @@ class ExternalAgentRuntimeServer(
         override fun handle(exchange: AndroidHttpExchange) = launchRequest(exchange) {
             if (handlePreflight(exchange)) return@launchRequest
             if (exchange.requestMethod != "POST") {
-                sendJson(exchange, 405, errorJson("仅支持 POST")); return@launchRequest
+                sendJson(exchange, 405, errorJson("Only POST is supported")); return@launchRequest
             }
             val token = bearerToken(exchange)
             requireAuthorized(token)
@@ -271,7 +271,7 @@ class ExternalAgentRuntimeServer(
         override fun handle(exchange: AndroidHttpExchange) = launchRequest(exchange) {
             if (handlePreflight(exchange)) return@launchRequest
             if (exchange.requestMethod != "POST") {
-                sendJson(exchange, 405, errorJson("仅支持 POST")); return@launchRequest
+                sendJson(exchange, 405, errorJson("Only POST is supported")); return@launchRequest
             }
             val token = bearerToken(exchange)
             requireAuthorized(token)
@@ -281,7 +281,7 @@ class ExternalAgentRuntimeServer(
                 deliveryId = body["deliveryId"]?.jsonPrimitive?.content.orEmpty(),
                 claimNonce = body["claimNonce"]?.jsonPrimitive?.content.orEmpty(),
             )
-            if (!ok) sendJson(exchange, 409, errorJson("释放被拒绝（租约不匹配或已结算）", "lease_mismatch"))
+            if (!ok) sendJson(exchange, 409, errorJson("Release rejected (lease mismatch or already settled)", "lease_mismatch"))
             else sendJson(exchange, 200, buildJsonObject { put("ok", true) })
         }
     }
@@ -290,17 +290,17 @@ class ExternalAgentRuntimeServer(
         override fun handle(exchange: AndroidHttpExchange) = launchRequest(exchange) {
             if (handlePreflight(exchange)) return@launchRequest
             if (exchange.requestMethod != "POST") {
-                sendJson(exchange, 405, errorJson("仅支持 POST")); return@launchRequest
+                sendJson(exchange, 405, errorJson("Only POST is supported")); return@launchRequest
             }
             val token = bearerToken(exchange)
             requireAuthorized(token)
             val leases = parseExternalAgentHeartbeatLeases(requestJson(exchange))
             if (leases.isEmpty()) {
-                sendJson(exchange, 400, errorJson("需要 leases 或 deliveryId/claimNonce", "invalid_lease_payload"))
+                sendJson(exchange, 400, errorJson("leases or deliveryId/claimNonce required", "invalid_lease_payload"))
                 return@launchRequest
             }
             val renewed = gateway.heartbeat(token, leases)
-            if (renewed == 0) sendJson(exchange, 409, errorJson("续租被拒绝（租约不匹配或已结算）", "lease_mismatch"))
+            if (renewed == 0) sendJson(exchange, 409, errorJson("Lease renewal rejected (lease mismatch or already settled)", "lease_mismatch"))
             else sendJson(exchange, 200, externalAgentHeartbeatOkJson(renewed, leases.size))
         }
     }

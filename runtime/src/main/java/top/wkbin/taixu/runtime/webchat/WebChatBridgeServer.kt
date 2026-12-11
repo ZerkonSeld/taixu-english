@@ -129,11 +129,11 @@ class WebChatBridgeServer(
                     }
                 }
             }
-            logger.i("太墟智枢 Web 协作服务启动成功：http://$localIp:$port")
+            logger.i("TaiXu Hub Web collaboration service started: http://$localIp:$port")
             true
         } catch (exception: Exception) {
             stop()
-            logger.e("太墟智枢 Web 协作服务启动失败", exception)
+            logger.e("TaiXu Hub Web collaboration service failed to start", exception)
             false
         }
     }
@@ -153,7 +153,7 @@ class WebChatBridgeServer(
             httpServer?.stop(0)
             httpServer = null
             _status.value = _status.value.copy(isRunning = false, activeConnections = 0)
-        }.onFailure { logger.e("太墟智枢 Web 协作服务停止异常", it) }
+        }.onFailure { logger.e("TaiXu Hub Web collaboration service stopped abnormally", it) }
     }
 
     fun broadcastEvent(eventName: String, dataJson: String) {
@@ -193,9 +193,9 @@ class WebChatBridgeServer(
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (throwable: Throwable) {
-                logger.e("太墟智枢 Web 请求处理失败：${exchange.requestURI.path}", throwable)
+                logger.e("TaiXu Hub Web request handling failed: ${exchange.requestURI.path}", throwable)
                 if (!exchange.isResponseStarted) {
-                    runCatching { sendJson(exchange, 500, errorJson(throwable.message ?: "请求处理失败")) }
+                    runCatching { sendJson(exchange, 500, errorJson(throwable.message ?: "Request handling failed")) }
                 }
             } finally {
                 runCatching { exchange.close() }
@@ -209,7 +209,7 @@ class WebChatBridgeServer(
             val assetPath = if (path.isBlank() || !hasFileExtension(path)) "webchat/index.html" else "webchat/$path"
             val stream: InputStream = runCatching { context.assets.open(assetPath) }.getOrElse {
                 if (hasFileExtension(path)) {
-                    sendText(exchange, 404, "资源不存在")
+                    sendText(exchange, 404, "Resource not found")
                     return
                 }
                 context.assets.open("webchat/index.html")
@@ -228,7 +228,7 @@ class WebChatBridgeServer(
                     // 配对码只用于换取会话令牌，后续请求一律使用该令牌。
                     put("sessionToken", outcome.sessionToken)
                 })
-                PairOutcome.InvalidCredential -> sendJson(exchange, 401, errorJson("配对码不正确"))
+                PairOutcome.InvalidCredential -> sendJson(exchange, 401, errorJson("Incorrect pairing code"))
                 is PairOutcome.Throttled -> sendThrottled(exchange, outcome.retryAfterMs)
             }
         }
@@ -248,7 +248,7 @@ class WebChatBridgeServer(
             }.getOrDefault(emptyList())
             sendJson(exchange, 200, buildJsonObject {
                 put("authenticated", true)
-                put("appName", "太墟智枢")
+                put("appName", "TaiXu Hub")
                 put("version", "1.0")
                 putJsonArray("models") {
                     configuredModels.forEach { model ->
@@ -304,29 +304,29 @@ class WebChatBridgeServer(
                     }
                     parts.size == 1 && exchange.requestMethod == "DELETE" -> {
                         val id = parts[0]
-                        requireNotNull(sessions.findById(id)) { "会话不存在" }
+                        requireNotNull(sessions.findById(id)) { "Session does not exist" }
                         agentGateway.deleteSession(id)
                         sendJson(exchange, 200, buildJsonObject { put("deleted", true) })
                         broadcastEvent("conversation_deleted", buildJsonObject { put("conversationId", id) }.toString())
                     }
                     parts.size == 2 && parts[1] == "messages" && exchange.requestMethod == "GET" -> {
                         val id = parts[0]
-                        requireNotNull(sessions.findById(id)) { "会话不存在" }
+                        requireNotNull(sessions.findById(id)) { "Session does not exist" }
                         sendJson(exchange, 200, messageArray(agentGateway.messages(id)))
                     }
                     parts.size == 2 && parts[1] == "approvals" && exchange.requestMethod == "GET" -> {
                         val id = parts[0]
-                        requireNotNull(sessions.findById(id)) { "会话不存在" }
+                        requireNotNull(sessions.findById(id)) { "Session does not exist" }
                         sendJson(exchange, 200, approvalArray(agentGateway.pendingApprovals(id)))
                     }
                     parts.size == 3 && parts[1] == "approvals" && exchange.requestMethod == "POST" -> {
                         val sessionId = parts[0]
-                        requireNotNull(sessions.findById(sessionId)) { "会话不存在" }
+                        requireNotNull(sessions.findById(sessionId)) { "Session does not exist" }
                         val body = requestJson(exchange)
                         val approved = body["approved"]?.jsonPrimitive?.content?.toBooleanStrictOrNull()
-                            ?: throw IllegalArgumentException("缺少审批决定")
+                            ?: throw IllegalArgumentException("Missing approval decision")
                         val accepted = agentGateway.resolveApproval(sessionId, parts[2], approved)
-                        require(accepted) { "审批请求不存在、已处理或不属于当前会话" }
+                        require(accepted) { "Approval request does not exist, was already handled, or does not belong to the current Session" }
                         val taskId = runTracker.requestForSession(sessionId)
                         sendJson(exchange, 200, buildJsonObject {
                             put("accepted", true)
@@ -338,7 +338,7 @@ class WebChatBridgeServer(
                     }
                     parts.size == 2 && parts[1] == "feedback" && exchange.requestMethod == "GET" -> {
                         val id = parts[0]
-                        requireNotNull(sessions.findById(id)) { "会话不存在" }
+                        requireNotNull(sessions.findById(id)) { "Session does not exist" }
                         sendJson(exchange, 200, buildJsonObject {
                             put("feedbacks", buildJsonArray {
                                 agentGateway.messageFeedbacks(id).forEach { add(feedbackJson(it)) }
@@ -347,15 +347,15 @@ class WebChatBridgeServer(
                     }
                     parts.size == 2 && parts[1] == "feedback" && exchange.requestMethod == "POST" -> {
                         val id = parts[0]
-                        requireNotNull(sessions.findById(id)) { "会话不存在" }
+                        requireNotNull(sessions.findById(id)) { "Session does not exist" }
                         val body = requestJson(exchange)
-                        val messageId = body["messageId"]?.jsonPrimitive?.content?.takeIf(String::isNotBlank) ?: throw IllegalArgumentException("缺少 messageId")
-                        val rating = body["rating"]?.jsonPrimitive?.content ?: throw IllegalArgumentException("缺少 rating")
+                        val messageId = body["messageId"]?.jsonPrimitive?.content?.takeIf(String::isNotBlank) ?: throw IllegalArgumentException("Missing messageId")
+                        val rating = body["rating"]?.jsonPrimitive?.content ?: throw IllegalArgumentException("Missing rating")
                         val note = body["note"]?.jsonPrimitive?.content
                         val saved = agentGateway.setMessageFeedback(id, messageId, rating, note)
                         sendJson(exchange, 200, buildJsonObject { put("feedback", feedbackJson(saved)) })
                     }
-                    else -> sendText(exchange, 404, "接口不存在")
+                    else -> sendText(exchange, 404, "Endpoint not found")
                 }
             } catch (cancellation: CancellationException) {
                 throw cancellation
@@ -367,7 +367,7 @@ class WebChatBridgeServer(
     }
 
     private suspend fun startRun(exchange: AndroidHttpExchange, sessionId: String) {
-        requireNotNull(sessions.findById(sessionId)) { "会话不存在" }
+        requireNotNull(sessions.findById(sessionId)) { "Session does not exist" }
         val body = requestJson(exchange)
         val input = WebChatRunProtocol.parse(body)
         val taskId = body["taskId"]?.jsonPrimitive?.content?.takeIf(String::isNotBlank)
@@ -391,7 +391,7 @@ class WebChatBridgeServer(
                 val taskId = parts[0]
                 sendJson(exchange, 200, buildJsonObject { put("cancelled", runTracker.cancel(taskId)) })
             } else {
-                sendText(exchange, 404, "任务接口不存在")
+                sendText(exchange, 404, "Task endpoint not found")
             }
         }
     }
@@ -425,10 +425,10 @@ class WebChatBridgeServer(
                     suffix == "download" && exchange.requestMethod == "GET" -> downloadWorkspaceFile(exchange)
                     suffix == "upload" && exchange.requestMethod == "POST" -> uploadWorkspaceFile(exchange)
                     suffix == "item" && exchange.requestMethod == "POST" -> workspaceItemAction(exchange)
-                    else -> sendText(exchange, 404, "工作区接口不存在")
+                    else -> sendText(exchange, 404, "Workspace endpoint not found")
                 }
             } catch (throwable: Throwable) {
-                sendJson(exchange, 400, errorJson(throwable.message ?: "工作区操作失败"))
+                sendJson(exchange, 400, errorJson(throwable.message ?: "Workspace operation failed"))
             }
         }
     }
@@ -486,10 +486,10 @@ class WebChatBridgeServer(
 
     private suspend fun downloadWorkspaceFile(exchange: AndroidHttpExchange) {
         val (project, relative) = parseWorkspacePath(requireNotNull(getQueryParam(exchange, "path")))
-        val entity = requireNotNull(workspaces.findByName(project)) { "工作区不存在" }
+        val entity = requireNotNull(workspaces.findByName(project)) { "Workspace does not exist" }
         val root = File(entity.path).canonicalFile
         val file = File(root, relative).canonicalFile
-        require(file.isFile && (file == root || file.path.startsWith(root.path + File.separator))) { "文件路径无效" }
+        require(file.isFile && (file == root || file.path.startsWith(root.path + File.separator))) { "Invalid file path" }
         // 流式回传：工作区产物最大 128MB，整份 readBytes 会在手机上直接 OOM。
         sendFileResponse(exchange, 200, "application/octet-stream", file, fileName = file.name)
     }

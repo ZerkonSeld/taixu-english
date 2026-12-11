@@ -24,17 +24,17 @@ class SkillPackageParser {
      * 无上限的 walkTopDown + readBytes 会在超大目录上直接 OOM。
      */
     fun parseFromDirectory(dir: File): SkillPackage {
-        require(dir.isDirectory) { "指定路径不是有效目录: ${dir.absolutePath}" }
+        require(dir.isDirectory) { "Specified path is not a valid directory: ${dir.absolutePath}" }
 
         val files = mutableMapOf<String, ByteArray>()
         var totalBytes = 0L
         dir.walkTopDown().maxDepth(4).filter { it.isFile }.forEach { file ->
             if (file.length() > MAX_SINGLE_ENTRY_BYTES) {
-                throw SecurityException("技能目录内单个文件超过大小上限 $MAX_SINGLE_ENTRY_BYTES 字节: ${file.name}")
+                throw SecurityException("A single file in the Skill directory exceeds the size limit of $MAX_SINGLE_ENTRY_BYTES bytes: ${file.name}")
             }
             totalBytes += file.length()
             if (totalBytes > MAX_ZIP_TOTAL_BYTES) {
-                throw SecurityException("技能目录总大小超过上限 $MAX_ZIP_TOTAL_BYTES 字节")
+                throw SecurityException("Total Skill directory size exceeds the limit of $MAX_ZIP_TOTAL_BYTES bytes")
             }
             files[file.relativeTo(dir).invariantSeparatorsPath] = file.readBytes()
         }
@@ -62,7 +62,7 @@ class SkillPackageParser {
                 val name = entry.name.replace('\\', '/')
                 // 防御 Zip Slip 路径穿越
                 if (name.contains("../") || name.startsWith("/") || name.contains("/../")) {
-                    throw SecurityException("检测到非法的 Zip Slip 路径穿越攻击: $name")
+                    throw SecurityException("Illegal Zip Slip path traversal attack detected: $name")
                 }
 
                 if (!entry.isDirectory) {
@@ -74,7 +74,7 @@ class SkillPackageParser {
                         val remainingTotal = MAX_ZIP_TOTAL_BYTES - totalBytes
                         val remainingEntry = MAX_SINGLE_ENTRY_BYTES - entryBytes
                         if (remainingTotal <= 0L || remainingEntry <= 0L) {
-                            throw SecurityException("技能解压超出大小限制 (单文件上限 $MAX_SINGLE_ENTRY_BYTES 字节，总大小上限 $MAX_ZIP_TOTAL_BYTES 字节)")
+                            throw SecurityException("Skill extraction exceeds size limits (per-file limit $MAX_SINGLE_ENTRY_BYTES bytes, total limit $MAX_ZIP_TOTAL_BYTES bytes)")
                         }
                         val toRead = minOf(buffer.size.toLong(), remainingTotal, remainingEntry).toInt()
                         val read = zip.read(buffer, 0, toRead)
@@ -86,7 +86,7 @@ class SkillPackageParser {
 
                         if (entryBytes >= MAX_SINGLE_ENTRY_BYTES || totalBytes >= MAX_ZIP_TOTAL_BYTES) {
                             if (zip.read() != -1) {
-                                throw SecurityException("技能解压超出大小限制 (单文件上限 $MAX_SINGLE_ENTRY_BYTES 字节，总大小上限 $MAX_ZIP_TOTAL_BYTES 字节)")
+                                throw SecurityException("Skill extraction exceeds size limits (per-file limit $MAX_SINGLE_ENTRY_BYTES bytes, total limit $MAX_ZIP_TOTAL_BYTES bytes)")
                             }
                             break
                         }
@@ -147,13 +147,13 @@ class SkillPackageParser {
             ?: fallbackId
 
         val description = frontmatter["description"]
-            ?: "太墟声明式智能体技能包"
+            ?: "TaiXu declarative Agent Skill package"
 
         val version = frontmatter["version"] ?: "1.0.0"
         val author = frontmatter["author"] ?: "Community"
         val license = frontmatter["license"]
         val icon = frontmatter["icon"] ?: "Sparkles"
-        val category = frontmatter["category"] ?: "通用"
+        val category = frontmatter["category"] ?: "General"
         val triggerCommand = frontmatter["trigger_command"] ?: frontmatter["triggercommand"]
 
         val tags = (frontmatter["tags"] ?: "")
@@ -213,7 +213,7 @@ class SkillPackageParser {
     private fun sanitizeSkillId(raw: String): String {
         val sanitized = raw.lowercase().replace(Regex("[^a-z0-9_-]"), "_")
         if (sanitized.isBlank() || sanitized.all { it == '_' }) {
-            throw SecurityException("技能包声明的 id 非法，已拒绝解析: $raw")
+            throw SecurityException("Skill package declares an invalid id; parsing rejected: $raw")
         }
         return sanitized
     }

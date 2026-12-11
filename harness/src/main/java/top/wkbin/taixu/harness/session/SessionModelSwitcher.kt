@@ -170,7 +170,7 @@ class SessionModelSwitcher(
                 } catch (throwable: Throwable) {
                     Log.w(
                         "ContextCompaction",
-                        "切换模型后压缩失败，降级为待压缩（下一次组装重试）：${throwable.message}",
+                        "Compaction failed after switching Model; downgraded to pending compaction (retry on next assembly): ${throwable.message}",
                         throwable,
                     )
                     pending = true

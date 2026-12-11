@@ -52,11 +52,11 @@ internal class OciManifestStore(
         ) { response ->
             val raw = readMetadataBody(response.body, url)
             val actual = digest(raw)
-            check(expectedDigest == null || actual == expectedDigest) { "OCI manifest 与固定 digest 不匹配" }
+            check(expectedDigest == null || actual == expectedDigest) { "OCI manifest does not match the pinned digest" }
             val headerDigest = response.header("Docker-Content-Digest")
             if (headerDigest != null) {
                 check(isValidSha256Digest(headerDigest) && headerDigest == actual) {
-                    "OCI manifest 与响应摘要不匹配"
+                    "OCI manifest does not match the response digest"
                 }
             }
             val body = parse(raw)
@@ -81,9 +81,9 @@ internal class OciManifestStore(
         if ("mediaType" !in body) return
         val element = body["mediaType"]
         val mediaType = (element as? JsonPrimitive)?.takeIf { it.isString }?.content
-            ?: error("OCI manifest mediaType 无效")
+            ?: error("Invalid OCI manifest mediaType")
         check('\n' !in mediaType && '\r' !in mediaType && mediaType in ALLOWED_MANIFEST_MEDIA_TYPES) {
-            "OCI manifest mediaType 无效"
+            "Invalid OCI manifest mediaType"
         }
     }
 
@@ -100,7 +100,7 @@ internal class OciManifestStore(
     }
 
     private fun cacheFile(dir: File?, value: String): File? {
-        require(isValidSha256Digest(value)) { "非法或不支持的 OCI manifest digest" }
+        require(isValidSha256Digest(value)) { "Invalid or unsupported OCI manifest digest" }
         return dir?.let { File(it, "sha256-${value.substringAfter(':')}.manifest.json") }
     }
 

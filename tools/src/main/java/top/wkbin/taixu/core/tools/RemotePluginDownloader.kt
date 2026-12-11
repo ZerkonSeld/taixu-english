@@ -21,21 +21,21 @@ class RemotePluginDownloader(private val http: OkHttpClient, private val cache: 
             return@withContext output
         }
         progress(0, release.size)
-        check(!output.exists() || output.delete()) { "无法清理损坏的下载缓存" }
-        require(directory.usableSpace >= release.size * 2 + 64L * 1024 * 1024) { "下载空间不足，需预留分片与合并文件空间；安装还需额外空间" }
+        check(!output.exists() || output.delete()) { "Unable to clean up corrupted download cache" }
+        require(directory.usableSpace >= release.size * 2 + 64L * 1024 * 1024) { "Not enough download space; space must be reserved for chunks and the merged file, and installation needs extra space" }
         var completed = 0L
         release.parts.forEachIndexed { index, part ->
             context.ensureActive()
             val file = File(directory, "part-$index")
             if (!valid(file, part.size, part.sha256) { context.ensureActive() }) {
-                check(!file.exists() || file.delete()) { "无法清理损坏的分片" }
+                check(!file.exists() || file.delete()) { "Unable to clean up corrupted chunk" }
                 val temporary = File(directory, "part-$index.tmp")
                 try {
                     http.newCall(Request.Builder().url(part.url).build()).consumeRemotePluginResponse { response ->
-                        require(response.isSuccessful && response.request.url.isHttps) { "插件下载失败：${response.code}" }
-                        require(response.code != 206) { "服务器返回了不完整文件" }
+                        require(response.isSuccessful && response.request.url.isHttps) { "Plugin download failed: ${response.code}" }
+                        require(response.code != 206) { "Server returned an incomplete file" }
                         val body = requireNotNull(response.body)
-                        require(body.contentLength() == -1L || body.contentLength() == part.size) { "分片大小不符" }
+                        require(body.contentLength() == -1L || body.contentLength() == part.size) { "Chunk size mismatch" }
                         body.byteStream().use { input -> temporary.outputStream().buffered().use { target ->
                             val buffer = ByteArray(128 * 1024)
                             var count = 0L
@@ -46,7 +46,7 @@ class RemotePluginDownloader(private val http: OkHttpClient, private val cache: 
                                 val n = input.read(buffer)
                                 if (n < 0) break
                                 count += n
-                                require(count <= part.size) { "下载内容超出声明大小" }
+                                require(count <= part.size) { "Downloaded content exceeds declared size" }
                                 target.write(buffer, 0, n)
                                 val now = System.nanoTime()
                                 if (count - reported >= 1024 * 1024 || now - reportedAt >= 100_000_000) {
@@ -55,8 +55,8 @@ class RemotePluginDownloader(private val http: OkHttpClient, private val cache: 
                             }
                         } }
                     }
-                    require(valid(temporary, part.size, part.sha256) { context.ensureActive() }) { "分片完整性校验失败" }
-                    check(temporary.renameTo(file)) { "无法保存分片" }
+                    require(valid(temporary, part.size, part.sha256) { context.ensureActive() }) { "Chunk integrity check failed" }
+                    check(temporary.renameTo(file)) { "Unable to save chunk" }
                 } finally { temporary.delete() }
             }
             completed += part.size
@@ -77,7 +77,7 @@ class RemotePluginDownloader(private val http: OkHttpClient, private val cache: 
                     }
                 }
             }
-            require(valid(staging, release.size, release.sha256) { context.ensureActive() }) { "完整插件包校验失败" }
+            require(valid(staging, release.size, release.sha256) { context.ensureActive() }) { "Full Plugin package verification failed" }
             check(staging.renameTo(output))
             release.parts.indices.forEach { File(directory, "part-$it").delete() }
             output

@@ -15,7 +15,7 @@ internal fun InstallEvent.redacted(redactor: SecretRedactor): InstallEvent = whe
 
 /** Durable install-log row for an event, keyed by the owning distro. */
 internal fun InstallEvent.toLog(distroId: String): InstallLogEntity = when (this) {
-    is InstallEvent.Started -> InstallLogEntity(distroId = distroId, toolId = toolId, event = "STARTED", message = "开始安装")
+    is InstallEvent.Started -> InstallLogEntity(distroId = distroId, toolId = toolId, event = "STARTED", message = "Start install")
     is InstallEvent.Progress -> InstallLogEntity(
         distroId = distroId,
         toolId = toolId,
@@ -23,10 +23,10 @@ internal fun InstallEvent.toLog(distroId: String): InstallLogEntity = when (this
         message = message,
     )
     is InstallEvent.Output -> InstallLogEntity(distroId = distroId, toolId = toolId, event = "OUTPUT", message = line)
-    is InstallEvent.Completed -> InstallLogEntity(distroId = distroId, toolId = toolId, event = "COMPLETED", message = "安装完成${version?.let { "：$it" } ?: ""}")
+    is InstallEvent.Completed -> InstallLogEntity(distroId = distroId, toolId = toolId, event = "COMPLETED", message = "Installation complete${version?.let { ": $it" } ?: ""}")
     is InstallEvent.Failed -> InstallLogEntity(distroId = distroId, toolId = toolId, event = "FAILED", message = message)
-    is InstallEvent.RolledBack -> InstallLogEntity(distroId = distroId, toolId = toolId, event = "ROLLED_BACK", message = "已回滚安装事务")
-    is InstallEvent.Cancelled -> InstallLogEntity(distroId = distroId, toolId = toolId, event = "CANCELLED", message = "用户取消安装")
+    is InstallEvent.RolledBack -> InstallLogEntity(distroId = distroId, toolId = toolId, event = "ROLLED_BACK", message = "Install transaction rolled back")
+    is InstallEvent.Cancelled -> InstallLogEntity(distroId = distroId, toolId = toolId, event = "CANCELLED", message = "User cancelled installation")
 }
 
 internal fun ToolActionResult.toUninstallOutcome(): UninstallOutcome =

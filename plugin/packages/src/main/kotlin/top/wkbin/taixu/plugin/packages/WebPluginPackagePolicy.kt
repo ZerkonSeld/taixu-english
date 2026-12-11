@@ -45,29 +45,29 @@ object WebPluginPackagePolicy {
     fun validate(manifest: ToolManifest) {
         val spec = requireNotNull(manifest.plugin)
         require(spec.harness == null) { "WEB packages cannot register process callbacks" }
-        require(isWeb(manifest)) { "不是静态 Web 插件" }
+        require(isWeb(manifest)) { "Not a static Web Plugin" }
         require(spec.webSource in setOf(PACKAGE_SOURCE, PROOT_STATIC_SOURCE, TOOL_SERVICE_SOURCE, PROOT_SERVICE_SOURCE)) {
-            "不支持的 Web 页面来源"
+            "Unsupported Web page source"
         }
         // A service source must name exactly one installed tool, and no other source may name any.
         val serviceSource = spec.webSource in SERVICE_SOURCES
-        require((spec.serviceToolId != null) == serviceSource) { "只有工具服务来源才能引用已安装工具" }
-        spec.serviceToolId?.let { require(TOOL_ID.matches(it)) { "工具服务引用的工具 ID 无效" } }
-        require(manifest.name.isNotBlank() && manifest.name.length <= 128 && manifest.description.length in 1..2048) { "Web 插件名称或描述无效" }
+        require((spec.serviceToolId != null) == serviceSource) { "Only Tool service sources can reference installed Tools" }
+        spec.serviceToolId?.let { require(TOOL_ID.matches(it)) { "Invalid Tool ID referenced by Tool service" } }
+        require(manifest.name.isNotBlank() && manifest.name.length <= 128 && manifest.description.length in 1..2048) { "Invalid Web Plugin name or description" }
         require(manifest.installSteps.isEmpty() && manifest.uninstallSteps.isEmpty() && manifest.environment.isEmpty() &&
             manifest.commandLinks.isEmpty() && manifest.launchCommand == null && manifest.verifyCommand == null &&
             manifest.dependencies.isEmpty() && manifest.permissions.isEmpty() && manifest.servicePort == null &&
-            manifest.launchType == "one_shot" && manifest.servicePath == "/") { "静态 Web 插件不能声明脚本、进程、环境变量或服务" }
-        require(spec.extensions == listOf(PackageExtension("main", "PAGE"))) { "Web 插件必须声明 main PAGE 扩展" }
-        require(spec.dependencies.isEmpty() && spec.resources.isEmpty()) { "静态 Web 插件不支持依赖或全局资源" }
-        require(spec.capabilities.distinct() == spec.capabilities && spec.capabilities.all { it in CAPABILITIES }) { "不支持的 Web 插件能力" }
-        require(SERVICE_WRITE !in spec.capabilities || spec.webSource == TOOL_SERVICE_SOURCE) { "服务写入要求工具中心托管的认证服务来源" }
+            manifest.launchType == "one_shot" && manifest.servicePath == "/") { "Static Web Plugins cannot declare scripts, processes, environment variables or services" }
+        require(spec.extensions == listOf(PackageExtension("main", "PAGE"))) { "Web Plugins must declare a main PAGE extension" }
+        require(spec.dependencies.isEmpty() && spec.resources.isEmpty()) { "Static Web Plugins don't support dependencies or global resources" }
+        require(spec.capabilities.distinct() == spec.capabilities && spec.capabilities.all { it in CAPABILITIES }) { "Unsupported Web plugin capability" }
+        require(SERVICE_WRITE !in spec.capabilities || spec.webSource == TOOL_SERVICE_SOURCE) { "Service writes require an authenticated service source hosted by the Tool center" }
         if (serviceSource) {
             // The referenced tool service serves every byte; the package ships no page assets at all.
-            require(spec.integrity.isEmpty()) { "工具服务来源不能携带包内页面资源" }
+            require(spec.integrity.isEmpty()) { "Tool service sources cannot carry in-package page resources" }
         } else {
-            require(spec.integrity.size in 1..MAX_FILES && "index.html" in spec.integrity) { "Web 插件缺少 index.html 或文件过多" }
-            require(spec.integrity.keys.all(::safeAssetPath)) { "Web 插件资源路径无效或占用 theme.css" }
+            require(spec.integrity.size in 1..MAX_FILES && "index.html" in spec.integrity) { "Web Plugin is missing index.html or has too many files" }
+            require(spec.integrity.keys.all(::safeAssetPath)) { "Web Plugin resource path invalid or uses theme.css" }
         }
     }
 

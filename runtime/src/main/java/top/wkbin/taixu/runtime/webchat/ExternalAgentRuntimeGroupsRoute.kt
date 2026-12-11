@@ -57,6 +57,6 @@ internal suspend fun handleExternalAgentGroupsRequest(
             val messageId = gateway.postMessage(token, parts[0], content)
             sendJson(exchange, 200, buildJsonObject { put("messageId", messageId) })
         }
-        else -> sendJson(exchange, 404, errorJson("未知路径"))
+        else -> sendJson(exchange, 404, errorJson("Unknown path"))
     }
 }

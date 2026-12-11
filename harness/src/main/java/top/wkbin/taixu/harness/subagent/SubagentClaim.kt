@@ -169,39 +169,39 @@ internal fun adjudicateSubagentClaim(
                 val claimed = normalizeCommand(criterion.command)
                 when {
                     claimed.isBlank() -> SubagentCriterionVerdict(
-                        criterion, false, "未提供可核验的命令文本，host 无法凭据背书",
+                        criterion, false, "No verifiable command text provided; host cannot vouch with receipts",
                     )
                     // 精确相等任意长度可背书；子串匹配要求足够长（"test" 这类短串会误匹配 echo test）。
                     receipts.commands.any { it == claimed || (claimed.length >= 8 && it.contains(claimed)) } ->
-                        SubagentCriterionVerdict(criterion, true, "host 记录到匹配命令的成功执行")
+                        SubagentCriterionVerdict(criterion, true, "host recorded a successful execution of the matching command")
                     else -> SubagentCriterionVerdict(
-                        criterion, false, "host 未记录到该命令的成功执行（成功命令 ${receipts.commands.size} 条）",
+                        criterion, false, "host did not record a successful execution of this command (${receipts.commands.size} successful commands)",
                     )
                 }
             }
             "files" -> {
                 if (criterion.paths.isEmpty()) {
-                    SubagentCriterionVerdict(criterion, false, "未提供可核验的路径")
+                    SubagentCriterionVerdict(criterion, false, "No verifiable path provided")
                 } else {
                     val unbacked = criterion.paths.filter { path ->
                         normalizeWritePath(path) !in receipts.writtenPaths
                     }
                     if (unbacked.isEmpty()) {
-                        SubagentCriterionVerdict(criterion, true, "host 观察到全部路径的成功写入")
+                        SubagentCriterionVerdict(criterion, true, "host observed successful writes to all paths")
                     } else {
                         SubagentCriterionVerdict(
                             criterion, false,
-                            "host 未观察到以下路径的成功写入：${unbacked.joinToString("、")}" +
-                                if (receipts.writtenPaths.isEmpty()) "（本 Lane 没有任何成功写入记录）" else "",
+                            "host did not observe successful writes to these paths: ${unbacked.joinToString(", ")}" +
+                                if (receipts.writtenPaths.isEmpty()) "(This Lane has no successful write records)" else "",
                         )
                     }
                 }
             }
             "manual" -> SubagentCriterionVerdict(
-                criterion, false, "manual 条目无法由 host 凭据背书，只能由用户验证",
+                criterion, false, "manual entries cannot be vouched for by host receipts; only the user can verify them",
             )
             else -> SubagentCriterionVerdict(
-                criterion, false, "未知验收标准类型「${criterion.type}」，host 不予背书",
+                criterion, false, "Unknown acceptance criterion type \"${criterion.type}\"; host will not vouch",
             )
         }
     }
@@ -227,13 +227,13 @@ internal fun stripSubagentClaimBlock(finalText: String, claim: SubagentClaim): S
 
 /** 父汇总中的裁定段：状态、逐条核验、host 凭据摘要。 */
 internal fun renderSubagentClaimAdjudication(adjudication: SubagentClaimAdjudication): String = buildString {
-    append("- **完成主张核验**：自报 ${statusLabel(adjudication.claimedStatus)} → host 裁定 ")
+    append("- **Completion claim check**: self-reported ${statusLabel(adjudication.claimedStatus)} → host ruled ")
     append("**${statusLabel(adjudication.adjudicatedStatus)}**")
-    if (adjudication.downgraded) append("（凭据不背书，已降级）")
+    if (adjudication.downgraded) append(" (not backed by receipts; downgraded)")
     append("\n")
     adjudication.verdicts.forEach { verdict ->
         val icon = if (verdict.backed) "✓" else "✗"
-        append("  - $icon [${verdict.criterion.type}] ${verdict.criterion.claim.ifBlank { "（未描述）" }}")
+        append("  - $icon [${verdict.criterion.type}] ${verdict.criterion.claim.ifBlank { "(no description)" }}")
         if (!verdict.backed) append(" — ${verdict.reason}")
         append("\n")
     }

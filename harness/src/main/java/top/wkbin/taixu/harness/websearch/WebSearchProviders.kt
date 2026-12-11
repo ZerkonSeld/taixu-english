@@ -6,7 +6,7 @@ package top.wkbin.taixu.harness.websearch
  */
 class WebSearchProviders(val all: List<WebSearchProvider>) {
     init {
-        require(all.isNotEmpty()) { "search_web 需要至少一个搜索 Provider" }
+        require(all.isNotEmpty()) { "search_web requires at least one search Provider" }
     }
 
     fun default(preferredId: String): WebSearchProvider = all.firstOrNull { it.id == preferredId } ?: all.first()

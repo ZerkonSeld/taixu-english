@@ -9,26 +9,26 @@ import top.wkbin.taixu.runtime.environment.HashlineAnchors
 /** 从 edit 工具参数解析 Hashline ops；与 legacy oldText 互斥由调用方检查。 */
 object HashlineEditArgs {
     fun parseOps(args: JsonObject): List<HashlineAnchors.Op> {
-        val raw = args["ops"] ?: throw IllegalArgumentException("缺少参数：ops")
+        val raw = args["ops"] ?: throw IllegalArgumentException("Missing argument: ops")
         val array = raw as? JsonArray
-            ?: throw IllegalArgumentException("参数 ops 必须是数组")
-        require(array.isNotEmpty()) { "ops 不能为空" }
-        require(array.size <= HashlineAnchors.MAX_OPS) { "ops 最多 ${HashlineAnchors.MAX_OPS} 条" }
+            ?: throw IllegalArgumentException("Argument ops must be an array")
+        require(array.isNotEmpty()) { "ops cannot be empty" }
+        require(array.size <= HashlineAnchors.MAX_OPS) { "ops allows at most ${HashlineAnchors.MAX_OPS} entries" }
         return array.mapIndexed { index, element ->
             val obj = element as? JsonObject
-                ?: throw IllegalArgumentException("ops[$index] 必须是对象")
+                ?: throw IllegalArgumentException("ops[$index] must be an object")
             parseOp(obj, index)
         }
     }
 
     private fun parseOp(obj: JsonObject, index: Int): HashlineAnchors.Op {
         val kindRaw = obj["op"]?.jsonPrimitive?.content?.trim().orEmpty()
-        require(kindRaw.isNotEmpty()) { "ops[$index] 缺少 op" }
+        require(kindRaw.isNotEmpty()) { "ops[$index] is missing op" }
         val kind = when (kindRaw) {
             "replace" -> HashlineAnchors.Kind.REPLACE
             "insert_after" -> HashlineAnchors.Kind.INSERT_AFTER
             "delete" -> HashlineAnchors.Kind.DELETE
-            else -> throw IllegalArgumentException("ops[$index].op 非法：$kindRaw")
+            else -> throw IllegalArgumentException("ops[$index].op is invalid: $kindRaw")
         }
         fun anchor(key: String): HashlineAnchors.Anchor? =
             obj[key]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }?.let { HashlineAnchors.parseAnchor(it) }
@@ -48,7 +48,7 @@ object HashlineEditArgs {
 
     private fun requireStringField(obj: JsonObject, key: String, index: Int): String {
         val primitive = obj[key] as? JsonPrimitive
-        require(primitive != null && primitive.isString) { "ops[$index].$key 必须是字符串" }
+        require(primitive != null && primitive.isString) { "ops[$index].$key must be a string" }
         return primitive.content
     }
 

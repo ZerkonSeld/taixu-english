@@ -91,13 +91,13 @@ class GuiSafetyGate(
             if (pkg == ownPackageName && !unlocks.allowOwnApp) {
                 return GuiSafetyVerdict(
                     kind = GuiSafetyVerdictKind.BLOCK_OWN_APP,
-                    reason = "安全拦截：禁止操作太墟自身界面（$pkg）",
+                    reason = "Safety block: operating TaiXu's own UI is forbidden ($pkg)",
                 )
             }
             if (GuiSafetyRules.isProtectedPage(pkg, screen.titles) && !unlocks.allowSystemPages) {
                 return GuiSafetyVerdict(
                     kind = GuiSafetyVerdictKind.BLOCK_PROTECTED_PAGE,
-                    reason = "安全拦截：当前处于系统受保护页面（$pkg），请由用户亲自操作",
+                    reason = "Safety block: currently on a system-protected page ($pkg), please operate it yourself",
                 )
             }
         }
@@ -105,7 +105,7 @@ class GuiSafetyGate(
             if (!unlocks.allowSecretFields) {
                 return GuiSafetyVerdict(
                     kind = GuiSafetyVerdictKind.BLOCK_SECRET_FIELD,
-                    reason = "安全拦截：检测到密码/验证码输入框，禁止自动填入",
+                    reason = "Safety block: password/verification code input detected, auto-fill forbidden",
                 )
             }
         }
@@ -115,7 +115,7 @@ class GuiSafetyGate(
         if (hit != null && needsConfirmation()) {
             return GuiSafetyVerdict(
                 kind = GuiSafetyVerdictKind.REQUIRE_CONFIRM,
-                reason = "检测到敏感操作「$hit」，需要用户确认后继续",
+                reason = "Sensitive operation \"$hit\" detected, user confirmation required to continue",
                 matchedTerm = hit,
             )
         }
@@ -142,7 +142,7 @@ class GuiSafetyGate(
                 GuiSafetyVerdict(GuiSafetyVerdictKind.ALLOW)
             }
             GuiConfirmDecision.DENY -> verdict.copy(
-                reason = "用户拒绝了敏感操作「${verdict.matchedTerm.orEmpty()}」",
+                reason = "User denied the sensitive operation \"${verdict.matchedTerm.orEmpty()}\"",
             )
             GuiConfirmDecision.UNAVAILABLE -> verdict
         }
@@ -153,13 +153,13 @@ class GuiSafetyGate(
         if (pkg == ownPackageName && !unlocks.allowOwnApp) {
             return GuiSafetyVerdict(
                 kind = GuiSafetyVerdictKind.BLOCK_OWN_APP,
-                reason = "安全拦截：禁止调起或操作太墟自身界面（$pkg）",
+                reason = "Safety block: launching or operating TaiXu's own UI is forbidden ($pkg)",
             )
         }
         if (pkg in GuiSafetyRules.PROTECTED_PACKAGES && !unlocks.allowSystemPages) {
             return GuiSafetyVerdict(
                 kind = GuiSafetyVerdictKind.BLOCK_PROTECTED_PAGE,
-                reason = "安全拦截：禁止直接驱动系统安全/授权组件（$pkg）",
+                reason = "Safety block: directly driving system security/authorization components is forbidden ($pkg)",
             )
         }
         return GuiSafetyVerdict(GuiSafetyVerdictKind.ALLOW)
@@ -179,13 +179,13 @@ class GuiSafetyGate(
             if (pkg == ownPackageName && !unlocks.allowOwnApp) {
                 return GuiSafetyVerdict(
                     kind = GuiSafetyVerdictKind.BLOCK_OWN_APP,
-                    reason = "安全拦截：禁止操作太墟自身界面（$pkg）",
+                    reason = "Safety block: operating TaiXu's own UI is forbidden ($pkg)",
                 )
             }
             if (GuiSafetyRules.isProtectedPage(pkg, screen.titles) && !unlocks.allowSystemPages) {
                 return GuiSafetyVerdict(
                     kind = GuiSafetyVerdictKind.BLOCK_PROTECTED_PAGE,
-                    reason = "安全拦截：当前处于系统受保护页面（$pkg），请由用户亲自操作",
+                    reason = "Safety block: currently on a system-protected page ($pkg), please operate it yourself",
                 )
             }
         }

@@ -69,7 +69,7 @@ object HashlineAnchors {
         val trimmed = raw.trim()
         if (trimmed == FILE_HEAD.toString()) return FILE_HEAD
         val match = ANCHOR.matchEntire(trimmed)
-            ?: throw ApplyException.BadAnchor("锚点格式非法：$raw（期望 n:hh，如 12:a3；文件头插入可用 0:00）")
+            ?: throw ApplyException.BadAnchor("Invalid anchor format: $raw (expected n:hh, e.g. 12:a3; use 0:00 to insert at file start)")
         return Anchor(match.groupValues[1].toInt(), match.groupValues[2])
     }
 
@@ -88,8 +88,8 @@ object HashlineAnchors {
         endInclusive: Int,
         truncated: Boolean,
     ): String = buildString {
-        append("[文件 $displayPath 共 $totalLines 行，当前显示第 $startInclusive-$endInclusive 行；hash=$HASH_ID")
-        if (truncated) append("；内容未完，继续读取请用 offset=${endInclusive + 1}")
+        append("[File $displayPath has $totalLines lines, showing lines $startInclusive-$endInclusive; hash=$HASH_ID")
+        if (truncated) append("; content continues, read more with offset=${endInclusive + 1}")
         append("]\n")
     }
 
@@ -114,8 +114,8 @@ object HashlineAnchors {
     }
 
     fun apply(content: String, ops: List<Op>): ApplyResult {
-        if (ops.isEmpty()) throw ApplyException.Invalid("ops 不能为空")
-        if (ops.size > MAX_OPS) throw ApplyException.Invalid("ops 最多 $MAX_OPS 条")
+        if (ops.isEmpty()) throw ApplyException.Invalid("ops cannot be empty")
+        if (ops.size > MAX_OPS) throw ApplyException.Invalid("ops at most $MAX_OPS entries")
         val lines = logicalLines(content).map { normalizeLine(it) }.toMutableList()
         val usesCrlf = content.contains("\r\n") || logicalLines(content).any { it.endsWith('\r') }
         val planned = ops.map { plan(it, lines) }
@@ -169,27 +169,27 @@ object HashlineAnchors {
 
     private fun plan(op: Op, lines: List<String>): Planned = when (op.op) {
         Kind.REPLACE, Kind.DELETE -> {
-            val start = op.start ?: throw ApplyException.Invalid("${op.op} 需要 start")
+            val start = op.start ?: throw ApplyException.Invalid("${op.op} requires start")
             val end = op.end ?: start
             if (op.op == Kind.DELETE && op.content != null) {
-                throw ApplyException.Invalid("delete 不能带 content")
+                throw ApplyException.Invalid("delete cannot have content")
             }
-            if (op.after != null) throw ApplyException.Invalid("${op.op} 不能带 after")
+            if (op.after != null) throw ApplyException.Invalid("${op.op} cannot have after")
             if (start == FILE_HEAD || end == FILE_HEAD) {
-                throw ApplyException.Invalid("${op.op} 不能使用文件头哨兵 0:00（仅 insert_after.after）")
+                throw ApplyException.Invalid("${op.op} cannot use the file-start sentinel 0:00 (insert_after.after only)")
             }
             verify(start, lines)
             verify(end, lines)
-            if (start.line > end.line) throw ApplyException.BadAnchor("start 行号不能大于 end：$start .. $end")
+            if (start.line > end.line) throw ApplyException.BadAnchor("start line cannot be greater than end: $start .. $end")
             val insertion = if (op.op == Kind.DELETE) emptyList() else splitContent(op.content ?: "")
             Planned.Replace(start.line, end.line, insertion)
         }
         Kind.INSERT_AFTER -> {
-            val after = op.after ?: throw ApplyException.Invalid("insert_after 需要 after")
+            val after = op.after ?: throw ApplyException.Invalid("insert_after requires after")
             if (op.start != null || op.end != null) {
-                throw ApplyException.Invalid("insert_after 不能带 start/end")
+                throw ApplyException.Invalid("insert_after cannot have start/end")
             }
-            if (op.content == null) throw ApplyException.Invalid("insert_after 需要 content")
+            if (op.content == null) throw ApplyException.Invalid("insert_after requires content")
             val insertion = if (op.content.isEmpty()) listOf("") else splitContent(op.content)
             if (after == FILE_HEAD) {
                 Planned.Insert(0, insertion)
@@ -202,15 +202,15 @@ object HashlineAnchors {
 
     private fun verify(anchor: Anchor, lines: List<String>) {
         if (anchor.line == 0) {
-            throw ApplyException.BadAnchor("行号越界：0（文件头哨兵仅可用于 insert_after.after=0:00）")
+            throw ApplyException.BadAnchor("Line out of range: 0 (the file-start sentinel is only allowed for insert_after.after=0:00)")
         }
         if (anchor.line !in 1..lines.size) {
-            throw ApplyException.BadAnchor("行号越界：${anchor.line}（文件共 ${lines.size} 行）")
+            throw ApplyException.BadAnchor("Line out of range: ${anchor.line} (file has ${lines.size} lines)")
         }
         val actual = anchorOf(anchor.line, lines[anchor.line - 1])
         if (actual.hash != anchor.hash) {
             throw ApplyException.Stale(
-                "锚点已过期：期望 $anchor，磁盘现为 $actual（文件自上次 read 后已变化）。整次修改未写入。",
+                "Anchor is stale: expected $anchor, disk now has $actual (file changed since last read). No changes were written.",
             )
         }
     }
@@ -241,7 +241,7 @@ object HashlineAnchors {
                     else -> false
                 }
                 if (replaceOverlap || insertIntoReplace) {
-                    throw ApplyException.Overlap("ops 区间冲突：${a.label} 与 ${b.label}")
+                    throw ApplyException.Overlap("ops range conflict: ${a.label} and ${b.label}")
                 }
             }
         }

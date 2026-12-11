@@ -26,7 +26,7 @@ class PayloadMigrationStep(
     private val transform: (payloadJson: String) -> String,
 ) {
     init {
-        require(toVersion == fromVersion + 1) { "迁移步骤必须相邻：$fromVersion -> $toVersion" }
+        require(toVersion == fromVersion + 1) { "Migration steps must be adjacent: $fromVersion -> $toVersion" }
     }
 
     fun apply(payloadJson: String): String = transform(payloadJson)
@@ -39,12 +39,12 @@ class PayloadMigrationStep(
 class SessionPayloadMigrations(private val steps: List<PayloadMigrationStep> = emptyList()) {
 
     fun upgrade(payloadJson: String, fromVersion: Int, toVersion: Int = HarnessEntryPayloadVersion.CURRENT): String {
-        require(toVersion >= fromVersion) { "目标版本不可低于来源版本：$fromVersion -> $toVersion" }
+        require(toVersion >= fromVersion) { "Target version cannot be lower than source version: $fromVersion -> $toVersion" }
         var current = payloadJson
         var version = fromVersion
         while (version < toVersion) {
             val step = steps.firstOrNull { it.fromVersion == version }
-                ?: throw NoSuchElementException("缺少 $version -> ${version + 1} 的迁移步骤")
+                ?: throw NoSuchElementException("Missing migration step $version -> ${version + 1}")
             current = step.apply(current)
             version++
         }

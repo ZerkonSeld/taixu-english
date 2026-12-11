@@ -61,7 +61,7 @@ class BackgroundSubagentRegistry(
                 throw cancelled
             } catch (failure: Throwable) {
                 logger.logAgent(parentSessionId, "BackgroundSubagentBatch", "crashed: ${failure.message}")
-                false to "后台子任务批次异常（${failure::class.simpleName ?: "Throwable"}）：${failure.message ?: "无错误消息"}"
+                false to "Background subtask batch error (${failure::class.simpleName ?: "Throwable"}): ${failure.message ?: "No error message"}"
             }
             try {
                 promptQueueManager.enqueue(

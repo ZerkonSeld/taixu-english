@@ -52,7 +52,7 @@ class BrowserMcpTools(
 
     suspend fun invoke(toolName: String, args: JsonObject, initiatorKind: String = ActionPolicyInitiator.PERSON): InvokeResult {
         val spec = TOOLS.firstOrNull { it.name == toolName }
-            ?: return InvokeResult.error("未知工具：$toolName")
+            ?: return InvokeResult.error("Unknown Tool: $toolName")
         val engine = pickEngine(explicitTokenOf(args))
         admitBrowserTool(
             toolName = toolName,
@@ -62,7 +62,7 @@ class BrowserMcpTools(
             homeUrl = prefs.homeUrl,
             engine = engine,
         )?.let { return it }
-        if (engine == null) return InvokeResult.error("无浏览器引擎")
+        if (engine == null) return InvokeResult.error("No browser engine")
         return when (toolName) {
             "browser.open" -> {
                 val url = sanitizeUrl(args["url"]?.asString()).ifEmpty { prefs.homeUrl }
@@ -71,7 +71,7 @@ class BrowserMcpTools(
             }
             "browser.navigate" -> {
                 val url = sanitizeUrl(args["url"]?.asString())
-                if (url.isBlank()) InvokeResult.error("缺少 url 参数") else {
+                if (url.isBlank()) InvokeResult.error("Missing url parameter") else {
                 engine.navigate(tokenOf(args, engine), url); InvokeResult.okMessage("navigated=$url")
                 }
             }
@@ -108,8 +108,8 @@ class BrowserMcpTools(
                 val exp = args["expression"]?.asString().orEmpty()
                 when {
                     // 安全门禁：allowEvalJs 默认 false，未显式开启时不执行任何脚本
-                    !prefs.allowEvalJs -> InvokeResult.error("evaluate 被禁用（allowEvalJs=false），请在浏览器设置中开启")
-                    exp.isEmpty() -> InvokeResult.error("缺少 expression")
+                    !prefs.allowEvalJs -> InvokeResult.error("evaluate is disabled (allowEvalJs=false), enable it in browser settings")
+                    exp.isEmpty() -> InvokeResult.error("Missing expression")
                     else -> engine.evaluate(tokenOf(args, engine), exp)?.let { InvokeResult.okMessage(it) }
                         // 引擎侧 evaluate 超时/失败返回 null：不能再伪装成成功（空串）
                         ?: InvokeResult.error("evaluation failed or timed out")
@@ -169,7 +169,7 @@ class BrowserMcpTools(
             "browser.debug_state" -> handleDebugState(engine, args)
             "browser.debug_eval" -> handleDebugEval(engine, args)
             "browser.debug_scope" -> handleDebugScope(engine, args)
-            else -> InvokeResult.error("工具未实现：$toolName")
+            else -> InvokeResult.error("Tool not implemented: $toolName")
         }
     }
 
@@ -212,7 +212,7 @@ class BrowserMcpTools(
         action: suspend (BrowserEngine, BrowserSessionToken, String) -> Boolean,
     ): InvokeResult {
         val ref = args["ref"]?.asString().orEmpty()
-        if (ref.isBlank()) return InvokeResult.error("缺少 ref")
+        if (ref.isBlank()) return InvokeResult.error("Missing ref")
         val ok = action(engine, tokenOf(args, engine), ref)
         return if (ok) InvokeResult.okMessage("ok=$ref") else InvokeResult.error("failed=$ref")
     }
@@ -223,7 +223,7 @@ class BrowserMcpTools(
     private suspend fun handleType(engine: BrowserEngine, args: JsonObject): InvokeResult {
         val ref = args["ref"]?.asString().orEmpty()
         val text = args["text"]?.asString().orEmpty()
-        if (ref.isBlank() || text.isEmpty()) return InvokeResult.error("缺少 ref 或 text")
+        if (ref.isBlank() || text.isEmpty()) return InvokeResult.error("Missing ref or text")
         val ok = engine.typeInto(tokenOf(args, engine), ref, text) { _, r -> "[data-taixu-ref='$r']" }
         return if (ok) InvokeResult.okMessage("typed=${text.length}") else InvokeResult.error("type-failed=$ref")
     }
@@ -231,7 +231,7 @@ class BrowserMcpTools(
     private suspend fun handlePress(engine: BrowserEngine, args: JsonObject): InvokeResult {
         val ref = args["ref"]?.asString()
         val key = args["key"]?.asString().orEmpty()
-        if (key.isEmpty()) return InvokeResult.error("缺少 key")
+        if (key.isEmpty()) return InvokeResult.error("Missing key")
         val ok = engine.press(tokenOf(args, engine), ref, key) { _, r -> ref?.let { "[data-taixu-ref='$r']" } ?: "" }
         return if (ok) InvokeResult.okMessage("pressed=$key") else InvokeResult.error("press-failed=$key")
     }
@@ -264,7 +264,7 @@ class BrowserMcpTools(
 
     private suspend fun handleKvGet(engine: BrowserEngine, args: JsonObject, session: Boolean): InvokeResult {
         val key = args["key"]?.asString().orEmpty()
-        if (key.isEmpty()) return InvokeResult.error("缺少 key")
+        if (key.isEmpty()) return InvokeResult.error("Missing key")
         val tab = tokenOf(args, engine)
         val v = if (session) engine.sessionGet(tab, key) else engine.localGet(tab, key)
         return InvokeResult.okMessage(v ?: "")
@@ -273,7 +273,7 @@ class BrowserMcpTools(
     private suspend fun handleKvSet(engine: BrowserEngine, args: JsonObject, session: Boolean): InvokeResult {
         val key = args["key"]?.asString().orEmpty()
         val v = args["value"]?.asString().orEmpty()
-        if (key.isEmpty()) return InvokeResult.error("缺少 key")
+        if (key.isEmpty()) return InvokeResult.error("Missing key")
         val tab = tokenOf(args, engine)
         if (session) engine.sessionSet(tab, key, v) else engine.localSet(tab, key, v)
         return InvokeResult.okMessage("ok")
@@ -281,7 +281,7 @@ class BrowserMcpTools(
 
     private suspend fun handleKvDelete(engine: BrowserEngine, args: JsonObject, session: Boolean): InvokeResult {
         val key = args["key"]?.asString().orEmpty()
-        if (key.isEmpty()) return InvokeResult.error("缺少 key")
+        if (key.isEmpty()) return InvokeResult.error("Missing key")
         val tab = tokenOf(args, engine)
         if (session) engine.sessionDelete(tab, key) else engine.localDelete(tab, key)
         return InvokeResult.okMessage("ok")
@@ -300,36 +300,36 @@ class BrowserMcpTools(
      */
     private fun hookGate(): InvokeResult? =
         if (!prefs.allowHooks && !prefs.allowCdp) {
-            InvokeResult.error("hook 规则工具被禁用（allowHooks 与 allowCdp 均为 false），请在浏览器设置中开启后重启")
+            InvokeResult.error("hook rule Tools are disabled (allowHooks and allowCdp are both false), enable them in browser settings and restart")
         } else null
 
     /** CDP debug 工具门禁：独立 allowCdp 开关（与 allowHooks 解耦）。 */
     private fun debugGate(): InvokeResult? =
         if (!prefs.allowCdp) {
-            InvokeResult.error("debug 工具被禁用（allowCdp=false），请在浏览器设置中开启后重启")
+            InvokeResult.error("debug Tools are disabled (allowCdp=false), enable it in browser settings and restart")
         } else null
 
     /** 引擎侧 hooks/cdp 未启用（如 in-app 池开关为 false）时抛 UnsupportedOperationException → 转友好错误。 */
     private suspend fun runGatedTool(block: suspend () -> InvokeResult): InvokeResult =
         runCatching { block() }.getOrElse { e ->
-            InvokeResult.error(e.message ?: "操作失败")
+            InvokeResult.error(e.message ?: "Operation failed")
         }
 
     private suspend fun handleHookCreate(engine: BrowserEngine, args: JsonObject): InvokeResult {
         hookGate()?.let { return it }
         val typeRaw = args["type"]?.asString()
-            ?: return InvokeResult.error("缺少 type（fetch/xhr/websocket/function/method/property/storage/cookie/console/timer/crypto）")
+            ?: return InvokeResult.error("Missing type (fetch/xhr/websocket/function/method/property/storage/cookie/console/timer/crypto)")
         val type = HookType.entries.firstOrNull { it.name.equals(typeRaw, ignoreCase = true) }
-            ?: return InvokeResult.error("未知 hook type：$typeRaw")
-        val target = args["target"]?.asString() ?: return InvokeResult.error("缺少 target")
+            ?: return InvokeResult.error("Unknown hook type: $typeRaw")
+        val target = args["target"]?.asString() ?: return InvokeResult.error("Missing target")
         val actions: List<HookAction> = when (val actionsEl = args["actions"]) {
             null -> listOf(HookAction.Log())
             is JsonArray -> runCatching {
                 hookJson.decodeFromJsonElement(ListSerializer(HookAction.serializer()), actionsEl)
-            }.getOrElse { return InvokeResult.error("actions 解析失败：${it.message}") }
-            else -> return InvokeResult.error("actions 必须是数组，如 [{\"type\":\"log\"}]")
+            }.getOrElse { return InvokeResult.error("Failed to parse actions: ${it.message}") }
+            else -> return InvokeResult.error("actions must be an array, e.g. [{\"type\":\"log\"}]")
         }
-        if (actions.isEmpty()) return InvokeResult.error("actions 不能为空")
+        if (actions.isEmpty()) return InvokeResult.error("actions cannot be empty")
         val rule = HookRule(
             id = "hr_" + UUID.randomUUID().toString().substring(0, 8),
             type = type,
@@ -366,7 +366,7 @@ class BrowserMcpTools(
 
     private suspend fun handleHookRemove(engine: BrowserEngine, args: JsonObject): InvokeResult {
         hookGate()?.let { return it }
-        val id = args["id"]?.asString() ?: return InvokeResult.error("缺少 id")
+        val id = args["id"]?.asString() ?: return InvokeResult.error("Missing id")
         return runGatedTool {
             if (engine.hookRemove(id)) InvokeResult.okMessage("hook removed: $id")
             else InvokeResult.error("hook not found: $id")
@@ -400,10 +400,10 @@ class BrowserMcpTools(
     private suspend fun handleInjectScript(engine: BrowserEngine, args: JsonObject): InvokeResult {
         // inject_script 是页内注入，维持 allowHooks-only（CDP 开关不包含注入能力）
         if (!prefs.allowHooks) {
-            return InvokeResult.error("inject_script 被禁用（allowHooks=false），请在浏览器设置中开启后重启")
+            return InvokeResult.error("inject_script is disabled (allowHooks=false), enable it in browser settings and restart")
         }
-        val code = args["code"]?.asString() ?: return InvokeResult.error("缺少 code")
-        if (code.isBlank()) return InvokeResult.error("code 不能为空")
+        val code = args["code"]?.asString() ?: return InvokeResult.error("Missing code")
+        if (code.isBlank()) return InvokeResult.error("code cannot be empty")
         val persistent = args["persistent"]?.asBool() ?: false
         val name = args["name"]?.asString() ?: ""
         return runGatedTool {
@@ -413,10 +413,10 @@ class BrowserMcpTools(
 
     /** 不受 allowHooks 门禁：hooks 关闭时 body 天然不存在，仅元数据可见。 */
     private suspend fun handleNetworkDetail(engine: BrowserEngine, args: JsonObject): InvokeResult {
-        val id = args["id"]?.asString() ?: return InvokeResult.error("缺少 id")
+        val id = args["id"]?.asString() ?: return InvokeResult.error("Missing id")
         return runGatedTool {
             engine.networkDetail(id)?.let { InvokeResult.okMessage(it) }
-                ?: InvokeResult.error("network request not found: $id（id 来自 browser.network_list 输出末尾）")
+                ?: InvokeResult.error("network request not found: $id (id comes from the end of browser.network_list output)")
         }
     }
 
@@ -444,8 +444,8 @@ class BrowserMcpTools(
     private suspend fun handleDebugSetBreakpoint(engine: BrowserEngine, args: JsonObject): InvokeResult {
         debugGate()?.let { return it }
         val url = sanitizeUrl(args["url"]?.asString())
-        if (url.isEmpty()) return InvokeResult.error("缺少 url（脚本 URL，如 https://x.test/app.js）")
-        val line = args["line"]?.asInt() ?: return InvokeResult.error("缺少 line（0-based 行号）")
+        if (url.isEmpty()) return InvokeResult.error("Missing url (script URL, e.g. https://x.test/app.js)")
+        val line = args["line"]?.asInt() ?: return InvokeResult.error("Missing line (0-based line number)")
         val column = args["column"]?.asInt() ?: 0
         val condition = args["condition"]?.asString()
         return runGatedTool {
@@ -459,7 +459,7 @@ class BrowserMcpTools(
 
     private suspend fun handleDebugRemoveBreakpoint(engine: BrowserEngine, args: JsonObject): InvokeResult {
         debugGate()?.let { return it }
-        val id = args["id"]?.asString() ?: return InvokeResult.error("缺少 id（来自 debug_list_breakpoints）")
+        val id = args["id"]?.asString() ?: return InvokeResult.error("Missing id (from debug_list_breakpoints)")
         return runGatedTool {
             if (engine.debugRemoveBreakpoint(tokenOf(args, engine), id)) InvokeResult.okMessage("breakpoint removed: $id")
             else InvokeResult.error("breakpoint not found: $id")
@@ -487,23 +487,23 @@ class BrowserMcpTools(
             val n = engine.debugResume(tab)
             InvokeResult.okMessage(
                 if (n > 0) "resumed $n tab(s)"
-                else "no paused tabs（省略 tab 参数时恢复全部 paused 的 tab）"
+                else "no paused tabs (omitting the tab parameter resumes all paused tabs)"
             )
         }
     }
 
     private suspend fun handleDebugStep(engine: BrowserEngine, args: JsonObject): InvokeResult {
         debugGate()?.let { return it }
-        val stepRaw = args["step"]?.asString() ?: return InvokeResult.error("缺少 step（over/into/out）")
+        val stepRaw = args["step"]?.asString() ?: return InvokeResult.error("Missing step (over/into/out)")
         val step = when (stepRaw.lowercase()) {
             "over" -> DebugStep.OVER
             "into" -> DebugStep.INTO
             "out" -> DebugStep.OUT
-            else -> return InvokeResult.error("未知 step：$stepRaw（可选 over/into/out）")
+            else -> return InvokeResult.error("Unknown step: $stepRaw (options: over/into/out)")
         }
         return runGatedTool {
             engine.debugStep(tokenOf(args, engine), step)
-            InvokeResult.okMessage("stepped $stepRaw（下一暂停点见 browser.debug_state）")
+            InvokeResult.okMessage("stepped $stepRaw (see browser.debug_state for the next pause point)")
         }
     }
 
@@ -514,8 +514,8 @@ class BrowserMcpTools(
 
     private suspend fun handleDebugEval(engine: BrowserEngine, args: JsonObject): InvokeResult {
         debugGate()?.let { return it }
-        val expression = args["expression"]?.asString() ?: return InvokeResult.error("缺少 expression")
-        if (expression.isBlank()) return InvokeResult.error("expression 不能为空")
+        val expression = args["expression"]?.asString() ?: return InvokeResult.error("Missing expression")
+        if (expression.isBlank()) return InvokeResult.error("expression cannot be empty")
         val frame = args["frame"]?.asInt() ?: 0
         return runGatedTool {
             InvokeResult.okMessage(engine.debugEval(tokenOf(args, engine), frame, expression))
@@ -572,68 +572,68 @@ class BrowserMcpTools(
         private val DEBUG_SCOPE_SCHEMA = BrowserToolSchemas.DEBUG_SCOPE_SCHEMA
 
         private val TOOLS: List<ToolSpec> = listOf(
-            ToolSpec("browser.open", BrowserRisk.MEDIUM, BrowserCapability.OPEN, "打开新 tab；返回 tab ID", URL),
-            ToolSpec("browser.navigate", BrowserRisk.MEDIUM, BrowserCapability.NAVIGATE, "当前或指定 tab 跳转到 URL", URL),
-            ToolSpec("browser.back", BrowserRisk.LOW, BrowserCapability.NAVIGATE, "后退", NO_ARGS),
-            ToolSpec("browser.forward", BrowserRisk.LOW, BrowserCapability.NAVIGATE, "前进", NO_ARGS),
-            ToolSpec("browser.refresh", BrowserRisk.LOW, BrowserCapability.NAVIGATE, "刷新", NO_ARGS),
-            ToolSpec("browser.list_tabs", BrowserRisk.LOW, BrowserCapability.LIST_TABS, "列出 tab", schema()),
-            ToolSpec("browser.close_tab", BrowserRisk.LOW, BrowserCapability.CLOSE_TAB, "关闭当前或指定 tab", NO_ARGS),
-            ToolSpec("browser.snapshot", BrowserRisk.LOW, BrowserCapability.SNAPSHOT, "提取 ref + 页面元信息", schema(mapOf("tab" to "string", "maxElements" to "integer"))),
-            ToolSpec("browser.click", BrowserRisk.HIGH, BrowserCapability.CLICK, "按 snapshot ref 点击元素", REF),
-            ToolSpec("browser.type", BrowserRisk.HIGH, BrowserCapability.TYPE, "按 snapshot ref 键入文本", schema(mapOf("ref" to "string", "text" to "string", "tab" to "string"), listOf("ref", "text"))),
-            ToolSpec("browser.press", BrowserRisk.HIGH, BrowserCapability.PRESS, "向当前焦点或指定 ref 发送按键", schema(mapOf("ref" to "string", "key" to "string", "tab" to "string"), listOf("key"))),
-            ToolSpec("browser.scroll", BrowserRisk.LOW, BrowserCapability.SCROLL, "滚动当前页", schema(mapOf("deltaY" to "integer", "tab" to "string"))),
-            ToolSpec("browser.screenshot", BrowserRisk.LOW, BrowserCapability.SCREENSHOT, "截图当前页", NO_ARGS),
+            ToolSpec("browser.open", BrowserRisk.MEDIUM, BrowserCapability.OPEN, "Open a new tab; returns the tab ID", URL),
+            ToolSpec("browser.navigate", BrowserRisk.MEDIUM, BrowserCapability.NAVIGATE, "Navigate the current or specified tab to a URL", URL),
+            ToolSpec("browser.back", BrowserRisk.LOW, BrowserCapability.NAVIGATE, "Back", NO_ARGS),
+            ToolSpec("browser.forward", BrowserRisk.LOW, BrowserCapability.NAVIGATE, "Forward", NO_ARGS),
+            ToolSpec("browser.refresh", BrowserRisk.LOW, BrowserCapability.NAVIGATE, "Refresh", NO_ARGS),
+            ToolSpec("browser.list_tabs", BrowserRisk.LOW, BrowserCapability.LIST_TABS, "List tabs", schema()),
+            ToolSpec("browser.close_tab", BrowserRisk.LOW, BrowserCapability.CLOSE_TAB, "Close the current or specified tab", NO_ARGS),
+            ToolSpec("browser.snapshot", BrowserRisk.LOW, BrowserCapability.SNAPSHOT, "Extract refs + page metadata", schema(mapOf("tab" to "string", "maxElements" to "integer"))),
+            ToolSpec("browser.click", BrowserRisk.HIGH, BrowserCapability.CLICK, "Click an element by snapshot ref", REF),
+            ToolSpec("browser.type", BrowserRisk.HIGH, BrowserCapability.TYPE, "Type text by snapshot ref", schema(mapOf("ref" to "string", "text" to "string", "tab" to "string"), listOf("ref", "text"))),
+            ToolSpec("browser.press", BrowserRisk.HIGH, BrowserCapability.PRESS, "Send a key press to the current focus or a specified ref", schema(mapOf("ref" to "string", "key" to "string", "tab" to "string"), listOf("key"))),
+            ToolSpec("browser.scroll", BrowserRisk.LOW, BrowserCapability.SCROLL, "Scroll the current page", schema(mapOf("deltaY" to "integer", "tab" to "string"))),
+            ToolSpec("browser.screenshot", BrowserRisk.LOW, BrowserCapability.SCREENSHOT, "Screenshot the current page", NO_ARGS),
             ToolSpec(
                 "browser.request_takeover",
                 BrowserRisk.LOW,
                 BrowserCapability.SNAPSHOT,
-                "遇到登录框、扫码、短信验证码、人机验证或支付确认时调用：立即切换为人工接管状态并在聊天与工作室弹出接手提醒",
+                "Call when encountering a login form, QR scan, SMS code, CAPTCHA or payment confirmation: immediately switch to manual takeover and show a takeover alert in chat and the studio",
                 BrowserToolSchemas.REQUEST_TAKEOVER_SCHEMA,
             ),
-            ToolSpec("browser.current_url", BrowserRisk.LOW, BrowserCapability.PAGE_SOURCE, "取当前 URL", NO_ARGS),
-            ToolSpec("browser.title", BrowserRisk.LOW, BrowserCapability.PAGE_SOURCE, "取当前 title", NO_ARGS),
-            ToolSpec("browser.page_source", BrowserRisk.MEDIUM, BrowserCapability.PAGE_SOURCE, "页面 HTML", schema(mapOf("maxBytes" to "integer", "tab" to "string"))),
-            ToolSpec("browser.evaluate", BrowserRisk.CRITICAL, BrowserCapability.EVALUATE_JS, "执行 JS", schema(mapOf("expression" to "string", "tab" to "string"), listOf("expression"))),
-            ToolSpec("browser.console_list", BrowserRisk.LOW, BrowserCapability.CONSOLE_READ, "最近 console 日志", NO_ARGS),
-            ToolSpec("browser.console_clear", BrowserRisk.MEDIUM, BrowserCapability.CONSOLE_READ, "清空 console", NO_ARGS),
-            ToolSpec("browser.network_list", BrowserRisk.LOW, BrowserCapability.NETWORK_INTERCEPT, "已捕获网络请求", NO_ARGS),
-            ToolSpec("browser.cookies_get", BrowserRisk.CRITICAL, BrowserCapability.COOKIES_RW, "读 Cookie", schema(mapOf("url" to "string", "tab" to "string"))),
-            ToolSpec("browser.cookies_set", BrowserRisk.HIGH, BrowserCapability.COOKIES_RW, "写 Cookie", schema(mapOf("url" to "string", "header" to "string", "tab" to "string"), listOf("url", "header"))),
-            ToolSpec("browser.cookies_delete", BrowserRisk.HIGH, BrowserCapability.COOKIES_RW, "删 Cookie", schema(mapOf("url" to "string", "name" to "string", "tab" to "string"), listOf("url", "name"))),
-            ToolSpec("browser.local_get", BrowserRisk.HIGH, BrowserCapability.LOCAL_RW, "读 localStorage", schema(mapOf("key" to "string", "tab" to "string"), listOf("key"))),
-            ToolSpec("browser.local_set", BrowserRisk.HIGH, BrowserCapability.LOCAL_RW, "写 localStorage", schema(mapOf("key" to "string", "value" to "string", "tab" to "string"), listOf("key", "value"))),
-            ToolSpec("browser.local_delete", BrowserRisk.HIGH, BrowserCapability.LOCAL_RW, "删 localStorage", schema(mapOf("key" to "string", "tab" to "string"), listOf("key"))),
-            ToolSpec("browser.local_keys", BrowserRisk.MEDIUM, BrowserCapability.LOCAL_RW, "列 localStorage keys", NO_ARGS),
-            ToolSpec("browser.session_get", BrowserRisk.HIGH, BrowserCapability.SESSION_RW, "读 sessionStorage", schema(mapOf("key" to "string", "tab" to "string"), listOf("key"))),
-            ToolSpec("browser.session_set", BrowserRisk.HIGH, BrowserCapability.SESSION_RW, "写 sessionStorage", schema(mapOf("key" to "string", "value" to "string", "tab" to "string"), listOf("key", "value"))),
-            ToolSpec("browser.session_delete", BrowserRisk.HIGH, BrowserCapability.SESSION_RW, "删 sessionStorage", schema(mapOf("key" to "string", "tab" to "string"), listOf("key"))),
-            ToolSpec("browser.session_keys", BrowserRisk.MEDIUM, BrowserCapability.SESSION_RW, "列 sessionStorage keys", NO_ARGS),
+            ToolSpec("browser.current_url", BrowserRisk.LOW, BrowserCapability.PAGE_SOURCE, "Get current URL", NO_ARGS),
+            ToolSpec("browser.title", BrowserRisk.LOW, BrowserCapability.PAGE_SOURCE, "Get current title", NO_ARGS),
+            ToolSpec("browser.page_source", BrowserRisk.MEDIUM, BrowserCapability.PAGE_SOURCE, "Page HTML", schema(mapOf("maxBytes" to "integer", "tab" to "string"))),
+            ToolSpec("browser.evaluate", BrowserRisk.CRITICAL, BrowserCapability.EVALUATE_JS, "Execute JS", schema(mapOf("expression" to "string", "tab" to "string"), listOf("expression"))),
+            ToolSpec("browser.console_list", BrowserRisk.LOW, BrowserCapability.CONSOLE_READ, "Recent console logs", NO_ARGS),
+            ToolSpec("browser.console_clear", BrowserRisk.MEDIUM, BrowserCapability.CONSOLE_READ, "Clear console", NO_ARGS),
+            ToolSpec("browser.network_list", BrowserRisk.LOW, BrowserCapability.NETWORK_INTERCEPT, "Captured network requests", NO_ARGS),
+            ToolSpec("browser.cookies_get", BrowserRisk.CRITICAL, BrowserCapability.COOKIES_RW, "Read Cookie", schema(mapOf("url" to "string", "tab" to "string"))),
+            ToolSpec("browser.cookies_set", BrowserRisk.HIGH, BrowserCapability.COOKIES_RW, "Write Cookie", schema(mapOf("url" to "string", "header" to "string", "tab" to "string"), listOf("url", "header"))),
+            ToolSpec("browser.cookies_delete", BrowserRisk.HIGH, BrowserCapability.COOKIES_RW, "Delete Cookie", schema(mapOf("url" to "string", "name" to "string", "tab" to "string"), listOf("url", "name"))),
+            ToolSpec("browser.local_get", BrowserRisk.HIGH, BrowserCapability.LOCAL_RW, "Read localStorage", schema(mapOf("key" to "string", "tab" to "string"), listOf("key"))),
+            ToolSpec("browser.local_set", BrowserRisk.HIGH, BrowserCapability.LOCAL_RW, "Write localStorage", schema(mapOf("key" to "string", "value" to "string", "tab" to "string"), listOf("key", "value"))),
+            ToolSpec("browser.local_delete", BrowserRisk.HIGH, BrowserCapability.LOCAL_RW, "Delete localStorage", schema(mapOf("key" to "string", "tab" to "string"), listOf("key"))),
+            ToolSpec("browser.local_keys", BrowserRisk.MEDIUM, BrowserCapability.LOCAL_RW, "List localStorage keys", NO_ARGS),
+            ToolSpec("browser.session_get", BrowserRisk.HIGH, BrowserCapability.SESSION_RW, "Read sessionStorage", schema(mapOf("key" to "string", "tab" to "string"), listOf("key"))),
+            ToolSpec("browser.session_set", BrowserRisk.HIGH, BrowserCapability.SESSION_RW, "Write sessionStorage", schema(mapOf("key" to "string", "value" to "string", "tab" to "string"), listOf("key", "value"))),
+            ToolSpec("browser.session_delete", BrowserRisk.HIGH, BrowserCapability.SESSION_RW, "Delete sessionStorage", schema(mapOf("key" to "string", "tab" to "string"), listOf("key"))),
+            ToolSpec("browser.session_keys", BrowserRisk.MEDIUM, BrowserCapability.SESSION_RW, "List sessionStorage keys", NO_ARGS),
             // ===== 注入式 Hook 引擎（阶段 1）=====
             ToolSpec(
                 "browser.hook_create", BrowserRisk.CRITICAL, BrowserCapability.INSTALL_HOOK,
-                "安装 hook 规则（网页逆向核心工具）。target 依 type：fetch/xhr/websocket→URL glob（* ? 通配）；function/method→对象路径；property→属性路径；storage→local/session；cookie→cookie 名或 *；console→逗号分隔 level；timer→setInterval/setTimeout；crypto→random/uuid。actions 为动作数组，item.type 可选 log/block/redirect(仅 fetch/xhr)/mock(仅 fetch/xhr)/modify_headers(仅 fetch/xhr)/replace(仅 function/method)/fake_value(仅 property)，各动作可用字段见 schema；多个动作按优先级 block>mock>redirect>modify_headers>log 判定。建议先 log 观察再改写",
+                "Install hook rules (core web reverse-engineering tool). target depends on type: fetch/xhr/websocket→URL glob (* ? wildcards); function/method→object path; property→property path; storage→local/session; cookie→cookie name or *; console→comma-separated levels; timer→setInterval/setTimeout; crypto→random/uuid. actions is an array of actions; item.type can be log/block/redirect (fetch/xhr only)/mock (fetch/xhr only)/modify_headers (fetch/xhr only)/replace (function/method only)/fake_value (property only); see the schema for each action's fields. Multiple actions are resolved by priority block>mock>redirect>modify_headers>log. Recommended: observe with log first, then rewrite",
                 HOOK_CREATE_SCHEMA,
             ),
-            ToolSpec("browser.hook_list", BrowserRisk.LOW, BrowserCapability.INSTALL_HOOK, "列出已安装 hook 规则与命中计数", schema(mapOf("tab" to "string"))),
-            ToolSpec("browser.hook_remove", BrowserRisk.MEDIUM, BrowserCapability.INSTALL_HOOK, "按 id 移除 hook 规则", schema(mapOf("id" to "string"), listOf("id"))),
-            ToolSpec("browser.hook_reset", BrowserRisk.HIGH, BrowserCapability.INSTALL_HOOK, "清空 hook 规则/持久脚本/命中记录/body（tab 省略时全局）", schema(mapOf("tab" to "string"))),
-            ToolSpec("browser.hook_hits", BrowserRisk.MEDIUM, BrowserCapability.INSTALL_HOOK, "最近 hook 命中记录（函数参数摘要/属性读值等）", schema(mapOf("tab" to "string", "limit" to "integer"))),
-            ToolSpec("browser.inject_script", BrowserRisk.CRITICAL, BrowserCapability.INSTALL_HOOK, "注入 JS 到页面。persistent=false 立即执行一次；persistent=true 注册为持久脚本，每次导航自动重放（适合重定义函数/改原型）。需 allowEvalJs 思路同 evaluate：代码直接作用于真实页面，请谨慎", INJECT_SCHEMA),
-            ToolSpec("browser.network_detail", BrowserRisk.MEDIUM, BrowserCapability.NETWORK_INTERCEPT, "查询单条网络请求的元数据与请求/响应 body（id 来自 network_list；body 需规则 captureBody=true 捕获）", schema(mapOf("id" to "string"), listOf("id"))),
+            ToolSpec("browser.hook_list", BrowserRisk.LOW, BrowserCapability.INSTALL_HOOK, "List installed hook rules and hit counts", schema(mapOf("tab" to "string"))),
+            ToolSpec("browser.hook_remove", BrowserRisk.MEDIUM, BrowserCapability.INSTALL_HOOK, "Remove a hook rule by id", schema(mapOf("id" to "string"), listOf("id"))),
+            ToolSpec("browser.hook_reset", BrowserRisk.HIGH, BrowserCapability.INSTALL_HOOK, "Clear hook rules/persistent scripts/hit records/bodies (global when tab is omitted)", schema(mapOf("tab" to "string"))),
+            ToolSpec("browser.hook_hits", BrowserRisk.MEDIUM, BrowserCapability.INSTALL_HOOK, "Recent hook hit records (function argument summaries/property reads, etc.)", schema(mapOf("tab" to "string", "limit" to "integer"))),
+            ToolSpec("browser.inject_script", BrowserRisk.CRITICAL, BrowserCapability.INSTALL_HOOK, "Inject JS into the page. persistent=false runs once immediately; persistent=true registers a persistent script replayed automatically on every navigation (good for redefining functions/patching prototypes). Requires allowEvalJs, same as evaluate: the code acts directly on the real page, so be careful", INJECT_SCHEMA),
+            ToolSpec("browser.network_detail", BrowserRisk.MEDIUM, BrowserCapability.NETWORK_INTERCEPT, "Query a single network request's metadata and request/response body (id from network_list; body requires a rule with captureBody=true)", schema(mapOf("id" to "string"), listOf("id"))),
             // ===== CDP 调试引擎（阶段 2）=====
-            ToolSpec("browser.debug_status", BrowserRisk.LOW, BrowserCapability.CDP_DEBUG, "CDP attach 会话总览：各 tab 的 target/paused/断点数/worker 数", schema()),
-            ToolSpec("browser.debug_attach", BrowserRisk.MEDIUM, BrowserCapability.CDP_DEBUG, "attach tab 开启 CDP 调试（真断点 + Worker 级 Fetch 拦截）。重复 attach 幂等；断点在 detach 后重 attach 自动重放", NO_ARGS),
-            ToolSpec("browser.debug_detach", BrowserRisk.LOW, BrowserCapability.CDP_DEBUG, "分离 CDP 连接（tab 省略=全部）。detach 前自动 resume 防页面冻结", NO_ARGS),
-            ToolSpec("browser.debug_set_breakpoint", BrowserRisk.MEDIUM, BrowserCapability.CDP_DEBUG, "在脚本 URL 的指定行设断点（line/column 均 0-based）。触发后页面暂停，用 debug_state 看调用栈、debug_eval 看变量；**调试完必须 debug_resume**。condition 为可选条件表达式", DEBUG_SET_BP_SCHEMA),
-            ToolSpec("browser.debug_remove_breakpoint", BrowserRisk.LOW, BrowserCapability.CDP_DEBUG, "按 id 移除断点（id 来自 debug_list_breakpoints）", schema(mapOf("id" to "string", "tab" to "string"), listOf("id"))),
-            ToolSpec("browser.debug_list_breakpoints", BrowserRisk.LOW, BrowserCapability.CDP_DEBUG, "列出当前 tab 的断点", schema(mapOf("tab" to "string"))),
-            ToolSpec("browser.debug_resume", BrowserRisk.MEDIUM, BrowserCapability.CDP_DEBUG, "恢复执行（tab 省略=恢复全部 paused 的 tab）。暂停期间页内工具（evaluate/snapshot/click 等）会被冻结拒绝", NO_ARGS),
-            ToolSpec("browser.debug_step", BrowserRisk.MEDIUM, BrowserCapability.CDP_DEBUG, "单步执行：over（跳过函数）/into（进入函数）/out（跳出函数）；多 tab 同时 paused 时必须指定 tab", DEBUG_STEP_SCHEMA),
-            ToolSpec("browser.debug_state", BrowserRisk.LOW, BrowserCapability.CDP_DEBUG, "查看暂停状态：调用栈（帧/函数名/位置/作用域类型）或 running", schema(mapOf("tab" to "string"))),
-            ToolSpec("browser.debug_eval", BrowserRisk.HIGH, BrowserCapability.CDP_DEBUG, "在暂停帧上求值表达式（可读写局部变量；returnByValue）。frame 默认 0（栈顶）；结果超长截断 64KB", DEBUG_EVAL_SCHEMA),
-            ToolSpec("browser.debug_scope", BrowserRisk.MEDIUM, BrowserCapability.CDP_DEBUG, "读取暂停帧的作用域变量：scope 省略时输出全部作用域摘要（类型+变量名列表），指定时输出该作用域的变量名=值明细", DEBUG_SCOPE_SCHEMA),
+            ToolSpec("browser.debug_status", BrowserRisk.LOW, BrowserCapability.CDP_DEBUG, "CDP attach session overview: per-tab target/paused/breakpoint count/worker count", schema()),
+            ToolSpec("browser.debug_attach", BrowserRisk.MEDIUM, BrowserCapability.CDP_DEBUG, "Attach a tab to enable CDP debugging (real breakpoints + worker-level Fetch interception). Repeated attach is idempotent; breakpoints are replayed automatically when re-attaching after detach", NO_ARGS),
+            ToolSpec("browser.debug_detach", BrowserRisk.LOW, BrowserCapability.CDP_DEBUG, "Detach the CDP connection (tab omitted = all). Automatically resumes before detach to prevent the page from freezing", NO_ARGS),
+            ToolSpec("browser.debug_set_breakpoint", BrowserRisk.MEDIUM, BrowserCapability.CDP_DEBUG, "Set a breakpoint at a given line of a script URL (line/column are 0-based). When hit, the page pauses; use debug_state to view the call stack and debug_eval to inspect variables; **you must debug_resume when done debugging**. condition is an optional conditional expression", DEBUG_SET_BP_SCHEMA),
+            ToolSpec("browser.debug_remove_breakpoint", BrowserRisk.LOW, BrowserCapability.CDP_DEBUG, "Remove a breakpoint by id (id from debug_list_breakpoints)", schema(mapOf("id" to "string", "tab" to "string"), listOf("id"))),
+            ToolSpec("browser.debug_list_breakpoints", BrowserRisk.LOW, BrowserCapability.CDP_DEBUG, "List breakpoints of the current tab", schema(mapOf("tab" to "string"))),
+            ToolSpec("browser.debug_resume", BrowserRisk.MEDIUM, BrowserCapability.CDP_DEBUG, "Resume execution (tab omitted = resume all paused tabs). While paused, in-page tools (evaluate/snapshot/click, etc.) are frozen and rejected", NO_ARGS),
+            ToolSpec("browser.debug_step", BrowserRisk.MEDIUM, BrowserCapability.CDP_DEBUG, "Step: over (step over function)/into (step into function)/out (step out of function); tab must be specified when multiple tabs are paused", DEBUG_STEP_SCHEMA),
+            ToolSpec("browser.debug_state", BrowserRisk.LOW, BrowserCapability.CDP_DEBUG, "View pause state: call stack (frame/function name/location/scope types) or running", schema(mapOf("tab" to "string"))),
+            ToolSpec("browser.debug_eval", BrowserRisk.HIGH, BrowserCapability.CDP_DEBUG, "Evaluate an expression on a paused frame (can read/write locals; returnByValue). frame defaults to 0 (top of stack); results over 64KB are truncated", DEBUG_EVAL_SCHEMA),
+            ToolSpec("browser.debug_scope", BrowserRisk.MEDIUM, BrowserCapability.CDP_DEBUG, "Read scope variables of a paused frame: when scope is omitted, outputs a summary of all scopes (type + variable names); when specified, outputs name=value details for that scope", DEBUG_SCOPE_SCHEMA),
         )
     }
 }

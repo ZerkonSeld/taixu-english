@@ -36,7 +36,7 @@ class AttachmentMigrator(
             referencedAttachmentNames(payload).forEach { name ->
                 val source = File(AttachmentPaths.orphan(filesDir), name)
                 if (source.isFile) check(copyInto(source, AttachmentPaths.session(filesDir, sessionId))) {
-                    "无法恢复会话附件：$name"
+                    "Cannot restore session attachment: $name"
                 }
             }
         }
@@ -102,9 +102,9 @@ class AttachmentMigrator(
                 put("manifest", buildJsonArray { manifest.forEach { row -> add(buildJsonObject { row.forEach { (k, v) -> put(k, v) } }) } })
             }.toString())
             File(global, MANIFEST_NAME).writeText(marker.readText())
-        }.onFailure { logger.w("附件迁移清单写入失败", it) }
+        }.onFailure { logger.w("Failed to write attachment migration manifest", it) }
 
-        logger.i("附件迁移完成：move=$moved copy=$copied orphan=$orphaned")
+        logger.i("Attachment migration complete: move=$moved copy=$copied orphan=$orphaned")
         Summary(moved, copied, orphaned, skipped = false)
     }
 
@@ -128,7 +128,7 @@ class AttachmentMigrator(
             runCatching { sessionDir.delete() }
         }
         runCatching { legacyRoot.delete() }
-        if (moved > 0) logger.i("附件会话目录已迁移到 attachments/sessions：$moved 个文件")
+        if (moved > 0) logger.i("Attachment session directories migrated to attachments/sessions: $moved files")
     }
 
     /**
@@ -193,7 +193,7 @@ class AttachmentMigrator(
         runCatching {
             global.mkdirs()
             File(global, RECONCILE_STAMP).writeText(orphanSignature(orphanAttachmentNames()))
-        }.onFailure { logger.w("附件引用对账标记写入失败", it) }
+        }.onFailure { logger.w("Failed to write attachment reference reconciliation marker", it) }
     }
 
     private fun orphanSignature(names: Set<String>): String {

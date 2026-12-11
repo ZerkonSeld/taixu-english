@@ -21,12 +21,12 @@ internal fun extractWorkspaceArchive(
     checkActive: () -> Unit = {},
     onProgress: ((extractedEntries: Int, extractedBytes: Long) -> Unit)? = null,
 ) {
-    require(fileName.endsWith(".zip", ignoreCase = true)) { "本地导入目前仅支持 ZIP 项目压缩包" }
+    require(fileName.endsWith(".zip", ignoreCase = true)) { "Local import currently supports only ZIP project archives" }
     val directoryCanonical = directory.canonicalFile
     val staging = File(directoryCanonical, stagingDirName).canonicalFile
-    check(isInsideRoot(directoryCanonical, staging)) { "导入暂存目录越界" }
+    check(isInsideRoot(directoryCanonical, staging)) { "Import staging directory out of bounds" }
     SafeFileTree.delete(staging)
-    check(staging.mkdirs()) { "无法创建导入暂存目录" }
+    check(staging.mkdirs()) { "Unable to create import staging directory" }
     var entryCount = 0
     var totalBytes = 0L
     var lastProgressAt = 0L
@@ -58,16 +58,16 @@ internal fun extractWorkspaceArchive(
                     continue
                 }
                 entryCount++
-                require(entryCount <= maxEntries) { "压缩包文件数量过多" }
-                require(normalizedName.isNotBlank() && normalizedName != ".") { "压缩包包含空路径" }
-                require(normalizedName.split('/').none { it == ".." }) { "压缩包包含越界路径：${entry.name}" }
+                require(entryCount <= maxEntries) { "Too many files in archive" }
+                require(normalizedName.isNotBlank() && normalizedName != ".") { "Archive contains an empty path" }
+                require(normalizedName.split('/').none { it == ".." }) { "Archive contains an out-of-bounds path: ${entry.name}" }
                 val target = File(staging, normalizedName).canonicalFile
-                require(isInsideRoot(staging, target) && target != staging) { "压缩包包含越界路径：${entry.name}" }
+                require(isInsideRoot(staging, target) && target != staging) { "Archive contains an out-of-bounds path: ${entry.name}" }
                 if (entry.isDirectory) {
-                    check(target.isDirectory || target.mkdirs()) { "无法创建目录：${entry.name}" }
+                    check(target.isDirectory || target.mkdirs()) { "Unable to create directory: ${entry.name}" }
                 } else {
                     check(target.parentFile?.isDirectory == true || target.parentFile?.mkdirs() == true) {
-                        "无法创建目录：${entry.name}"
+                        "Unable to create directory: ${entry.name}"
                     }
                     target.outputStream().buffered().use { output ->
                         val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
@@ -78,8 +78,8 @@ internal fun extractWorkspaceArchive(
                             if (read < 0) break
                             entryBytes += read
                             totalBytes += read
-                            require(entryBytes <= maxEntryBytes) { "压缩包单个文件过大：${entry.name}" }
-                            require(totalBytes <= maxTotalBytes) { "压缩包解压后体积过大" }
+                            require(entryBytes <= maxEntryBytes) { "Single file in archive too large: ${entry.name}" }
+                            require(totalBytes <= maxTotalBytes) { "Archive too large after extraction" }
                             output.write(buffer, 0, read)
                             reportProgress()
                         }
@@ -89,17 +89,17 @@ internal fun extractWorkspaceArchive(
                 reportProgress()
             }
         }
-        require(entryCount > 0) { "项目压缩包为空" }
+        require(entryCount > 0) { "Project archive is empty" }
         reportProgress(force = true)
         val meaningful = staging.listFiles().orEmpty().filterNot { it.name == "__MACOSX" }
         val contentRoot = meaningful.singleOrNull()?.takeIf { it.isDirectory } ?: staging
         val children = contentRoot.listFiles().orEmpty().filterNot { it.name == "__MACOSX" }
-        require(children.isNotEmpty()) { "项目压缩包没有可导入的文件" }
+        require(children.isNotEmpty()) { "Project archive has no importable files" }
         children.forEach { child ->
             checkActive()
             val destination = File(directoryCanonical, child.name).canonicalFile
-            check(isInsideRoot(directoryCanonical, destination) && !destination.exists()) { "导入文件冲突：${child.name}" }
-            check(child.renameTo(destination)) { "无法写入导入文件：${child.name}" }
+            check(isInsideRoot(directoryCanonical, destination) && !destination.exists()) { "Import file conflict: ${child.name}" }
+            check(child.renameTo(destination)) { "Unable to write imported file: ${child.name}" }
         }
     } finally {
         SafeFileTree.delete(staging)

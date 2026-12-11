@@ -14,23 +14,23 @@ internal suspend fun approveExpansion(
 ): ExpansionApproval {
     val source = node.config.getValue(WorkflowExpansions.SOURCE_KEY)
     val output = context.nodeOutputs[source]
-    require(output?.status == NodeRunStatus.SUCCESS && source in context.upstreamNodeIds.orEmpty()) { "扩图结果源未成功执行或未激活" }
-    val patch = WorkflowExpansions.decode(requireNotNull(output.structuredResult) { "扩图结果源没有结构化结果" })
+    require(output?.status == NodeRunStatus.SUCCESS && source in context.upstreamNodeIds.orEmpty()) { "Graph expansion result source did not run successfully or is inactive" }
+    val patch = WorkflowExpansions.decode(requireNotNull(output.structuredResult) { "Graph expansion result source has no structured result" })
     WorkflowExpansions.append(definition, node.id, patch)
     val depth = WorkflowExpansions.depth(definition, node.id)
     val nextStages = patch.nodes.count { WorkflowExpansions.SOURCE_KEY in it.config }
     val review = buildString {
-        appendLine("以下步骤将追加到本次运行。确认后可能执行命令、调用智能体或修改文件，请核对全部配置。变量引用按后续执行时的上下文解析。")
-        appendLine("工作区：${context.workspacePath}")
-        appendLine("第 $depth / ${WorkflowExpansions.MAX_DEPTH} 层扩图。")
-        if (nextStages > 0) appendLine("包含 $nextStages 个后续扩图审批；本次确认只覆盖以下步骤，后续提案仍需分别确认。")
+        appendLine("The following steps will be appended to this run. After confirmation they may run commands, call Agents or modify files; please review all configuration. Variable references are resolved in the context at execution time.")
+        appendLine("Workspace: ${context.workspacePath}")
+        appendLine("Graph expansion level $depth / ${WorkflowExpansions.MAX_DEPTH}.")
+        if (nextStages > 0) appendLine("Includes $nextStages follow-up expansion approvals; this confirmation covers only the steps below, and later proposals still need separate confirmation.")
         appendLine(node.description)
-        appendLine("完整提案（含节点类型、配置、失败策略和连接）：")
+        appendLine("Full proposal (including node types, configuration, failure policies and connections):")
         append(WorkflowExpansions.encode(patch))
     }
-    onProgress(NodeRunStatus.WAITING_APPROVAL, "等待确认新增 ${patch.nodes.size} 个步骤")
+    onProgress(NodeRunStatus.WAITING_APPROVAL, "Awaiting confirmation to add ${patch.nodes.size} steps")
     val decision = broker.await(WorkflowApprovalRequest(context.executionId, node.id,
-        "确认第 $depth 层新增 ${patch.nodes.size} 个步骤", review, reviewToken = UUID.randomUUID().toString()))
-    return if (decision.approved) ExpansionApproval(NodeExecutionOutput(NodeRunStatus.SUCCESS, textOutput = "已确认新增 ${patch.nodes.size} 个步骤"), patch)
-    else ExpansionApproval(NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 130, error = "用户拒绝扩图"))
+        "Confirm adding ${patch.nodes.size} steps at level $depth", review, reviewToken = UUID.randomUUID().toString()))
+    return if (decision.approved) ExpansionApproval(NodeExecutionOutput(NodeRunStatus.SUCCESS, textOutput = "Confirmed adding ${patch.nodes.size} steps"), patch)
+    else ExpansionApproval(NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 130, error = "User declined graph expansion"))
 }

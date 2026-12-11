@@ -156,12 +156,12 @@ internal object FocusInputDispatcher33 {
             return if (error != null) {
                 FocusInputCommitOutcome(
                     FocusInputCommitStatus.FAILED,
-                    "API 33+ commitText 未触发：${error.message ?: error.javaClass.simpleName}",
+                    "API 33+ commitText not triggered: ${error.message ?: error.javaClass.simpleName}",
                 )
             } else {
                 FocusInputCommitOutcome(
                     FocusInputCommitStatus.UNAVAILABLE,
-                    "API 33+ 焦点输入句柄不可用",
+                    "API 33+ focused input handle unavailable",
                 )
             }
         }
@@ -169,17 +169,17 @@ internal object FocusInputDispatcher33 {
         return when (readback.kind) {
             FocusReadback.Kind.LOCAL_CONSISTENT -> FocusInputCommitOutcome(
                 FocusInputCommitStatus.COMMITTED_VERIFIED,
-                "API 33+ 无障碍输入法写入并局部回读一致",
+                "API 33+ accessibility IME wrote text and partial readback matches",
             )
 
             FocusReadback.Kind.LOCAL_DIFFERENT -> FocusInputCommitOutcome(
                 FocusInputCommitStatus.COMMITTED_UNVERIFIED,
-                "API 33+ 已提交，局部回读存在差异（不再降级避免重复）",
+                "API 33+ committed, partial readback differs (no further fallback to avoid duplicates)",
             )
 
             FocusReadback.Kind.UNKNOWN -> FocusInputCommitOutcome(
                 FocusInputCommitStatus.COMMITTED_UNVERIFIED,
-                "API 33+ 已提交，局部回读结果不确定（${error?.message ?: "无充分采样"}）",
+                "API 33+ committed, partial readback result uncertain (${error?.message ?: "insufficient sampling"})",
             )
         }
     }
@@ -192,9 +192,9 @@ internal object FocusInputDispatcher33 {
         readbackBudgetMs: Long = 600L,
     ): FocusInputCommitOutcome {
         val captured = captureOnMain()
-            ?: return FocusInputCommitOutcome(FocusInputCommitStatus.UNAVAILABLE, "API 33+ 无障碍输入法未捕获到焦点连接")
+            ?: return FocusInputCommitOutcome(FocusInputCommitStatus.UNAVAILABLE, "API 33+ accessibility IME did not capture a focus connection")
         if (captured.snapshot.composition == FocusInputObservation.Composition.PRESENT) {
-            return FocusInputCommitOutcome(FocusInputCommitStatus.UNAVAILABLE, "当前输入框处于输入法组合态，跳过无障碍直写")
+            return FocusInputCommitOutcome(FocusInputCommitStatus.UNAVAILABLE, "Current input box is in IME composing state, skipping accessibility direct write")
         }
         val before = runCatching { captured.readBounded(SystemClock.uptimeMillis() + readbackBudgetMs) }.getOrNull()
         val error = runCatching { captured.commitOnce(text) }.exceptionOrNull()

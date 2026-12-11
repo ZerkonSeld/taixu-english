@@ -28,7 +28,7 @@ class RemotePluginLibrary(private val context: Context, private val http: OkHttp
             val key = context.assets.open("registry/library-public-key.txt").bufferedReader().use { it.readText().trim() }
             val catalog = RemotePluginCatalog.verify(bytes, signature, Base64.getDecoder().decode(key))
             val revision = File(context.filesDir, "registry/library-revision-${channel.name.lowercase()}")
-            require(catalog.revision >= (revision.takeIf { it.exists() }?.readText()?.toLongOrNull() ?: 0)) { "当前渠道目录较旧，请稍后刷新或切换渠道" }
+            require(catalog.revision >= (revision.takeIf { it.exists() }?.readText()?.toLongOrNull() ?: 0)) { "The current channel's directory is outdated; refresh later or switch channels" }
             revision.parentFile!!.mkdirs()
             val staging = File(revision.parentFile, "${revision.name}.tmp").apply { writeText(catalog.revision.toString()) }
             java.nio.file.Files.move(staging.toPath(), revision.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
@@ -42,14 +42,14 @@ class RemotePluginLibrary(private val context: Context, private val http: OkHttp
             val manifest = file.inputStream().use { input ->
                 PluginPackageProtocol.decode(LocalPluginArchive.inspect(input, { coroutine.ensureActive() }))
             }
-            require(RemotePluginSource.matches(release, manifest)) { "插件包身份与签名目录不一致" }
+            require(RemotePluginSource.matches(release, manifest)) { "Plugin package identity does not match signed catalog" }
             Uri.fromFile(file)
         } }
 
     private suspend fun fetch(url: String, maximum: Int): ByteArray {
         val coroutine = currentCoroutineContext()
         return http.newCall(Request.Builder().url(url).build()).consumeRemotePluginResponse { response ->
-            require(response.isSuccessful && response.request.url.isHttps) { "获取插件目录失败：${response.code}" }
+            require(response.isSuccessful && response.request.url.isHttps) { "Failed to fetch Plugin directory: ${response.code}" }
             requireNotNull(response.body).byteStream().use { input ->
                 val output = java.io.ByteArrayOutputStream()
                 val buffer = ByteArray(8192)
@@ -57,7 +57,7 @@ class RemotePluginLibrary(private val context: Context, private val http: OkHttp
                     coroutine.ensureActive()
                     val n = input.read(buffer)
                     if (n < 0) break
-                    require(output.size() + n <= maximum) { "插件目录响应过大" }
+                    require(output.size() + n <= maximum) { "Plugin directory response too large" }
                     output.write(buffer, 0, n)
                 }
                 output.toByteArray()

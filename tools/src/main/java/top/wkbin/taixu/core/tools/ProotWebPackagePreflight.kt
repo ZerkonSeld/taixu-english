@@ -28,7 +28,7 @@ internal object ProotWebPackagePreflight {
         try {
             val actual = input().use { LocalPluginArchive.extract(it, staging, null, {}, checkCancellation,
                 WebPluginPackagePolicy.MAX_ARCHIVE_BYTES, WebPluginPackagePolicy.MAX_ARCHIVE_ENTRIES) }
-            require(actual == expected) { "插件清单已变化，请重新预览" }
-        } finally { check(staging.deleteRecursively()) { "无法清理插件预览" } }
+            require(actual == expected) { "Plugin manifest has changed; please preview again" }
+        } finally { check(staging.deleteRecursively()) { "Unable to clean up Plugin preview" } }
     }
 }

@@ -26,7 +26,7 @@ class McpCatalogUpdater(private val linuxRuntime: LinuxRuntime) {
     private suspend fun check(entry: McpCatalogEntry, distroId: String): McpUpdateStatus {
         if (!entry.installable) return unsupported(entry)
         val result = runCatching { run(entry.checkUpdateCommand, CHECK_TIMEOUT_MS, distroId) }
-            .getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; return McpUpdateStatus(entry.id, error = "无法访问本机 Linux 运行时：${it.message.orEmpty()}") }
+            .getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; return McpUpdateStatus(entry.id, error = "Unable to access the local Linux Runtime: ${it.message.orEmpty()}") }
         val fields = parseFields(result.stdout)
         val installed = fields["INSTALLED"].orEmpty()
         val error = fields["ERROR"].orEmpty()
@@ -41,21 +41,21 @@ class McpCatalogUpdater(private val linuxRuntime: LinuxRuntime) {
         if (!entry.installable) return unsupported(entry)
         val distroId = linuxRuntime.activeDistroId.value
         val result = runCatching { run(entry.upgradeCommand, UPGRADE_TIMEOUT_MS, distroId) }
-            .getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; return McpUpdateStatus(entry.id, error = "无法访问本机 Linux 运行时：${it.message.orEmpty()}") }
+            .getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; return McpUpdateStatus(entry.id, error = "Unable to access the local Linux Runtime: ${it.message.orEmpty()}") }
         if (!result.isSuccess) {
-            return McpUpdateStatus(entry.id, error = errorLine(result).ifBlank { "升级失败，请查看安装日志" })
+            return McpUpdateStatus(entry.id, error = errorLine(result).ifBlank { "Upgrade failed; please check the install log" })
         }
         val fields = parseFields(result.stdout)
         val installed = fields["INSTALLED"].orEmpty()
         if (installed.isBlank() || fields["CHANGED"] !in setOf("0", "1"))
-            return McpUpdateStatus(entry.id, error = "升级结果缺少已验证的版本信息，请检查运行时脚本")
+            return McpUpdateStatus(entry.id, error = "Upgrade result is missing verified version info; please check the Runtime script")
         if (fields["CHANGED"] == "1") McpCatalogRevisions.upgraded(distroId, entry.id)
         return McpUpdateStatus(entry.id, installedVersion = installed, latestVersion = fields["LATEST"].orEmpty())
     }
 
     private suspend fun run(commandLine: String, timeoutMs: Long, distroId: String): CommandResult {
         // 命令由 catalog 常量拼成；这里再兜一道白名单，防止将来有人把动态输入接进来。
-        require(SAFE_COMMAND.matches(commandLine)) { "拒绝执行未登记的 MCP 仓库命令：$commandLine" }
+        require(SAFE_COMMAND.matches(commandLine)) { "Refusing to run unregistered MCP repository command: $commandLine" }
         return linuxRuntime.execute(
             ShellCommand(
                 commandLine = commandLine,
@@ -68,7 +68,7 @@ class McpCatalogUpdater(private val linuxRuntime: LinuxRuntime) {
 
     private fun unsupported(entry: McpCatalogEntry): McpUpdateStatus = McpUpdateStatus(
         entry.id,
-        error = entry.unavailableReason.ifBlank { "该能力当前不可安装，无法检查更新" },
+        error = entry.unavailableReason.ifBlank { "This capability can't be installed right now; unable to check for updates" },
     )
 
     /** 解析脚本输出的 `KEY=VALUE` 行；`-` 视为空值。 */

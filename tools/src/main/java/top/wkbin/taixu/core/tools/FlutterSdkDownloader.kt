@@ -40,7 +40,7 @@ class FlutterSdkDownloader(
         val metadata = File(cacheDir, "releases_linux_arm64.json")
         val release = fetchRelease(metadata)
         val archiveName = release.archive.substringAfterLast('/').ifBlank {
-            error("Flutter 发布索引返回了无效 archive：${release.archive}")
+            error("Flutter release index returned an invalid archive: ${release.archive}")
         }
         val archive = File(cacheDir, archiveName)
         val cacheValid = archive.isFile && archive.length() > 0L &&
@@ -78,7 +78,7 @@ class FlutterSdkDownloader(
             }
         }
         throw IllegalStateException(
-            "Flutter 发布信息下载失败：${lastError?.message ?: "未知网络错误"}",
+            "Failed to download Flutter release info: ${lastError?.message ?: "unknown network error"}",
             lastError,
         )
     }
@@ -91,7 +91,7 @@ class FlutterSdkDownloader(
         }?.jsonObject
         if (armAsset != null) {
             val archive = armAsset["browser_download_url"]?.jsonPrimitive?.content.orEmpty()
-            check(archive.isNotBlank()) { "ARM64 Flutter 发布资产缺少下载地址" }
+            check(archive.isNotBlank()) { "ARM64 Flutter release asset is missing a download URL" }
             return ReleaseInfo(
                 archive = archive,
                 sha256 = "",
@@ -100,17 +100,17 @@ class FlutterSdkDownloader(
             )
         }
         val releases = document["releases"]?.jsonArray
-            ?: error("Flutter 发布索引缺少 ARM64 assets 字段")
+            ?: error("Flutter release index is missing the ARM64 assets field")
         val release = releases.firstOrNull { item ->
             val objectValue = item.jsonObject
             objectValue["channel"]?.jsonPrimitive?.content == "stable" &&
                 objectValue["dart_sdk_arch"]?.jsonPrimitive?.content == "arm64"
-        }?.jsonObject ?: error("Flutter 发布索引中没有 stable Linux ARM64 SDK")
+        }?.jsonObject ?: error("No stable Linux ARM64 SDK in the Flutter release index")
         val archive = release["archive"]?.jsonPrimitive?.content.orEmpty()
         val sha256 = release["sha256"]?.jsonPrimitive?.content.orEmpty()
         val version = release["version"]?.jsonPrimitive?.content ?: "stable"
         check(archive.isNotBlank() && sha256.matches(Regex("[0-9a-fA-F]{64}"))) {
-            "Flutter 发布索引中的 archive 或 sha256 无效"
+            "Invalid archive or sha256 in the Flutter release index"
         }
         return ReleaseInfo(archive, sha256, version, absoluteUrl = false)
     }
@@ -154,7 +154,7 @@ class FlutterSdkDownloader(
             }
         }
         throw IllegalStateException(
-            "Flutter SDK 下载或 SHA-256 校验失败：${lastError?.message ?: "未知错误"}",
+            "Flutter SDK download or SHA-256 verification failed: ${lastError?.message ?: "unknown error"}",
             lastError,
         )
     }

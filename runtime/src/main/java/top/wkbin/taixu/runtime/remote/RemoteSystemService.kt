@@ -25,7 +25,7 @@ class RemoteSystemService(private val repository: RemoteServerRepository, privat
     private val gates = java.util.concurrent.ConcurrentHashMap<String, Mutex>()
     private val pending = java.util.concurrent.ConcurrentHashMap<String, MutableSet<ExecutionEnvironment>>()
     fun server(id: String): RemoteServer = repository.servers.value.singleOrNull { it.id == id }
-        ?: error("服务器配置已移除，请重新选择主系统")
+        ?: error("Server configuration removed; please choose the main system again")
 
     private suspend fun <T> access(serverId: String, expected: RemoteServer? = null, operation: suspend (ExecutionEnvironment) -> T): T =
         gates.computeIfAbsent(serverId) { Mutex() }.withLock {
@@ -33,7 +33,7 @@ class RemoteSystemService(private val repository: RemoteServerRepository, privat
         // Failed disposal stays owned; retry it before allocating another connection.
         for (previous in owned.toList()) { previous.close(); owned.remove(previous) }
         val (target, credentials) = repository.connection(serverId)
-        check(expected == null || target == expected) { "连接档案已更改，请刷新后重试" }
+        check(expected == null || target == expected) { "Connection profile changed; refresh and retry" }
         val world = connector.openEnvironment(target, credentials,
             ExecutionEnvironmentId("ssh", target.distributionId, target.workspace, "system-ui:${UUID.randomUUID()}"))
         owned.add(world)
@@ -48,13 +48,13 @@ class RemoteSystemService(private val repository: RemoteServerRepository, privat
             emit(RemoteSystemInspection())
             try { emit(RemoteSystemInspection(false, inspect(serverId, expected))) }
             catch (e: CancellationException) { throw e }
-            catch (e: Exception) { emit(RemoteSystemInspection(false, error = "无法读取服务器指标，请检查 SSH 连接及主机指纹")) }
+            catch (e: Exception) { emit(RemoteSystemInspection(false, error = "Unable to read server metrics; check the SSH connection and host fingerprint")) }
             delay(15_000)
         }
     }
     suspend fun inspect(serverId: String, expected: RemoteServer? = null): RemoteSystemMetrics = access(serverId, expected) { world ->
         val result = world.execute(ShellCommand(metricsCommand(world.id.workspace), world.id.workspace, timeoutMs = 15_000))
-        check(result.isSuccess) { "远程指标采集失败" }
+        check(result.isSuccess) { "Remote metrics collection failed" }
         parseMetrics(result.stdout)
     }
     suspend fun list(serverId: String, relative: String = "", expected: RemoteServer? = null): List<ExecutionFileEntry> = access(serverId, expected) { world ->
@@ -62,29 +62,29 @@ class RemoteSystemService(private val repository: RemoteServerRepository, privat
     }
     suspend fun projects(serverId: String, expected: RemoteServer? = null) = list(serverId, expected = expected).filter { it.directory && !it.name.startsWith('.') }
     suspend fun execute(serverId: String, command: String, expected: RemoteServer? = null): String = access(serverId, expected) { world ->
-        require(command.isNotBlank() && command.length <= 32768) { "命令为空或过长" }
+        require(command.isNotBlank() && command.length <= 32768) { "Command is empty or too long" }
         val result = world.execute(ShellCommand(command, world.id.workspace, timeoutMs = 60_000))
         var output = "exit ${result.exitCode}\n${result.stdout}\n${result.stderr}"
         world.outputSecrets().filter { it.isNotEmpty() }.sortedByDescending { it.length }.forEach { output = output.replace(it, "[REDACTED]") }
         output.take(32768)
     }
     suspend fun createProject(serverId: String, name: String, expected: RemoteServer? = null) = access(serverId, expected) { world ->
-        require(name.matches(Regex("[\\p{L}\\p{N}][\\p{L}\\p{N}._-]{0,99}")) && name != "." && name != "..") { "项目名称无效" }
+        require(name.matches(Regex("[\\p{L}\\p{N}][\\p{L}\\p{N}._-]{0,99}")) && name != "." && name != "..") { "Invalid project name" }
         val result = world.execute(ShellCommand("mkdir -- ${shellQuote(name)}", world.id.workspace, timeoutMs = 15_000))
-        check(result.isSuccess) { "项目创建失败，请检查名称是否重复及目录权限" }
+        check(result.isSuccess) { "Project creation failed; check for a duplicate name and directory permissions" }
     }
     suspend fun read(serverId: String, relative: String, expected: RemoteServer? = null): String = access(serverId, expected) { world ->
         val bytes = value(world.files.readRawBytes(logicalPath(relative)))
-        require(bytes.size <= 1024 * 1024) { "编辑器仅支持 1 MiB 以内的文本文件" }
+        require(bytes.size <= 1024 * 1024) { "The editor only supports text files up to 1 MiB" }
         val text = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString()
-        require('\u0000' !in text) { "二进制文件不能在文本编辑器打开" }
+        require('\u0000' !in text) { "Binary files can't be opened in the text editor" }
         text
     }
     suspend fun save(serverId: String, relative: String, original: String, content: String, expected: RemoteServer? = null) = access(serverId, expected) { world ->
-        require(content.toByteArray().size <= 1024 * 1024) { "文件内容超过编辑器上限" }
+        require(content.toByteArray().size <= 1024 * 1024) { "File content exceeds the editor limit" }
         val path = logicalPath(relative)
         val current = value(world.files.readRawBytes(path))
-        check(current.contentEquals(original.toByteArray(Charsets.UTF_8))) { "文件已被外部修改，请重新打开后编辑" }
+        check(current.contentEquals(original.toByteArray(Charsets.UTF_8))) { "File was modified externally; reopen it before editing" }
         if (original.isNotEmpty()) value(world.files.editDetailed(path, original, content))
         else value(world.files.write(path, content))
     }
@@ -94,7 +94,7 @@ class RemoteSystemService(private val repository: RemoteServerRepository, privat
         is AppResult.Failure -> error(result.error.message)
     }
     internal fun logicalPath(relative: String): String {
-        require(!relative.startsWith('/') && '\u0000' !in relative && relative.split('/').none { it == ".." }) { "非法工作区路径" }
+        require(!relative.startsWith('/') && '\u0000' !in relative && relative.split('/').none { it == ".." }) { "Invalid Workspace path" }
         return "/workspace" + relative.takeIf { it.isNotBlank() }?.let { "/$it" }.orEmpty()
     }
 }
@@ -113,8 +113,8 @@ internal fun metricsCommand(workspace: String): String = """
 
 internal fun parseMetrics(output: String): RemoteSystemMetrics {
     val values = output.lineSequence().filter { '\t' in it }.associate { it.substringBefore('\t') to it.substringAfter('\t').take(512) }
-    fun number(key: String) = values[key]?.toDoubleOrNull() ?: error("缺少远程指标：$key")
-    require(number("memoryTotal") > 0 && number("diskTotal") > 0) { "远程资源指标无效" }
+    fun number(key: String) = values[key]?.toDoubleOrNull() ?: error("Missing remote metric: $key")
+    require(number("memoryTotal") > 0 && number("diskTotal") > 0) { "Invalid remote resource metrics" }
     return RemoteSystemMetrics(values["distribution"].orEmpty(), values["architecture"].orEmpty(), values["kernel"].orEmpty(),
         number("memoryTotal").toLong(), number("memoryUsed").toLong(), number("diskTotal") / 1073741824,
         number("diskUsed") / 1073741824, values["load"].orEmpty(), number("uptime").toLong(), number("processes").toLong())

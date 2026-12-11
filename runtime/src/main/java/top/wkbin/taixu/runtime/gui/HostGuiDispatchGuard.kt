@@ -35,7 +35,7 @@ object HostGuiDispatchGuard {
             )
         }
         val freshObs = reObserve().getOrElse { err ->
-            return DispatchDecision.Refused("操作前复检屏幕失败：${err.message ?: "unknown"}")
+            return DispatchDecision.Refused("Pre-action screen recheck failed: ${err.message ?: "unknown"}")
         }
         return when (val matched = GuiTargetMatcher.resolve(expected, freshObs, maxDriftPx = maxDriftPx)) {
             is GuiTargetMatcher.Result.Matched -> DispatchDecision.Click(
@@ -69,7 +69,7 @@ object HostGuiDispatchGuard {
             is DispatchDecision.Click -> {
                 gui.click(decision.x, decision.y).map { result ->
                     if (decision.drifted) {
-                        "$result（已按最新界面微调坐标 (${decision.x},${decision.y})）"
+                        "$result (coordinates adjusted to the latest screen (${decision.x},${decision.y}))"
                     } else {
                         result
                     }

@@ -40,12 +40,12 @@ class InstalledPluginCatalog(
 
     suspend fun <T> use(expected: InstalledPluginBinding, action: suspend () -> T): T {
         requireLocal()
-        check(runtime.state.value is RuntimeState.Ready) { "本地系统尚未就绪" }
-        check(runtime.activeDistroId.value == expected.distroId) { "插件执行系统已改变" }
+        check(runtime.state.value is RuntimeState.Ready) { "Local system is not ready yet" }
+        check(runtime.activeDistroId.value == expected.distroId) { "Plugin execution system has changed" }
         return operations.useInstalled(expected.distroId, expected.manifest) {
             action().also {
                 requireLocal()
-                check(runtime.activeDistroId.value == expected.distroId) { "插件执行系统已改变" }
+                check(runtime.activeDistroId.value == expected.distroId) { "Plugin execution system has changed" }
             }
         }
     }

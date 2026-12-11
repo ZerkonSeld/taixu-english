@@ -25,15 +25,15 @@ internal class WebBridgeNotification(private val context: Context) {
             manager.createNotificationChannel(
                 NotificationChannel(
                     NOTIFICATION_CHANNEL_ID,
-                    "太墟智枢 Web 协作台",
+                    "TaiXu Hub Web workspace",
                     NotificationManager.IMPORTANCE_LOW,
-                ).apply { description = "太墟智枢局域网协作服务"; setShowBadge(false) },
+                ).apply { description = "TaiXu Hub LAN collaboration service"; setShowBadge(false) },
             )
         }
         return NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(R.drawable.stat_notify_sync)
-            .setContentTitle("太墟智枢 Web 协作台运行中")
-            .setContentText("$url（配对码：$pin）")
+            .setContentTitle("TaiXu Hub Web collaboration console running")
+            .setContentText("$url (pairing code: $pin)")
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()

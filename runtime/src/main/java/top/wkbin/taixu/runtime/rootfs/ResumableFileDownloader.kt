@@ -63,7 +63,7 @@ internal class ResumableFileDownloader(
             partial.delete()
             if (checksumAttempt >= MAX_CHECKSUM_ATTEMPTS) {
                 check(false) {
-                    "下载文件摘要校验失败：期望 $expected，实际 $actual（来源：$sourceLabel）"
+                    "Downloaded file digest verification failed: expected $expected, got $actual (source: $sourceLabel)"
                 }
             }
         }
@@ -142,7 +142,7 @@ internal class ResumableFileDownloader(
                             ) {
                                 retryDelayMs = retryPolicy.retryDelayMillis(code, response.headers)
                             } else {
-                                check(false) { "下载 RootFS 失败 HTTP $code（$url）" }
+                                check(false) { "Failed to download RootFS HTTP $code ($url)" }
                             }
                         }
                     }
@@ -226,7 +226,7 @@ internal class ResumableFileDownloader(
 
         private fun normalizeSha256(raw: String): String {
             val cleaned = raw.trim().removePrefix("sha256:").lowercase()
-            require(cleaned.matches(Regex("[0-9a-f]{64}"))) { "非法 SHA-256 摘要：$raw" }
+            require(cleaned.matches(Regex("[0-9a-f]{64}"))) { "Invalid SHA-256 digest: $raw" }
             return cleaned
         }
 

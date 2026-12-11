@@ -29,13 +29,13 @@ class TaiXuDocumentsProvider : DocumentsProvider() {
         val cols = projection ?: DEFAULT_ROOT_PROJECTION
         val cursor = MatrixCursor(cols)
         val appLabel = context?.applicationInfo?.let { context?.packageManager?.getApplicationLabel(it)?.toString() }
-            ?.takeIf { it.isNotBlank() } ?: "太墟"
+            ?.takeIf { it.isNotBlank() } ?: "TaiXu"
         val iconRes = context?.applicationInfo?.icon ?: 0
         cursor.newRow().apply {
             add(Root.COLUMN_ROOT_ID, TaiXuDocumentPaths.ROOT_ID)
             add(Root.COLUMN_DOCUMENT_ID, TaiXuDocumentPaths.ROOT_DOC_ID)
             add(Root.COLUMN_TITLE, appLabel)
-            add(Root.COLUMN_SUMMARY, "工作区与分身诊断轨迹")
+            add(Root.COLUMN_SUMMARY, "Workspace and clone diagnostic traces")
             add(
                 Root.COLUMN_FLAGS,
                 Root.FLAG_SUPPORTS_CREATE or Root.FLAG_SUPPORTS_IS_CHILD or Root.FLAG_LOCAL_ONLY,
@@ -51,7 +51,7 @@ class TaiXuDocumentsProvider : DocumentsProvider() {
         when (val resolved = paths.resolve(documentId)) {
             TaiXuDocumentPaths.ResolvedDoc.VirtualRoot -> includeVirtualRoot(cursor)
             is TaiXuDocumentPaths.ResolvedDoc.Entry -> {
-                if (!resolved.file.exists()) throw FileNotFoundException("文件不存在：$documentId")
+                if (!resolved.file.exists()) throw FileNotFoundException("File not found: $documentId")
                 includeEntry(cursor, resolved)
             }
         }
@@ -80,7 +80,7 @@ class TaiXuDocumentsProvider : DocumentsProvider() {
                 }
             }
             is TaiXuDocumentPaths.ResolvedDoc.Entry -> {
-                if (!parent.file.isDirectory) throw FileNotFoundException("不是目录：$parentDocumentId")
+                if (!parent.file.isDirectory) throw FileNotFoundException("Not a directory: $parentDocumentId")
                 val children = parent.file.listFiles().orEmpty()
                     .sortedWith(compareByDescending<File> { it.isDirectory }.thenBy { it.name.lowercase() })
                 for (child in children) {
@@ -109,51 +109,51 @@ class TaiXuDocumentsProvider : DocumentsProvider() {
         signal: CancellationSignal?,
     ): ParcelFileDescriptor {
         val entry = paths.resolve(documentId) as? TaiXuDocumentPaths.ResolvedDoc.Entry
-            ?: throw FileNotFoundException("根目录不可作为文件打开")
-        if (!entry.file.isFile) throw FileNotFoundException("目标不是普通文件：$documentId")
+            ?: throw FileNotFoundException("The root directory can't be opened as a file")
+        if (!entry.file.isFile) throw FileNotFoundException("Target is not a regular file: $documentId")
         val accessMode = ParcelFileDescriptor.parseMode(mode)
         val wantsWrite = (accessMode and ParcelFileDescriptor.MODE_WRITE_ONLY) != 0 ||
             (accessMode and ParcelFileDescriptor.MODE_READ_WRITE) != 0 ||
             (accessMode and ParcelFileDescriptor.MODE_TRUNCATE) != 0 ||
             (accessMode and ParcelFileDescriptor.MODE_APPEND) != 0
         if (wantsWrite && !entry.domain.writable) {
-            throw SecurityException("诊断与轨迹目录为只读：$documentId")
+            throw SecurityException("Diagnostics and traces directory is read-only: $documentId")
         }
         return ParcelFileDescriptor.open(entry.file, accessMode)
     }
 
     override fun createDocument(parentDocumentId: String, mimeType: String, displayName: String): String {
         val parent = requireWritableEntry(parentDocumentId)
-        if (!parent.file.isDirectory) throw FileNotFoundException("父节点不是目录：$parentDocumentId")
+        if (!parent.file.isDirectory) throw FileNotFoundException("Parent node is not a directory: $parentDocumentId")
         val cleanName = paths.sanitizeChildName(displayName)
         val target = resolveUniqueChild(parent.file, cleanName, isDir = mimeType == Document.MIME_TYPE_DIR)
         val ok = if (mimeType == Document.MIME_TYPE_DIR) target.mkdir() else target.createNewFile()
-        if (!ok) throw FileNotFoundException("创建文档失败：$cleanName")
+        if (!ok) throw FileNotFoundException("Failed to create document: $cleanName")
         return paths.documentIdFor(parent.domain, target)
     }
 
     override fun deleteDocument(documentId: String) {
         val entry = requireWritableEntry(documentId)
-        if (entry.isDomainRoot) throw SecurityException("禁止删除顶层工作区根")
-        if (!entry.file.exists()) throw FileNotFoundException("文档不存在：$documentId")
-        if (!entry.file.deleteRecursively()) throw FileNotFoundException("删除失败：$documentId")
+        if (entry.isDomainRoot) throw SecurityException("Deleting a top-level Workspace root is not allowed")
+        if (!entry.file.exists()) throw FileNotFoundException("Document not found: $documentId")
+        if (!entry.file.deleteRecursively()) throw FileNotFoundException("Delete failed: $documentId")
     }
 
     override fun renameDocument(documentId: String, displayName: String): String {
         val entry = requireWritableEntry(documentId)
-        if (entry.isDomainRoot) throw SecurityException("禁止重命名顶层工作区根")
-        val parentDir = entry.file.parentFile ?: throw FileNotFoundException("父目录不可用")
+        if (entry.isDomainRoot) throw SecurityException("Renaming a top-level Workspace root is not allowed")
+        val parentDir = entry.file.parentFile ?: throw FileNotFoundException("Parent directory unavailable")
         val cleanName = paths.sanitizeChildName(displayName)
         val dest = File(parentDir, cleanName)
-        if (dest.exists()) throw FileNotFoundException("目标名称已存在：$cleanName")
-        if (!entry.file.renameTo(dest)) throw FileNotFoundException("重命名失败：$cleanName")
+        if (dest.exists()) throw FileNotFoundException("Target name already exists: $cleanName")
+        if (!entry.file.renameTo(dest)) throw FileNotFoundException("Rename failed: $cleanName")
         return paths.documentIdFor(entry.domain, dest)
     }
 
     private fun requireWritableEntry(documentId: String): TaiXuDocumentPaths.ResolvedDoc.Entry {
         val entry = paths.resolve(documentId) as? TaiXuDocumentPaths.ResolvedDoc.Entry
-            ?: throw SecurityException("虚拟根不支持直接修改，请进入 workspace 目录操作")
-        if (!entry.domain.writable) throw SecurityException("只读目录禁止写入：$documentId")
+            ?: throw SecurityException("The virtual root can't be modified directly; work inside the workspace directory")
+        if (!entry.domain.writable) throw SecurityException("Writing to a read-only directory is not allowed: $documentId")
         return entry
     }
 
@@ -172,7 +172,7 @@ class TaiXuDocumentsProvider : DocumentsProvider() {
     private fun includeVirtualRoot(cursor: MatrixCursor) {
         cursor.newRow().apply {
             add(Document.COLUMN_DOCUMENT_ID, TaiXuDocumentPaths.ROOT_DOC_ID)
-            add(Document.COLUMN_DISPLAY_NAME, "太墟")
+            add(Document.COLUMN_DISPLAY_NAME, "TaiXu")
             add(Document.COLUMN_SIZE, 0L)
             add(Document.COLUMN_MIME_TYPE, Document.MIME_TYPE_DIR)
             add(Document.COLUMN_LAST_MODIFIED, System.currentTimeMillis())

@@ -20,7 +20,7 @@ class InstallTransactionManager(
 ) {
     suspend fun begin(distroId: String, toolId: String, preserveExisting: Boolean): InstallTransaction =
         withContext(Dispatchers.IO) {
-            require(SAFE_TOOL_ID.matches(toolId)) { "工具 ID 无效：$toolId" }
+            require(SAFE_TOOL_ID.matches(toolId)) { "Invalid Tool ID: $toolId" }
             val safeDistro = distroId.lowercase().trim()
             pathManager.ensureDistroDirectories(safeDistro)
             val target = File(pathManager.taixuToolsDir(safeDistro), toolId)
@@ -41,7 +41,7 @@ class InstallTransactionManager(
 
     /** Restores the newest orphaned transaction after an app-process crash. */
     suspend fun recover(distroId: String, toolId: String, preserveExisting: Boolean): Boolean = withContext(Dispatchers.IO) {
-        require(SAFE_TOOL_ID.matches(toolId)) { "工具 ID 无效：$toolId" }
+        require(SAFE_TOOL_ID.matches(toolId)) { "Invalid Tool ID: $toolId" }
         val safeDistro = distroId.lowercase().trim()
         val transactionRoot = File(pathManager.taixuRootDir(safeDistro), ".transactions")
         val candidates = transactionRoot.listFiles()
@@ -76,15 +76,15 @@ class InstallTransactionManager(
         transaction.snapshot?.let { snapshot ->
             runCatching {
                 SafeFileTree.copy(snapshot, transaction.target)
-                check(transaction.target.exists()) { "无法恢复工具程序目录：${transaction.target.name}" }
-            }.onFailure { logger.e("回滚恢复目录失败：${transaction.target.name}", it) }
+                check(transaction.target.exists()) { "Unable to restore Tool program directory: ${transaction.target.name}" }
+            }.onFailure { logger.e("Failed to roll back restore directory: ${transaction.target.name}", it) }
             safeDelete(snapshot, "rollback(${transaction.target.name}) snapshot")
         }
     }
 
     private fun safeDelete(file: File, what: String) {
         runCatching { SafeFileTree.delete(file) }
-            .onFailure { logger.e("清理失败（$what）：$file", it) }
+            .onFailure { logger.e("Cleanup failed ($what): $file", it) }
     }
 
     private companion object {

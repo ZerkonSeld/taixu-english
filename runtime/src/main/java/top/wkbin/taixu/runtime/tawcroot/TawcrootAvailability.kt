@@ -34,8 +34,8 @@ object TawcrootAvailability {
         nativeLibraryDir: String?,
         apiLevel: Int = Build.VERSION.SDK_INT,
     ): String = when (check(nativeLibraryDir, apiLevel)) {
-        Status.READY -> "已就绪（Android $apiLevel · seccomp + SIGSYS 免 ptrace 加速可用）"
-        Status.API_TOO_OLD -> "不可用（需要 Android 10 / API 29+，当前 API $apiLevel，自动回退 PRoot）"
-        Status.NOT_BUNDLED -> "当前安装包未携带 $LIBRARY_NAME（自动回退 PRoot）"
+        Status.READY -> "Ready (Android $apiLevel · seccomp + SIGSYS ptrace-free acceleration available)"
+        Status.API_TOO_OLD -> "Unavailable (requires Android 10 / API 29+, current API $apiLevel, automatically falling back to PRoot)"
+        Status.NOT_BUNDLED -> "The current package does not include $LIBRARY_NAME (automatically falling back to PRoot)"
     }
 }

@@ -165,18 +165,18 @@ class SkillEvolutionAdvisor(
             val sb = StringBuilder()
             messages.drop(lastUserIndex).forEach { msg ->
                 when (msg) {
-                    is UserMessage -> sb.append("[用户请求]\n").append(msg.text.safeTake(2000)).append('\n')
-                    is ToolCall -> sb.append("[调用工具] ")
+                    is UserMessage -> sb.append("[User request]\n").append(msg.text.safeTake(2000)).append('\n')
+                    is ToolCall -> sb.append("[Tool call] ")
                         .append(msg.tool.name)
                         .append(' ')
                         .append(msg.args.toString().safeTake(200))
                         .append('\n')
-                    is ToolResult -> sb.append("[工具结果] success=")
+                    is ToolResult -> sb.append("[Tool result] success=")
                         .append(msg.success)
-                        .append(" 输出摘录：")
+                        .append(" Output excerpt: ")
                         .append(msg.output.safeTake(300).replace('\n', ' '))
                         .append('\n')
-                    is AssistantText -> sb.append("[助手结论]\n").append(msg.text.safeTake(1500)).append('\n')
+                    is AssistantText -> sb.append("[Assistant conclusion]\n").append(msg.text.safeTake(1500)).append('\n')
                     else -> {}
                 }
             }
@@ -184,30 +184,30 @@ class SkillEvolutionAdvisor(
         }
 
         internal fun buildAdvisorUserPrompt(digest: String, skills: List<AgentSkill>): String = buildString {
-            append("## 刚结束的会话内容\n")
+            append("## Session content just ended\n")
             append(digest)
-            append("\n\n## 现有启用技能\n")
+            append("\n\n## Currently enabled Skills\n")
             if (skills.isEmpty()) {
-                append("（无）\n")
+                append("(none)\n")
             } else {
                 skills.forEach { skill ->
-                    append("- ").append(skill.name).append("（id=").append(skill.id).append("）：")
+                    append("- ").append(skill.name).append(" (id=").append(skill.id).append("): ")
                         .append(skill.description.safeTake(80)).append('\n')
                 }
             }
-            append("\n请按系统提示的规则只输出一个 JSON 对象。")
+            append("\nOutput only one JSON object, following the rules in the system prompt.")
         }
 
         internal val ADVISOR_SYSTEM_PROMPT = """
-            你是 AI Agent 系统的技能进化顾问。用户刚结束一轮 agent 会话，请判断是否值得把本次工作沉淀为可复用技能（create）、修复某个既有技能的指导规则（update），或者不产生建议（none）。
+            You are the Skill evolution advisor for an AI Agent system. The user has just finished an agent Session. Decide whether this work is worth capturing as a reusable Skill (create), fixing the guidance of an existing Skill (update), or producing no suggestion (none).
 
-            判据：
-            - create：会话包含清晰、步骤化、未来可复用的工作流（使用了多次工具调用且有明确流程），且现有技能清单覆盖不了该领域；
-            - update：会话实际执行了某个既有技能（或其领域），且暴露出该技能说明的缺陷（步骤缺失、参数错误、输出格式不符），此时给出修订后的完整 system_prompt 并填写 target_skill_id；
-            - none：一次性任务、简单问答、无沉淀价值（这是默认答案，宁缺毋滥）。
+            Criteria:
+            - create: the Session contains a clear, step-by-step workflow that is reusable in the future (multiple Tool calls with a clear process), and the existing Skill list does not cover this domain;
+            - update: the Session actually executed an existing Skill (or its domain) and exposed flaws in that Skill's instructions (missing steps, wrong parameters, mismatched output format); in that case give the complete revised system_prompt and fill in target_skill_id;
+            - none: one-off tasks, simple Q&A, nothing worth capturing (this is the default answer; better none than a poor one).
 
-            输出要求：只输出一个 JSON 对象，不要任何解释或代码围栏：
-            {"action":"none|create|update","name":"技能名（≤20字）","description":"一句话适用场景（≤80字）","trigger":"触发命令（可选，≤20字符，仅小写字母数字连字符）","system_prompt":"完整技能指导规则（第二人称中文，包含目标/执行步骤/明确使用的工具/输出格式/约束，create 时 300-800 字）","target_skill_id":"仅 update 时填写","reason":"给出该建议的一句话依据"}
+            Output requirements: output only one JSON object, with no explanation or code fences:
+            {"action":"none|create|update","name":"Skill name (≤20 chars)","description":"One-sentence use case (≤80 chars)","trigger":"Trigger command (optional, ≤20 chars, lowercase letters, digits and hyphens only)","system_prompt":"Complete Skill guidance (second person, covering goal/execution steps/specific Tools used/output format/constraints; 300-800 words for create)","target_skill_id":"Only for update","reason":"One-sentence rationale for this suggestion"}
         """.trimIndent()
 
         private val json = Json { ignoreUnknownKeys = true; isLenient = true }
@@ -258,7 +258,7 @@ class SkillEvolutionAdvisor(
                                 proposal.copy(action = "create", target_skill_id = null)
                             }
                         }
-                        target.isBuiltin -> proposal.copy(action = "create", target_skill_id = null, name = "${proposal.name}-进化")
+                        target.isBuiltin -> proposal.copy(action = "create", target_skill_id = null, name = "${proposal.name}-evolved")
                         else -> proposal
                     }
                 }

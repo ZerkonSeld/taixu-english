@@ -53,7 +53,7 @@ class DroidspacesCommandBuilder private constructor(
         // QEMU 兼容模式依赖 PRoot 的 `-q` 用户态仿真；Droidspaces 复用宿主内核，
         // 无法提供 x86_64 指令翻译。静默放行会得到「命令看似成功、实际架构不符」的假成功。
         require(emulatorBinary == null) {
-            "Droidspaces 后端不支持 x86_64 QEMU 兼容模式；请在设置中切回 PRoot 后端，或改用 native ARM64 发行版"
+            "The Droidspaces backend does not support x86_64 QEMU compatibility mode; switch back to the PRoot backend in Settings, or use a native ARM64 distro"
         }
         val environment = environmentResolver.merge(provider = command.environment) + hostCredential
         val inner = guestCommand(
@@ -91,11 +91,11 @@ class DroidspacesCommandBuilder private constructor(
         hostCredential: Map<String, String>,
     ): List<String> {
         require(emulatorBinary == null) {
-            "Droidspaces 后端不支持 x86_64 QEMU 兼容模式；请在设置中切回 PRoot 后端，或改用 native ARM64 发行版"
+            "The Droidspaces backend does not support x86_64 QEMU compatibility mode; switch back to the PRoot backend in Settings, or use a native ARM64 distro"
         }
         if (config.usePty && !nativePty) {
             // 协议会话（MCP STDIO）必须保持纯管道，否则 banner/提示符会污染输出流。
-            logWarning("Droidspaces: 交互会话缺少原生 PTY，已退化为 run + script 伪终端")
+            logWarning("Droidspaces: interactive Session lacks a native PTY, fell back to a run + script pseudo-terminal")
         }
         val columns = config.columns.coerceIn(20, 400)
         val rows = config.rows.coerceIn(5, 200)
@@ -154,9 +154,9 @@ class DroidspacesCommandBuilder private constructor(
         // Containers/<name>/container.config，之后移除或停用的存储挂载仍可能留在其中。
         val quotedDir = ShellQuote.of(workingDirectory)
         val body = "cd -- $quotedDir || { " +
-            "printf '%s%s%s\\n' '[taixu] 无法进入工作目录 ' $quotedDir " +
-            "'：该目录不存在，或未通过 -B 绑定挂载进容器。请确认路径；容器正在运行时需停止后重新 start 才能补上挂载。" +
-            "上游 start 会把本次 -B 按 src/dst 去重后写回容器配置，之后移除或停用的存储挂载仍可能留在其中。' " +
+            "printf '%s%s%s\\n' '[taixu] Cannot enter working directory ' $quotedDir " +
+            "': the directory does not exist or is not bind-mounted into the container with -B. Check the path; if the container is running, stop it and start again to add the mount. " +
+            "Upstream start dedupes this run's -B by src/dst and writes it back to the container config, so storage mounts removed or disabled later may still remain there.' " +
             ">&2; exit 125; }; " +
             commandLine
         val wrapped = if (pty) wrapInPty(body) else body
@@ -248,13 +248,13 @@ class DroidspacesCommandBuilder private constructor(
         mounts.filter { it.enabled }.forEach { binding ->
             val error = StorageMountBinding.validationError(binding)
             if (error != null) {
-                logWarning("存储挂载绑定不合法，已跳过：${binding.hostPath}（$error）")
+                logWarning("Invalid storage mount binding, skipped: ${binding.hostPath} ($error)")
                 return@forEach
             }
             val guest = StorageMountBinding.normalizeGuestPath(binding.guestPath) ?: return@forEach
             val host = File(binding.hostPath)
             if (!host.isDirectory || !host.canRead()) {
-                logWarning("宿主挂载目录不可访问，已跳过：${binding.hostPath}")
+                logWarning("Host mount directory is inaccessible, skipped: ${binding.hostPath}")
                 return@forEach
             }
             binds += "${host.absolutePath}:$guest"
@@ -288,8 +288,8 @@ class DroidspacesCommandBuilder private constructor(
             // CLI 可用性前置检查：同时覆盖绝对路径与 PATH 中的命令名两种装配方式。
             // 缺失时给出可诊断的报错，而不是让后续 run 报一个看不出原因的失败。
             append("if [ ! -x \"\$BIN\" ] && ! command -v \"\$BIN\" >/dev/null 2>&1; then ")
-            append("echo \"[taixu] 未找到可执行的 Droidspaces CLI：\$BIN。")
-            append("请先安装 Droidspaces，或在设置中切回 PRoot 后端。\" >&2; exit 127; fi; ")
+            append("echo \"[taixu] No executable Droidspaces CLI found: \$BIN. ")
+            append("Please install Droidspaces first, or switch back to the PRoot backend in Settings.\" >&2; exit 127; fi; ")
             // 运行态判定用 `pid` 子命令的**退出码**，不做任何文本解析：
             // 运行中 → 打印 PID 并 exit 0；未运行 → 打印 NONE 并 exit 1（main.c:1208-1218）。
             // 这替换了此前 `show | grep -Eq` 的实现——宿主侧执行环境是 Android 的
@@ -311,8 +311,8 @@ class DroidspacesCommandBuilder private constructor(
             // start 会打印 banner 与进度，属于人类可读输出，必须留在 stderr/丢弃，
             // 否则会污染非交互命令的 stdout。失败原因走 ds_error（stderr）原样透出。
             append(" >/dev/null; then ")
-            append("echo \"[taixu] Droidspaces 容器 \$NAME 启动失败（上方为 droidspaces 原始报错）。")
-            append("请确认已授予 root、rootfs 可用且内核支持容器。\" >&2; exit 125; fi; ")
+            append("echo \"[taixu] Droidspaces container \$NAME failed to start (raw droidspaces error above). ")
+            append("Make sure root is granted, the rootfs is usable and the kernel supports containers.\" >&2; exit 125; fi; ")
         }
     }
 

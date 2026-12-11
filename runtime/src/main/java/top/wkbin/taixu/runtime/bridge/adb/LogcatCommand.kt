@@ -27,7 +27,7 @@ object LogcatCommand {
 
         // pidof 缺失时不能静默退化成全量日志：明确回 exit 3，让上层按"目标未运行"处理。
         return "pid=\$(/system/bin/pidof ${ShellQuote.of(request.packageName)} | /system/bin/cut -d' ' -f1); " +
-            "if [ -z \"\$pid\" ]; then echo '目标应用未运行：${request.packageName}'; exit 3; fi; " +
+            "if [ -z \"\$pid\" ]; then echo 'Target app is not running: ${request.packageName}'; exit 3; fi; " +
             "$logcat --pid=\"\$pid\" $tagArgs"
     }
 

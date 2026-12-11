@@ -33,7 +33,7 @@ interface LinuxRuntime {
     suspend fun importDistro(request: RuntimeInstallRequest, archive: File): AppResult<Unit> =
         AppResult.Failure(AppError(
             ErrorCode.INSTALLATION_FAILED,
-            "当前运行时不支持导入 RootFS",
+            "The current Runtime does not support importing a RootFS",
         ))
     suspend fun uninstallDistro(distroId: String): AppResult<Unit>
     /** Remove the active distro and its installed tools while preserving /workspace. */
@@ -50,7 +50,7 @@ interface LinuxRuntime {
     suspend fun buildInteractiveLaunch(
         config: SessionConfig = SessionConfig(),
         distroId: String? = null,
-    ): InteractiveLaunchSpec = error("当前运行时不支持交互式终端启动规格")
+    ): InteractiveLaunchSpec = error("The current Runtime does not support interactive Terminal launch specs")
 
     suspend fun startBackground(
         id: String,
@@ -78,7 +78,7 @@ interface LinuxRuntime {
     suspend fun shutdown()
     /** Execute file cleanup only while runtime launches and installation are excluded. */
     suspend fun withStorageCleanup(block: suspend () -> Unit) {
-        error("当前运行时不支持安全存储清理")
+        error("The current Runtime does not support secure storage cleanup")
     }
     fun rootfsPath(distroId: String? = null): File
     fun rootfsVersion(distroId: String? = null): String? = null

@@ -58,9 +58,9 @@ class ReminderLedger(
     ): ReminderEntry {
         ensureLoadedLocked()
         val cleanText = text.trim().replace(Regex("\\s+"), " ").take(240)
-        require(cleanText.isNotEmpty()) { "提醒内容不能为空" }
+        require(cleanText.isNotEmpty()) { "Reminder content must not be empty" }
         val activeCount = entries.values.count { it.state == ReminderState.SCHEDULED }
-        require(activeCount < maxActive) { "活跃提醒已达上限（$maxActive 条），请先取消不需要的提醒" }
+        require(activeCount < maxActive) { "Active reminders reached the limit ($maxActive); cancel reminders you don't need first" }
 
         val entry = ReminderEntry(
             id = UUID.randomUUID().toString().replace("-", "").take(12),
@@ -169,7 +169,7 @@ class ReminderLedger(
 
     private fun persistLocked() {
         val parent = storageFile.parentFile ?: return
-        check(parent.exists() || parent.mkdirs()) { "无法创建提醒账本目录" }
+        check(parent.exists() || parent.mkdirs()) { "Unable to create reminder ledger directory" }
         val tmp = File(parent, "${storageFile.name}.tmp")
         tmp.writeText(json.encodeToString(ReminderLedgerSnapshot(entries = entries.values.toList())), Charsets.UTF_8)
         Files.move(tmp.toPath(), storageFile.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)

@@ -21,8 +21,8 @@ data class OciRegistryCredentials(
     val registry: String = DEFAULT_REGISTRY,
 ) {
     init {
-        require(username.isNotBlank() && ':' !in username) { "用户名不能为空且不能包含 ':'" }
-        require(password.isNotEmpty()) { "密码或访问令牌不能为空" }
+        require(username.isNotBlank() && ':' !in username) { "Username cannot be empty or contain ':'" }
+        require(password.isNotEmpty()) { "Password or access token cannot be empty" }
     }
 
     val normalizedRegistry: String
@@ -151,7 +151,7 @@ internal class OciRegistryAuth(
                                 retryPolicy.parseRetryAfterSeconds(response.headers),
                             )
                         }
-                        error("Registry /v2/ 探测失败 HTTP $code: $url")
+                        error("Registry /v2/ probe failed HTTP $code: $url")
                     }
                     val delayMs = retryPolicy.retryDelayMillis(code, response.headers)
                     response.close()
@@ -205,7 +205,7 @@ internal class OciRegistryAuth(
             val code = response.code
             if (code in rejectedCodes) {
                 throw OciRegistryAuthException(
-                    "Registry '$registryHost' 拒绝了提供的凭据（HTTP $code），请检查用户名、密码或访问令牌。",
+                    "Registry '$registryHost' rejected the provided credentials (HTTP $code), please check the username, password or access token.",
                     code,
                 )
             }
@@ -215,7 +215,7 @@ internal class OciRegistryAuth(
                     retryPolicy.parseRetryAfterSeconds(response.headers),
                 )
             }
-            error("凭据预检失败 HTTP $code: $url")
+            error("Credential precheck failed HTTP $code: $url")
         }
     }
 
@@ -246,9 +246,9 @@ internal class OciRegistryAuth(
     }
 
     private fun validateRealmUrl(realm: String, allowInsecureHttp: Boolean) {
-        val parsed = realm.toHttpUrlOrNull() ?: throw IllegalStateException("无效的 Bearer realm URL: $realm")
+        val parsed = realm.toHttpUrlOrNull() ?: throw IllegalStateException("Invalid Bearer realm URL: $realm")
         check(parsed.isHttps || allowInsecureHttp) {
-            "安全策略拒绝向明文 HTTP 鉴权端点发送凭据：$realm"
+            "Security policy refuses to send credentials to a plaintext HTTP auth endpoint: $realm"
         }
     }
 

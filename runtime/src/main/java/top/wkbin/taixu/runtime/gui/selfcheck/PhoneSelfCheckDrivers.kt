@@ -108,10 +108,10 @@ private class MainScreenSelfCheckDriver(
         val priv = privilegeManager.state.value
         val shellReady = priv.shizukuAvailable || priv.rootAvailable
         return when {
-            a11yReady && shellReady -> StageStatus.PASS to "无障碍服务与特权 Shell 均已就绪"
-            a11yReady -> StageStatus.WARN to "无障碍已启用（特权 Shell 未激活，若主屏截屏失败请开启 Shizuku/Root）"
-            shellReady -> StageStatus.WARN to "特权 Shell 已就绪，无障碍服务未连接（将尝试 uiautomator / input 降级通路）"
-            else -> StageStatus.FAIL to "无障碍服务与 Shizuku/Root 均未启用，无法操控主屏"
+            a11yReady && shellReady -> StageStatus.PASS to "Accessibility service and privileged Shell are both ready"
+            a11yReady -> StageStatus.WARN to "Accessibility enabled (privileged Shell not active; if main screen screenshots fail, enable Shizuku/Root)"
+            shellReady -> StageStatus.WARN to "Privileged Shell ready, accessibility service not connected (will try uiautomator / input fallback paths)"
+            else -> StageStatus.FAIL to "Neither accessibility service nor Shizuku/Root is enabled; cannot control the main screen"
         }
     }
 
@@ -123,7 +123,7 @@ private class MainScreenSelfCheckDriver(
                 putExtra(PhoneSelfCheckContract.EXTRA_FULL_MODE, fullMode)
             }
             context.startActivity(intent)
-            "主屏靶场启动指令已发出"
+            "Main screen test target launch command sent"
         }
     }
 
@@ -132,7 +132,7 @@ private class MainScreenSelfCheckDriver(
         val file = File(dir, "main-${UUID.randomUUID()}.png")
         try {
             val res = captureHostScreenshot(file.absolutePath) { cmd -> privilegeManager.executeShellCommand(cmd) }
-            if (res.isFailure) return@withContext Result.failure(res.exceptionOrNull() ?: IllegalStateException("主屏截屏失败"))
+            if (res.isFailure) return@withContext Result.failure(res.exceptionOrNull() ?: IllegalStateException("Main screen screenshot failed"))
             Result.success(file.readBytes())
         } finally {
             file.delete()
@@ -174,10 +174,10 @@ private class VirtualDisplaySelfCheckDriver(
             ?: coordinator.ensureVirtualDisplay(SELFCHECK_SESSION_ID)
         return if (displayId != null) {
             createdSession = true
-            StageStatus.PASS to "分身虚拟屏已就绪（displayId=$displayId）"
+            StageStatus.PASS to "Clone virtual display ready (displayId=$displayId)"
         } else {
             val detail = coordinator.creationFailure(SELFCHECK_SESSION_ID).ifBlank {
-                "请先开启虚拟屏开关并确认 Shizuku/Root 可用"
+                "Please enable the virtual display toggle first and confirm Shizuku/Root is available"
             }
             StageStatus.FAIL to detail
         }
@@ -185,7 +185,7 @@ private class VirtualDisplaySelfCheckDriver(
 
     override suspend fun launchTarget(runId: String, fullMode: Boolean): Result<String> {
         val displayId = coordinator.getDisplayId(SELFCHECK_SESSION_ID)
-            ?: return Result.failure(IllegalStateException("分身虚拟屏会话未创建"))
+            ?: return Result.failure(IllegalStateException("Clone virtual display session not created"))
         val component = "${context.packageName}/${PhoneSelfCheckContract.TARGET_ACTIVITY_CLASS}"
         val cmd = buildString {
             append("am start --display ").append(displayId)
@@ -196,7 +196,7 @@ private class VirtualDisplaySelfCheckDriver(
             append(' ').append(fullMode)
         }
         val shellRes = privilegeManager.executeShellCommand(cmd)
-        if (shellRes.success) return Result.success("已在虚拟屏 display=$displayId 启动靶场")
+        if (shellRes.success) return Result.success("Test target launched on virtual display display=$displayId")
 
         return withContext(Dispatchers.Main) {
             runCatching {
@@ -211,20 +211,20 @@ private class VirtualDisplaySelfCheckDriver(
                 } else {
                     context.startActivity(intent)
                 }
-                "已在虚拟屏 display=$displayId 回退启动靶场"
+                "Test target launched via fallback on virtual display display=$displayId"
             }
         }
     }
 
     override suspend fun captureScreenshotPng(): Result<ByteArray> {
         val bytes = coordinator.requestScreenshot(SELFCHECK_SESSION_ID)
-            ?: return Result.failure(IllegalStateException("虚拟屏截图返回为空"))
+            ?: return Result.failure(IllegalStateException("Virtual display screenshot returned empty"))
         return Result.success(bytes)
     }
 
     override suspend fun observeTree(): Result<ScreenObservation> {
         val obs = coordinator.observeDisplayTree(SELFCHECK_SESSION_ID, onlyInteractive = false)
-            ?: return Result.failure(IllegalStateException("虚拟屏未能读取到控件树"))
+            ?: return Result.failure(IllegalStateException("Could not read the view tree on the virtual display"))
         return Result.success(obs)
     }
 

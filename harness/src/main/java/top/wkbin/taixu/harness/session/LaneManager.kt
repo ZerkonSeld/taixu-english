@@ -92,18 +92,18 @@ class LaneManager(
             val roleName = namedLane?.name.orEmpty()
                 .removePrefix(SUBAGENT_PREFIX)
                 .substringBefore(':')
-                .ifBlank { "子智能体" }
+                .ifBlank { "sub-agent" }
             val displayName = when (kind) {
-                ConversationBranchKind.MAIN -> "主线"
+                ConversationBranchKind.MAIN -> "Main"
                 ConversationBranchKind.BRANCH -> namedLane?.name.orEmpty()
                     .removePrefix(BRANCH_PREFIX)
-                    .substringAfter(':', "分支 ${index + 1}")
+                    .substringAfter(':', "Branch ${index + 1}")
                     .replace('-', ' ')
                 ConversationBranchKind.SUBAGENT -> {
                     val taskName = anchor?.second?.text?.let(::subagentTaskTitle)
                     if (taskName.isNullOrBlank()) roleName else "$taskName · $roleName"
                 }
-                ConversationBranchKind.HISTORY -> "历史分支 ${index + 1}"
+                ConversationBranchKind.HISTORY -> "History branch ${index + 1}"
             }
             val preview = BranchHeaderTree.findPreview(scopedPathHeaders, kind, ::decodeById)
             val toolCallCount = scopedPathHeaders.count { it.customType == "tool_call" }
@@ -170,7 +170,7 @@ internal fun branchPreviewText(text: String, maxLength: Int = 240): String {
         val prefixEnd = minOf(mediaStart, cursor + (maxLength - out.length))
         out.append(text, cursor, prefixEnd)
         if (out.isNotEmpty() && !out.last().isWhitespace()) out.append(' ')
-        out.append("[图片]")
+        out.append("[Image]")
 
         val markdownEnd = text.indexOf(')', dataStart).takeIf { it >= 0 }
         val htmlEnd = text.indexOfAny(charArrayOf('"', '\'', '>', ' ', '\n', '\r', '\t'), dataStart)
@@ -181,7 +181,7 @@ internal fun branchPreviewText(text: String, maxLength: Int = 240): String {
         .replace(Regex("\\s+"), " ")
         .trim()
         .take(maxLength)
-        .ifBlank { "[图片]" }
+        .ifBlank { "[Image]" }
 }
 
 internal fun subagentTaskTitle(prompt: String): String? = prompt.lineSequence()

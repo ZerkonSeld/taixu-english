@@ -103,7 +103,7 @@ class LinuxRuntimeImpl(
                     "opensuse" -> "zypper"
                     else -> "apt"
                 },
-                statusText = if (id.equals(active, ignoreCase = true)) "当前主系统" else "已就绪",
+                statusText = if (id.equals(active, ignoreCase = true)) "Current main system" else "Ready",
             )
         }
         _installedDistros.value = list
@@ -113,7 +113,7 @@ class LinuxRuntimeImpl(
         val safeId = distroId.lowercase().trim()
         if (!pathManager.isDistroInstalled(safeId)) {
             return@withLock AppResult.Failure(
-                AppError(ErrorCode.RUNTIME_NOT_INITIALIZED, "系统未安装或文件不完整：$safeId"),
+                AppError(ErrorCode.RUNTIME_NOT_INITIALIZED, "System not installed or files incomplete: $safeId"),
             )
         }
         pathManager.ensureDistroDirectories(safeId)
@@ -152,15 +152,15 @@ class LinuxRuntimeImpl(
     ): AppResult<Unit> = initializeMutex.withLock {
         withContext(Dispatchers.IO) {
             try {
-                updateInitializing("校验设备环境", 0.05f)
+                updateInitializing("Verifying device environment", 0.05f)
                 val architecture = detectArchitecture()
                 if (architecture != CpuArch.ARM64) {
-                    val error = AppError(ErrorCode.UNSUPPORTED_ARCHITECTURE, "手动导入仅支持 ARM64 RootFS")
+                    val error = AppError(ErrorCode.UNSUPPORTED_ARCHITECTURE, "Manual import only supports ARM64 RootFS")
                     failInitialization(error)
                     return@withContext AppResult.Failure(error)
                 }
                 checkStorage()
-                updateInitializing("导入 Linux RootFS", 0.2f, archive.name)
+                updateInitializing("Importing Linux RootFS", 0.2f, archive.name)
                 pathManager.ensureDirectories()
                 val prootResult = prootInstaller.install()
                 prootResult.errorOrNull()?.let { error ->
@@ -173,14 +173,14 @@ class LinuxRuntimeImpl(
                     failInitialization(error)
                     return@withContext AppResult.Failure(error)
                 }
-                updateInitializing("配置 Linux 系统", 0.65f)
+                updateInitializing("Configure Linux system", 0.65f)
                 distroConfigurator.configureRootfs(distroId)
                 distroConfigurator.configureDns(distroId)
                 distroConfigurator.configureEnvironment(distroId)
                 createWorkspace()
                 val health = healthChecker.check()
                 if (!health.isHealthy) {
-                    val error = AppError(ErrorCode.INSTALLATION_FAILED, "导入后的 Linux 环境健康检查失败：${health.detail.orEmpty()}")
+                    val error = AppError(ErrorCode.INSTALLATION_FAILED, "Health check of the imported Linux environment failed: ${health.detail.orEmpty()}")
                     failInitialization(error)
                     return@withContext AppResult.Failure(error)
                 }
@@ -194,8 +194,8 @@ class LinuxRuntimeImpl(
                 _state.value = RuntimeState.NotInitialized
                 throw cancellation
             } catch (throwable: Throwable) {
-                failInitialization(AppError(ErrorCode.INSTALLATION_FAILED, throwable.message ?: "导入失败", throwable))
-                AppResult.Failure(AppError(ErrorCode.INSTALLATION_FAILED, throwable.message ?: "导入失败", throwable))
+                failInitialization(AppError(ErrorCode.INSTALLATION_FAILED, throwable.message ?: "Import failed", throwable))
+                AppResult.Failure(AppError(ErrorCode.INSTALLATION_FAILED, throwable.message ?: "Import failed", throwable))
             }
         }
     }
@@ -205,7 +205,7 @@ class LinuxRuntimeImpl(
             val safeId = distroId.lowercase().trim()
             val installed = pathManager.listInstalledDistroIds()
             if (installed.size <= 1) {
-                return@withRuntimeMaintenance AppResult.Failure(AppError(ErrorCode.INSTALLATION_FAILED, "不能卸载唯一的 Linux 系统，请先安装其他系统后再卸载"))
+                return@withRuntimeMaintenance AppResult.Failure(AppError(ErrorCode.INSTALLATION_FAILED, "Cannot uninstall the only Linux system; install another system first"))
             }
             closeRuntimeProcesses(safeId)
             sandboxCredentials.revoke(safeId)
@@ -258,14 +258,14 @@ class LinuxRuntimeImpl(
                     val error = result.errorOrNull()
                     if (wasActive) {
                         _state.value = RuntimeState.Error(
-                            error?.cause ?: IllegalStateException(error?.message ?: "Linux 环境重置失败"),
+                            error?.cause ?: IllegalStateException(error?.message ?: "Linux environment reset failed"),
                         )
                     }
-                    AppResult.Failure(error ?: AppError(ErrorCode.INSTALLATION_FAILED, "重置 Linux 环境失败"))
+                    AppResult.Failure(error ?: AppError(ErrorCode.INSTALLATION_FAILED, "Failed to reset Linux environment"))
                 }
             } catch (throwable: Throwable) {
                 logger.e("Failed to reset sandbox distro $safeId", throwable)
-                AppResult.Failure(AppError(ErrorCode.IO, "重置 Linux 环境失败：${throwable.message}", throwable))
+                AppResult.Failure(AppError(ErrorCode.IO, "Failed to reset Linux environment: ${throwable.message}", throwable))
             }
         }
     }
@@ -295,7 +295,7 @@ class LinuxRuntimeImpl(
                 pathManager.ensureDirectories()
                 pathManager.cleanupStalePtyMarkers(request.distributionId)
 
-                updateInitializing("校验运行引擎", 0.15f, "校验 PRoot 主程序、外置 loader 与 ARM64 架构")
+                updateInitializing("Verifying runtime engine", 0.15f, "Verifying PRoot main binary, external loader and ARM64 architecture")
                 val prootResult = prootInstaller.install()
                 val prootError = prootResult.errorOrNull()
                 if (prootError != null) {
@@ -304,11 +304,11 @@ class LinuxRuntimeImpl(
                 }
                 val distroId = request.distributionId.lowercase().trim()
                 val distribution = DistributionCatalog.require(distroId)
-                updateInitializing("准备 ${distribution.displayName}", 0.2f, "正在获取 Linux RootFS 镜像")
+                updateInitializing("Preparing ${distribution.displayName}", 0.2f, "Fetching Linux RootFS image")
                 val rootfsResult = bundledRootfsProvisioner.install(
                     distribution, request.registryRoute,
                     onStage = { updateInitializing(it, 0.2f) },
-                ) { progress -> updateDownloadProgress("下载 ${distribution.displayName}", 0.2f, 0.55f, progress) }
+                ) { progress -> updateDownloadProgress("Downloading ${distribution.displayName}", 0.2f, 0.55f, progress) }
                 rootfsResult.errorOrNull()?.let { error ->
                     failInitialization(error)
                     return@withContext AppResult.Failure(error)
@@ -374,7 +374,7 @@ class LinuxRuntimeImpl(
             return@withContext false
         }
         if (!pathManager.isProotInstalled()) {
-            val message = "已安装的 Linux 环境无法恢复：PRoot 运行组件不完整（APK 内 native 库缺失或不可读）"
+            val message = "The installed Linux environment cannot be recovered: PRoot runtime components are incomplete (native libraries in the APK are missing or unreadable)"
             logger.e("Restore failed: $message")
             _state.value = RuntimeState.Error(IllegalStateException(message))
             return@withContext false
@@ -398,7 +398,7 @@ class LinuxRuntimeImpl(
             return@withContext false
         }
         if (!health.isHealthy) {
-            val message = "已安装的 Linux 环境健康检查未通过：${health.detail.orEmpty()}"
+            val message = "The installed Linux environment failed its health check: ${health.detail.orEmpty()}"
             logger.e("Restore failed: $message")
             recoveryCoordinator?.recordStage("failed")
             _state.value = RuntimeState.Error(IllegalStateException(message))
@@ -422,18 +422,18 @@ class LinuxRuntimeImpl(
         withRuntimeMaintenance {
             if (_state.value !is RuntimeState.Ready) {
                 return@withRuntimeMaintenance AppResult.Failure(
-                    AppError(ErrorCode.INSTALLATION_FAILED, "只有已就绪的 Linux Runtime 才能更新"),
+                    AppError(ErrorCode.INSTALLATION_FAILED, "Only a ready Linux Runtime can be updated"),
                 )
             }
             try {
                 val targetDistro = distroId?.lowercase()?.trim() ?: _activeDistroId.value
                 closeRuntimeProcesses(targetDistro)
-                updateInitializing("更新 RootFS", 0.05f, "保留 /root 和 /opt/taixu 用户数据")
+                updateInitializing("Update RootFS", 0.05f, "Keeping /root and /opt/taixu user data")
                 val distribution = DistributionCatalog.require(targetDistro)
                 val result = rootfsInstaller.updateOci(
                     distribution,
                     RegistryRoute.AUTO,
-                ) { progress -> updateDownloadProgress("更新 ${distribution.displayName}", 0.1f, 0.65f, progress) }
+                ) { progress -> updateDownloadProgress("Updating ${distribution.displayName}", 0.1f, 0.65f, progress) }
                 result.errorOrNull()?.let { error ->
                     _state.value = RuntimeState.Error(error.cause ?: IllegalStateException(error.message))
                     return@withRuntimeMaintenance AppResult.Failure(error)
@@ -448,9 +448,9 @@ class LinuxRuntimeImpl(
                 if (!health.isHealthy) {
                     rootfsInstaller.rollbackPendingUpdate(targetDistro)
                     recoveryCoordinator?.recordStage("recovering")
-                    _state.value = RuntimeState.Error(IllegalStateException("更新后健康检查失败：${health.detail.orEmpty()}"))
+                    _state.value = RuntimeState.Error(IllegalStateException("Health check after update failed: ${health.detail.orEmpty()}"))
                     return@withRuntimeMaintenance AppResult.Failure(
-                        AppError(ErrorCode.INSTALLATION_FAILED, "RootFS 更新后的健康检查失败，已恢复旧版本"),
+                        AppError(ErrorCode.INSTALLATION_FAILED, "Health check after RootFS update failed; the old version was restored"),
                     )
                 }
                 rootfsInstaller.finalizePendingUpdate(targetDistro)
@@ -462,7 +462,7 @@ class LinuxRuntimeImpl(
                 val targetDistro = distroId?.lowercase()?.trim() ?: _activeDistroId.value
                 rootfsInstaller.rollbackPendingUpdate(targetDistro)
                 recoveryCoordinator?.recordStage("recovering")
-                _state.value = RuntimeState.Error(IllegalStateException("RootFS 更新已取消，旧版本已恢复"))
+                _state.value = RuntimeState.Error(IllegalStateException("RootFS update cancelled; the old version was restored"))
                 throw cancellation
             } catch (throwable: Throwable) {
                 val targetDistro = distroId?.lowercase()?.trim() ?: _activeDistroId.value
@@ -471,7 +471,7 @@ class LinuxRuntimeImpl(
                 recoveryCoordinator?.recordStage("recovering")
                 logger.e("Linux runtime update failed", throwable)
                 _state.value = RuntimeState.Error(throwable)
-                AppResult.Failure(AppError(ErrorCode.INSTALLATION_FAILED, throwable.message ?: "RootFS 更新失败", throwable))
+                AppResult.Failure(AppError(ErrorCode.INSTALLATION_FAILED, throwable.message ?: "RootFS update failed", throwable))
             }
         }
     }
@@ -480,7 +480,7 @@ class LinuxRuntimeImpl(
         withContext(Dispatchers.IO) {
             if (_state.value !is RuntimeState.Ready) {
                 return@withContext AppResult.Failure(
-                    AppError(ErrorCode.INSTALLATION_FAILED, "只有已就绪的 Linux Runtime 才能检查更新"),
+                    AppError(ErrorCode.INSTALLATION_FAILED, "Only a ready Linux Runtime can check for updates"),
                 )
             }
             val targetDistro = distroId?.lowercase()?.trim() ?: _activeDistroId.value
@@ -489,7 +489,7 @@ class LinuxRuntimeImpl(
                 onSuccess = { AppResult.Success(it) },
                 onFailure = {
                     logger.e("Linux runtime RootFS update check failed", it)
-                    AppResult.Failure(AppError(ErrorCode.NETWORK, "RootFS 更新检查失败：${it.message}", it))
+                    AppResult.Failure(AppError(ErrorCode.NETWORK, "RootFS update check failed: ${it.message}", it))
                 },
             )
         }
@@ -530,11 +530,11 @@ class LinuxRuntimeImpl(
             return ExecutionLayout(pathManager.rootfsDir(distroId), null, pathManager.taixuRootDir(distroId))
         }
         check(settingsDataStore.qemuCompatibilityEnabled.first()) {
-            "QEMU 兼容模式未开启，请先在设置中打开兼容开关"
+            "QEMU compatibility mode is off; turn on the compatibility switch in Settings first"
         }
         val taixuRoot = pathManager.taixuRootDir(distroId)
         check(QemuCompatibilityLayout.isReady(taixuRoot)) {
-            "QEMU 兼容环境未就绪，请先安装并验证 qemu-x86-64-compat 插件"
+            "QEMU compatibility environment not ready; install and verify the qemu-x86-64-compat Plugin first"
         }
         return ExecutionLayout(
             rootfsDir = QemuCompatibilityLayout.guestRootfs(taixuRoot),
@@ -621,13 +621,13 @@ class LinuxRuntimeImpl(
                 hostGroupIds = hostSupplementaryGroupIds(),
             )
         }.onFailure {
-            logger.w("同步宿主补充组到 /etc/group 失败，登录时可能出现 groups 警告", it)
+            logger.w("Failed to sync Host supplementary groups to /etc/group; a groups warning may appear at login", it)
         }
         if (effectiveConfig.showBanner) {
             runCatching {
                 File(pathManager.taixuRootDir(safeDistro), "motd").writeText(terminalBanner())
             }.onFailure {
-                logger.w("写入终端横幅失败，本次会话将无横幅", it)
+                logger.w("Failed to write Terminal banner; this Session will have no banner", it)
             }
         }
         // 会话在其整个生命周期内固定使用同一个后端：只解析一次，主/回退命令共用。
@@ -746,13 +746,13 @@ class LinuxRuntimeImpl(
         withContext(Dispatchers.IO) { storageActivities.cleanup(block) }
 
     override suspend fun withStorageCleanup(block: suspend () -> Unit) {
-        check(initializeMutex.tryLock()) { "正在安装、更新或管理环境，请完成后再清理" }
+        check(initializeMutex.tryLock()) { "Installing, updating or managing the environment; clean up after it finishes" }
         try {
             storageActivities.cleanup {
                 check(!interactiveSessions.hasSessions() && processRegistry.list().isEmpty() && !shellExecutor.hasPending()) {
-                    "请先关闭终端并停止后台服务，再清理存储"
+                    "Close the Terminal and stop background services before cleaning storage"
                 }
-                check(_state.value !is RuntimeState.Initializing) { "环境正在初始化，请稍后再清理" }
+                check(_state.value !is RuntimeState.Initializing) { "Environment is initializing; please clean up later" }
                 block()
             }
         } finally {

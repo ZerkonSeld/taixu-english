@@ -50,12 +50,12 @@ class WorkflowGuiPilot(
             return NodeExecutionOutput(
                 status = NodeRunStatus.FAILED,
                 exitCode = 13,
-                error = "GUI 试飞需要 Shizuku 或 Root 已授权",
+                error = "GUI test flight requires Shizuku or Root authorization",
             )
         }
         val trimmedGoal = goal.trim()
         if (trimmedGoal.isBlank()) {
-            return NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 2, error = "GUI_GOAL 为空")
+            return NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 2, error = "GUI_GOAL is empty")
         }
 
         val log = StringBuilder()
@@ -64,11 +64,11 @@ class WorkflowGuiPilot(
             Log.i(TAG, line)
         }
 
-        appendLog("目标：$trimmedGoal")
+        appendLog("Goal: $trimmedGoal")
         if (!targetPackage.isNullOrBlank()) {
-            onProgress("打开 $targetPackage")
+            onProgress("Open $targetPackage")
             gui.launchApp(targetPackage).onFailure {
-                appendLog("启动失败：${it.message}")
+                appendLog("Launch failed: ${it.message}")
             }.onSuccess {
                 appendLog(it)
             }
@@ -78,7 +78,7 @@ class WorkflowGuiPilot(
 
         val model = providerClient.resolveConfigured(modelId, modelVariant)
             .copy(pureChatMode = true, dynamicMcpTools = emptyList())
-        appendLog("模型：${model.name} / ${model.model}（纯决策 JSON，不走工具协议）")
+        appendLog("Model: ${model.name} / ${model.model} (pure decision JSON, no tool protocol)")
 
         var doneReason: String? = null
         var failedReason: String? = null
@@ -89,20 +89,20 @@ class WorkflowGuiPilot(
         for (step in 1..maxSteps.coerceIn(1, 40)) {
             coroutineContext.ensureActive()
             if (hud.isStopRequested()) {
-                throw CancellationException("用户停止 GUI 试飞")
+                throw CancellationException("User stopped GUI test flight")
             }
             steps = step
-            onProgress("第 $step 步：感知屏幕…")
-            hud.thinking("第 $step 步：感知屏幕…")
+            onProgress("Step $step: perceiving screen…")
+            hud.thinking("Step $step: perceiving screen…")
             val observation = gui.observeScreen(onlyInteractive = true).getOrElse { err ->
-                appendLog("感知失败：${err.message}")
-                failedReason = "screen_observe 失败：${err.message}"
+                appendLog("Perception failed: ${err.message}")
+                failedReason = "screen_observe failed: ${err.message}"
                 break
             }
             val obsRev = gui.uiCoordinateRevision()
-            appendLog("前台=${observation.packageName} 节点=${observation.nodes.size}")
-            onProgress("第 $step 步：请模型决策…")
-            hud.thinking("第 $step 步：模型决策中…", "节点 ${observation.nodes.size} 个")
+            appendLog("Foreground=${observation.packageName} nodes=${observation.nodes.size}")
+            onProgress("Step $step: requesting model decision…")
+            hud.thinking("Step $step: model deciding…", "${observation.nodes.size} nodes")
 
             val decisionText = runCatching {
                 providerClient.chat(
@@ -118,50 +118,50 @@ class WorkflowGuiPilot(
                 ).content.orEmpty()
             }.getOrElse { err ->
                 if (err is kotlinx.coroutines.CancellationException) throw err
-                appendLog("模型调用失败：${err.message}")
-                failedReason = "模型调用失败：${err.message}"
+                appendLog("Model call failed: ${err.message}")
+                failedReason = "Model call failed: ${err.message}"
                 break
             }
 
             if (hud.isStopRequested()) {
-                throw CancellationException("用户停止 GUI 试飞")
+                throw CancellationException("User stopped GUI test flight")
             }
 
             val action = parseAction(decisionText)
             if (action == null) {
-                appendLog("无法解析决策：${decisionText.take(400)}")
-                onProgress("第 $step 步：决策解析失败，重试")
-                hud.thinking("第 $step 步：决策解析失败，重试")
+                appendLog("Unable to parse decision: ${decisionText.take(400)}")
+                onProgress("Step $step: decision parsing failed, retrying")
+                hud.thinking("Step $step: decision parsing failed, retrying")
                 delay(600)
                 continue
             }
 
             val kind = action.string("action")?.lowercase().orEmpty()
             val reason = action.string("reason").orEmpty()
-            appendLog("决策=$kind reason=$reason")
-            onProgress("第 $step 步：执行 $kind")
-            hud.thinking("第 $step 步：执行 $kind", reason)
+            appendLog("Decision=$kind reason=$reason")
+            onProgress("Step $step: executing $kind")
+            hud.thinking("Step $step: executing $kind", reason)
 
             when (kind) {
                 "done" -> {
-                    doneReason = reason.ifBlank { "模型宣布完成" }
+                    doneReason = reason.ifBlank { "Model declared done" }
                     break
                 }
                 "fail" -> {
-                    failedReason = reason.ifBlank { "模型宣布失败" }
+                    failedReason = reason.ifBlank { "Model declared failure" }
                     break
                 }
                 "click_text" -> {
                     val needle = action.string("text").orEmpty()
                     if (needle.isBlank()) {
-                        appendLog("click_text 缺 text")
+                        appendLog("click_text missing text")
                         continue
                     }
                     // 禁止把「待发送文案」当成屏幕按钮去点
                     if (needle.length >= 4 && trimmedGoal.contains(needle) &&
                         observation.nodes.none { it.text.contains(needle) || it.contentDesc.contains(needle) }
                     ) {
-                        appendLog("「$needle」不像屏幕控件（更像待发送文案），请改用 screen_input_text")
+                        appendLog("\"$needle\" does not look like a screen control (more like text to send); use screen_input_text instead")
                         continue
                     }
                     val hit = observation.nodes
@@ -176,32 +176,32 @@ class WorkflowGuiPilot(
                         )
                         .firstOrNull()
                     if (hit == null) {
-                        appendLog("未找到文案「$needle」")
+                        appendLog("Text \"$needle\" not found")
                         continue
                     }
                     // 聊天场景：标题栏「返回」容易把流程抖回去，除非目标就是返回
-                    if ((hit.text == "返回" || hit.contentDesc.contains("返回")) &&
-                        !trimmedGoal.contains("返回") &&
+                    if ((hit.text == "Back" || hit.contentDesc.contains("Back")) &&
+                        !trimmedGoal.contains("Back") &&
                         observation.nodes.any { it.editable || it.className.contains("EditText", true) }
                     ) {
-                        appendLog("忽略「返回」（当前已有输入框，应留在聊天页）")
+                        appendLog("Ignored \"Back\" (an input box is already present; should stay on the chat page)")
                         continue
                     }
                     HostGuiDispatchGuard.verifyAndClick(gui, hit, observation.packageName, obsRev).fold(
-                        onSuccess = { appendLog("$it ← 「$needle」") },
-                        onFailure = { appendLog("点击失败：${it.message}") },
+                        onSuccess = { appendLog("$it ← \"$needle\"") },
+                        onFailure = { appendLog("Tap failed: ${it.message}") },
                     )
                 }
                 "screen_click" -> {
                     val x = action.int("x")
                     val y = action.int("y")
                     if (x == null || y == null) {
-                        appendLog("screen_click 缺坐标")
+                        appendLog("screen_click missing coordinates")
                         continue
                     }
                     gui.click(x, y).fold(
                         onSuccess = { appendLog(it) },
-                        onFailure = { appendLog("点击失败：${it.message}") },
+                        onFailure = { appendLog("Tap failed: ${it.message}") },
                     )
                 }
                 "screen_swipe" -> {
@@ -210,36 +210,36 @@ class WorkflowGuiPilot(
                     val x2 = action.int("x2")
                     val y2 = action.int("y2")
                     if (listOf(x1, y1, x2, y2).any { it == null }) {
-                        appendLog("screen_swipe 缺坐标")
+                        appendLog("screen_swipe missing coordinates")
                         continue
                     }
                     gui.swipe(x1!!, y1!!, x2!!, y2!!, action.int("duration_ms")?.toLong() ?: 300L).fold(
                         onSuccess = { appendLog(it) },
-                        onFailure = { appendLog("滑动失败：${it.message}") },
+                        onFailure = { appendLog("Swipe failed: ${it.message}") },
                     )
                 }
                 "screen_input_text" -> {
                     val text = action.string("text").orEmpty()
                     if (text.isBlank()) {
-                        appendLog("screen_input_text 缺 text")
+                        appendLog("screen_input_text missing text")
                         continue
                     }
                     // 先点到可编辑框，再剪贴板粘贴（中文不能走 input text）
                     val editable = observation.nodes.firstOrNull { it.editable }
                         ?: observation.nodes.firstOrNull {
                             it.className.contains("EditText", ignoreCase = true) ||
-                                it.contentDesc.contains("输入", ignoreCase = true) ||
-                                it.text.contains("输入", ignoreCase = true)
+                                it.contentDesc.contains("Input", ignoreCase = true) ||
+                                it.text.contains("Input", ignoreCase = true)
                         }
                     if (editable != null) {
                         gui.click(editable.centerX, editable.centerY).onSuccess {
-                            appendLog("先聚焦输入框 center=(${editable.centerX},${editable.centerY})")
+                            appendLog("Focusing input box first center=(${editable.centerX},${editable.centerY})")
                         }
                         delay(250)
                     }
                     gui.inputText(text).fold(
                         onSuccess = { appendLog(it) },
-                        onFailure = { appendLog("输入失败：${it.message}") },
+                        onFailure = { appendLog("Input failed: ${it.message}") },
                     )
                 }
                 "screen_scroll" -> {
@@ -249,62 +249,62 @@ class WorkflowGuiPilot(
                         "left" -> ScrollDirection.LEFT
                         "right" -> ScrollDirection.RIGHT
                         else -> {
-                            appendLog("screen_scroll 缺合法 direction")
+                            appendLog("screen_scroll missing valid direction")
                             continue
                         }
                     }
                     gui.scroll(dir).fold(
                         onSuccess = { appendLog(it) },
-                        onFailure = { appendLog("滚动失败：${it.message}") },
+                        onFailure = { appendLog("Scroll failed: ${it.message}") },
                     )
                 }
                 "screen_double_click" -> {
                     val x = action.int("x")
                     val y = action.int("y")
                     if (x == null || y == null) {
-                        appendLog("screen_double_click 缺坐标")
+                        appendLog("screen_double_click missing coordinates")
                         continue
                     }
                     gui.doubleClick(x, y).fold(
                         onSuccess = { appendLog(it) },
-                        onFailure = { appendLog("双击失败：${it.message}") },
+                        onFailure = { appendLog("Double tap failed: ${it.message}") },
                     )
                 }
                 "screen_long_press" -> {
                     val x = action.int("x")
                     val y = action.int("y")
                     if (x == null || y == null) {
-                        appendLog("screen_long_press 缺坐标")
+                        appendLog("screen_long_press missing coordinates")
                         continue
                     }
                     gui.longPress(x, y, action.int("duration_ms")?.toLong() ?: 800L).fold(
                         onSuccess = { appendLog(it) },
-                        onFailure = { appendLog("长按失败：${it.message}") },
+                        onFailure = { appendLog("Long press failed: ${it.message}") },
                     )
                 }
                 "screen_key" -> {
                     val key = action.string("key").orEmpty()
                     if (key.isBlank()) {
-                        appendLog("screen_key 缺 key")
+                        appendLog("screen_key missing key")
                         continue
                     }
                     gui.sendKey(key).fold(
                         onSuccess = { appendLog(it) },
-                        onFailure = { appendLog("按键失败：${it.message}") },
+                        onFailure = { appendLog("Key press failed: ${it.message}") },
                     )
                 }
                 "app_launch" -> {
                     val pkg = action.string("package").orEmpty().ifBlank { targetPackage.orEmpty() }
                     if (pkg.isBlank()) {
-                        appendLog("app_launch 缺 package")
+                        appendLog("app_launch missing package")
                         continue
                     }
                     gui.launchApp(pkg).fold(
                         onSuccess = { appendLog(it) },
-                        onFailure = { appendLog("启动失败：${it.message}") },
+                        onFailure = { appendLog("Launch failed: ${it.message}") },
                     )
                 }
-                else -> appendLog("未知动作：$kind")
+                else -> appendLog("Unknown action: $kind")
             }
             // 不再固定等待：无障碍服务可用时按窗口变化事件判断界面是否已稳定，无服务则回退 900ms
             gui.awaitUiSettled()
@@ -318,14 +318,14 @@ class WorkflowGuiPilot(
         val stepBudget = maxSteps.coerceIn(1, 40)
         val exhausted = failedReason == null && doneReason == null && steps >= stepBudget
         val effectiveFailure = failedReason
-            ?: if (exhausted) "步数耗尽未达成目标（${stepBudget} 步内模型未宣布完成）" else null
+            ?: if (exhausted) "Step budget exhausted without reaching the goal (model did not declare done within ${stepBudget} steps)" else null
         val success = effectiveFailure == null
         val summary = buildString {
-            appendLine(if (doneReason != null) "✔ $doneReason" else if (effectiveFailure != null) "✘ $effectiveFailure" else "达到最大步数 $maxSteps")
+            appendLine(if (doneReason != null) "✔ $doneReason" else if (effectiveFailure != null) "✘ $effectiveFailure" else "Reached max steps $maxSteps")
             appendLine()
             append(log.toString().trimEnd())
         }
-        onProgress(if (success) "GUI 试飞结束" else "GUI 试飞未完成")
+        onProgress(if (success) "GUI test flight finished" else "GUI test flight not completed")
         return NodeExecutionOutput(
             status = if (success) NodeRunStatus.SUCCESS else NodeRunStatus.FAILED,
             exitCode = if (success) 0 else 1,
@@ -361,37 +361,37 @@ class WorkflowGuiPilot(
         step: Int,
         maxSteps: Int,
     ): String = buildString {
-        appendLine("## 目标")
+        appendLine("## Goal")
         appendLine(goal)
-        if (!targetPackage.isNullOrBlank()) appendLine("目标包名：$targetPackage")
-        appendLine("进度：第 $step / $maxSteps 步")
+        if (!targetPackage.isNullOrBlank()) appendLine("Target package: $targetPackage")
+        appendLine("Progress: step $step / $maxSteps")
         appendLine()
-        appendLine("## 当前屏幕")
+        appendLine("## Current Screen")
         append(observation.toAgentSummary(maxNodes = 60))
         appendLine()
-        appendLine("只输出一个 JSON 对象。发中文消息：先聚焦输入框，再 screen_input_text（系统会自动剪贴板粘贴）；然后 click_text「发送」。不要点「返回」来回抖。")
+        appendLine("Output only one JSON object. To send a message: focus the input box first, then screen_input_text (the system pastes via clipboard automatically); then click_text the Send button (use its exact on-screen text). Do not tap \"Back\" and bounce back and forth.")
     }
 
     private companion object {
         const val TAG = "TaiXu-GuiPilot"
         val SYSTEM_PROMPT = """
-你是 Android GUI 驾驶员。根据屏幕控件树推进用户目标。
-只输出一个 JSON 对象，字段：
+You are an Android GUI driver. Advance the user's goal based on the screen view tree.
+Output only one JSON object, with fields:
 - action: click_text | screen_click | screen_double_click | screen_long_press | screen_swipe | screen_scroll | screen_input_text | screen_key | app_launch | done | fail
-- text: click_text / screen_input_text 用
-- x,y / x1,y1,x2,y2,duration_ms: 坐标动作
-- direction: up|down|left|right（screen_scroll）
+- text: for click_text / screen_input_text
+- x,y / x1,y1,x2,y2,duration_ms: coordinate actions
+- direction: up|down|left|right (screen_scroll)
 - key: back|home|recents|enter|delete|paste
 - package: app_launch
-- reason: 简短中文说明
+- reason: short explanation
 
-规则：
-1. 优先 click_text，text 必须来自当前屏幕已有节点（群名/发送/搜索等），绝不要用待发送正文当 click_text。
-2. 输入任意中文或长文本：用 screen_input_text（底层剪贴板粘贴）。列表不够时用 screen_scroll。
-3. 进入聊天且已有输入框后：禁止点「返回」；应 screen_input_text → click_text「发送」。
-4. 禁止付款/红包/转账；若出现此类界面输出 {"action":"fail","reason":"..."}。
-5. 目标完成后 {"action":"done","reason":"..."}。
-6. 不要输出 Markdown 或其它文字。
+Rules:
+1. Prefer click_text; text must come from nodes on the current screen (group name/Send/Search, etc.), never use the message body to be sent as click_text.
+2. To type any non-ASCII or long text: use screen_input_text (pastes via clipboard underneath). Use screen_scroll when the list is not enough.
+3. Once in a chat with an input box present: do not tap "Back"; do screen_input_text → click_text the Send button.
+4. No payments/red packets/transfers; if such a screen appears output {"action":"fail","reason":"..."}.
+5. When the goal is done, output {"action":"done","reason":"..."}.
+6. Do not output Markdown or any other text.
         """.trimIndent()
     }
 }

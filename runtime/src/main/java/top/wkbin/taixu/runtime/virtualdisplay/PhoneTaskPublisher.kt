@@ -33,7 +33,7 @@ internal class PhoneTaskPublisher(
 
     fun paused(
         sessionId: String = VirtualDisplayCoordinator.DEFAULT_SESSION_ID,
-        step: String = "人工操作中 · 任务已暂停",
+        step: String = "Manual operation · task paused",
     ) {
         TwinPhonePresence.requestOpen()
         VirtualDisplayHud.setStep(step)
@@ -54,7 +54,7 @@ internal class PhoneTaskPublisher(
     /** 用户主动接管：暂停 agent 循环。 */
     fun takeOver(
         sessionId: String = VirtualDisplayCoordinator.DEFAULT_SESSION_ID,
-        step: String = "你正在操作 · 接管中",
+        step: String = "You are operating · taking over",
     ) {
         phoneTasks.pause(sessionId, manual = true)
         paused(sessionId, step)
@@ -91,12 +91,12 @@ internal class PhoneTaskPublisher(
 
     fun resume(sessionId: String = VirtualDisplayCoordinator.DEFAULT_SESSION_ID) {
         phoneTasks.resume(sessionId)
-        progress("继续操作")
+        progress("Continue operation")
     }
 
     fun cancel(sessionId: String = VirtualDisplayCoordinator.DEFAULT_SESSION_ID) {
         phoneTasks.cancel(sessionId)
-        result("任务已停止", success = false, cancelled = true)
+        result("Task stopped", success = false, cancelled = true)
         setTaskTitle(null)
     }
 
@@ -106,7 +106,7 @@ internal class PhoneTaskPublisher(
     }
 
     companion object {
-        private const val DEFAULT_TITLE = "分身任务进行中"
+        private const val DEFAULT_TITLE = "Clone task in progress"
     }
 
     private fun answer(

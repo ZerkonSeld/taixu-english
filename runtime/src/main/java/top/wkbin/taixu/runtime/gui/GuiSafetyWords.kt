@@ -9,18 +9,18 @@ package top.wkbin.taixu.runtime.gui
 internal object GuiSafetyWords {
     private val CONFIRM_EDGE_WORDS: List<String> = listOf(
         "确认支付", "立即支付", "去付款", "塞钱进红包", "注销账号", "删除账号",
-        "永久删除", "退出登录", "恢复出厂", "发红包", "发送", "发布", "提交",
+        "永久删除", "退出登录", "恢复出厂", "发红包", "发送", "Publish", "提交",
         "支付", "付款", "购买", "下单", "转账", "汇款", "打款", "提现",
-        "删除", "清空", "卸载", "注销", "授权", "格式化", "拨打",
+        "Delete", "Clear", "Uninstall", "注销", "Authorize", "格式化", "拨打",
     )
 
     private val IRREVERSIBLE_SHORT_WORDS: List<String> = listOf(
         "支付", "付款", "购买", "下单", "转账", "汇款", "打款", "提现",
-        "删除", "清空", "卸载", "注销", "格式化", "恢复出厂",
+        "Delete", "Clear", "Uninstall", "注销", "格式化", "恢复出厂",
     )
 
     private val PASSIVE_NOUN_AFTER: List<String> = listOf(
-        "宝", "记录", "明细", "历史", "详情", "方式", "设置", "管理", "搜索",
+        "宝", "Note", "明细", "历史", "Details", "方式", "设置", "Manage", "Search",
     )
 
     private val NON_ACTION_EXEMPT_LABELS: Set<String> = setOf(
@@ -56,7 +56,7 @@ internal object GuiSafetyWords {
     )
 
     private val SECRET_WORDS: List<String> = listOf(
-        "密码", "口令", "支付密码", "交易密码", "验证码", "动态码", "校验码", "安全码",
+        "Password", "口令", "支付密码", "交易密码", "验证码", "动态码", "校验码", "安全码",
         "password", "passcode", "pin码", "verification code", "security code", "cvv", "cvc",
     )
 

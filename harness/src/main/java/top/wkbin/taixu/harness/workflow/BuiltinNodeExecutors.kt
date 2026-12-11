@@ -38,7 +38,7 @@ class PassthroughNodeExecutor() : NodeExecutor {
         return if (missing.isEmpty()) {
             NodeExecutionOutput(NodeRunStatus.SUCCESS, textOutput = if (node.type == WorkflowNodeType.TERMINAL_OUTPUT) context.previousOutput().ifBlank { node.description } else node.description)
         } else {
-            NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 2, error = "缺少变量：${missing.joinToString()}")
+            NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 2, error = "Missing variables: ${missing.joinToString()}")
         }
     }
 }
@@ -53,7 +53,7 @@ class ApprovalNodeExecutor(
         context: WorkflowRuntimeContext,
         onProgress: suspend (NodeRunStatus, String) -> Unit,
     ): NodeExecutionOutput {
-        onProgress(NodeRunStatus.WAITING_APPROVAL, node.description.ifBlank { "等待人工确认" })
+        onProgress(NodeRunStatus.WAITING_APPROVAL, node.description.ifBlank { "Waiting for manual confirmation" })
         val decision = broker.await(
             WorkflowApprovalRequest(
                 executionId = context.executionId,
@@ -65,9 +65,9 @@ class ApprovalNodeExecutor(
             ),
         )
         return if (decision.approved) {
-            NodeExecutionOutput(NodeRunStatus.SUCCESS, textOutput = "已确认", variables = decision.variables)
+            NodeExecutionOutput(NodeRunStatus.SUCCESS, textOutput = "Confirmed", variables = decision.variables)
         } else {
-            NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 130, error = "用户拒绝执行")
+            NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 130, error = "User declined execution")
         }
     }
 }
@@ -87,7 +87,7 @@ class LinuxNodeExecutor(
         onProgress: suspend (NodeRunStatus, String) -> Unit,
     ): NodeExecutionOutput = withContext(Dispatchers.IO) {
         val commandLine = commandFor(node, context)
-            ?: return@withContext NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 2, error = "节点缺少可执行配置")
+            ?: return@withContext NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 2, error = "Node has no executable configuration")
         onProgress(NodeRunStatus.STREAMING, commandLine)
         val workingDirectory = node.config["workingDirectory"]
             ?.takeIf(String::isNotBlank)
@@ -101,7 +101,7 @@ class LinuxNodeExecutor(
             )
             return@withContext NodeExecutionOutput(
                 status = NodeRunStatus.SUCCESS,
-                textOutput = "后台进程已启动：${process.id}",
+                textOutput = "Background process started: ${process.id}",
                 variables = mapOf("PROCESS_ID" to process.id),
             )
         }
@@ -143,7 +143,7 @@ class LinuxNodeExecutor(
             textOutput = combined,
             artifacts = APK_PATH.findAll(combined).map { it.value }.distinct().toList(),
             durationMs = result.durationMs,
-            error = result.stderr.takeIf { !result.isSuccess }?.ifBlank { "命令退出码 ${result.exitCode}" },
+            error = result.stderr.takeIf { !result.isSuccess }?.ifBlank { "Command exit code ${result.exitCode}" },
         )
     }
 
@@ -203,9 +203,9 @@ class AgentNodeExecutor(
     ): NodeExecutionOutput {
         val schema = node.config[WorkflowResultSchema.CONFIG_KEY]?.let { raw ->
             try { WorkflowResultSchema.parse(raw) } catch (error: IllegalArgumentException) {
-                return NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 2, error = "结果 schema 无效：${error.message}")
+                return NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 2, error = "Invalid result schema: ${error.message}")
             } catch (error: IllegalStateException) {
-                return NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 2, error = "结果 schema 无效：${error.message}")
+                return NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 2, error = "Invalid result schema: ${error.message}")
             }
         }
         val promptTemplate = node.config["prompt"]
@@ -215,14 +215,14 @@ class AgentNodeExecutor(
             ?: return NodeExecutionOutput(
                 status = NodeRunStatus.FAILED,
                 exitCode = 2,
-                error = "${node.title} 缺少 prompt，且没有可用的上游输出",
+                error = "${node.title} has no prompt and no upstream output is available",
             )
         val request = WorkflowAgentRequest(
             executionId = context.executionId,
             nodeId = node.id,
             nodeTitle = node.title,
             prompt = interpolateAgentPrompt(promptTemplate, context) + if (schema == null) "" else
-                "\n\n最终答复必须仅包含符合以下 schema 的 JSON 对象，不要使用 Markdown 围栏或附加说明：\n$schema",
+                "\n\nThe final answer must contain only a JSON object matching the following schema, with no Markdown fences or extra explanation:\n$schema",
             workspacePath = context.workspacePath,
             modelId = node.config["modelId"]?.takeIf(String::isNotBlank)
                 ?: context.globalVariables["WORKFLOW_MODEL_ID"]?.takeIf(String::isNotBlank),
@@ -240,7 +240,7 @@ class AgentNodeExecutor(
         )
         onProgress(
             NodeRunStatus.STREAMING,
-            if (node.type == WorkflowNodeType.SUBAGENT_DELEGATE) "正在派发子智能体…" else "智能体正在推理…",
+            if (node.type == WorkflowNodeType.SUBAGENT_DELEGATE) "Dispatching subagent…" else "Agent is reasoning…",
         )
         val result = when (node.type) {
             WorkflowNodeType.AGENT_INFERENCE -> agentExecution.infer(request)
@@ -249,9 +249,9 @@ class AgentNodeExecutor(
         }
         val structuredResult = if (result.success && schema != null) {
             try { WorkflowResultSchema.validateResult(result.output, schema) } catch (error: IllegalArgumentException) {
-                return NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 2, textOutput = result.output, error = "结构化结果校验失败：${error.message}")
+                return NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 2, textOutput = result.output, error = "Structured result validation failed: ${error.message}")
             } catch (error: IllegalStateException) {
-                return NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 2, textOutput = result.output, error = "结构化结果校验失败：${error.message}")
+                return NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 2, textOutput = result.output, error = "Structured result validation failed: ${error.message}")
             }
         } else null
         return NodeExecutionOutput(

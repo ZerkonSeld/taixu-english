@@ -46,7 +46,7 @@ class PromptRouter(
         val text = latestUserMessage.lowercase()
 
         // 代码项目默认注入代码导航；通用工程仅在消息出现强代码信号时注入。
-        val codeProject = projectType == "Android" || projectType == "Flutter" || projectType == "Android APK 逆向"
+        val codeProject = projectType == "Android" || projectType == "Flutter" || projectType == "Android APK reverse engineering"
         if (codeProject || (hasWorkspace && CODE_SIGNALS.any { it in text })) {
             blocks.add(RuleBlock.CODE_NAVIGATION)
         }
@@ -92,25 +92,25 @@ class PromptRouter(
     companion object {
         private val CODE_SIGNALS = listOf(
             "重构", "调用链", "调用方", "被调用", "callee", "caller", "影响面", "符号",
-            "函数", "方法", "类定义", "接口定义", "定义在哪", "代码分析", "架构", "源码",
-            "编译失败", "编译报错", "崩溃", "crash", "stacktrace", "堆栈", "异常",
+            "函数", "方法", "类定义", "接口定义", "定义在哪", "代码分析", "Architecture", "源码",
+            "编译失败", "编译报错", "crash", "crash", "stacktrace", "堆栈", "Error",
             "retrofit", "room", "compose", "activity", "fragment", "gradle", "codegraph",
             "refactor", "where is", "call chain", "implementation of",
         )
 
         private val WORKFLOW_SIGNALS = listOf(
-            "排错", "排查", "调试", "debug", "报错", "错误", "失败", "崩溃", "crash",
-            "异常", "exception", "stacktrace", "堆栈", "逆向", "反编译", "重构",
-            "构建失败", "编译失败", "安装并", "配置并", "部署", "为什么不", "不工作",
+            "排错", "排查", "debug", "debug", "报错", "Error", "Failed", "crash", "crash",
+            "Error", "exception", "stacktrace", "堆栈", "Reverse", "反编译", "重构",
+            "构建失败", "编译失败", "安装并", "配置并", "Deploy", "为什么不", "不工作",
             "doesn't work", "does not work", "not working", "troubleshoot", "fix",
-            "一步步", "多步", "复杂", "规划", "计划", "plan",
-            "实现", "开发", "编写", "创建", "构建", "设计", "新增", "添加",
+            "一步步", "多步", "复杂", "Plan", "计划", "plan",
+            "实现", "开发", "编写", "Create", "Build", "Design", "Added", "Add",
             "爬虫", "爬取", "批量", "调研", "方案", "迁移", "集成", "重写", "改造", "优化",
             "implement", "develop", "create", "build", "design", "crawler", "scrape", "batch", "migrate", "integrate",
         )
 
         private val SECURITY_SIGNALS = listOf(
-            "删除", "删掉", "清空", "清除", "卸载", "移除", "格式化", "重置", "冻结",
+            "Delete", "删掉", "Clear", "Clear", "Uninstall", "Remove", "格式化", "重置", "freeze",
             "rm -rf", "wipe", "uninstall", "format", "delete all", "drop table",
         )
 
@@ -120,15 +120,15 @@ class PromptRouter(
         )
 
         private val IMAGE_DELIVERY_SIGNALS = listOf(
-            "图片", "照片", "壁纸", "头像", "海报", "封面", "配图", "发我", "发张", "来张",
+            "Image", "照片", "壁纸", "头像", "海报", "封面", "配图", "发我", "发张", "来张",
             "保存到本地", "下载到本地", "留存", "美图", "表情包",
             "image", "picture", "photo", "pic",
         )
 
         private val BROWSER_REVERSE_SIGNALS = listOf(
-            "逆向", "反编译", "抓包", "抓接口", "hook", "断点", "加密", "签名",
+            "Reverse", "反编译", "抓包", "抓接口", "hook", "断点", "加密", "Signing",
             "mock", "拦截", "worker", "爬虫", "爬取",
-            "网页", "页面", "网站", "浏览器", "网址",
+            "Web page", "页面", "网站", "Browser", "网址",
             "browser", "web page", "debug",
         )
     }

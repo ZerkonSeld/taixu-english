@@ -72,7 +72,7 @@ class RootfsInstaller(
         } catch (throwable: Throwable) {
             SafeFileTree.delete(pathManager.stagingRootfsDir(distroId))
             logger.e("Failed to install OCI rootfs for $distroId", throwable)
-            failure("OCI RootFS ($distroId) 安装失败", throwable)
+            failure("OCI RootFS ($distroId) installation failed", throwable)
         }
     }
 
@@ -83,8 +83,8 @@ class RootfsInstaller(
         digest: String = "local-${archive.length()}-${archive.lastModified()}",
     ): AppResult<File> = withContext(Dispatchers.IO) {
         val safeId = distroId.lowercase().trim()
-        require(safeId.matches(Regex("[a-z0-9][a-z0-9_-]{0,31}"))) { "Linux 发行版 ID 无效" }
-        require(archive.isFile) { "导入文件不存在" }
+        require(safeId.matches(Regex("[a-z0-9][a-z0-9_-]{0,31}"))) { "Invalid Linux distro ID" }
+        require(archive.isFile) { "Import file does not exist" }
         extractAndCommitArchive(safeId, version, digest) { RootfsArchiveStreams.openArchiveStream(archive) }
     }
 
@@ -94,7 +94,7 @@ class RootfsInstaller(
         bundled: DirectBundledRootfs,
     ): AppResult<File> = withContext(Dispatchers.IO) {
         val safeId = distroId.lowercase().trim()
-        require(safeId.matches(Regex("[a-z0-9][a-z0-9_-]{0,31}"))) { "Linux 发行版 ID 无效" }
+        require(safeId.matches(Regex("[a-z0-9][a-z0-9_-]{0,31}"))) { "Invalid Linux distro ID" }
         extractAndCommitArchive(safeId, bundled.version, "bundled:${bundled.assetId}") {
             RootfsArchiveStreams.openDirectArchiveStream(bundled.archiveName, bundled.openSequential, bundled.openSeekable)
         }
@@ -115,9 +115,9 @@ class RootfsInstaller(
             if (actualRoot != staging) {
                 val normalized = File(staging.parentFile, "rootfs.normalized")
                 SafeFileTree.delete(normalized)
-                check(actualRoot.renameTo(normalized)) { "无法整理导入 RootFS" }
+                check(actualRoot.renameTo(normalized)) { "Unable to organize imported RootFS" }
                 SafeFileTree.delete(staging)
-                check(normalized.renameTo(staging)) { "无法提交导入 RootFS" }
+                check(normalized.renameTo(staging)) { "Unable to commit imported RootFS" }
             }
             rootfsValidator.validate(staging)
             val target = pathManager.rootfsDir(safeId)
@@ -131,7 +131,7 @@ class RootfsInstaller(
         } catch (throwable: Throwable) {
             SafeFileTree.delete(staging)
             logger.e("Failed to import rootfs archive for $safeId", throwable)
-            failure("导入 RootFS（$safeId）失败", throwable)
+            failure("Import RootFS ($safeId) failed", throwable)
         }
     }
 
@@ -169,7 +169,7 @@ class RootfsInstaller(
                 rollbackPendingUpdate(distroId)
             }
             logger.e("Failed to update OCI rootfs for $distroId", throwable)
-            failure("OCI RootFS ($distroId) 更新失败", throwable)
+            failure("OCI RootFS ($distroId) update failed", throwable)
         }
     }
 
@@ -185,7 +185,7 @@ class RootfsInstaller(
             AppResult.Success(Unit)
         } catch (e: Exception) {
             logger.e("Failed to uninstall distro $safeId", e)
-            AppResult.Failure(AppError(ErrorCode.IO, "卸载系统失败：${e.message}", e))
+            AppResult.Failure(AppError(ErrorCode.IO, "Failed to uninstall system: ${e.message}", e))
         }
     }
 
@@ -223,7 +223,7 @@ class RootfsInstaller(
     ): AppResult<File> = withContext(Dispatchers.IO) {
         val distroId = distribution.id.lowercase().trim()
         runCatching { OciImageReference.parse(distribution.imageReference) }
-            .onFailure { return@withContext failure("重置沙箱 ($distroId) 失败", it) }
+            .onFailure { return@withContext failure("Failed to reset sandbox ($distroId)", it) }
         val distroTargetDir = pathManager.rootfsDir(distroId)
         val staging = prepareStaging(distroId)
         upgradeTx.recoverIfInterrupted(distroId)
@@ -245,7 +245,7 @@ class RootfsInstaller(
         } catch (throwable: Throwable) {
             SafeFileTree.delete(pathManager.stagingRootfsDir(distroId))
             logger.e("Failed to reset rootfs for $distroId", throwable)
-            failure("重置沙箱 ($distroId) 失败", throwable)
+            failure("Failed to reset sandbox ($distroId)", throwable)
         }
     }
 
@@ -331,7 +331,7 @@ class RootfsInstaller(
             }
             logger.w(
                 "OCI routes exhausted for ${distribution.id}, falling back to TUNA lxc-images " +
-                    "minimal rootfs (不含 buildpack-deps 工具链)",
+                    "minimal rootfs (without buildpack-deps toolchain)",
                 ociFailure,
             )
             recordedLayers.clear()
@@ -381,6 +381,6 @@ class RootfsInstaller(
     }
 
     private fun failure(prefix: String, throwable: Throwable): AppResult<File> = AppResult.Failure(
-        AppError(ErrorCode.INSTALLATION_FAILED, "$prefix：${throwable.message ?: "未知错误"}", throwable),
+        AppError(ErrorCode.INSTALLATION_FAILED, "$prefix: ${throwable.message ?: "Unknown error"}", throwable),
     )
 }

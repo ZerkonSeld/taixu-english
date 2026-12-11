@@ -17,20 +17,20 @@ class ToolPackageOperations(private val repository: ToolRepository, private val 
     suspend fun <T> useInstalled(distro: String, expected: ToolManifest, allowUpdateAvailable: Boolean = false, action: suspend () -> T): T = operations.withLock {
         val installed = repository.findById(distro, expected.id)
         check(installed?.installedVersion != null && (installed.state == "INSTALLED" ||
-            allowUpdateAvailable && installed.state == "UPDATE_AVAILABLE")) { "插件未安装或正在改变" }
-        check(runtimeManifest(distro, expected.id) == expected) { "插件安装版本已改变，请重新发现扩展" }
+            allowUpdateAvailable && installed.state == "UPDATE_AVAILABLE")) { "Plugin is not installed or is changing" }
+        check(runtimeManifest(distro, expected.id) == expected) { "Plugin installed version has changed; please rediscover extensions" }
         action()
     }
 
     suspend fun <T> install(distro: String, id: String, expected: ToolManifest? = null, action: suspend (ToolManifest) -> T): T = operations.withLock {
-        val manifest = requireNotNull(repository.manifest(id)) { "工具清单不存在" }
-        require(expected == null || manifest == expected) { "已确认的插件清单已变化，请重新导入确认" }
+        val manifest = requireNotNull(repository.manifest(id)) { "Tool manifest does not exist" }
+        require(expected == null || manifest == expected) { "The confirmed Plugin manifest has changed; please import and confirm again" }
         val installed = installed(distro)
         val previous = installed.find { it.toolId == id }
         if (manifest.schemaVersion == 2 && previous != null && !previous.pluginId.startsWith("legacy.")) {
             val oldCommands = previous.resources.filter { it.path.startsWith("/opt/taixu/bin/") }.map { it.path }
             val nextCommands = PluginPackageProtocol.receipt(manifest).resources.map { it.path }.toSet()
-            require(oldCommands.all { it in nextCommands }) { "更新暂不能移除既有命令入口，请先卸载旧版本" }
+            require(oldCommands.all { it in nextCommands }) { "Updates can't remove existing command entries yet; please uninstall the old version first" }
         }
         PackageInstallPolicy.requireInstall(manifest, installed)
         manifest.plugin?.let { hostGrants?.revokePlugin(distro, it.id) }
@@ -44,7 +44,7 @@ class ToolPackageOperations(private val repository: ToolRepository, private val 
         // Use the installed receipt to preserve v2 framework-only uninstall after selecting another version.
         val receipt = installed.find { it.toolId == id }
         receipt?.let { hostGrants?.revokePlugin(distro, it.pluginId) }
-        require(receipt == null || receipt.pluginId.startsWith("legacy.") || manifest.schemaVersion == 2) { "已安装插件与清单形态不一致" }
+        require(receipt == null || receipt.pluginId.startsWith("legacy.") || manifest.schemaVersion == 2) { "Installed Plugin doesn't match the manifest format" }
         val commandLinks = receipt?.resources?.filter { it.path.startsWith("/opt/taixu/bin/") }?.map { it.path.removePrefix("/opt/taixu/bin/") }
         action(if (manifest.schemaVersion == 2 && !commandLinks.isNullOrEmpty()) manifest.copy(commandLinks = commandLinks) else manifest)
     }
@@ -70,7 +70,7 @@ class ToolPackageOperations(private val repository: ToolRepository, private val 
             val installed = packageVersion?.let { repository.localManifest(tool.id, it) }
             if (version != null && packageVersion != null && version != packageVersion &&
                 tool.state in setOf("INSTALLED", "UPDATE_AVAILABLE", "DISABLED") && installed?.schemaVersion == 1 && installed.source == "LOCAL") {
-                require(PluginPackageProtocol.identity(installed) == receipt.pluginId) { "已安装插件收据身份不匹配" }
+                require(PluginPackageProtocol.identity(installed) == receipt.pluginId) { "Installed Plugin receipt identity mismatch" }
                 receipts.bindToPackageVersion(distro, receipt)
                 tool.copy(installedVersion = packageVersion)
             } else tool
@@ -87,12 +87,12 @@ class ToolPackageOperations(private val repository: ToolRepository, private val 
         val packageVersion = receipt?.packageVersion ?: version
         val installed = repository.localManifest(id, packageVersion)
         if (installed != null) {
-            require(receipt == null || PluginPackageProtocol.identity(installed) == receipt.pluginId) { "已安装插件清单身份不匹配" }
+            require(receipt == null || PluginPackageProtocol.identity(installed) == receipt.pluginId) { "Installed Plugin manifest identity mismatch" }
             return installed
         }
-        require(selected.schemaVersion != 2 && (receipt == null || receipt.pluginId.startsWith("legacy."))) { "已安装插件版本清单缺失" }
+        require(selected.schemaVersion != 2 && (receipt == null || receipt.pluginId.startsWith("legacy."))) { "Installed Plugin version manifest missing" }
         // Legacy online/static tools have no local package directory. Old receipts lacked the binding.
-        require(receipt?.packageVersion == null || selected.source != "LOCAL") { "已安装本地插件版本清单缺失" }
+        require(receipt?.packageVersion == null || selected.source != "LOCAL") { "Installed local Plugin version manifest missing" }
         return selected
     }
 
@@ -106,7 +106,7 @@ class ToolPackageOperations(private val repository: ToolRepository, private val 
             val version = tool.installedVersion ?: return@mapNotNull null
             val manifest = manifests[tool.id]
             receipts.read(distro, tool.id, version) ?: run {
-                require(manifest?.schemaVersion != 2) { "已安装插件缺少匹配的版本收据，请恢复原清单后重试" }
+                require(manifest?.schemaVersion != 2) { "Installed Plugin is missing a matching version receipt; restore the original manifest and retry" }
                 manifest?.let { PluginPackageProtocol.receipt(it).copy(version = version, capabilities = emptyList()) }
                     ?: PluginInstallReceipt(toolId = tool.id, pluginId = "legacy.tool-${tool.id}", version = version)
             }

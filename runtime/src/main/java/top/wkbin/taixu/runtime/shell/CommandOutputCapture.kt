@@ -21,7 +21,7 @@ class CommandOutputCapture : AbstractCoroutineContextElement(Key), AutoCloseable
     private var streams: Pair<CommandStreamCapture, CommandStreamCapture>? = null
 
     internal fun start(directory: File): Pair<CommandStreamCapture, CommandStreamCapture> {
-        check(streams == null) { "输出捕获不能用于多个命令" }
+        check(streams == null) { "Output capture cannot be used for multiple commands" }
         return (CommandStreamCapture(directory) to CommandStreamCapture(directory)).also { streams = it }
     }
 
@@ -92,16 +92,16 @@ internal class CommandStreamCapture(
 
     @Synchronized fun text(fallback: String): String {
         try { sink?.flush() } catch (_: IOException) { failed = true }
-        if (failed) return fallback + "\n[完整输出缓存不可用，仅返回有界预览；请缩小查询范围。]"
+        if (failed) return fallback + "\n[Full output cache unavailable, returning bounded preview only; please narrow the query.]"
         val prefix = try { file?.readText(Charsets.UTF_8) ?: inline.toString(Charsets.UTF_8.name()) }
-        catch (_: IOException) { return fallback + "\n[完整输出缓存读取失败，仅返回有界预览。]" }
-        val incomplete = if (eof) "" else "\n[输出管道未完全排空，仅保存已读取部分。]"
+        catch (_: IOException) { return fallback + "\n[Full output cache read failed, returning bounded preview only.]" }
+        val incomplete = if (eof) "" else "\n[Output pipe was not fully drained, only the read portion was saved.]"
         if (total <= kept) return prefix + incomplete
         // Drop cut lines before redaction so a secret cut at a storage boundary cannot leak fragments.
         val safeHead = prefix.substringBeforeLast('\n', "")
         val orderedTail = ByteArray(tailSize) { tail[(tailNext - tailSize + it + tailBytes) % tailBytes] }
         val safeTail = orderedTail.toString(Charsets.UTF_8).substringAfter('\n', "")
-        return "$safeHead\n[输出保存达到上限：共 $total 字节，前缀上限 $maxBytes 字节；中段可能缺失，以下保留末尾完整行。]\n$safeTail$incomplete"
+        return "$safeHead\n[Output save hit the limit: $total bytes total, prefix limit $maxBytes bytes; the middle may be missing, the complete trailing lines are kept below.]\n$safeTail$incomplete"
     }
 
     @Synchronized override fun close() {
@@ -119,12 +119,12 @@ internal class CommandStreamCapture(
         val active = mutableMapOf<File, Int>()
 
         @Synchronized fun allocate(directory: File, reserve: Int): File {
-            if (!directory.isDirectory && !directory.mkdirs()) throw IOException("无法创建输出缓存")
+            if (!directory.isDirectory && !directory.mkdirs()) throw IOException("Unable to create output cache")
             // Process death leaves no live owners. Reclaim only our unowned spool files on the next capture.
-            val entries = directory.listFiles() ?: throw IOException("无法枚举输出缓存")
+            val entries = directory.listFiles() ?: throw IOException("Unable to enumerate output cache")
             entries.filter { it.name.startsWith("command-") && it.name.endsWith(".tmp") && it !in active }
-                .forEach { if (!it.delete()) throw IOException("无法回收输出缓存") }
-            if (active.values.sumOf { it.toLong() } + reserve > MAX_RESERVED_BYTES) throw IOException("输出缓存配额不足")
+                .forEach { if (!it.delete()) throw IOException("Unable to reclaim output cache") }
+            if (active.values.sumOf { it.toLong() } + reserve > MAX_RESERVED_BYTES) throw IOException("Insufficient output cache quota")
             return File.createTempFile("command-", ".tmp", directory).also { active[it] = reserve }
         }
 

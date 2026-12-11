@@ -43,43 +43,43 @@ internal class BundleComponentBatch(
 ) {
     fun install(componentIds: Set<String>, reinstall: Boolean): Flow<InstallEvent> = runPipeline(
         componentIds = componentIds,
-        title = if (reinstall) "开发套件重新安装" else "开发套件装配",
+        title = if (reinstall) "Dev kit reinstall" else "Dev kit setup",
         syncAssets = true,
         prepareMessage = { names ->
-            if (reinstall) "正在准备 [$names] 重新安装..." else "正在准备 [$names] 批量装配流水线..."
+            if (reinstall) "Preparing to reinstall [$names]..." else "Preparing batch setup pipeline for [$names]..."
         },
         steps = {
             BuiltinPluginBundles.buildBatchInstallScript(componentIds, reinstall = reinstall)
         },
         verify = { installed ->
             val missing = componentIds - installed
-            if (missing.isNotEmpty()) error("开发套件安装未完成，缺少组件: ${missing.joinToString()}")
+            if (missing.isNotEmpty()) error("Dev kit installation incomplete, missing components: ${missing.joinToString()}")
         },
-        successMessage = "已成功就绪",
-        failurePrefix = "安装失败",
+        successMessage = "is ready",
+        failurePrefix = "Install failed",
     )
 
     fun uninstall(componentIds: Set<String>): Flow<InstallEvent> = runPipeline(
         componentIds = componentIds,
-        title = "开发套件卸载",
+        title = "Dev kit uninstall",
         syncAssets = false,
-        prepareMessage = { names -> "正在准备卸载 [$names]..." },
+        prepareMessage = { names -> "Preparing to uninstall [$names]..." },
         steps = {
             val installed = probeInstalledComponents()
             val blockers = componentIds.flatMap { id ->
                 BuiltinPluginBundles.blockingDependents(id, installed, alsoRemoving = componentIds)
             }.distinctBy { it.id }
             if (blockers.isNotEmpty()) {
-                error("请先卸载依赖组件: ${blockers.joinToString("、") { it.name }}")
+                error("Please uninstall dependent components first: ${blockers.joinToString(", ") { it.name }}")
             }
             BuiltinPluginBundles.buildBatchUninstallScript(componentIds, installed - componentIds)
         },
         verify = { installed ->
             val stillThere = componentIds.intersect(installed)
-            if (stillThere.isNotEmpty()) error("组件卸载未完成，仍检测到: ${stillThere.joinToString()}")
+            if (stillThere.isNotEmpty()) error("Component uninstall incomplete, still detected: ${stillThere.joinToString()}")
         },
-        successMessage = "已卸载",
-        failurePrefix = "卸载失败",
+        successMessage = "uninstalled",
+        failurePrefix = "Uninstall failed",
     )
 
     fun startInstall(componentIds: Set<String>, reinstall: Boolean, onCompleted: (() -> Unit)?): Job =
@@ -118,11 +118,11 @@ internal class BundleComponentBatch(
         }
         val known = BuiltinPluginBundles.bundles.flatMap { it.components }.map { it.id }.toSet()
         val unknown = componentIds - known
-        if (unknown.isNotEmpty()) error("未知组件: ${unknown.joinToString()}")
+        if (unknown.isNotEmpty()) error("Unknown components: ${unknown.joinToString()}")
         val distroId = currentDistroId()
         val compNames = BuiltinPluginBundles.bundles.flatMap { it.components }
             .filter { it.id in componentIds }
-            .joinToString("、") { it.name }
+            .joinToString(", ") { it.name }
         installMutex.withLock {
             isBatchInstalling.value = true
             backgroundTaskRegistry.start(TASK_ID)
@@ -138,17 +138,17 @@ internal class BundleComponentBatch(
             emit(InstallEvent.Progress("components", initialMsg, 0.05f))
             try {
                 executeSteps(planned, compNames, title, distroId)
-                bundleInstallState.value = "正在验证已安装组件状态..."
-                appendLog("正在验证已安装组件状态...")
-                notificationNotifier.showProgress(NOTIFICATION_ID, title, "正在验证状态...", 0.95f)
-                emit(InstallEvent.Progress("components", "正在验证已安装组件状态...", 0.95f))
+                bundleInstallState.value = "Verifying installed component state..."
+                appendLog("Verifying installed component state...")
+                notificationNotifier.showProgress(NOTIFICATION_ID, title, "Verifying state...", 0.95f)
+                emit(InstallEvent.Progress("components", "Verifying installed component state...", 0.95f))
                 verify(probeInstalledComponents())
                 notificationNotifier.showSuccess(NOTIFICATION_ID, title, successMessage)
                 emit(InstallEvent.Completed("components", "1.0.0"))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                val message = error.message ?: "装配异常"
+                val message = error.message ?: "Setup error"
                 appendLog("$failurePrefix: $message")
                 notificationNotifier.showFailed(NOTIFICATION_ID, title, message)
                 emit(InstallEvent.Failed("components", message))
@@ -175,7 +175,7 @@ internal class BundleComponentBatch(
                     "setup_android_core.sh" in step || "setup_flutter.sh" in step -> HEAVY_SETUP_STEP_TIMEOUT_MS
                 else -> DEFAULT_STEP_TIMEOUT_MS
             }
-            val stepLabel = "[步骤 ${index + 1}/${steps.size}] $shortDesc"
+            val stepLabel = "[Step ${index + 1}/${steps.size}] $shortDesc"
             bundleInstallState.value = stepLabel
             appendLog(stepLabel)
             notificationNotifier.showProgress(NOTIFICATION_ID, title, stepLabel, progress)
@@ -193,13 +193,13 @@ internal class BundleComponentBatch(
             result.stdout.trim().takeIf { it.isNotBlank() }?.let { appendLog(it.safeTakeLast(4000)) }
             result.stderr.trim().takeIf { it.isNotBlank() }?.let { appendLog(it.safeTakeLast(4000)) }
             if (!result.isSuccess) {
-                error("步骤执行失败: ${result.stderr.ifBlank { result.stdout }.safeTakeLast(800)}")
+                error("Step failed: ${result.stderr.ifBlank { result.stdout }.safeTakeLast(800)}")
             }
         }
     }
 
     private suspend fun prepareFlutterArchive(distroId: String): FlutterSdkArchive {
-        appendLog("==> [TaiXu] 使用应用内断点下载器获取 Flutter SDK（不在 PRoot 内调用 curl）...")
+        appendLog("==> [TaiXu] Fetching Flutter SDK with the in-app resumable downloader (not calling curl inside PRoot)...")
         var lastFlutterLogAt = 0L
         var lastFlutterLoggedBytes = -1L
         return flutterSdkDownloader.prepare(distroId) { downloaded, total ->
@@ -210,7 +210,7 @@ internal class BundleComponentBatch(
             val shouldLog = downloaded == 0L || completed ||
                 (downloaded > lastFlutterLoggedBytes && now - lastFlutterLogAt >= FLUTTER_DOWNLOAD_LOG_INTERVAL_MS)
             if (shouldLog) {
-                appendLog("[TaiXu] Flutter SDK 应用内下载：$downloadedMb MB$totalText")
+                appendLog("[TaiXu] Flutter SDK in-app download: $downloadedMb MB$totalText")
                 lastFlutterLoggedBytes = downloaded
                 lastFlutterLogAt = now
             }
@@ -218,25 +218,25 @@ internal class BundleComponentBatch(
     }
 
     private fun describe(step: String, index: Int, compNames: String): String = when {
-        index == 0 -> "正在创建 dpkg 配置目录..."
-        index == 1 -> "正在写入 PRoot dpkg 安全策略..."
-        index == 2 -> "正在清理 dpkg/apt 残留锁与临时文件..."
-        "dpkg --remove" in step -> "正在清理无法完成的可选软件包事务..."
-        "dpkg --configure" in step -> "正在恢复未完成的 dpkg 事务..."
-        "npm uninstall" in step -> "正在移除 [$compNames] 的全局命令..."
-        "setup_mcp_catalog" in step -> "正在从镜像安装 [$compNames] 的 MCP 能力并核对发布摘要..."
-        step.startsWith("rm -rf --") || step.startsWith("rm -f --") -> "正在移除 [$compNames] 的程序文件..."
-        "apt-get" in step && " update " in step -> "正在同步软件源并聚合下载全部依赖包..."
-        "apt-get" in step && " remove " in step -> "正在卸载 [$compNames] 的独占软件包..."
-        "apt-get" in step && "--reinstall" in step -> "正在重新安装 [$compNames] 的软件包..."
-        "apt-get" in step -> "正在安装 [$compNames] 所需系统依赖..."
-        "gradle" in step -> "正在部署并链接 Gradle 8.14.2 自动化构建环境..."
-        "setup_android_core" in step -> "正在部署 Android SDK 平台包与 Gradle 构建环境 (国内镜像加速)..."
-        "termux_ndk" in step -> "正在下载、校验并原子装配 Linux AArch64 NDK..."
-        "jadx" in step -> "正在部署 JADX-CLI 源码反编译工具包..."
-        "android" in step -> "正在配置 Android SDK 官方开发工具链..."
-        "flutter" in step -> "正在拉取并配置 Flutter SDK 跨端开发环境..."
-        else -> "正在执行环境准备步骤..."
+        index == 0 -> "Creating dpkg config directory..."
+        index == 1 -> "Writing PRoot dpkg safety policy..."
+        index == 2 -> "Cleaning up leftover dpkg/apt locks and temp files..."
+        "dpkg --remove" in step -> "Cleaning up optional package transactions that can't complete..."
+        "dpkg --configure" in step -> "Recovering unfinished dpkg transactions..."
+        "npm uninstall" in step -> "Removing global commands for [$compNames]..."
+        "setup_mcp_catalog" in step -> "Installing MCP capabilities for [$compNames] from mirror and verifying release digests..."
+        step.startsWith("rm -rf --") || step.startsWith("rm -f --") -> "Removing program files for [$compNames]..."
+        "apt-get" in step && " update " in step -> "Syncing package sources and downloading all dependency packages..."
+        "apt-get" in step && " remove " in step -> "Uninstalling packages exclusive to [$compNames]..."
+        "apt-get" in step && "--reinstall" in step -> "Reinstalling packages for [$compNames]..."
+        "apt-get" in step -> "Installing system dependencies required by [$compNames]..."
+        "gradle" in step -> "Deploying and linking Gradle 8.14.2 automated Build environment..."
+        "setup_android_core" in step -> "Deploying Android SDK platform packages and Gradle Build environment (China mirror acceleration)..."
+        "termux_ndk" in step -> "Downloading, verifying and atomically assembling Linux AArch64 NDK..."
+        "jadx" in step -> "Deploying JADX-CLI source decompiler toolkit..."
+        "android" in step -> "Configuring official Android SDK toolchain..."
+        "flutter" in step -> "Fetching and configuring Flutter SDK cross-platform environment..."
+        else -> "Running environment preparation step..."
     }
 
     private fun appendLog(message: String) {

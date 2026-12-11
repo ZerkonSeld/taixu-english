@@ -40,7 +40,7 @@ class AgentStateMachine(
             updatedAt = nowMs,
             maxAttempts = maxAttempts.coerceIn(1, MAX_ATTEMPTS),
             autoResume = autoResume,
-            statusDetail = "等待执行",
+            statusDetail = "Waiting to run",
             groupWorkId = groupWorkId, groupId = groupId,
             initiatorKind = initiatorKind.ifBlank { "person" },
             initiatorId = initiatorId,
@@ -52,7 +52,7 @@ class AgentStateMachine(
     suspend fun markRunning(
         id: String,
         operationId: String? = null,
-        detail: String = "正在执行",
+        detail: String = "Running",
         incrementAttempt: Boolean = true,
         nowMs: Long = System.currentTimeMillis(),
     ): Boolean = transition(
@@ -74,7 +74,7 @@ class AgentStateMachine(
 
     suspend fun markWaitingApproval(
         id: String,
-        detail: String = "等待用户批准",
+        detail: String = "Waiting for user approval",
         nowMs: Long = System.currentTimeMillis(),
     ): Boolean = transition(
         id,
@@ -118,7 +118,7 @@ class AgentStateMachine(
         id,
         setOf(AgentTaskStatus.RUNNING, AgentTaskStatus.RECOVERING, AgentTaskStatus.WAITING_APPROVAL),
         AgentTaskStatus.COMPLETED,
-        detail = "已完成",
+        detail = "Completed",
         completedAt = nowMs,
         nowMs = nowMs,
     )
@@ -132,14 +132,14 @@ class AgentStateMachine(
         setOf(AgentTaskStatus.RUNNING, AgentTaskStatus.RECOVERING, AgentTaskStatus.WAITING_APPROVAL),
         AgentTaskStatus.FAILED,
         error = error,
-        detail = "执行失败",
+        detail = "Execution failed",
         completedAt = nowMs,
         nowMs = nowMs,
     )
 
     suspend fun markCancelled(
         id: String,
-        detail: String = "用户已取消",
+        detail: String = "Cancelled by user",
         nowMs: Long = System.currentTimeMillis(),
     ): Boolean = transition(
         id,

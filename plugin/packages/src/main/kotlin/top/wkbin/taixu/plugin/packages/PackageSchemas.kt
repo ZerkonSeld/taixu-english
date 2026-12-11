@@ -5,11 +5,11 @@ import kotlinx.serialization.json.*
 /** Deliberately small, strict Schema dialect. Unknown constraints never become silent allowances. */
 object PackageSchemas {
     fun requireSupported(schema: JsonObject) {
-        require(schema.toString().length <= 32_768) { "插件 Schema 过大" }
+        require(schema.toString().length <= 32_768) { "Plugin Schema too large" }
         fun inspect(node: JsonObject, depth: Int) {
-            require(depth <= 12) { "插件 Schema 嵌套过深" }
+            require(depth <= 12) { "Plugin Schema nested too deeply" }
             val type = node["type"]?.jsonPrimitive?.content
-            require(type in setOf("object", "array", "string", "integer", "number", "boolean")) { "插件 Schema 类型不支持" }
+            require(type in setOf("object", "array", "string", "integer", "number", "boolean")) { "Unsupported Plugin Schema type" }
             val allowed = setOf("type", "description", "enum") + when (type) {
                 "object" -> setOf("properties", "required", "additionalProperties")
                 "array" -> setOf("items", "minItems", "maxItems")
@@ -17,7 +17,7 @@ object PackageSchemas {
                 "integer", "number" -> setOf("minimum", "maximum")
                 else -> emptySet()
             }
-            require(node.keys.all { it in allowed }) { "插件 Schema 含不支持的约束" }
+            require(node.keys.all { it in allowed }) { "Plugin Schema contains unsupported constraints" }
             node["description"]?.let { require(it is JsonPrimitive && it.isString && it.content.length <= 2_048) }
             node["enum"]?.let { values -> require(values is JsonArray && values.size in 1..64 && values.distinct().size == values.size && values.all { it is JsonPrimitive && it != JsonNull }) }
             if (type == "object") {
@@ -28,14 +28,14 @@ object PackageSchemas {
                 node["required"]?.let { names -> require(names is JsonArray && names.distinct().size == names.size && names.all { it is JsonPrimitive && it.isString && it.content in properties }) }
                 node["additionalProperties"]?.let { require(it is JsonPrimitive && !it.isString && it.booleanOrNull != null) }
             }
-            if (type == "array") inspect(requireNotNull(node["items"] as? JsonObject) { "数组 Schema 缺少 items" }, depth + 1)
+            if (type == "array") inspect(requireNotNull(node["items"] as? JsonObject) { "Array Schema is missing items" }, depth + 1)
             listOf("minItems", "maxItems", "minLength", "maxLength").forEach { key ->
                 node[key]?.let { require(it is JsonPrimitive && !it.isString && it.intOrNull?.let { n -> n in 0..65_536 } == true) }
             }
             listOf("minimum", "maximum").forEach { key -> node[key]?.let { require(it is JsonPrimitive && !it.isString && it.doubleOrNull?.isFinite() == true) } }
         }
         inspect(schema, 0)
-        require(schema["type"]?.jsonPrimitive?.content == "object") { "插件参数根必须为 object" }
+        require(schema["type"]?.jsonPrimitive?.content == "object") { "Plugin parameter root must be an object" }
     }
 
     fun valid(schema: JsonObject, arguments: JsonObject): Boolean {

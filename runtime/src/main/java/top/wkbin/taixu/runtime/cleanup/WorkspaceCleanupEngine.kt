@@ -135,13 +135,13 @@ class WorkspaceCleanupEngine(
                     workspace = normalizedWorkspace,
                     createdAt = now,
                     items = emptyList(),
-                    warnings = listOf("工作区目录不存在：${root.absolutePath}"),
+                    warnings = listOf("Workspace directory does not exist: ${root.absolutePath}"),
                 )
             }
             val records = registry.listByWorkspace(normalizedWorkspace)
                 .associateBy { normalizeRelativePath(it.relativePath) }
             val gitProtected = runCatching { gitProtectedPathsFor(root) }.getOrElse {
-                warnings += "未能读取 Git 跟踪状态，已按保守规则保护源码与未登记文件。"
+                warnings += "Could not read Git tracking status; source and unregistered files are protected under conservative rules."
                 emptySet()
             }
             val items = mutableListOf<WorkspaceCleanupItem>()
@@ -194,7 +194,7 @@ class WorkspaceCleanupEngine(
     ): AppResult<WorkspaceCleanupLogEntry> = withContext(Dispatchers.IO) {
         mutex.withLock {
             val cached = activePlans[planId]
-                ?: return@withLock AppResult.Failure(AppError(ErrorCode.CONFLICT, "清理计划不存在或已失效，请重新生成计划"))
+                ?: return@withLock AppResult.Failure(AppError(ErrorCode.CONFLICT, "Cleanup plan does not exist or has expired; please regenerate the plan"))
             val requestedTargets = if (selectedPaths != null) {
                 selectedPaths.map { normalizeRelativePath(it) }.mapNotNull { cached.targets[it] }
             } else {
@@ -206,7 +206,7 @@ class WorkspaceCleanupEngine(
                 return@withLock AppResult.Failure(
                     AppError(
                         ErrorCode.SECURITY,
-                        "拒绝清理受保护文件（共 ${blocked.size} 个，如 ${first.relativePath}：${first.protectedReason}）",
+                        "Refused to clean protected files (${blocked.size} total, e.g. ${first.relativePath}: ${first.protectedReason})",
                     ),
                 )
             }
@@ -275,7 +275,7 @@ class WorkspaceCleanupEngine(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                return@withLock AppResult.Failure(AppError(ErrorCode.IO, error.message ?: "清理执行失败", error))
+                return@withLock AppResult.Failure(AppError(ErrorCode.IO, error.message ?: "Cleanup failed", error))
             }
 
             if (removedPaths.isNotEmpty()) {
@@ -302,10 +302,10 @@ class WorkspaceCleanupEngine(
                 failedCount = failed,
                 trashBatchId = trashBatchId,
                 summary = buildString {
-                    append("直接删除 $deletedCount 个（${releasedBytes}B）")
-                    append("，移入回收站 $trashedCount 个（${trashedBytes}B）")
-                    if (skipped > 0) append("，跳过 $skipped 个")
-                    if (failed > 0) append("，失败 $failed 个")
+                    append("Deleted $deletedCount directly (${releasedBytes}B)")
+                    append(", moved $trashedCount to Recycle Bin (${trashedBytes}B)")
+                    if (skipped > 0) append(", skipped $skipped")
+                    if (failed > 0) append(", failed $failed")
                 },
             )
             registry.recordCleanupLog(entry)
@@ -330,7 +330,7 @@ class WorkspaceCleanupEngine(
                     onSuccess = { AppResult.Success(it) },
                     onFailure = {
                         if (it is CancellationException) throw it
-                        AppResult.Failure(AppError(ErrorCode.IO, it.message ?: "恢复回收站批次失败", it))
+                        AppResult.Failure(AppError(ErrorCode.IO, it.message ?: "Failed to restore Recycle Bin batch", it))
                     },
                 )
             }
@@ -351,7 +351,7 @@ class WorkspaceCleanupEngine(
                     onSuccess = { AppResult.Success(it) },
                     onFailure = {
                         if (it is CancellationException) throw it
-                        AppResult.Failure(AppError(ErrorCode.IO, it.message ?: "清空回收站失败", it))
+                        AppResult.Failure(AppError(ErrorCode.IO, it.message ?: "Failed to empty Recycle Bin", it))
                     },
                 )
             }

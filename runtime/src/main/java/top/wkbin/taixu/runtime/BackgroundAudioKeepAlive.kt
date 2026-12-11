@@ -147,11 +147,11 @@ object BackgroundAudioKeepAlive {
     fun statusSummary(): String {
         val snap = _status.value
         return when {
-            !snap.enabled -> "未启用（仅在智能体/工作流后台运行且切换离屏时，按需播放零音量保活音轨）"
-            snap.active -> "保活激活中 · 后台运行静音保护已开启"
-            snap.failed -> "静音音频初始化失败，当前已退回常规 WakeLock 保活"
-            snap.hasActiveLease && snap.appInForeground -> "已就绪 · 应用当前在前台（退至后台后自动介入）"
-            else -> "已就绪 · 待命（无活跃后台任务，未占用音频通道）"
+            !snap.enabled -> "Disabled (plays a zero-volume keep-alive track on demand only when an Agent/Workflow runs in the background and the screen goes off)"
+            snap.active -> "Keep-alive active · background silent protection on"
+            snap.failed -> "Silent audio initialization failed; fell back to regular WakeLock keep-alive"
+            snap.hasActiveLease && snap.appInForeground -> "Ready · app is in the foreground (engages automatically when backgrounded)"
+            else -> "Ready · standing by (no active background tasks, audio channel not in use)"
         }
     }
 

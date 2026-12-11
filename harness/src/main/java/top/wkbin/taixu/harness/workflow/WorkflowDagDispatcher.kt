@@ -33,7 +33,7 @@ internal suspend fun dispatchWorkflowDag(
                     context.nodeOutputs[edge.fromNodeId]?.let { WorkflowEdgeCondition.matches(edge, it, nodes[edge.fromNodeId]?.type == WorkflowNodeType.CONDITION_BRANCH) } == true
                 }
                 if (incoming[id].orEmpty().isNotEmpty() && activeEdges.isEmpty()) {
-                    val output = NodeExecutionOutput(NodeRunStatus.SKIPPED, textOutput = "上游分支未选择此节点")
+                    val output = NodeExecutionOutput(NodeRunStatus.SKIPPED, textOutput = "Upstream branch did not select this node")
                     context = context.withDagOutput(id, output)
                     state.update { current -> current.copy(
                         context = current.context?.withDagOutput(id, output),
@@ -49,14 +49,14 @@ internal suspend fun dispatchWorkflowDag(
                 }
             }
             if (skipped) continue
-            check(running.isNotEmpty()) { "调度器无法继续，请检查工作流依赖" }
+            check(running.isNotEmpty()) { "Scheduler cannot continue; check the Workflow dependencies" }
             val (id, output) = results.receive()
             running.remove(id)?.join()
             context = context.withDagOutput(id, output)
             if (output.status == NodeRunStatus.FAILED && nodes.getValue(id).failurePolicy != FailurePolicy.CONTINUE) {
                 running.values.forEach { it.cancel() }
                 running.values.toList().joinAll()
-                return@coroutineScope output.error ?: "节点 $id 执行失败"
+                return@coroutineScope output.error ?: "Node $id failed"
             }
         }
         state.update { it.copy(context = context) }

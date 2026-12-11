@@ -16,7 +16,7 @@ internal class ForegroundCommandAdmission(private val nanoTime: () -> Long = Sys
         return memorySlot.withPermit {
             currentCoroutineContext().ensureActive()
             retryRetainedTeardown(executor)
-            check(!executor.hasUnsettled()) { "前台进程清理尚未完成，暂不能启动新的重型命令；先结束残留进程或重试运行时清理。" }
+            check(!executor.hasUnsettled()) { "Foreground process cleanup is not finished yet, so new heavy commands cannot start; end leftover processes first or retry runtime cleanup." }
             val waitMs = ((nanoTime() - queuedAt) / 1_000_000).coerceAtLeast(0)
             // Command timeout and private output capture start only after admission.
             command.withOutputCapture(run).let { it.copy(resourceWaitMs = it.resourceWaitMs + waitMs) }

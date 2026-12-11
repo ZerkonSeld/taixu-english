@@ -21,12 +21,12 @@ class VirtualScreenWorkflowRuns(private val registry: PhoneTaskRegistry) {
     fun begin(executionId: String, job: Job) { check(runs.putIfAbsent(executionId, Run(job)) == null) }
 
     internal fun screen(executionId: String, session: String): Screen {
-        val run = runs[executionId] ?: error("虚拟屏工作流尚未开始")
+        val run = runs[executionId] ?: error("Virtual screen Workflow has not started yet")
         return run.screens.computeIfAbsent(session) {
             Screen(registry.start(session, run.job)
                 ?: error(
-                    "已有手机任务在执行（session=${registry.activeSession()}）；" +
-                        "全局同时只能跑一个，不能再占用 $session",
+                    "A phone task is already running (session=${registry.activeSession()}); " +
+                        "only one can run globally at a time, cannot also occupy $session",
                 ))
         }
     }

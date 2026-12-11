@@ -81,7 +81,7 @@ internal object RootfsArchiveStreams {
     private fun rejectZipArchive(magic: ByteArray, count: Int) {
         if (count >= 2 && magic[0] == 'P'.code.toByte() && magic[1] == 'K'.code.toByte()) {
             throw IllegalArgumentException(
-                "ZIP 无法可靠保留 Linux 权限与符号链接，请使用 tar、tar.gz、tar.xz 或 tar.zst",
+                "ZIP cannot reliably preserve Linux permissions and symlinks, please use tar, tar.gz, tar.xz or tar.zst",
             )
         }
     }

@@ -53,7 +53,7 @@ data class GuiSafetyVerdict(
 }
 
 class GuiSafetyBlockedException(val verdict: GuiSafetyVerdict) :
-    SecurityException(verdict.reason ?: "操作被安全围栏拦截")
+    SecurityException(verdict.reason ?: "Operation blocked by safety fence")
 
 object GuiSafetyRules {
     const val SECRET_MASK = "••••"
@@ -107,18 +107,18 @@ object GuiSafetyRules {
         "开发者选项",
         "开发人员选项",
         "设备管理",
-        "权限",
+        "permission",
         "安装未知应用",
         "未知来源",
         "安装外部来源",
         "特殊应用权限",
         "锁屏",
         "屏幕锁定",
-        "密码",
+        "Password",
         "指纹",
         "人脸",
         "生物识别",
-        "安全",
+        "Safe",
         "隐私",
         "Accessibility",
         "Developer options",
@@ -130,7 +130,7 @@ object GuiSafetyRules {
     )
 
     val SECRET_FIELD_WORDS: List<String> = listOf(
-        "密码",
+        "Password",
         "口令",
         "支付密码",
         "交易密码",
@@ -159,10 +159,10 @@ object GuiSafetyRules {
         "注销账号",
         "删除账号",
         "永久删除",
-        "卸载",
+        "Uninstall",
         "格式化",
         "恢复出厂",
-        "授权",
+        "Authorize",
         "transfer",
         "pay now",
         "confirm payment",

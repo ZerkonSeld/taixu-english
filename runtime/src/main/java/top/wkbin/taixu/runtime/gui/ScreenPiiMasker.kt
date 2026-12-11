@@ -21,7 +21,7 @@ object ScreenPiiMasker {
         if (text.length < 15 || text.count { it.isDigit() } < 15) return text
         val afterIds = RESIDENT_ID_REGEX.replace(text) { match ->
             if (isValidResidentId(match.value)) {
-                "«身份证 ****${match.value.takeLast(4).uppercase()}»"
+                "«ID card ****${match.value.takeLast(4).uppercase()}»"
             } else {
                 match.value
             }
@@ -33,7 +33,7 @@ object ScreenPiiMasker {
                 isValidLuhnCard(digits) &&
                 NON_CARD_CONTEXT.none { lookbehind.contains(it) }
             ) {
-                "«银行卡 ****${digits.takeLast(4)}»"
+                "«Bank card ****${digits.takeLast(4)}»"
             } else {
                 match.value
             }

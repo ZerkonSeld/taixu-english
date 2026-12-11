@@ -21,12 +21,12 @@ object VirtualDisplayHud {
     var mode: Mode = Mode.HIDDEN
         private set
 
-    private var stepText: String = "等待操作"
+    private var stepText: String = "Waiting for operation"
     private val _step = MutableStateFlow(stepText)
     val step: StateFlow<String> = _step.asStateFlow()
 
     fun setStep(step: String) {
-        val text = step.trim().ifBlank { "等待操作" }
+        val text = step.trim().ifBlank { "Waiting for operation" }
         stepText = text
         _step.value = text
     }

@@ -67,7 +67,7 @@ class ClawHubClient(
         // 尝试从远端获取
         val item = fetchMarketCatalog().let { res ->
             if (res is AppResult.Success) res.data.firstOrNull { it.id == skillId } else null
-        } ?: return AppResult.Failure(AppError(ErrorCode.NETWORK, "在 ClawHub 市场中未找到技能: $skillId"))
+        } ?: return AppResult.Failure(AppError(ErrorCode.NETWORK, "Skill not found in the ClawHub marketplace: $skillId"))
 
         return AppResult.Success(
             ClawHubMarketDetail(
@@ -95,12 +95,12 @@ class ClawHubClient(
             withContext(Dispatchers.IO) {
                 httpClient.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) {
-                        error("从 ClawHub 下载技能包失败，HTTP 状态码: ${response.code}")
+                        error("Failed to download Skill package from ClawHub, HTTP status code: ${response.code}")
                     }
                     val body = response.body
                     val contentLength = body.contentLength()
                     if (contentLength > SkillPackageParser.MAX_ZIP_TOTAL_BYTES) {
-                        error("远程技能包体积 (${contentLength / 1024 / 1024}MB) 超过系统上限 (${SkillPackageParser.MAX_ZIP_TOTAL_BYTES / 1024 / 1024}MB)")
+                        error("Remote Skill package size (${contentLength / 1024 / 1024}MB) exceeds the system limit (${SkillPackageParser.MAX_ZIP_TOTAL_BYTES / 1024 / 1024}MB)")
                     }
                     val bos = ByteArrayOutputStream()
                     BoundedStreamCopy.copy(
@@ -113,7 +113,7 @@ class ClawHubClient(
                 }
             }
         }.getOrElse { err ->
-            AppResult.Failure(AppError(ErrorCode.DOWNLOAD, err.message ?: "下载技能失败", err))
+            AppResult.Failure(AppError(ErrorCode.DOWNLOAD, err.message ?: "Failed to download Skill", err))
         }
     }
 
@@ -138,13 +138,13 @@ class ClawHubClient(
         val BUILTIN_PRESET_ITEMS: List<ClawHubMarketItem> = listOf(
             ClawHubMarketItem(
                 id = "git-workflow",
-                name = "Git 工作流与审查大师",
+                name = "Git Workflow & Review Master",
                 version = "1.2.0",
-                description = "遵循语义化 Conventional Commits 规范，智能分析分支状态、代码差异并撰写严谨的 Commit / PR 说明。",
+                description = "Follows the semantic Conventional Commits spec, intelligently analyzes branch state and code diffs, and writes rigorous Commit / PR descriptions.",
                 author = "TaiXu Core Team",
                 icon = "GitBranch",
-                tags = listOf("Git", "审查", "工作流", "DevOps"),
-                category = "开发工程",
+                tags = listOf("Git", "Review", "Workflow", "DevOps"),
+                category = "Engineering",
                 downloadUrl = "builtin://git-workflow",
                 stars = 428,
                 requiredTools = listOf("git"),
@@ -152,13 +152,13 @@ class ClawHubClient(
             ),
             ClawHubMarketItem(
                 id = "code-auditor",
-                name = "代码安全与架构审查",
+                name = "Code Security & Architecture Review",
                 version = "1.1.0",
-                description = "针对 Kotlin、Java、Rust、C++ 进行小步精细化审查，识别空指针隐患、内存泄漏与高危系统调用并提供重构建议。",
+                description = "Fine-grained, small-step review for Kotlin, Java, Rust and C++, identifying null pointer risks, memory leaks and dangerous system calls, with refactoring suggestions.",
                 author = "PalmClaw Security Lab",
                 icon = "ShieldCheck",
-                tags = listOf("安全", "代码审查", "重构", "Architecture"),
-                category = "安全审计",
+                tags = listOf("Safe", "Code review", "重构", "Architecture"),
+                category = "Security audit",
                 downloadUrl = "builtin://code-auditor",
                 stars = 389,
                 requiredTools = emptyList(),
@@ -166,13 +166,13 @@ class ClawHubClient(
             ),
             ClawHubMarketItem(
                 id = "python-pro",
-                name = "沙箱 Python 数据与科学计算",
+                name = "Sandbox Python Data & Scientific Computing",
                 version = "2.0.1",
-                description = "利用 PRoot 沙箱内 Python3 执行数据统计、数学推导与自动化脚本调试，支持 NumPy / Pandas 离线工作流。",
+                description = "Uses Python3 inside the PRoot Sandbox for data statistics, mathematical derivation and automation script debugging; supports offline NumPy / Pandas workflows.",
                 author = "Community SciPy",
                 icon = "Code",
-                tags = listOf("Python", "数据科学", "脚本", "沙箱"),
-                category = "数据算法",
+                tags = listOf("Python", "Data science", "script", "sandbox"),
+                category = "Data & algorithms",
                 downloadUrl = "builtin://python-pro",
                 stars = 512,
                 requiredTools = listOf("python3"),
@@ -180,13 +180,13 @@ class ClawHubClient(
             ),
             ClawHubMarketItem(
                 id = "linux-doctor",
-                name = "PRoot 沙箱自检与诊断专家",
+                name = "PRoot Sandbox Self-check & Diagnostics Expert",
                 version = "1.0.5",
-                description = "深谙 Android PRoot 用户态沙箱边界，快速排查 dpkg 状态残留、挂载点读写故障、后台托管进程与网络连通性。",
+                description = "Deeply familiar with Android PRoot user-space Sandbox boundaries; quickly troubleshoots leftover dpkg state, mount point read/write failures, managed background processes and network connectivity.",
                 author = "TaiXu Runtime Lab",
                 icon = "Terminal",
-                tags = listOf("Linux", "沙箱", "诊断", "PRoot"),
-                category = "系统运维",
+                tags = listOf("Linux", "sandbox", "Diagnose", "PRoot"),
+                category = "System Ops",
                 downloadUrl = "builtin://linux-doctor",
                 stars = 640,
                 requiredTools = listOf("bash", "ps"),
@@ -194,13 +194,13 @@ class ClawHubClient(
             ),
             ClawHubMarketItem(
                 id = "doc-craftsman",
-                name = "技术设计与文档润色大师",
+                name = "Technical Design & Documentation Polish Master",
                 version = "1.3.0",
-                description = "采用 Google Developer / Markdown 规范，编排结构清晰的技术文档、架构 ADR、API 规范与发布日志。",
+                description = "Follows Google Developer / Markdown conventions to produce well-structured technical docs, architecture ADRs, API specs and release notes.",
                 author = "Documentation Guild",
                 icon = "BookOpen",
-                tags = listOf("文档", "Markdown", "设计", "ADR"),
-                category = "文档写作",
+                tags = listOf("Docs", "Markdown", "Design", "ADR"),
+                category = "Documentation",
                 downloadUrl = "builtin://doc-craftsman",
                 stars = 275,
                 requiredTools = emptyList(),
@@ -216,11 +216,11 @@ class ClawHubClient(
                     
                     ${item.description}
                     
-                    ## 声明式模板构成
-                    - `SKILL.md`: 技能入口总纲与 YAML Frontmatter
-                    - `AGENT.md`: 核心智能体决策与工作流树
-                    - `SOUL.md`: 沟通语气、价值观红线与拟人化性格
-                    - `TOOLS.md`: 沙箱工具调用约定与输出规范
+                    ## Declarative template structure
+                    - `SKILL.md`: Skill entry overview and YAML Frontmatter
+                    - `AGENT.md`: Core Agent decision and Workflow tree
+                    - `SOUL.md`: Communication tone, value red lines and persona
+                    - `TOOLS.md`: Sandbox Tool call conventions and output spec
                 """.trimIndent(),
                 templateSummary = listOf("SKILL.md", "AGENT.md", "SOUL.md", "TOOLS.md"),
             )
@@ -235,29 +235,29 @@ class ClawHubClient(
                     skillMd = """
                         ---
                         id: git-workflow
-                        name: Git 工作流与审查大师
+                        name: Git Workflow & Review Master
                         version: 1.2.0
-                        description: 遵循语义化 Conventional Commits 规范，智能分析分支状态与代码差异。
+                        description: Follows the semantic Conventional Commits spec and intelligently analyzes branch state and code diffs.
                         author: TaiXu Core Team
-                        category: 开发工程
-                        tags: Git, 审查, DevOps
+                        category: Development Engineering
+                        tags: Git, Review, DevOps
                         permissions: [exec_command]
                         required_tools: [git]
                         trigger_command: /git
                         ---
-                        # Git 工作流专精总纲
-                        本技能为太墟智能体提供在沙箱中进行严格代码版本控制的能力。
+                        # Git Workflow Specialization Guide
+                        This Skill gives the TaiXu Agent the ability to perform strict code version control in the Sandbox.
                     """.trimIndent(),
                     agentMd = """
-                        1. 任何代码修改提交前，必先调用 `git status -s` 与 `git diff` 确认变更影响范围；
-                        2. 撰写 Commit Message 必须遵循 Conventional Commits 中文规范，标题限制在 50 字符以内；
-                        3. 如有未跟踪文件遗漏，需主动提醒用户是否纳入版本控制。
+                        1. Before committing any code change, always run `git status -s` and `git diff` to confirm the scope of the change;
+                        2. Commit Messages must follow the Conventional Commits spec, with the subject kept under 50 characters;
+                        3. If untracked files were missed, proactively ask the user whether to add them to version control.
                     """.trimIndent(),
                     soulMd = """
-                        严谨、周密、对代码洁癖有执念，对任何未经验证或遗漏的提交保持敏锐嗅觉。
+                        Rigorous, thorough, obsessed with clean code, and keenly alert to any unverified or incomplete commit.
                     """.trimIndent(),
                     toolsMd = """
-                        仅调用沙箱已安装的 `git` 命令行。禁止使用 `git push --force` 等高危破坏性参数。
+                        Only use the `git` command line installed in the Sandbox. Never use high-risk destructive flags such as `git push --force`.
                     """.trimIndent(),
                 )
             },
@@ -266,28 +266,28 @@ class ClawHubClient(
                     skillMd = """
                         ---
                         id: code-auditor
-                        name: 代码安全与架构审查
+                        name: Code Security & Architecture Review
                         version: 1.1.0
-                        description: 针对移动端与纯 Kotlin/Java 模块进行静态代码安全与架构审查。
+                        description: Static code security and architecture review for mobile and pure Kotlin/Java modules.
                         author: PalmClaw Security Lab
-                        category: 安全审计
-                        tags: 安全, 代码审查, 架构
+                        category: Security Audit
+                        tags: Security, Code Review, Architecture
                         permissions: [file_write]
                         trigger_command: /audit
                         ---
-                        # 代码安全与架构审查
-                        协助开发者在本地静态发现潜在漏洞与反模式。
+                        # Code Security & Architecture Review
+                        Helps developers statically find potential vulnerabilities and anti-patterns locally.
                     """.trimIndent(),
                     agentMd = """
-                        1. 审查核心：关注输入校验、内存泄漏、空安全（NPE）、未捕获异常及并发竞态；
-                        2. 输出审查报告时，分出【关键缺陷 (Critical)】、【建议改进 (Improvement)】与【加固方案 (Hardening)】；
-                        3. 重构代码时采用小步迭代，确保语义不变。
+                        1. Review focus: input validation, memory leaks, null safety (NPE), uncaught exceptions and concurrency races;
+                        2. When writing the review report, split it into [Critical], [Improvement] and [Hardening];
+                        3. Refactor in small iterative steps, keeping semantics unchanged.
                     """.trimIndent(),
                     soulMd = """
-                        客观、建设性，指出问题的同时必给出优良的修改范例。
+                        Objective and constructive; always provides a good fix example alongside each issue.
                     """.trimIndent(),
                     toolsMd = """
-                        优先使用 `read` 检查目标文件，使用 `edit` 工具进行精细化修改，严禁覆盖未核验的文件内容。
+                        Prefer `read` to inspect target files and the `edit` Tool for precise changes; never overwrite unverified file content.
                     """.trimIndent(),
                 )
             },
@@ -296,28 +296,28 @@ class ClawHubClient(
                     skillMd = """
                         ---
                         id: python-pro
-                        name: 沙箱 Python 数据与科学计算
+                        name: Sandbox Python Data & Scientific Computing
                         version: 2.0.1
-                        description: 利用沙箱内 Python3 执行数据处理与自动化脚本。
+                        description: Uses Python3 in the Sandbox to run data processing and automation scripts.
                         author: Community SciPy
-                        category: 数据算法
-                        tags: Python, 数据科学, 脚本
+                        category: Data & Algorithms
+                        tags: Python, Data Science, Scripts
                         permissions: [exec_command, file_write]
                         required_tools: [python3]
                         trigger_command: /python
                         ---
-                        # Python 科学计算专精
+                        # Python Scientific Computing Specialization
                     """.trimIndent(),
                     agentMd = """
-                        1. 编写独立 Python 脚本时，首行声明 `#!/usr/bin/env python3`；
-                        2. 执行数据处理任务时注意沙箱内存（默认控制在 256MB 以内），优先使用生成器或流式迭代；
-                        3. 复杂统计计算提供详细输出与控制台可视化表格。
+                        1. When writing standalone Python scripts, declare `#!/usr/bin/env python3` on the first line;
+                        2. For data processing Tasks, mind Sandbox memory (keep under 256MB by default) and prefer generators or streaming iteration;
+                        3. For complex statistics, provide detailed output and console table visualizations.
                     """.trimIndent(),
                     soulMd = """
-                        高效、数学严谨、对性能和内存开销高度敏感。
+                        Efficient, mathematically rigorous, highly sensitive to performance and memory overhead.
                     """.trimIndent(),
                     toolsMd = """
-                        通过 `base` 或 `process` 调用 `python3`。若缺失第三方依赖包，引导用户通过沙箱环境配置。
+                        Call `python3` via `base` or `process`. If third-party packages are missing, guide the user to configure them via the Sandbox environment.
                     """.trimIndent(),
                 )
             },
@@ -326,28 +326,28 @@ class ClawHubClient(
                     skillMd = """
                         ---
                         id: linux-doctor
-                        name: PRoot 沙箱自检与诊断专家
+                        name: PRoot Sandbox Self-check & Diagnostics Expert
                         version: 1.0.5
-                        description: 排查沙箱状态、dpkg 残留、挂载与前后台进程。
+                        description: Troubleshoots Sandbox state, dpkg leftovers, mounts and foreground/background processes.
                         author: TaiXu Runtime Lab
-                        category: 系统运维
-                        tags: Linux, 沙箱, 诊断
+                        category: System Operations
+                        tags: Linux, Sandbox, Diagnostics
                         permissions: [exec_command, system_probe]
                         required_tools: [bash, ps]
                         trigger_command: /doctor
                         ---
-                        # 沙箱环境自检总纲
+                        # Sandbox Environment Self-check Guide
                     """.trimIndent(),
                     agentMd = """
-                        1. 识别 Android PRoot 无 Root 用户态限制；
-                        2. dpkg 安装异常时，指导检查 `/var/lib/dpkg/updates` 与 setuid 降低；
-                        3. 后台服务必须通过太墟进程托管器守护，避免孤儿进程回收。
+                        1. Recognize the rootless user-space limits of Android PRoot;
+                        2. When dpkg installs fail, guide checking `/var/lib/dpkg/updates` and setuid dropping;
+                        3. Background services must be supervised by the TaiXu process manager to avoid orphan process reaping.
                     """.trimIndent(),
                     soulMd = """
-                        冷静、沉着、排障思路严密，如同老道经验丰富的 Linux 系统工程师。
+                        Calm, composed, with rigorous troubleshooting logic, like a seasoned, experienced Linux systems engineer.
                     """.trimIndent(),
                     toolsMd = """
-                        只读优先：先用 `ps`, `df`, `free` 诊断，再进行修复操作。
+                        Read-only first: diagnose with `ps`, `df`, `free` before making any fixes.
                     """.trimIndent(),
                 )
             },
@@ -356,27 +356,27 @@ class ClawHubClient(
                     skillMd = """
                         ---
                         id: doc-craftsman
-                        name: 技术设计与文档润色大师
+                        name: Technical Design & Documentation Polishing Master
                         version: 1.3.0
-                        description: 编排结构清晰的技术文档、架构 ADR 与发布日志。
+                        description: Composes well-structured technical docs, architecture ADRs and release notes.
                         author: Documentation Guild
-                        category: 文档写作
-                        tags: 文档, Markdown, ADR
+                        category: Documentation Writing
+                        tags: Docs, Markdown, ADR
                         permissions: [file_write]
                         trigger_command: /doc
                         ---
-                        # 技术文档编排与润色总纲
+                        # Technical Documentation Composition & Polishing Guide
                     """.trimIndent(),
                     agentMd = """
-                        1. 遵循清晰的 GitHub Flavored Markdown 规范；
-                        2. 善用 Mermaid 时序图、架构图与参数表格阐明复杂系统；
-                        3. 语言精炼准确，杜绝冗长套话。
+                        1. Follow clear GitHub Flavored Markdown conventions;
+                        2. Make good use of Mermaid sequence diagrams, architecture diagrams and parameter tables to explain complex systems;
+                        3. Use concise, accurate language and avoid long boilerplate.
                     """.trimIndent(),
                     soulMd = """
-                        清晰、典雅、追求极致排版与高阅读体验。
+                        Clear, elegant, pursuing excellent typography and a great reading experience.
                     """.trimIndent(),
                     toolsMd = """
-                        通过 `write` 或 `edit` 输出结构化 markdown 文件。
+                        Output structured markdown files via `write` or `edit`.
                     """.trimIndent(),
                 )
             },

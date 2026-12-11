@@ -44,14 +44,14 @@ data class ProotServiceDescriptor(
     val pluginIdentity: PluginExecutionIdentity? = null,
 ) {
     init {
-        require(port in 1..65535) { "工具服务端口无效" }
-        require(IndexedManagedWebAssets.validBasePath(basePath)) { "工具服务路径无效" }
-        require(launchCommand.isNotBlank() && launchCommand.length <= 4096) { "工具服务启动命令无效" }
+        require(port in 1..65535) { "Invalid tool service port" }
+        require(IndexedManagedWebAssets.validBasePath(basePath)) { "Invalid tool service path" }
+        require(launchCommand.isNotBlank() && launchCommand.length <= 4096) { "Invalid tool service start command" }
         require(environment.size <= 128 && environment.all { (key, value) ->
             ENVIRONMENT_KEY.matches(key) && value.length <= 4096
-        }) { "工具服务环境变量无效" }
-        require(ownerPluginId.length in 1..128 && ownerPluginId.none(Char::isISOControl)) { "工具服务所有者无效" }
-        require(distroId.length in 1..128 && distroId.none(Char::isISOControl)) { "工具服务所属系统无效" }
+        }) { "Invalid tool service environment variables" }
+        require(ownerPluginId.length in 1..128 && ownerPluginId.none(Char::isISOControl)) { "Invalid tool service owner" }
+        require(distroId.length in 1..128 && distroId.none(Char::isISOControl)) { "Invalid tool service system" }
     }
 
     private companion object {
@@ -95,10 +95,10 @@ class ProotToolServiceSource(
     private var starting = false
 
     init {
-        require(startupTimeoutMillis in 1..15_000) { "工具服务启动等待超出范围" }
-        require(pollIntervalMillis in 50..5_000) { "工具服务轮询间隔超出范围" }
+        require(startupTimeoutMillis in 1..15_000) { "Tool service startup wait out of range" }
+        require(pollIntervalMillis in 50..5_000) { "Tool service polling interval out of range" }
         check(runtime.supportsBackgroundInstanceStop && validTarget()) {
-            "工具服务页面来源需要本地就绪运行时与单实例停止能力"
+            "Tool service page source requires a locally ready runtime and single-instance stop capability"
         }
     }
 
@@ -118,7 +118,7 @@ class ProotToolServiceSource(
             withTimeout(startupTimeoutMillis) {
                 synchronized(monitor) { check(isAvailable); starting = true }
                 try {
-                    check(process.get() == null) { "工具服务页面来源已加载" }
+                    check(process.get() == null) { "Tool service page source loaded" }
                     awaitPortFreeBeforeStart()
                     val owned = runtime.startBackground(
                         id = instance,
@@ -133,7 +133,7 @@ class ProotToolServiceSource(
                     )
                     process.set(owned)
                 } finally { synchronized(monitor) { starting = false } }
-                check(isAvailable) { "工具服务页面来源已不可用" }
+                check(isAvailable) { "Tool service page source is no longer available" }
                 awaitReady()
                 assets.snapshot()
             }
@@ -179,7 +179,7 @@ class ProotToolServiceSource(
     private suspend fun awaitReady() {
         while (true) {
             coroutineContext.ensureActive()
-            check(isAvailable) { "工具服务进程已退出或运行环境已变更" }
+            check(isAvailable) { "Tool service process exited or the runtime environment changed" }
             if (isPortOpen()) return
             delay(pollIntervalMillis)
         }

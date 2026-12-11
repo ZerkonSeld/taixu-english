@@ -19,12 +19,12 @@ class AgentModelConnectionTester(private val http: OkHttpClient, private val ext
         providerName: String? = null,
     ) = withContext(Dispatchers.IO) {
         if (providerName?.startsWith("plugin.") == true) {
-            require(apiKey.isNullOrBlank()) { "外部 Provider 请在插件内配置凭据" }
-            requireNotNull(external) { "外部 Provider 尚未接入" }.test(providerName, model.ifBlank { "plugin-default" })
+            require(apiKey.isNullOrBlank()) { "For external Providers, configure credentials inside the Plugin" }
+            requireNotNull(external) { "External Provider not connected yet" }.test(providerName, model.ifBlank { "plugin-default" })
             return@withContext
         }
         val cleanBaseUrl = ProviderEndpointPolicy.normalizeUrl(baseUrl)
-        require(cleanBaseUrl.isNotBlank() && ProviderEndpointPolicy.isSafeBaseUrl(cleanBaseUrl)) { "Base URL 不安全或为空" }
+        require(cleanBaseUrl.isNotBlank() && ProviderEndpointPolicy.isSafeBaseUrl(cleanBaseUrl)) { "Base URL is insecure or empty" }
         val isAnthropic = protocol == ProviderProtocol.ANTHROPIC ||
             cleanBaseUrl.trimEnd('/').contains("api.anthropic.com") ||
             providerName?.contains("anthropic", ignoreCase = true) == true ||
@@ -54,7 +54,7 @@ class AgentModelConnectionTester(private val http: OkHttpClient, private val ext
             .build()
         http.newCall(request.withOpenCodeSessionHeaders()).execute().use { response ->
             val text = response.body.string()
-            check(response.isSuccessful) { "连接失败 HTTP ${response.code}：${text.safeTake(240)}" }
+            check(response.isSuccessful) { "Connection failed HTTP ${response.code}: ${text.safeTake(240)}" }
         }
     }
 
@@ -66,7 +66,7 @@ class AgentModelConnectionTester(private val http: OkHttpClient, private val ext
             .post(body.toRequestBody("application/json".toMediaType())).build()
         http.newCall(request.withOpenCodeSessionHeaders()).execute().use { response ->
             val text = response.body.string()
-            check(response.isSuccessful) { "连接失败 HTTP ${response.code}：${text.safeTake(240)}" }
+            check(response.isSuccessful) { "Connection failed HTTP ${response.code}: ${text.safeTake(240)}" }
         }
     }
 
@@ -80,7 +80,7 @@ class AgentModelConnectionTester(private val http: OkHttpClient, private val ext
             .post(body.toRequestBody("application/json".toMediaType())).build()
         http.newCall(request.withOpenCodeSessionHeaders()).execute().use { response ->
             val text = response.body.string()
-            check(response.isSuccessful) { "连接失败 HTTP ${response.code}：${text.safeTake(240)}" }
+            check(response.isSuccessful) { "Connection failed HTTP ${response.code}: ${text.safeTake(240)}" }
         }
     }
 
@@ -93,7 +93,7 @@ class AgentModelConnectionTester(private val http: OkHttpClient, private val ext
             .post(body.toRequestBody("application/json".toMediaType())).build()
         http.newCall(request.withOpenCodeSessionHeaders()).execute().use { response ->
             val text = response.body.string()
-            check(response.isSuccessful) { "连接失败 HTTP ${response.code}：${text.safeTake(240)}" }
+            check(response.isSuccessful) { "Connection failed HTTP ${response.code}: ${text.safeTake(240)}" }
         }
     }
 }

@@ -37,13 +37,13 @@ data class DownloadProgress(
 
     fun formatDetail(): String {
         val base = totalMegabytes?.let { "$downloadedMegabytes / $it MB" }
-            ?: "已下载 $downloadedMegabytes MB"
+            ?: "Downloaded $downloadedMegabytes MB"
         val extras = buildList {
             formattedSpeed()?.let { add(it) }
-            formattedEta()?.let { add("剩余 $it") }
+            formattedEta()?.let { add("$it remaining") }
             activeSource?.takeIf { it.isNotBlank() }?.let { add(it) }
             val resumedMb = resumedBytes / BYTES_PER_MB
-            if (resumedMb > 0L) add("已续传 $resumedMb MB")
+            if (resumedMb > 0L) add("Resumed $resumedMb MB")
         }
         return if (extras.isEmpty()) base else "$base · ${extras.joinToString(" · ")}"
     }

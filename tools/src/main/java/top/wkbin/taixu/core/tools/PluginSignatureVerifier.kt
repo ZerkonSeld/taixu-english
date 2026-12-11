@@ -10,7 +10,7 @@ internal object PluginSignatureVerifier {
 
     fun verify(payload: ByteArray, signature: ByteArray, publicKey: ByteArray): Boolean {
         require(publicKey.size == spkiPrefix.size + Ed25519PublicKeyParameters.KEY_SIZE &&
-            publicKey.copyOfRange(0, spkiPrefix.size).contentEquals(spkiPrefix)) { "插件目录公钥格式无效" }
+            publicKey.copyOfRange(0, spkiPrefix.size).contentEquals(spkiPrefix)) { "Invalid Plugin directory public key format" }
         if (signature.size != 64) return false
         return Ed25519Signer().run {
             init(false, Ed25519PublicKeyParameters(publicKey, spkiPrefix.size))

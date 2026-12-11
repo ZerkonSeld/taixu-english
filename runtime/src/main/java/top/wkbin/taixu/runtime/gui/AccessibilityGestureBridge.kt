@@ -299,7 +299,7 @@ class TaiXuGuiAccessibilityService : AccessibilityService() {
 
         internal suspend fun commitFocusedText33(text: String): FocusInputCommitOutcome {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                return FocusInputCommitOutcome(FocusInputCommitStatus.UNAVAILABLE, "需要 Android 13+")
+                return FocusInputCommitOutcome(FocusInputCommitStatus.UNAVAILABLE, "Requires Android 13+")
             }
             return FocusInputDispatcher33.commitWithReadback(
                 captureOnMain = { withContext(Dispatchers.Main) { instance?.get()?.captureFocusInput33() } },

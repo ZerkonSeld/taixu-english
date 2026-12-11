@@ -54,7 +54,7 @@ class WorkflowScheduler(
 ) {
     private val executorMap = executors
         .flatMap { executor -> executor.supportedTypes.map { it to executor } }
-        .also { pairs -> require(pairs.map { it.first }.distinct().size == pairs.size) { "同一工作流节点类型注册了多个执行器" } }
+        .also { pairs -> require(pairs.map { it.first }.distinct().size == pairs.size) { "Multiple executors registered for the same Workflow node type" } }
         .toMap()
 
     fun execute(
@@ -66,7 +66,7 @@ class WorkflowScheduler(
         restored: WorkflowRuntimeState? = null,
         environmentId: String? = null,
     ): WorkflowRunHandle {
-        require(restored == null || restored.definition == definition) { "恢复时不能替换工作流定义" }
+        require(restored == null || restored.definition == definition) { "Cannot replace the Workflow definition when resuming" }
         val executionId = restored?.executionId ?: "wf_${UUID.randomUUID()}"
         val mutableState = MutableStateFlow(restored ?: WorkflowRuntimeState.initial(executionId, definition).copy(
             journalVersion = if (checkpoint == null) 0 else 1, runtimeEnvironmentId = environmentId,
@@ -82,7 +82,7 @@ class WorkflowScheduler(
             runWorkflow(executionId, definition, initialVariables, workspacePath, mutableState, journal, restored != null)
         }
         jobRef.set(job)
-        if (cancelled.get()) job.cancel(CancellationException("用户取消工作流"))
+        if (cancelled.get()) job.cancel(CancellationException("User cancelled Workflow"))
         job.invokeOnCompletion { cause ->
             approvalBroker.cancelExecution(executionId)
             if (cause is CancellationException) mutableState.update { current ->
@@ -98,7 +98,7 @@ class WorkflowScheduler(
             cancelAction = {
                 approvalBroker.cancelExecution(executionId)
                 cancelled.set(true)
-                jobRef.get()?.cancel(CancellationException("用户取消工作流"))
+                jobRef.get()?.cancel(CancellationException("User cancelled Workflow"))
             },
             decisionAction = { nodeId, decision -> approvalBroker.decide(executionId, nodeId, decision) },
             settledAction = settled::get,
@@ -131,7 +131,7 @@ class WorkflowScheduler(
                 status = WorkflowRunStatus.RUNNING,
                 startedAt = startedAt,
                 nodeStates = current.nodeStates.mapValues { (id, value) ->
-                    context.nodeOutputs[id]?.let { WorkflowNodeRunState(it.status, "复用已保存结果", it) }
+                    context.nodeOutputs[id]?.let { WorkflowNodeRunState(it.status, "Reusing saved result", it) }
                         ?: value.copy(status = NodeRunStatus.PENDING, output = null)
                 },
                 context = context,
@@ -146,7 +146,7 @@ class WorkflowScheduler(
             if (abort != null) {
                 state.update { current -> current.copy(status = WorkflowRunStatus.FAILED, finishedAt = System.currentTimeMillis(), error = abort,
                     nodeStates = current.nodeStates.mapValues { (_, value) ->
-                        if (value.status in ACTIVE_STATUSES) value.copy(status = NodeRunStatus.CANCELLED, progressMessage = "因节点失败而取消") else value
+                        if (value.status in ACTIVE_STATUSES) value.copy(status = NodeRunStatus.CANCELLED, progressMessage = "Cancelled due to node failure") else value
                     }) }
                 return
             }
@@ -198,7 +198,7 @@ class WorkflowScheduler(
         journal: WorkflowJournalRecorder?,
     ): NodeExecutionOutput {
         val executor = executorMap[node.type]
-            ?: return NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 127, error = "没有 ${node.type} 节点执行器")
+            ?: return NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 127, error = "No executor for ${node.type} node")
                 .also { updateNode(state, node.id, it.status, it.error.orEmpty(), it) }
         var attempts = 0
         val maxAttempts = if (node.failurePolicy == FailurePolicy.RETRY_ONCE) 2 else 1
@@ -206,7 +206,7 @@ class WorkflowScheduler(
         do {
             var expansion: WorkflowExpansion? = null
             attempts++
-            updateNode(state, node.id, NodeRunStatus.RUNNING, if (attempts > 1) "正在重试" else "正在执行")
+            updateNode(state, node.id, NodeRunStatus.RUNNING, if (attempts > 1) "Retrying" else "Running")
             journal?.started(node.id)
             val started = System.nanoTime()
             // 人工等待类节点（HUMAN_APPROVAL）默认不限时等待用户决定：默认 300s 超时会在用户
@@ -228,7 +228,7 @@ class WorkflowScheduler(
             output = try {
                 val action: suspend () -> NodeExecutionOutput = {
                     if (WorkflowExpansions.SOURCE_KEY in node.config) {
-                        check(journal != null) { "动态扩图需要持久化执行日志" }
+                        check(journal != null) { "Dynamic graph expansion requires a persistent execution journal" }
                         approveExpansion(node, context, state.value.definition, approvalBroker, onProgress).let {
                             expansion = it.patch
                             it.output
@@ -241,7 +241,7 @@ class WorkflowScheduler(
                         action()
                     } else {
                         withTimeoutOrNull(timeoutMs) { action() }
-                            ?: NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 124, error = "节点超时（${timeoutMs / 1_000} 秒）")
+                            ?: NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 124, error = "Node timed out (${timeoutMs / 1_000} s)")
                     }
                 }
             } catch (cancelled: CancellationException) {
@@ -255,14 +255,14 @@ class WorkflowScheduler(
         } while (output.status == NodeRunStatus.FAILED && attempts < maxAttempts)
 
         if (output.status == NodeRunStatus.FAILED && node.failurePolicy == FailurePolicy.ASK_USER) {
-            updateNode(state, node.id, NodeRunStatus.WAITING_APPROVAL, "执行失败，等待决定是否重试")
+            updateNode(state, node.id, NodeRunStatus.WAITING_APPROVAL, "Execution failed, waiting for a decision on whether to retry")
             // ASK_USER 等待期间 workflow 级状态也应反映 WAITING_APPROVAL（此前只有节点级）
             state.update { current ->
                 val waiting = current.nodeStates.values.any { it.status == NodeRunStatus.WAITING_APPROVAL }
                 current.copy(status = if (waiting) WorkflowRunStatus.WAITING_APPROVAL else WorkflowRunStatus.RUNNING)
             }
             val decision = approvalBroker.await(
-                WorkflowApprovalRequest(context.executionId, node.id, "重试“${node.title}”？", output.error.orEmpty()),
+                WorkflowApprovalRequest(context.executionId, node.id, "Retry \"${node.title}\"?", output.error.orEmpty()),
             )
             if (decision.approved) return executeNode(node.copy(failurePolicy = FailurePolicy.ABORT), context, state, journal)
         }

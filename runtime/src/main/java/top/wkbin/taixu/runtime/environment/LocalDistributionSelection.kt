@@ -18,7 +18,7 @@ class LocalDistributionSelection(
         if (state is RuntimeState.Ready) live else selection
     }.filterNotNull().distinctUntilChanged()
     fun current(): String = if (runtimeState.value is RuntimeState.Ready) active.value
-        else checkNotNull(saved.value) { "本地系统选择正在加载，请稍后重试" }
+        else checkNotNull(saved.value) { "Local system selection is loading, please try again later" }
     suspend fun capture(): String {
         if (runtimeState.value is RuntimeState.Ready) return active.value
         val persisted = changes.first()

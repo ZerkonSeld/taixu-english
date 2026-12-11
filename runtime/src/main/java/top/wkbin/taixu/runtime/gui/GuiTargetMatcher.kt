@@ -138,11 +138,11 @@ object GuiTargetMatcher {
         is Result.Replaced -> {
             val maskedLabel = ScreenPiiMasker.mask(result.currentLabel).ifBlank { "<unlabeled>" }
             val maskedId = ScreenPiiMasker.mask(result.currentResourceId).ifBlank { "<no-id>" }
-            "操作前二次校验拦截：原目标已被替换为 '$maskedLabel' (id=$maskedId, reason=${result.reason})，已取消派发。"
+            "Pre-action recheck blocked: the original target was replaced by '$maskedLabel' (id=$maskedId, reason=${result.reason}); dispatch cancelled."
         }
 
         Result.Gone ->
-            "操作前二次校验拦截：原目标已从当前界面消失，请重新截屏或 dump 确认界面状态。"
+            "Pre-action recheck blocked: the original target disappeared from the current screen; take a new screenshot or dump to confirm the UI state."
     }
 
     private fun resolveUnlabeled(

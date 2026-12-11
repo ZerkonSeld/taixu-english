@@ -42,7 +42,7 @@ internal class HostCapabilityActions(
     fun open(rawUri: String): Outcome {
         val normalized = parseAllowedUri(rawUri) ?: return rejected(
             HostFailure.USAGE,
-            "只允许 http/https/mailto/tel 链接：${rawUri.take(120)}",
+            "Only http/https/mailto/tel links are allowed: ${rawUri.take(120)}",
         )
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(normalized))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -50,18 +50,18 @@ internal class HostCapabilityActions(
             context.startActivity(intent)
             Outcome.Ok()
         } catch (missing: ActivityNotFoundException) {
-            rejected(HostFailure.NOT_FOUND, "没有应用可以打开该链接")
+            rejected(HostFailure.NOT_FOUND, "No app can open this link")
         } catch (denied: SecurityException) {
-            rejected(HostFailure.PERMISSION_DENIED, denied.message ?: "宿主拒绝打开该链接")
+            rejected(HostFailure.PERMISSION_DENIED, denied.message ?: "Host refused to open this link")
         }
     }
 
     fun writeClipboard(text: String): Outcome {
         if (text.length !in 1..MAX_CLIPBOARD_CHARS || '\u0000' in text) {
-            return rejected(HostFailure.USAGE, "剪贴板文本需为 1..$MAX_CLIPBOARD_CHARS 字符且不含 NUL")
+            return rejected(HostFailure.USAGE, "Clipboard text must be 1..$MAX_CLIPBOARD_CHARS characters and contain no NUL")
         }
         val clipboard = context.getSystemService(ClipboardManager::class.java)
-            ?: return rejected(HostFailure.UNAVAILABLE, "剪贴板服务不可用")
+            ?: return rejected(HostFailure.UNAVAILABLE, "Clipboard service unavailable")
         val clip = ClipData.newPlainText("TaiXu Agent", text)
         clip.description.extras = PersistableBundle().apply {
             putBoolean("android.content.extra.IS_SENSITIVE", true)
@@ -70,7 +70,7 @@ internal class HostCapabilityActions(
             clipboard.setPrimaryClip(clip)
             Outcome.Ok()
         } catch (denied: SecurityException) {
-            rejected(HostFailure.PERMISSION_DENIED, denied.message ?: "宿主拒绝写入剪贴板")
+            rejected(HostFailure.PERMISSION_DENIED, denied.message ?: "Host refused to write to the clipboard")
         }
     }
 
@@ -78,17 +78,17 @@ internal class HostCapabilityActions(
     fun notify(title: String, body: String): Outcome {
         val (safeTitle, safeBody) = sanitizeNotification(title, body) ?: return rejected(
             HostFailure.USAGE,
-            "通知标题需为 1..$MAX_NOTIFICATION_TITLE 字符，正文不超过 $MAX_NOTIFICATION_BODY 字符且不含 NUL",
+            "Notification title must be 1..$MAX_NOTIFICATION_TITLE characters, body at most $MAX_NOTIFICATION_BODY characters, with no NUL",
         )
         val manager = context.getSystemService(NotificationManager::class.java)
-            ?: return rejected(HostFailure.UNAVAILABLE, "通知服务不可用")
+            ?: return rejected(HostFailure.UNAVAILABLE, "Notification service unavailable")
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
-            return rejected(HostFailure.PERMISSION_DENIED, "应用通知已关闭：请在系统设置中允许太墟发送通知")
+            return rejected(HostFailure.PERMISSION_DENIED, "App notifications are off: allow TaiXu to send notifications in system settings")
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
-                NotificationChannel(NOTIFICATION_CHANNEL_ID, "太墟 Agent 通知", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "Agent 经沙箱能力命令发出的提醒"
+                NotificationChannel(NOTIFICATION_CHANNEL_ID, "TaiXu Agent Notifications", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = "Reminders sent by the Agent via Sandbox capability commands"
                 },
             )
         }
@@ -104,7 +104,7 @@ internal class HostCapabilityActions(
             manager.notify(NOTIFICATION_ID, notification)
             Outcome.Ok()
         } catch (denied: SecurityException) {
-            rejected(HostFailure.PERMISSION_DENIED, denied.message ?: "宿主拒绝发送通知")
+            rejected(HostFailure.PERMISSION_DENIED, denied.message ?: "Host refused to send the notification")
         }
     }
 
@@ -123,36 +123,36 @@ internal class HostCapabilityActions(
         val ns = parseNamespace(namespace) ?: return rejected(HostFailure.USAGE, USAGE_NAMESPACE)
         val safeKey = sanitizeKey(key) ?: return rejected(HostFailure.USAGE, USAGE_SETTING_KEY)
         if (value.length > MAX_SETTING_VALUE_CHARS || '\u0000' in value) {
-            return rejected(HostFailure.USAGE, "设置值不超过 $MAX_SETTING_VALUE_CHARS 字符且不含 NUL")
+            return rejected(HostFailure.USAGE, "Setting value must be at most $MAX_SETTING_VALUE_CHARS characters and contain no NUL")
         }
         // system 命名空间优先走 ContentResolver（需 WRITE_SETTINGS，免 shell 转义）；
         // secure/global 第三方应用拿不到写权限，只能走特权 shell。
         if (ns == "system" && privilegeManager.writeSystemSetting(safeKey, value)) {
-            return Outcome.Ok("settings put system $safeKey 已生效")
+            return Outcome.Ok("settings put system $safeKey applied")
         }
         requireShell()?.let { return it }
         val result = privilegeManager.executeShellCommand("settings put $ns $safeKey ${shellQuote(value)}")
         if (!result.success) return shellFailure(result)
-        return Outcome.Ok("settings put $ns $safeKey 已提交")
+        return Outcome.Ok("settings put $ns $safeKey submitted")
     }
 
     // ============================ 应用 ============================
 
     suspend fun appStart(packageName: String): Outcome {
         val pkg = sanitizePackage(packageName) ?: return rejected(HostFailure.USAGE, USAGE_PACKAGE)
-        val controller = gui ?: return rejected(HostFailure.UNAVAILABLE, "宿主 GUI 控制器不可用")
+        val controller = gui ?: return rejected(HostFailure.UNAVAILABLE, "Host GUI controller unavailable")
         return controller.launchApp(pkg).fold(
             onSuccess = { Outcome.Ok(it) },
-            onFailure = { rejected(HostFailure.NOT_FOUND, it.message ?: "启动应用失败：$pkg") },
+            onFailure = { rejected(HostFailure.NOT_FOUND, it.message ?: "Failed to launch app: $pkg") },
         )
     }
 
     suspend fun appStop(packageName: String): Outcome {
         val pkg = sanitizePackage(packageName) ?: return rejected(HostFailure.USAGE, USAGE_PACKAGE)
-        val controller = gui ?: return rejected(HostFailure.UNAVAILABLE, "宿主 GUI 控制器不可用")
+        val controller = gui ?: return rejected(HostFailure.UNAVAILABLE, "Host GUI controller unavailable")
         return controller.forceStopApp(pkg).fold(
             onSuccess = { Outcome.Ok(it) },
-            onFailure = { rejected(HostFailure.INTERNAL, it.message ?: "停止应用失败：$pkg") },
+            onFailure = { rejected(HostFailure.INTERNAL, it.message ?: "Failed to stop app: $pkg") },
         )
     }
 
@@ -162,39 +162,39 @@ internal class HostCapabilityActions(
         val command = if (freeze) "pm disable-user --user 0 $pkg" else "pm enable $pkg"
         val result = privilegeManager.executeShellCommand(command)
         if (!result.success) return shellFailure(result)
-        return Outcome.Ok(if (freeze) "$pkg 已冻结" else "$pkg 已恢复")
+        return Outcome.Ok(if (freeze) "$pkg frozen" else "$pkg restored")
     }
 
     // ============================ 屏幕 ============================
 
     suspend fun screenObserve(): Outcome {
-        val controller = gui ?: return rejected(HostFailure.UNAVAILABLE, "宿主 GUI 控制器不可用")
+        val controller = gui ?: return rejected(HostFailure.UNAVAILABLE, "Host GUI controller unavailable")
         return controller.observeScreen(onlyInteractive = true).fold(
             onSuccess = { Outcome.Ok(it.toAgentSummary()) },
-            onFailure = { rejected(HostFailure.UNAVAILABLE, it.message ?: "屏幕感知失败：请确认无障碍或 Shizuku 通道可用") },
+            onFailure = { rejected(HostFailure.UNAVAILABLE, it.message ?: "Screen perception failed: make sure the Accessibility or Shizuku channel is available") },
         )
     }
 
     suspend fun screenTap(x: Int, y: Int): Outcome {
-        val controller = gui ?: return rejected(HostFailure.UNAVAILABLE, "宿主 GUI 控制器不可用")
+        val controller = gui ?: return rejected(HostFailure.UNAVAILABLE, "Host GUI controller unavailable")
         if (!inScreenBounds(x) || !inScreenBounds(y)) return rejected(HostFailure.USAGE, USAGE_COORDINATES)
         return controller.click(x, y).fold(
             onSuccess = { Outcome.Ok(it) },
-            onFailure = { rejected(HostFailure.INTERNAL, it.message ?: "点击失败") },
+            onFailure = { rejected(HostFailure.INTERNAL, it.message ?: "Tap failed") },
         )
     }
 
     suspend fun screenSwipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Long): Outcome {
-        val controller = gui ?: return rejected(HostFailure.UNAVAILABLE, "宿主 GUI 控制器不可用")
+        val controller = gui ?: return rejected(HostFailure.UNAVAILABLE, "Host GUI controller unavailable")
         if (listOf(x1, y1, x2, y2).any { !inScreenBounds(it) }) {
             return rejected(HostFailure.USAGE, USAGE_COORDINATES)
         }
         if (durationMs !in MIN_SWIPE_MS..MAX_SWIPE_MS) {
-            return rejected(HostFailure.USAGE, "滑动时长需在 $MIN_SWIPE_MS..$MAX_SWIPE_MS 毫秒")
+            return rejected(HostFailure.USAGE, "Swipe duration must be $MIN_SWIPE_MS..$MAX_SWIPE_MS ms")
         }
         return controller.swipe(x1, y1, x2, y2, durationMs).fold(
             onSuccess = { Outcome.Ok(it) },
-            onFailure = { rejected(HostFailure.INTERNAL, it.message ?: "滑动失败") },
+            onFailure = { rejected(HostFailure.INTERNAL, it.message ?: "Swipe failed") },
         )
     }
 
@@ -203,54 +203,54 @@ internal class HostCapabilityActions(
      * 不给 agent 指定任意宿主路径的能力，避免把截图写成任意文件写入原语。
      */
     suspend fun screenShot(name: String?): Outcome {
-        val controller = gui ?: return rejected(HostFailure.UNAVAILABLE, "宿主 GUI 控制器不可用")
-        val root = workspaceDir ?: return rejected(HostFailure.UNAVAILABLE, "工作区不可用")
+        val controller = gui ?: return rejected(HostFailure.UNAVAILABLE, "Host GUI controller unavailable")
+        val root = workspaceDir ?: return rejected(HostFailure.UNAVAILABLE, "Workspace unavailable")
         requireShell()?.let { return it }
         val safeName = sanitizeShotName(name) ?: return rejected(
             HostFailure.USAGE,
-            "截图名需为 1..64 位字母、数字、点、下划线或连字符，可省略 .png 后缀",
+            "Screenshot name must be 1..64 letters, digits, dots, underscores or hyphens; the .png suffix may be omitted",
         )
         val dir = File(root, "screenshots").apply { mkdirs() }
         return controller.captureScreenshot(File(dir, safeName).absolutePath).fold(
             onSuccess = { Outcome.Ok("/workspace/screenshots/$safeName") },
-            onFailure = { rejected(HostFailure.INTERNAL, it.message ?: "截图失败") },
+            onFailure = { rejected(HostFailure.INTERNAL, it.message ?: "Screenshot failed") },
         )
     }
 
     suspend fun screenText(text: String): Outcome {
-        val controller = gui ?: return rejected(HostFailure.UNAVAILABLE, "宿主 GUI 控制器不可用")
+        val controller = gui ?: return rejected(HostFailure.UNAVAILABLE, "Host GUI controller unavailable")
         if (text.isEmpty() || text.length > MAX_SCREEN_TEXT_CHARS) {
-            return rejected(HostFailure.USAGE, "输入文本需为 1..$MAX_SCREEN_TEXT_CHARS 字符")
+            return rejected(HostFailure.USAGE, "Input text must be 1..$MAX_SCREEN_TEXT_CHARS characters")
         }
         return controller.inputText(text).fold(
             onSuccess = { Outcome.Ok(it) },
-            onFailure = { rejected(HostFailure.INTERNAL, it.message ?: "输入失败") },
+            onFailure = { rejected(HostFailure.INTERNAL, it.message ?: "Input failed") },
         )
     }
 
     suspend fun screenTypeSecret(secretId: String): Outcome {
-        val controller = gui ?: return rejected(HostFailure.UNAVAILABLE, "宿主 GUI 控制器不可用")
-        val vault = secretVault ?: return rejected(HostFailure.UNAVAILABLE, "GUI 凭据保险箱未初始化")
+        val controller = gui ?: return rejected(HostFailure.UNAVAILABLE, "Host GUI controller unavailable")
+        val vault = secretVault ?: return rejected(HostFailure.UNAVAILABLE, "GUI credential vault not initialized")
         val cleanId = secretId.trim()
         if (!top.wkbin.taixu.core.datastore.GuiSecretMeta.SECRET_ID_PATTERN.matches(cleanId)) {
-            return rejected(HostFailure.USAGE, "secret_id 格式不合法")
+            return rejected(HostFailure.USAGE, "Invalid secret_id format")
         }
         val secret = vault.resolveSecret(cleanId)
-            ?: return rejected(HostFailure.NOT_FOUND, "未找到已保存的凭据 ID：$cleanId")
+            ?: return rejected(HostFailure.NOT_FOUND, "No saved credential found with ID: $cleanId")
         return controller.inputSecret(secret).fold(
             onSuccess = { Outcome.Ok("$it (id=$cleanId)") },
-            onFailure = { rejected(HostFailure.INTERNAL, it.message ?: "填入凭据失败") },
+            onFailure = { rejected(HostFailure.INTERNAL, it.message ?: "Failed to fill in credential") },
         )
     }
 
     suspend fun screenKey(keyName: String): Outcome {
-        val controller = gui ?: return rejected(HostFailure.UNAVAILABLE, "宿主 GUI 控制器不可用")
+        val controller = gui ?: return rejected(HostFailure.UNAVAILABLE, "Host GUI controller unavailable")
         if (GuiKey.parse(keyName) == null) {
-            return rejected(HostFailure.USAGE, "未知按键：$keyName（支持 back/home/recents/enter/delete/paste/power）")
+            return rejected(HostFailure.USAGE, "Unknown key: $keyName (supported: back/home/recents/enter/delete/paste/power)")
         }
         return controller.sendKey(keyName).fold(
             onSuccess = { Outcome.Ok(it) },
-            onFailure = { rejected(HostFailure.INTERNAL, it.message ?: "按键失败") },
+            onFailure = { rejected(HostFailure.INTERNAL, it.message ?: "Key press failed") },
         )
     }
 
@@ -261,14 +261,14 @@ internal class HostCapabilityActions(
     private suspend fun requireShell(): Outcome.Rejected? {
         val info = privilegeManager.getPrivilegeInfo()
         if (!info.modeActive || !(info.shizukuAvailable || info.rootAvailable)) {
-            return rejected(HostFailure.UNAVAILABLE, "需要 Shizuku 或 Root 通道：请先在设置中授权并切换模式")
+            return rejected(HostFailure.UNAVAILABLE, "Shizuku or Root channel required: authorize and switch mode in Settings first")
         }
         return null
     }
 
     private fun shellFailure(result: ShellExecResult): Outcome.Rejected = rejected(
         HostFailure.ofShellExit(result.exitCode, result.stderr) ?: HostFailure.INTERNAL,
-        result.stderr.trim().ifEmpty { "宿主命令失败（exit ${result.exitCode}）" },
+        result.stderr.trim().ifEmpty { "Host command failed (exit ${result.exitCode})" },
     )
 
     companion object {
@@ -284,10 +284,10 @@ internal class HostCapabilityActions(
         private const val MAX_URI_CHARS = 2_048
         private const val MAX_SCREEN_COORDINATE = 10_000
 
-        private const val USAGE_NAMESPACE = "命名空间仅支持 system / secure / global"
-        private const val USAGE_SETTING_KEY = "设置键需为 1..160 位的字母、数字、点、下划线或连字符"
-        private const val USAGE_PACKAGE = "包名格式不合法（形如 com.example.app）"
-        private const val USAGE_COORDINATES = "坐标需在 0..$MAX_SCREEN_COORDINATE"
+        private const val USAGE_NAMESPACE = "Namespace must be system / secure / global"
+        private const val USAGE_SETTING_KEY = "Settings key must be 1..160 letters, digits, dots, underscores or hyphens"
+        private const val USAGE_PACKAGE = "Invalid package name format (e.g. com.example.app)"
+        private const val USAGE_COORDINATES = "Coordinates must be within 0..$MAX_SCREEN_COORDINATE"
         private val PACKAGE_NAME = Regex("^[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+$")
         private val SETTING_KEY = Regex("^[A-Za-z0-9._-]{1,160}$")
         private val SHOT_NAME = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")

@@ -65,7 +65,7 @@ class SandboxBootPrefetcher(
         val (count, bytes) = warmCandidateFiles(candidates, remainingFiles = MAX_FILES, remainingBytes = MAX_TOTAL_BYTES)
         val elapsedMs = (System.nanoTime() - started) / 1_000_000
         if (count > 0) {
-            logger?.i("[BootPrefetch] distro=$safeId 预热完成：files=$count bytes=$bytes elapsed=${elapsedMs}ms")
+            logger?.i("[BootPrefetch] distro=$safeId prefetch done: files=$count bytes=$bytes elapsed=${elapsedMs}ms")
         }
         return PrefetchReport(safeId, count, bytes, elapsedMs)
     }

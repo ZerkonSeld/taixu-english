@@ -212,7 +212,7 @@ internal fun WebChatAuth.requireAuthorized(exchange: AndroidHttpExchange): Boole
     when (val outcome = authorize(exchange.clientKey(), exchange.authToken())) {
         AuthOutcome.Allowed -> true
         AuthOutcome.Denied -> {
-            sendJson(exchange, 401, errorJson("请先使用配对码连接"))
+            sendJson(exchange, 401, errorJson("Please connect with the pairing code first"))
             false
         }
         is AuthOutcome.Throttled -> {
@@ -224,5 +224,5 @@ internal fun WebChatAuth.requireAuthorized(exchange: AndroidHttpExchange): Boole
 internal fun sendThrottled(exchange: AndroidHttpExchange, retryAfterMs: Long) {
     val seconds = ((retryAfterMs + 999) / 1000).coerceAtLeast(1)
     exchange.responseHeaders.add("Retry-After", seconds.toString())
-    sendJson(exchange, 429, errorJson("配对失败次数过多，请 ${seconds}s 后重试", "too_many_attempts"))
+    sendJson(exchange, 429, errorJson("Too many failed pairing attempts; retry in ${seconds}s", "too_many_attempts"))
 }

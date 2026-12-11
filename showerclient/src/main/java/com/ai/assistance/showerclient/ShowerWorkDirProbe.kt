@@ -31,11 +31,11 @@ internal fun showerWorkDirProbeCommand(dir: String): String {
 }
 
 internal fun showerWorkDirFailureMessage(candidates: List<String>, channelDetail: String?): String {
-    if (channelDetail == null) return "Shower 工作目录不可写，已尝试 $candidates"
+    if (channelDetail == null) return "Shower work directory not writable; tried $candidates"
     val clipped = channelDetail.take(CHANNEL_DETAIL_LIMIT)
-    val timedOut = clipped.contains("超时") || clipped.contains("timed out", ignoreCase = true)
-    val reason = if (timedOut) "UserService 启动超时或 shell 命令超时" else "shell 通道未执行探测"
-    return "Shower 工作目录探测失败（$reason，不是目录不可写）：$clipped"
+    val timedOut = clipped.contains("timeout") || clipped.contains("timed out", ignoreCase = true)
+    val reason = if (timedOut) "UserService start timed out or shell command timed out" else "Shell channel did not run the probe"
+    return "Shower work directory probe failed ($reason, not a non-writable directory): $clipped"
 }
 
 /**

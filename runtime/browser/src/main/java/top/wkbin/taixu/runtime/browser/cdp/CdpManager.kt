@@ -81,9 +81,9 @@ class CdpManager(
                 is CdpTargetMatcher.TargetMatch.Matched -> match.target
                 is CdpTargetMatcher.TargetMatch.NotFound -> throw IllegalStateException(
                     buildString {
-                        append("cdp attach 失败（tab $tabId）: ").append(match.message)
+                        append("cdp attach failed (tab $tabId): ").append(match.message)
                         if (match.candidates.isNotEmpty()) {
-                            append("; 候选: ").append(
+                            append("; candidates: ").append(
                                 match.candidates.joinToString { "${it.type} ${it.url}" }
                             )
                         }
@@ -100,7 +100,7 @@ class CdpManager(
             } catch (e: Exception) {
                 connections.remove(tabId)
                 runCatching { conn.detach() }
-                throw IllegalStateException("cdp setup 失败（tab $tabId）: ${e.message}", e)
+                throw IllegalStateException("cdp setup failed (tab $tabId): ${e.message}", e)
             }
             AttachResult.Attached(target.url)
         } catch (e: Exception) {
@@ -119,7 +119,7 @@ class CdpManager(
             ids.forEach { detachLocked(it) }
             ids.size
         } else {
-            require(connections.containsKey(tabId)) { "tab $tabId 未 attach CDP（先 browser.debug_attach）" }
+            require(connections.containsKey(tabId)) { "tab $tabId has no CDP attached (run browser.debug_attach first)" }
             detachLocked(tabId)
             1
         }
@@ -186,9 +186,9 @@ class CdpManager(
             if (attempt < 2) delay(300)
         }
         throw IOException(
-            "webview devtools socket 连接失败（已重试 3 次；" +
-                "候选=${discovery.candidates}; /proc/net/unix=${discovery.scanError ?: "readable"}; " +
-                "${WebViewDebugging.diagnostics()}）: ${lastError?.message}",
+            "webview devtools socket connection failed (retried 3 times; " +
+                "candidates=${discovery.candidates}; /proc/net/unix=${discovery.scanError ?: "readable"}; " +
+                "${WebViewDebugging.diagnostics()}): ${lastError?.message}",
             lastError,
         )
     }

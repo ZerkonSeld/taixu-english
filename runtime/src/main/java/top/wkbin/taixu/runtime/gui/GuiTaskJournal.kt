@@ -262,8 +262,8 @@ class GuiTaskJournal(
         private val PROCESS_INSTANCE = UUID.randomUUID().toString()
 
         const val INTERRUPTION_MESSAGE =
-            "上次手机任务中断或未能保存结束状态，操作结果可能已经发生。本次未执行。请先核对中断提示。"
+            "The last phone Task was interrupted or failed to save its end state; the operation may already have happened. Not executed this time. Please check the interruption notice first."
         const val STORAGE_MESSAGE =
-            "无法保存或读取任务状态，本次未执行。请重试保存或读取任务日志。"
+            "Cannot save or read Task state; not executed this time. Please retry saving or reading the Task log."
     }
 }

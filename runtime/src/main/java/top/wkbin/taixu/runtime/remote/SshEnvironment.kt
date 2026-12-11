@@ -19,12 +19,12 @@ internal fun forwardedSshEnvironment(user: Map<String, String>, command: Map<Str
     fun forwardable(key: String) = !isBridgeCredentialKey(key) && key != SSH_ENV_PROBE_KEY && SSH_ENVIRONMENT_KEY.matches(key)
     command.forEach { (key, _) ->
         if (!isBridgeCredentialKey(key) && key != SSH_ENV_PROBE_KEY) {
-            require(SSH_ENVIRONMENT_KEY.matches(key)) { "非法环境变量名称" }
+            require(SSH_ENVIRONMENT_KEY.matches(key)) { "Illegal environment variable name" }
         }
     }
     val merged = LinkedHashMap<String, String>()
     user.forEach { (key, value) -> if (forwardable(key)) merged[key] = value }
     command.forEach { (key, value) -> if (forwardable(key)) merged[key] = value }
-    merged.values.forEach { require('\u0000' !in it) { "命令参数包含非法字符" } }
+    merged.values.forEach { require('\u0000' !in it) { "Command arguments contain illegal characters" } }
     return merged
 }

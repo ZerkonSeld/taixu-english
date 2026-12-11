@@ -75,10 +75,10 @@ object RuntimePreflightScanner {
                     blockDepth = (blockDepth - 1).coerceAtLeast(0)
             }
             LD_HAZARD_ASSIGN.find(trimmed)?.groupValues?.getOrNull(1)?.let { name ->
-                hazards += "$name 注入会波及所有 Guest 可执行文件"
+                hazards += "$name injection would affect all Guest executables"
             }
             if (blockDepth == 0 && EXIT_STMT.matches(trimmed)) {
-                hazards += "顶层 exit 会导致登录 Shell 启动即退出"
+                hazards += "A top-level exit would make the login Shell exit right after starting"
             }
             PATH_ASSIGN.find(trimmed)?.groupValues?.getOrNull(1)?.let { rhs ->
                 val unquoted = rhs.trim().trim('"', '\'')
@@ -87,7 +87,7 @@ object RuntimePreflightScanner {
                     unquoted.contains("/usr/bin") ||
                     unquoted.contains("/bin")
                 if (!preservesSystem) {
-                    hazards += "PATH 覆写丢失 /usr/bin 与 \$PATH"
+                    hazards += "PATH override drops /usr/bin and \$PATH"
                 }
             }
         }
@@ -112,7 +112,7 @@ object RuntimePreflightScanner {
                 out += StartupHazard(
                     guestPath = "/root/.env",
                     kind = "homeEnv",
-                    detail = "设置了高风险引导环境变量 ${names.joinToString("、")}，可能阻断沙箱启动",
+                    detail = "High-risk bootstrap environment variables ${names.joinToString(", ")} are set and may block Sandbox startup",
                     movable = true,
                 )
             }
@@ -123,7 +123,7 @@ object RuntimePreflightScanner {
                 out += StartupHazard(
                     guestPath = "/opt/taixu/.env",
                     kind = "optEnv",
-                    detail = "全局工具目录 .env 设置了 ${names.joinToString("、")}，会影响所有工具运行",
+                    detail = "The global tools directory .env sets ${names.joinToString(", ")}, which affects all tool runs",
                     movable = true,
                 )
             }
@@ -135,7 +135,7 @@ object RuntimePreflightScanner {
                     out += StartupHazard(
                         guestPath = rcPath,
                         kind = "shellRc",
-                        detail = issues.joinToString("；"),
+                        detail = issues.joinToString("; "),
                         movable = true,
                     )
                 }
@@ -147,7 +147,7 @@ object RuntimePreflightScanner {
             out += StartupHazard(
                 guestPath = "/.l2s",
                 kind = "l2sSymlink",
-                detail = ".l2s 硬链接存储目录被替换成了符号链接，拒绝自动迁移以防越界删除",
+                detail = "The .l2s hardlink storage directory was replaced with a symlink; automatic migration refused to prevent out-of-bounds deletion",
                 movable = false,
             )
         }
@@ -175,7 +175,7 @@ object RuntimePreflightScanner {
             if (!hostFile.renameTo(target)) {
                 return QuarantineResult(
                     moved = moved,
-                    failure = IOException("无法隔离 $guestPath（已完成 ${moved.size} 项）"),
+                    failure = IOException("Unable to isolate $guestPath (${moved.size} items done)"),
                 )
             }
             val destGuest = guestPath.substringBeforeLast('/') + "/" + target.name

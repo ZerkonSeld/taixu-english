@@ -82,12 +82,12 @@ class RootfsSnapshotArchive(
         val safeId = distroId.lowercase().trim()
         val rootfs = pathManager.rootfsDir(safeId)
         if (!pathManager.isDistroInstalled(safeId) || !rootfs.isDirectory) {
-            return@withContext AppResult.Failure(AppError(ErrorCode.RUNTIME_NOT_INITIALIZED, "发行版 $safeId 尚未安装"))
+            return@withContext AppResult.Failure(AppError(ErrorCode.RUNTIME_NOT_INITIALIZED, "Distro $safeId is not installed yet"))
         }
         val reap = recoveryCoordinator?.reapOrphanedProot(safeId, allowObservationGap = true)
         if (reap?.ownedRemaining == true) {
             return@withContext AppResult.Failure(
-                AppError(ErrorCode.CONFLICT, "发行版 $safeId 仍有活动 PRoot 进程运行，请先停止后再导出快照"),
+                AppError(ErrorCode.CONFLICT, "Distro $safeId still has active PRoot processes running; stop them before exporting a snapshot"),
             )
         }
 
@@ -149,7 +149,7 @@ class RootfsSnapshotArchive(
         }.getOrElse { err ->
             tmp.delete()
             logger.e("Failed to export snapshot for $safeId", err)
-            AppResult.Failure(AppError(ErrorCode.IO, "导出容器快照失败：${err.message}", err))
+            AppResult.Failure(AppError(ErrorCode.IO, "Failed to export container snapshot: ${err.message}", err))
         }
     }
 
@@ -169,10 +169,10 @@ class RootfsSnapshotArchive(
     ): AppResult<File> = withContext(Dispatchers.IO) {
         val safeId = targetDistroId.lowercase().trim()
         if (!safeId.matches(DISTRO_ID_REGEX)) {
-            return@withContext AppResult.Failure(AppError(ErrorCode.IO, "目标发行版 ID 不合法：$safeId"))
+            return@withContext AppResult.Failure(AppError(ErrorCode.IO, "Invalid target distro ID: $safeId"))
         }
         if (!archiveFile.isFile) {
-            return@withContext AppResult.Failure(AppError(ErrorCode.IO, "快照文件不存在：${archiveFile.name}"))
+            return@withContext AppResult.Failure(AppError(ErrorCode.IO, "Snapshot file does not exist: ${archiveFile.name}"))
         }
         val sidecarSha = expectedSha256 ?: run {
             val f = File(archiveFile.parentFile, "${archiveFile.name}.sha256")
@@ -185,12 +185,12 @@ class RootfsSnapshotArchive(
                 expectedSha256 = sidecarSha,
             )
             if (!verified) {
-                return@withContext AppResult.Failure(AppError(ErrorCode.CHECKSUM, "快照文件 SHA-256 校验未通过，文件可能已损坏或被篡改"))
+                return@withContext AppResult.Failure(AppError(ErrorCode.CHECKSUM, "Snapshot file SHA-256 verification failed; the file may be corrupted or tampered with"))
             }
         }
         val reap = recoveryCoordinator?.reapOrphanedProot(safeId, allowObservationGap = true)
         if (reap?.ownedRemaining == true) {
-            return@withContext AppResult.Failure(AppError(ErrorCode.CONFLICT, "目标沙箱 $safeId 正在运行，请先停止后再导入快照"))
+            return@withContext AppResult.Failure(AppError(ErrorCode.CONFLICT, "Target sandbox $safeId is running; stop it before importing a snapshot"))
         }
 
         val manifest = inspectSnapshot(archiveFile)
@@ -210,7 +210,7 @@ class RootfsSnapshotArchive(
             if (stagedHome != null) {
                 val nextHome = File(homeDir.parentFile, "${homeDir.name}.next")
                 SafeFileTree.delete(nextHome)
-                check(stagedHome.renameTo(nextHome)) { "无法暂存快照用户主目录" }
+                check(stagedHome.renameTo(nextHome)) { "Unable to stage the snapshot's user home directory" }
                 SafeFileTree.delete(metaRoot)
                 rootfsValidator.validate(staging)
                 val target = pathManager.rootfsDir(safeId)
@@ -222,7 +222,7 @@ class RootfsSnapshotArchive(
                     digest = sidecarSha ?: manifest?.rootfsDigest ?: "snapshot",
                 )
                 SafeFileTree.delete(homeDir)
-                check(nextHome.renameTo(homeDir)) { "无法恢复用户主目录" }
+                check(nextHome.renameTo(homeDir)) { "Unable to restore user home directory" }
                 upgradeTx.commit(
                     safeId,
                     manifest?.rootfsVersion ?: "snapshot",
@@ -253,7 +253,7 @@ class RootfsSnapshotArchive(
         }.getOrElse { err ->
             SafeFileTree.delete(staging)
             logger.e("Failed to import snapshot into $safeId", err)
-            AppResult.Failure(AppError(ErrorCode.IO, "导入容器快照失败：${err.message}", err))
+            AppResult.Failure(AppError(ErrorCode.IO, "Failed to import container snapshot: ${err.message}", err))
         }
     }
 
@@ -265,7 +265,7 @@ class RootfsSnapshotArchive(
         val safeSrc = sourceDistroId.lowercase().trim()
         val safeDst = targetDistroId.lowercase().trim()
         if (safeSrc == safeDst) {
-            return@withContext AppResult.Failure(AppError(ErrorCode.CONFLICT, "源发行版与目标实例名称不能相同"))
+            return@withContext AppResult.Failure(AppError(ErrorCode.CONFLICT, "Source distro and target instance name cannot be the same"))
         }
         val tmpArchive = File(pathManager.cacheDir, "clone-$safeSrc-$safeDst-${System.currentTimeMillis()}.tar.gz")
         try {

@@ -14,12 +14,12 @@ class ToolCommandLinker(
         target: String,
         environment: Map<String, String> = emptyMap(),
     ): CommandResult {
-        require(SAFE_NAME.matches(command)) { "工具命令名称无效" }
-        require(SAFE_TARGET.matches(target)) { "工具命令目标路径无效" }
+        require(SAFE_NAME.matches(command)) { "Invalid Tool command name" }
+        require(SAFE_TARGET.matches(target)) { "Invalid Tool command target path" }
         val link = ToolLayout.commandPath(command)
         // 自指守卫：shim 的 exec 目标绝不能是 shim 自身（直接相等或经软链解析
         // 回自身）。脚本 exec 自己在 PRoot 下是零输出的无限 ptrace 循环。
-        require(target != link) { "工具命令目标不能指向自身: $link" }
+        require(target != link) { "Tool command target cannot point to itself: $link" }
         val scriptLine = ShellQuote.of("exec $target \"\$@\"")
         val quotedLink = ShellQuote.of(link)
         val quotedTarget = ShellQuote.of(target)
@@ -45,7 +45,7 @@ class ToolCommandLinker(
     }
 
     suspend fun remove(command: String, environment: Map<String, String> = emptyMap()): CommandResult {
-        require(SAFE_NAME.matches(command)) { "工具命令名称无效" }
+        require(SAFE_NAME.matches(command)) { "Invalid Tool command name" }
         return linuxRuntime.execute(
             ShellCommand(
                 commandLine = "rm -f ${ShellQuote.of(ToolLayout.commandPath(command))}",

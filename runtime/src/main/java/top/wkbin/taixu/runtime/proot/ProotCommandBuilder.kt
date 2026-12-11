@@ -191,7 +191,7 @@ class ProotCommandBuilder private constructor(
     private fun MutableList<String>.addEmulator(emulatorBinary: File?) {
         if (emulatorBinary == null) return
         require(emulatorBinary.isFile && emulatorBinary.canExecute()) {
-            "QEMU emulator 不可执行：${emulatorBinary.absolutePath}"
+            "QEMU emulator is not executable: ${emulatorBinary.absolutePath}"
         }
         add("-q")
         add(emulatorBinary.absolutePath)
@@ -260,7 +260,7 @@ class ProotCommandBuilder private constructor(
         // 规则统一收敛在 StorageMountBinding.validationError，与运行时过滤、设置页校验共用。
         // 此处 require 是防挂载逃逸的最后安全防线：即使 DB 被篡改也不允许越界绑定进入 PRoot。
         val error = StorageMountBinding.validationError(binding)
-        require(error == null) { error ?: "存储挂载绑定不合法" }
+        require(error == null) { error ?: "Invalid storage mount binding" }
 
         val guest = checkNotNull(StorageMountBinding.normalizeGuestPath(binding.guestPath))
         val host = File(binding.hostPath).canonicalFile
@@ -268,7 +268,7 @@ class ProotCommandBuilder private constructor(
             // 同一进程内同一路径只告警一次：无效挂载会在每次构建 proot 命令时被重复校验，
             // 不去重会把 runtime.log 刷成一片噪声、淹没真正的内存/崩溃线索。
             if (storageMountWarningsLogged.add(binding.hostPath)) {
-                logWarning("宿主挂载目录不可访问（不存在/非目录/不可读），已跳过绑定：${binding.hostPath}")
+                logWarning("Host mount directory is inaccessible (missing / not a directory / not readable); binding skipped: ${binding.hostPath}")
             }
             return null
         }

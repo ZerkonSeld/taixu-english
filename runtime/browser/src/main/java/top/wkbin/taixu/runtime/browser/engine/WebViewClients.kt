@@ -74,7 +74,7 @@ object WebViewClients {
                     eventBus.publish(
                         BrowserEvent.ConsoleLogged(
                             token.tabId, "WARNING",
-                            "已拦截深链跳转: $scheme (页面留在原地)",
+                            "Blocked deep link navigation: $scheme (page stays in place)",
                             System.currentTimeMillis(),
                         )
                     )

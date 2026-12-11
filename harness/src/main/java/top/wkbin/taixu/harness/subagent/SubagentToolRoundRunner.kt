@@ -63,7 +63,7 @@ internal class SubagentToolRoundRunner(
                 reject(
                     operationId, round,
                     ToolCall(callId, now(), tool, JsonObject(emptyMap()), reasoning, rawName),
-                    spec.argumentsJson, "工具参数不是 JSON 对象：${failure.message}",
+                    spec.argumentsJson, "Tool arguments are not a JSON object: ${failure.message}",
                 )
                 continue
             }
@@ -71,7 +71,7 @@ internal class SubagentToolRoundRunner(
             val schemaProblems = ToolSchemaValidator.problemsFor(rawName, args, model.dynamicMcpTools)
             if (schemaProblems.isNotEmpty()) {
                 reject(operationId, round, call, spec.argumentsJson,
-                    "工具参数校验未通过：${schemaProblems.joinToString("；")}。请修正参数后重新调用。")
+                    "Tool argument validation failed: ${schemaProblems.joinToString("; ")}. Fix the arguments and call again.")
                 continue
             }
             val loopVerdict = loopDetector.evaluate(rawName, args)
@@ -92,13 +92,13 @@ internal class SubagentToolRoundRunner(
                 },
                 execute = {
                     when {
-                        tool == HarnessTool.SUBAGENT -> failure(call, "子智能体 Lane 禁止再次派发子智能体")
+                        tool == HarnessTool.SUBAGENT -> failure(call, "Sub-Agent Lanes may not dispatch further sub-Agents")
                         writeRejection != null -> failure(call, writeRejection)
                         else -> executeTool(call, sessionId, workspace, operationId)
                     }
                 },
                 executionFailure = { throwable -> toolExecutionFailureResult(call,
-                    "工具执行异常：${throwable.message?.safeTake(200) ?: throwable::class.simpleName}") },
+                    "Tool execution error: ${throwable.message?.safeTake(200) ?: throwable::class.simpleName}") },
                 commitResult = { outcome ->
                     operations.toolSettled(operationId, outcome, round, toolName = rawName)
                     loopDetector.recordSettled(

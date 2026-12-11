@@ -172,7 +172,7 @@ class EmbeddedAdbManager(
             )
         }.onFailure { error ->
             discoveryStarted.set(false)
-            if (AdbChannelState.mayRewriteVisibleState(client != null, _state.value)) _state.value = ConnectionState.Failed(error.userMessage("无法启动 mDNS 自动发现"))
+            if (AdbChannelState.mayRewriteVisibleState(client != null, _state.value)) _state.value = ConnectionState.Failed(error.userMessage("Unable to start mDNS auto-discovery"))
             Log.w(TAG, "startDiscovery failed", error)
         }
     }
@@ -285,7 +285,7 @@ class EmbeddedAdbManager(
     private fun onDiscoveryError(reason: String) {
         Log.w(TAG, "mDNS discovery error: $reason")
         if (AdbChannelState.mayRewriteVisibleState(client != null, _state.value)) {
-            _state.value = ConnectionState.Failed("mDNS 自动发现失败，请确认 Wi-Fi 与无线调试已开启")
+            _state.value = ConnectionState.Failed("mDNS auto-discovery failed, make sure Wi-Fi and Wireless debugging are on")
         }
     }
 
@@ -305,7 +305,7 @@ class EmbeddedAdbManager(
     /** 显式端口仅作为 mDNS 不可用时的兼容入口。 */
     suspend fun pair(pairingPort: Int?, pairingCode: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
-            require(pairingCode.matches(PAIRING_CODE)) { "配对码必须是 6 位数字" }
+            require(pairingCode.matches(PAIRING_CODE)) { "Pairing code must be 6 digits" }
             val endpoint = pairingEndpoint(pairingPort)
             _state.value = ConnectionState.Pairing
             Kadb.pair(endpoint.host, endpoint.port, pairingCode, "TaiXu")
@@ -320,7 +320,7 @@ class EmbeddedAdbManager(
                 _state.value = ConnectionState.Discovering
             }
         }.onFailure { error ->
-            _state.value = ConnectionState.Failed(error.userMessage("无线 ADB 配对失败"))
+            _state.value = ConnectionState.Failed(error.userMessage("Wireless ADB pairing failed"))
             Log.w(TAG, "wireless adb pairing failed", error)
         }.map { }
     }
@@ -346,7 +346,7 @@ class EmbeddedAdbManager(
                     }
                 }
                 require(candidates.isNotEmpty()) {
-                    "未发现无线调试连接端口，请确认系统「无线调试」已开启，或手动填入 5 位连接端口"
+                    "No Wireless debugging connection port found; make sure system \"Wireless debugging\" is on, or enter the 5-digit connection port manually"
                 }
                 var lastError: Throwable? = null
                 for (endpoint in candidates) {
@@ -357,9 +357,9 @@ class EmbeddedAdbManager(
                         lastError = error
                     }
                 }
-                throw lastError ?: IllegalStateException("没有可用的无线调试端点")
+                throw lastError ?: IllegalStateException("No Wireless debugging endpoint available")
             }.onFailure { error ->
-                _state.value = ConnectionState.Failed(error.userMessage("无线 ADB 连接失败"))
+                _state.value = ConnectionState.Failed(error.userMessage("Wireless ADB connection failed"))
                 Log.w(TAG, "wireless adb connect failed", error)
             }.map { }
         }
@@ -385,7 +385,7 @@ class EmbeddedAdbManager(
             }
             try {
                 val probe = connected.shell("echo ok")
-                check(probe.output.trim() == "ok") { "ADB 链路探活失败" }
+                check(probe.output.trim() == "ok") { "ADB link liveness check failed" }
                 client = connected
                 _state.value = ConnectionState.Connected(h, endpoint.port)
                 scope.launch {
@@ -399,7 +399,7 @@ class EmbeddedAdbManager(
                 lastError = error
             }
         }
-        throw lastError ?: IllegalStateException("无法连接到端口 ${endpoint.port}")
+        throw lastError ?: IllegalStateException("Unable to connect to port ${endpoint.port}")
     }
 
     fun disconnect() {
@@ -444,7 +444,7 @@ class EmbeddedAdbManager(
             if (connection.isFailure) {
                 return ShellOutcome(
                     null,
-                    connection.exceptionOrNull()?.userMessage("内置 ADB 未就绪").orEmpty(),
+                    connection.exceptionOrNull()?.userMessage("Built-in ADB not ready").orEmpty(),
                     false,
                 )
             }
@@ -459,16 +459,16 @@ class EmbeddedAdbManager(
                     // target footprint OOM。与 harness 侧 ToolExecutor.MAX_HOST_OUTPUT_CHARS 同值。
                     val output = if (response.allOutput.length > MAX_SHELL_OUTPUT_CHARS) {
                         response.allOutput.take(MAX_SHELL_OUTPUT_CHARS) +
-                            "\n[ADB shell 输出超限已截断：原文 ${response.allOutput.length} 字符，" +
-                            "仅保留前 $MAX_SHELL_OUTPUT_CHARS；请缩小输出范围后重试]"
+                            "\n[ADB shell output exceeded the limit and was truncated: original ${response.allOutput.length} characters, " +
+                            "only the first $MAX_SHELL_OUTPUT_CHARS kept; narrow the output and retry]"
                     } else {
                         response.allOutput
                     }
                     ShellOutcome(response.exitCode, output, response.exitCode == 0)
                 } catch (error: Throwable) {
                     closeClient()
-                    _state.value = ConnectionState.Failed(error.userMessage("ADB 执行失败"))
-                    ShellOutcome(null, error.userMessage("ADB 执行失败"), false)
+                    _state.value = ConnectionState.Failed(error.userMessage("ADB execution failed"))
+                    ShellOutcome(null, error.userMessage("ADB execution failed"), false)
                 }
             }
         }
@@ -476,9 +476,9 @@ class EmbeddedAdbManager(
 
     /** 抓取目标应用日志；关键词在本进程过滤，避免把用户文本拼进 shell。 */
     suspend fun captureLogcat(request: LogcatRequest, explicitPort: Int? = null): ShellOutcome {
-        require(request.packageName.isBlank() || PACKAGE_NAME.matches(request.packageName)) { "包名格式不合法" }
-        require(request.tag.isBlank() || LOGCAT_TAG.matches(request.tag)) { "Logcat Tag 格式不合法" }
-        require(request.priority.uppercaseChar() in PRIORITIES) { "日志优先级无效" }
+        require(request.packageName.isBlank() || PACKAGE_NAME.matches(request.packageName)) { "Invalid package name format" }
+        require(request.tag.isBlank() || LOGCAT_TAG.matches(request.tag)) { "Invalid Logcat Tag format" }
+        require(request.priority.uppercaseChar() in PRIORITIES) { "Invalid log priority" }
         val lines = request.lines.coerceIn(1, MAX_LOG_LINES)
         val outcome = executeShell(LogcatCommand.build(request, lines), explicitPort)
         // 关键词只在命令成功时过滤：失败输出里带着「目标应用未运行」「Permission denied」
@@ -492,9 +492,9 @@ class EmbeddedAdbManager(
     suspend fun installApk(apk: File): Result<String> = mutex.withLock {
         withContext(Dispatchers.IO) {
             runCatching {
-                val current = client ?: error("内置 ADB 未连接，请先开启无线调试并完成配对")
+                val current = client ?: error("Built-in ADB not connected; enable Wireless debugging and complete pairing first")
                 current.install(apk)
-                "安装成功"
+                "Installed successfully"
             }
         }
     }
@@ -503,12 +503,12 @@ class EmbeddedAdbManager(
 
     private fun pairingEndpoint(explicitPort: Int?): Endpoint {
         if (explicitPort != null) {
-            require(explicitPort in VALID_PORTS) { "配对端口无效" }
+            require(explicitPort in VALID_PORTS) { "Invalid pairing port" }
             return pairingEndpointMap.values.firstOrNull { it.port == explicitPort }
                 ?: Endpoint("manual", LOOPBACK, explicitPort)
         }
         return pairingEndpointMap.values.firstOrNull()
-            ?: error("未发现配对端口：请在系统\"无线调试\"中打开\"使用配对码配对设备\"")
+            ?: error("No pairing port found: open \"Pair device with pairing code\" in system \"Wireless debugging\"")
     }
 
     private suspend fun awaitConnectEndpoint(preferredHost: String): Endpoint? =
@@ -529,15 +529,15 @@ class EmbeddedAdbManager(
         val raw = message.orEmpty()
         val friendlyMessage = when {
             raw.contains("Failure in SSL library", ignoreCase = true) || raw.contains("ssl", ignoreCase = true) ->
-                "TLS 握手失败（无线调试连接端口已变更，或误连接了配对端口）。请确认系统「无线调试」已开启并核对端口号，或重新完成配对。"
+                "TLS handshake failed (the Wireless debugging connection port changed, or the pairing port was used by mistake). Make sure system \"Wireless debugging\" is on and check the port number, or redo pairing."
             raw.contains("Connection refused", ignoreCase = true) ->
-                "连接被拒绝（端口未监听），请确认系统「无线调试」已开启，且端口号输入无误。"
+                "Connection refused (port not listening); make sure system \"Wireless debugging\" is on and the port number is correct."
             raw.contains("ETIMEDOUT", ignoreCase = true) || raw.contains("timed out", ignoreCase = true) ->
-                "连接超时，请确认手机已连接 Wi-Fi 且无线调试处于开启状态。"
+                "Connection timed out; make sure the phone is on Wi-Fi and Wireless debugging is on."
             raw.isNotBlank() -> raw
             else -> javaClass.simpleName
         }
-        return "$prefix：$friendlyMessage"
+        return "$prefix: $friendlyMessage"
     }
 
     companion object {

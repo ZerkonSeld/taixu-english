@@ -66,18 +66,18 @@ class WorkshopSigningManager(
         val safeName = name.trim()
         val safeAlias = alias.trim().ifBlank { safeName }
         if (safeName.isBlank()) {
-            return@withContext AppResult.Failure(AppError(ErrorCode.UNKNOWN, "签名名称不能为空"))
+            return@withContext AppResult.Failure(AppError(ErrorCode.UNKNOWN, "Signing name cannot be empty"))
         }
         if (storePassword.length < 6) {
-            return@withContext AppResult.Failure(AppError(ErrorCode.UNKNOWN, "密钥库口令至少需要 6 位"))
+            return@withContext AppResult.Failure(AppError(ErrorCode.UNKNOWN, "Keystore password must be at least 6 characters"))
         }
         if (keyPassword.isNotBlank() && keyPassword.length < 6) {
-            return@withContext AppResult.Failure(AppError(ErrorCode.UNKNOWN, "密钥口令至少需要 6 位"))
+            return@withContext AppResult.Failure(AppError(ErrorCode.UNKNOWN, "Key password must be at least 6 characters"))
         }
 
         val distroId = linuxRuntime.activeDistroId.value
         if (distroId.isBlank()) {
-            return@withContext AppResult.Failure(AppError(ErrorCode.UNKNOWN, "环境不完整"))
+            return@withContext AppResult.Failure(AppError(ErrorCode.UNKNOWN, "Environment incomplete"))
         }
 
         val fileName = "${sanitizeFileName(safeName)}-${UUID.randomUUID().toString().substring(0, 8)}.p12"
@@ -105,7 +105,7 @@ class WorkshopSigningManager(
             sandboxFile.delete()
             val rawReason = (result.stderr + "\n" + result.stdout).trim()
             val reason = if (result.exitCode == 127 || rawReason.contains("No such file", ignoreCase = true) || rawReason.contains("not found", ignoreCase = true)) {
-                "环境不完整"
+                "Environment incomplete"
             } else {
                 rawReason.take(400).ifBlank { "exit ${result.exitCode}" }
             }
@@ -117,7 +117,7 @@ class WorkshopSigningManager(
         val hostFile = File(hostKeystoreDir().apply { mkdirs() }, fileName)
         runCatching { sandboxFile.copyTo(hostFile, overwrite = true) }
             .onFailure {
-                return@withContext AppResult.Failure(AppError(ErrorCode.IO, "签名主副本保存失败: ${it.message}"))
+                return@withContext AppResult.Failure(AppError(ErrorCode.IO, "Failed to save signing master copy: ${it.message}"))
             }
         val record = WorkshopKeystore(
             id = UUID.randomUUID().toString(),
@@ -143,27 +143,27 @@ class WorkshopSigningManager(
     ): AppResult<WorkshopKeystore> = withContext(Dispatchers.IO) {
         val safeName = name.trim()
         if (safeName.isBlank()) {
-            return@withContext AppResult.Failure(AppError(ErrorCode.UNKNOWN, "签名名称不能为空"))
+            return@withContext AppResult.Failure(AppError(ErrorCode.UNKNOWN, "Signing name cannot be empty"))
         }
         if (storePassword.isBlank()) {
-            return@withContext AppResult.Failure(AppError(ErrorCode.UNKNOWN, "请填写密钥库口令"))
+            return@withContext AppResult.Failure(AppError(ErrorCode.UNKNOWN, "Please enter the keystore password"))
         }
         val parsed = runCatching { Uri.parse(uri) }.getOrNull()
         if (parsed == null) {
-            return@withContext AppResult.Failure(AppError(ErrorCode.UNKNOWN, "签名文件地址无效"))
+            return@withContext AppResult.Failure(AppError(ErrorCode.UNKNOWN, "Invalid signing file location"))
         }
         val fileName = "${sanitizeFileName(safeName)}-${UUID.randomUUID().toString().substring(0, 8)}.p12"
         val hostFile = File(hostKeystoreDir().apply { mkdirs() }, fileName)
         try {
             context.contentResolver.openInputStream(parsed)?.use { input ->
                 hostFile.outputStream().use { output -> input.copyTo(output) }
-            } ?: return@withContext AppResult.Failure(AppError(ErrorCode.IO, "无法读取所选签名文件"))
+            } ?: return@withContext AppResult.Failure(AppError(ErrorCode.IO, "Cannot read the selected signing file"))
         } catch (throwable: Throwable) {
-            return@withContext AppResult.Failure(AppError(ErrorCode.IO, "读取签名文件失败: ${throwable.message}"))
+            return@withContext AppResult.Failure(AppError(ErrorCode.IO, "Failed to read signing file: ${throwable.message}"))
         }
         if (!hostFile.isFile || hostFile.length() == 0L) {
             hostFile.delete()
-            return@withContext AppResult.Failure(AppError(ErrorCode.IO, "签名文件为空"))
+            return@withContext AppResult.Failure(AppError(ErrorCode.IO, "Signing file is empty"))
         }
         // 用沙箱内 keytool 校验文件确实是可用密钥库且口令正确。
         val distroId = linuxRuntime.activeDistroId.value
@@ -183,12 +183,12 @@ class WorkshopSigningManager(
             hostFile.delete()
             val rawReason = (verify.stderr + "\n" + verify.stdout).trim()
             val reason = if (verify.exitCode == 127 || rawReason.contains("not found", ignoreCase = true)) {
-                "环境缺失：未检测到 keytool 工具链"
+                "Environment missing: keytool toolchain not detected"
             } else {
-                "口令错误或文件不是有效密钥库"
+                "Wrong password or the file is not a valid keystore"
             }
             return@withContext AppResult.Failure(
-                AppError(ErrorCode.UNKNOWN, "签名校验失败（$reason）"),
+                AppError(ErrorCode.UNKNOWN, "Signing verification failed ($reason)"),
             )
         }
         // 从 keytool 输出中解析首个别名作为默认 alias。
@@ -217,7 +217,7 @@ class WorkshopSigningManager(
     suspend fun deleteKeystore(id: String): AppResult<Unit> = withContext(Dispatchers.IO) {
         val current = preferences.keystores.first()
         val target = current.firstOrNull { it.id == id }
-            ?: return@withContext AppResult.Failure(AppError(ErrorCode.IO, "签名不存在或已删除"))
+            ?: return@withContext AppResult.Failure(AppError(ErrorCode.IO, "Signing does not exist or was deleted"))
         preferences.setKeystores(current.filterNot { it.id == id })
         File(hostKeystoreDir(), target.fileName).delete()
         val sandboxFile = File(sandboxKeystoreDir(linuxRuntime.activeDistroId.value), target.fileName)
@@ -237,7 +237,7 @@ class WorkshopSigningManager(
             val hostFile = File(hostKeystoreDir(), keystore.fileName)
             if (!hostFile.isFile || hostFile.length() == 0L) {
                 return@withContext AppResult.Failure(
-                    AppError(ErrorCode.IO, "签名文件主副本缺失，请重新导入签名 ${keystore.name}"),
+                    AppError(ErrorCode.IO, "Signing file master copy missing, please re-import signing ${keystore.name}"),
                 )
             }
             val distroId = linuxRuntime.activeDistroId.value
@@ -246,16 +246,16 @@ class WorkshopSigningManager(
             val sandboxFile = File(sandboxDir, keystore.fileName)
             runCatching { hostFile.copyTo(sandboxFile, overwrite = true) }
                 .onFailure {
-                    return@withContext AppResult.Failure(AppError(ErrorCode.IO, "签名同步进沙箱失败: ${it.message}"))
+                    return@withContext AppResult.Failure(AppError(ErrorCode.IO, "Failed to sync signing into sandbox: ${it.message}"))
                 }
             if (!sandboxFile.isFile || sandboxFile.length() != hostFile.length()) {
-                return@withContext AppResult.Failure(AppError(ErrorCode.IO, "签名同步进沙箱不完整"))
+                return@withContext AppResult.Failure(AppError(ErrorCode.IO, "Signing sync into sandbox incomplete"))
             }
             // 安装签名 init 脚本：兼容 ARM64 主路径与 QEMU x86_64 兼容路径。
             val scriptSource = File(pathManager.taixuScriptsDir(distroId), SIGNING_INIT_SCRIPT_NAME)
             if (!scriptSource.isFile) {
                 return@withContext AppResult.Failure(
-                    AppError(ErrorCode.IO, "沙箱内缺少签名策略脚本 $SIGNING_INIT_SCRIPT_NAME，请先同步工坊资产"),
+                    AppError(ErrorCode.IO, "Signing policy script $SIGNING_INIT_SCRIPT_NAME missing in sandbox, please sync workshop assets first"),
                 )
             }
             val scriptContent = scriptSource.readText(Charsets.UTF_8)

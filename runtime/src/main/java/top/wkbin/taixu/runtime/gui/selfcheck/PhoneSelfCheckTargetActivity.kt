@@ -40,7 +40,7 @@ class PhoneSelfCheckTargetActivity : Activity() {
         }
 
         root.addView(TextView(this).apply {
-            text = "太墟操控链路自检靶场"
+            text = "TaiXu control pipeline self-check target"
             setTextColor(Color.BLACK)
             textSize = 20f
         })
@@ -69,7 +69,7 @@ class PhoneSelfCheckTargetActivity : Activity() {
 
         root.addView(Button(this).apply {
             id = R.id.taixu_selfcheck_button
-            text = "点击自检按钮"
+            text = "Tap self-check button"
             setOnClickListener {
                 val count = matched.onButtonTapped()
                 counterView.text = count.toString()
@@ -84,7 +84,7 @@ class PhoneSelfCheckTargetActivity : Activity() {
         if (matched.fullMode) {
             root.addView(EditText(this).apply {
                 id = R.id.taixu_selfcheck_edit
-                hint = "自检输入框"
+                hint = "Self-check input box"
                 inputType = InputType.TYPE_CLASS_TEXT
                 setTextColor(Color.BLACK)
                 setHintTextColor(Color.GRAY)

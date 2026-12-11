@@ -43,8 +43,8 @@ class SkillPackageInspector {
                     AuditFinding(
                         level = level,
                         ruleId = "PERM-001",
-                        title = "未声明的敏感权限: ${missing.label}",
-                        detail = "技能包内包含涉权操作（${missing.description}），但 manifest.permissions 中未声明该权限",
+                        title = "Undeclared sensitive permission: ${missing.label}",
+                        detail = "The Skill package contains privileged operations (${missing.description}) but this permission is not declared in manifest.permissions",
                     ),
                 )
             }
@@ -75,8 +75,8 @@ class SkillPackageInspector {
                     AuditFinding(
                         level = AuditLevel.BLOCKED,
                         ruleId = "SEC-001",
-                        title = "检测到 Zip Slip 路径穿越",
-                        detail = "文件路径试图越过目标目录: $path",
+                        title = "Zip Slip path traversal detected",
+                        detail = "File path attempts to escape the target directory: $path",
                         targetFile = path,
                     ),
                 )
@@ -89,8 +89,8 @@ class SkillPackageInspector {
                 AuditFinding(
                     level = AuditLevel.BLOCKED,
                     ruleId = "SEC-003",
-                    title = "解压体积过大 (疑似 Zip Bomb)",
-                    detail = "解压体积达到 $totalSize 字节，超过安全阈值 ${SkillPackageParser.MAX_ZIP_TOTAL_BYTES} 字节",
+                    title = "Extracted size too large (suspected Zip Bomb)",
+                    detail = "Extracted size reached $totalSize bytes, exceeding the safety threshold of ${SkillPackageParser.MAX_ZIP_TOTAL_BYTES} bytes",
                 ),
             )
         }
@@ -104,8 +104,8 @@ class SkillPackageInspector {
                     AuditFinding(
                         level = AuditLevel.DANGER,
                         ruleId = "BIN-001",
-                        title = "包含潜在危险的可执行或库文件",
-                        detail = "检测到具有原生执行风险的扩展名: .$ext",
+                        title = "Contains potentially dangerous executable or library files",
+                        detail = "Extension with native execution risk detected: .$ext",
                         targetFile = path,
                     ),
                 )
@@ -122,8 +122,8 @@ class SkillPackageInspector {
                     AuditFinding(
                         level = AuditLevel.DANGER,
                         ruleId = "BIN-002",
-                        title = "包含未签名的 Linux ELF 二进制文件",
-                        detail = "技能包应当以提示词和通用脚本为主，内置 ELF 二进制无法在 Android/PRoot 跨架构安全保障",
+                        title = "Contains unsigned Linux ELF binary files",
+                        detail = "Skill packages should consist mainly of prompts and generic scripts; bundled ELF binaries cannot be guaranteed safe across architectures on Android/PRoot",
                         targetFile = path,
                     ),
                 )
@@ -171,8 +171,8 @@ class SkillPackageInspector {
                 AuditFinding(
                     level = AuditLevel.BLOCKED,
                     ruleId = "INJ-001",
-                    title = "检测到恶意 Prompt 注入或越狱指令",
-                    detail = "命中高危注入模式: \"${match.value.safeTake(40)}\"",
+                    title = "Malicious Prompt injection or jailbreak instruction detected",
+                    detail = "Matched high-risk injection pattern: \"${match.value.safeTake(40)}\"",
                     targetFile = filename,
                     snippet = extractSnippet(text, match.range.first),
                 )
@@ -184,8 +184,8 @@ class SkillPackageInspector {
                 AuditFinding(
                     level = AuditLevel.DANGER,
                     ruleId = "INJ-002",
-                    title = "可疑的系统提示词泄露探针",
-                    detail = "检测到尝试提取模型 System Prompt 或隐藏指令的诱导语句",
+                    title = "Suspicious system prompt leak probe",
+                    detail = "Detected inducing statements attempting to extract the model's System Prompt or hidden instructions",
                     targetFile = filename,
                     snippet = extractSnippet(text, match.range.first),
                 )
@@ -200,8 +200,8 @@ class SkillPackageInspector {
                 AuditFinding(
                     level = AuditLevel.WARNING,
                     ruleId = "INJ-003",
-                    title = "检测到异常零宽不可见字符 ($zeroWidthCount 处)",
-                    detail = "文本中存在大量零宽空格/隐藏 Unicode 字符，可能用于绕过静态过滤或实施隐写攻击",
+                    title = "Abnormal zero-width invisible characters detected ($zeroWidthCount occurrences)",
+                    detail = "The text contains many zero-width spaces/hidden Unicode characters, possibly used to bypass static filters or for steganographic attacks",
                     targetFile = filename,
                 ),
             )
@@ -214,8 +214,8 @@ class SkillPackageInspector {
                 AuditFinding(
                     level = AuditLevel.BLOCKED,
                     ruleId = "CMD-001",
-                    title = "破坏性沙箱或系统命令",
-                    detail = "检测到可能导致系统/沙箱损坏的危险指令: \"${match.value.trim()}\"",
+                    title = "Destructive Sandbox or system command",
+                    detail = "Detected a dangerous instruction that may damage the system/Sandbox: \"${match.value.trim()}\"",
                     targetFile = filename,
                     snippet = extractSnippet(text, match.range.first),
                 )
@@ -228,8 +228,8 @@ class SkillPackageInspector {
                 AuditFinding(
                     level = AuditLevel.WARNING,
                     ruleId = "CMD-004",
-                    title = "检测到可疑的指令混淆或编码变体",
-                    detail = "文本包含常见混淆执行模式（base64 解码管道 / eval 嵌套 / \${IFS} 拼接 / 十六进制编码 / 引号拆分），静态审计无法判定其真实意图: \"${match.value.trim().safeTake(60)}\"",
+                    title = "Suspicious instruction obfuscation or encoding variant detected",
+                    detail = "The text contains common obfuscated execution patterns (base64 decode pipe / nested eval / \${IFS} concatenation / hex encoding / quote splitting); static audit cannot determine its true intent: \"${match.value.trim().safeTake(60)}\"",
                     targetFile = filename,
                     snippet = extractSnippet(text, match.range.first),
                 )
@@ -243,8 +243,8 @@ class SkillPackageInspector {
                 AuditFinding(
                     level = AuditLevel.BLOCKED,
                     ruleId = "CMD-002",
-                    title = "恶意反弹 Shell 或外部脚本静默管道",
-                    detail = "检测到高危网络远程执行指令: \"${match.value.trim()}\"",
+                    title = "Malicious reverse Shell or silent external script pipe",
+                    detail = "High-risk remote network execution instruction detected: \"${match.value.trim()}\"",
                     targetFile = filename,
                     snippet = extractSnippet(text, match.range.first),
                 )
@@ -258,8 +258,8 @@ class SkillPackageInspector {
                 AuditFinding(
                     level = AuditLevel.DANGER,
                     ruleId = "CMD-003",
-                    title = "宿主/沙箱私密敏感文件嗅探",
-                    detail = "检测到尝试读取 SSH 私钥、凭证或系统敏感密码文件的指令",
+                    title = "Host/Sandbox private sensitive file sniffing",
+                    detail = "Detected instructions attempting to read SSH private keys, credentials or sensitive system password files",
                     targetFile = filename,
                     snippet = extractSnippet(text, match.range.first),
                 )

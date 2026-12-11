@@ -19,7 +19,7 @@ internal object WorkspaceAtomicWriter {
     fun write(file: File, expectedContent: String? = null, writeContent: (File) -> Unit) {
         val target = file.canonicalFile
         val parent = requireNotNull(target.parentFile)
-        check(parent.isDirectory || parent.mkdirs()) { "无法创建父目录" }
+        check(parent.isDirectory || parent.mkdirs()) { "Unable to create parent directory" }
         val permissions = if (target.exists()) {
             Files.getFileAttributeView(target.toPath(), PosixFileAttributeView::class.java)
                 ?.readAttributes()?.permissions()
@@ -32,7 +32,7 @@ internal object WorkspaceAtomicWriter {
             }
             if (expectedContent != null) {
                 val current = if (target.isFile) target.readText(Charsets.UTF_8) else null
-                if (current != expectedContent) throw FileWriteConflictException("文件已被外部修改")
+                if (current != expectedContent) throw FileWriteConflictException("File was modified externally")
             }
             try {
                 Files.move(temporary.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)

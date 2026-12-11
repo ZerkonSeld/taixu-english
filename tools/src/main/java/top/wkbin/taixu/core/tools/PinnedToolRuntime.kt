@@ -11,7 +11,7 @@ internal class PinnedToolRuntime(private val delegate: LinuxRuntime, private val
     private val identity: PluginExecutionIdentity? = null) : LinuxRuntime by delegate {
     override val activeDistroId = MutableStateFlow(distribution)
     private fun target(requested: String?): String {
-        require(requested == null || requested == distribution) { "插件操作不能切换发行版" }
+        require(requested == null || requested == distribution) { "Plugin operations cannot switch distributions" }
         return distribution
     }
     override suspend fun execute(command: ShellCommand, distroId: String?) = delegate.execute(command.copy(pluginIdentity = identity ?: command.pluginIdentity), target(distroId))

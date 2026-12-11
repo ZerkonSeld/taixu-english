@@ -272,7 +272,7 @@ class SessionTreeStore(
         if (entity.payloadVersion > HarnessEntryPayloadVersion.CURRENT) {
             recordCorruption(
                 entity,
-                "条目负载版本 ${entity.payloadVersion} 高于当前支持的 ${HarnessEntryPayloadVersion.CURRENT}（应用被降级？）",
+                "Entry payload version ${entity.payloadVersion} is higher than the currently supported ${HarnessEntryPayloadVersion.CURRENT} (app downgraded?)",
             )
             return null
         }
@@ -282,14 +282,14 @@ class SessionTreeStore(
             } catch (failure: CancellationException) {
                 throw failure
             } catch (failure: Exception) {
-                recordCorruption(entity, "迁移链升级失败：${failure.message}")
+                recordCorruption(entity, "Migration chain upgrade failed: ${failure.message}")
                 return null
             }
         } else entity.payloadJson
         return try {
             json.decodeFromString(HarnessMessage.serializer(), payload)
         } catch (failure: Exception) {
-            recordCorruption(entity, "payload 解码失败：${failure.message}")
+            recordCorruption(entity, "payload decode failed: ${failure.message}")
             null
         }
     }
@@ -302,7 +302,7 @@ class SessionTreeStore(
     /** 严格路径的版本感知解码：迁移链升级 + 超前版本显式报错，坏条目不上浮为空历史。 */
     private fun decodeStrict(entity: HarnessEntryEntity): HarnessMessage {
         if (entity.payloadVersion > HarnessEntryPayloadVersion.CURRENT) {
-            val cause = "条目负载版本 ${entity.payloadVersion} 高于当前支持的 ${HarnessEntryPayloadVersion.CURRENT}（应用被降级？）"
+            val cause = "Entry payload version ${entity.payloadVersion} is higher than the currently supported ${HarnessEntryPayloadVersion.CURRENT} (app downgraded?)"
             recordCorruption(entity, cause)
             throw IllegalArgumentException("Harness entry ${entity.id}: $cause")
         }
@@ -330,9 +330,9 @@ class SessionTreeStore(
     private fun searchableText(message: HarnessMessage): String = when (message) {
         is CapabilityEvent -> "${message.kind} ${message.name} ${message.details}"
         is SkillSuggestion -> "${message.skillName} ${message.description}"
-        is TaskDelivery -> "task_delivery 任务交付 ${message.report.taskId} ${message.report.gaps}"
+        is TaskDelivery -> "task_delivery Task delivery ${message.report.taskId} ${message.report.gaps}"
         is ModelSwitchEvent -> "${message.fromLabel} ${message.toLabel}"
-        is TurnChangesEvent -> "turn_changes 轮文件改动 ${(message.created + message.modified + message.touched).joinToString(" ")}"
+        is TurnChangesEvent -> "turn_changes turn file changes ${(message.created + message.modified + message.touched).joinToString(" ")}"
         is UserMessage -> message.text
         is AssistantText -> "${message.text}\n${message.reasoning.orEmpty()}"
         is ToolCall -> "${message.rawToolName.orEmpty()} ${message.tool} ${message.args} ${message.reasoning.orEmpty()}"

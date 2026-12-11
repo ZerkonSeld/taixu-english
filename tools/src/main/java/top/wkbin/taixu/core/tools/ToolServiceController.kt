@@ -131,11 +131,11 @@ class ToolServiceController(
             instances.remove(key, existing)
         }
         if (spec?.authenticated == true) {
-            check(linuxRuntime.supportsBackgroundInstanceStop) { "认证服务需要精确实例回收能力" }
+            check(linuxRuntime.supportsBackgroundInstanceStop) { "The auth service requires precise instance reclamation" }
             val distro = requireNotNull(spec.distroId)
             awaitPortFreeOrReclaim(spec)
             val launch = requireNotNull(adapter.serviceLaunch())
-            check(launch.authenticated && launch.distroId == distro) { "服务启动身份已改变" }
+            check(launch.authenticated && launch.distroId == distro) { "Service launch identity has changed" }
             val auth = ToolServiceAuthentication()
             val process = linuxRuntime.startBackground(
                 id = "authenticated-service:$distro:$toolId",
@@ -151,7 +151,7 @@ class ToolServiceController(
                     available = { process.session.isAlive },
                     authentication = auth,
                 )
-                try { check(awaitServiceIdentity(client, process)) { "服务身份验证失败" } } finally { client.close() }
+                try { check(awaitServiceIdentity(client, process)) { "Service identity verification failed" } } finally { client.close() }
                 coroutineContext.ensureActive()
                 instances[key] = Instance(process, auth, serviceUrl(spec))
                 announceStarted(toolId, distro, serviceUrl(spec))
@@ -162,7 +162,7 @@ class ToolServiceController(
             }
         }
         if (spec != null) awaitPortFreeOrReclaim(spec)
-        val process = requireNotNull(adapter.startService()) { "工具不提供后台服务：$toolId" }
+        val process = requireNotNull(adapter.startService()) { "Tool does not provide a background service: $toolId" }
         try {
             if (spec != null) awaitPortOrThrow(toolId, process, spec)
             coroutineContext.ensureActive()
@@ -198,7 +198,7 @@ class ToolServiceController(
                 .filter { it.toolId == toolId && (spec?.distroId == null || it.distroId == spec.distroId) }
                 .forEach { process ->
                     if (linuxRuntime.supportsBackgroundInstanceStop) {
-                        check(linuxRuntime.stopBackgroundInstance(process)) { "服务实例尚未释放" }
+                        check(linuxRuntime.stopBackgroundInstance(process)) { "Service instance not released yet" }
                     } else linuxRuntime.stopBackground(process.id)
                 }
         }
@@ -229,7 +229,7 @@ class ToolServiceController(
             return
         }
         if (!linuxRuntime.stopBackgroundInstance(entry.process)) {
-            check(!entry.process.session.isAlive) { "服务实例尚未释放" }
+            check(!entry.process.session.isAlive) { "Service instance not released yet" }
         }
     }
 
@@ -265,8 +265,8 @@ class ToolServiceController(
                     .takeLast(10)
                     .joinToString("\n")
                 linuxRuntime.stopBackground(process.id)
-                val detail = if (logs.isNotBlank()) "：\n$logs" else ""
-                throw IllegalStateException("网关进程启动后立即退出，服务日志$detail")
+                val detail = if (logs.isNotBlank()) ":\n$logs" else ""
+                throw IllegalStateException("Gateway process exited right after starting, service log$detail")
             }
             if (probe.isBusy(spec.port)) return
             if (System.currentTimeMillis() > deadline) break
@@ -277,9 +277,9 @@ class ToolServiceController(
             .takeLast(10)
             .joinToString("\n")
         linuxRuntime.stopBackground(process.id)
-        val timeoutDetail = if (timeoutLogs.isNotBlank()) "：\n$timeoutLogs" else ""
+        val timeoutDetail = if (timeoutLogs.isNotBlank()) ":\n$timeoutLogs" else ""
         throw IllegalStateException(
-            "网关未在 ${spec.startupTimeoutMs / 1000} 秒内就绪（端口 ${spec.port} 未监听），已自动停止$timeoutDetail",
+            "Gateway was not ready within ${spec.startupTimeoutMs / 1000} seconds (port ${spec.port} not listening); stopped automatically$timeoutDetail",
         )
     }
 
@@ -317,6 +317,6 @@ class ToolServiceController(
         const val PORT_RELEASE_TIMEOUT_MS = 2_500L
         const val IDENTITY_TIMEOUT_MS = 2_000L
         const val IDENTITY_POLL_INTERVAL_MS = 100L
-        const val OCCUPIED_PORT_MESSAGE = "服务端口已被占用，拒绝连接未知进程"
+        const val OCCUPIED_PORT_MESSAGE = "Service port is already in use; refusing to connect to an unknown process"
     }
 }

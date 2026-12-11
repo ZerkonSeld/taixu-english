@@ -69,14 +69,14 @@ class ToolCallLoopDetector(
                 // 提示沿用模型本次传入的路径写法，避免把相对路径篡改成不可读的 `/src/...`。
                 val shown = rawPathOf(args) ?: path
                 return LoopVerdict.Block(
-                    reason = "检测到 Hashline 死循环：`$shown` 已连续 HASHLINE_STALE $staleStreak 次",
+                    reason = "Hashline infinite loop detected: `$shown` has hit HASHLINE_STALE $staleStreak times in a row",
                     guidance = buildString {
-                        append("【已强制拦截过期锚点盲试】\n")
-                        append("文件 `$shown` 的 Hashline 锚点已连续过期 $staleStreak 次；继续改 ops 无效。\n\n")
-                        append("请立即：\n")
-                        append("1. 调用 `read(\"$shown\")`（可带合适 offset/limit）获取最新 `n:h` 锚点；\n")
-                        append("2. 仅使用本次 read 返回的锚点重新构造 ops；\n")
-                        append("3. 禁止改用猜测的 oldText/newText 盲试同一处。")
+                        append("[Forcibly blocked blind retries with stale anchors]\n")
+                        append("The Hashline anchors for file `$shown` have been stale $staleStreak times in a row; further changing ops won't help.\n\n")
+                        append("Please immediately:\n")
+                        append("1. Call `read(\"$shown\")` (with suitable offset/limit if needed) to get the latest `n:h` anchors;\n")
+                        append("2. Rebuild ops using only the anchors returned by this read;\n")
+                        append("3. Do not blindly retry the same spot with a guessed oldText/newText.")
                     },
                 )
             }
@@ -91,18 +91,18 @@ class ToolCallLoopDetector(
 
         if (sameFailedStreak >= maxSameCallFailures) {
             return LoopVerdict.Block(
-                reason = "检测到死循环：工具 `$toolName` 已使用完全相同的参数连续执行失败 $sameFailedStreak 次",
+                reason = "Infinite loop detected: tool `$toolName` failed $sameFailedStreak times in a row with exactly the same arguments",
                 guidance = buildString {
-                    append("【已强制拦截该重复调用并要求反思】\n")
-                    append("你正在反复发起完全相同的失败操作：`$toolName(${previewArguments(currentArgsJson)})`。\n")
-                    append("这是典型的死循环行为，已直接阻断执行。\n\n")
-                    append("请立即执行以下反思与策略变更：\n")
-                    append("1. **定位根因**：仔细阅读前述错误输出，分析上几次失败的具体原因（路径错误？内容不匹配？参数缺失？缺少依赖？）；\n")
-                    append("2. **严禁重试**：严禁再次发起完全相同的调用；\n")
-                    append("3. **改变策略**：\n")
-                    append("   - 如果是 `edit` 失败：先 `read` 取最新 `n:h` 锚点，优先用 ops 重试；legacy oldText 须逐字唯一匹配，禁止盲猜；\n")
-                    append("   - 如果是 `base` 命令失败：调用 `read`/`base` 检查环境、路径或查看日志，或切换实现方式；\n")
-                    append("   - 如果缺少工具或能力：向用户明确说明当前遇到的障碍与已完成的步骤。")
+                    append("[This repeated call was forcibly blocked; reflection required]\n")
+                    append("You keep issuing exactly the same failing operation: `$toolName(${previewArguments(currentArgsJson)})`.\n")
+                    append("This is typical infinite-loop behavior; execution has been blocked.\n\n")
+                    append("Immediately perform the following reflection and strategy change:\n")
+                    append("1. **Find the root cause**: read the previous error output carefully and analyze the specific cause of the last few failures (wrong path? content mismatch? missing argument? missing dependency?);\n")
+                    append("2. **No retries**: never issue exactly the same call again;\n")
+                    append("3. **Change strategy**:\n")
+                    append("   - If `edit` failed: first `read` to get the latest `n:h` anchors and prefer retrying with ops; legacy oldText must match verbatim and uniquely, no blind guessing;\n")
+                    append("   - If a `base` command failed: call `read`/`base` to check the environment, paths or logs, or switch to another approach;\n")
+                    append("   - If a tool or capability is missing: clearly explain to the user the obstacle encountered and the steps already completed.")
                 },
             )
         }
@@ -118,11 +118,11 @@ class ToolCallLoopDetector(
 
         if (identicalStreak >= maxIdenticalCallsStreak) {
             return LoopVerdict.Block(
-                reason = "检测到重复空转：工具 `$toolName` 已连续执行 $identicalStreak 次，参数与输出均无变化",
+                reason = "Repeated idle loop detected: tool `$toolName` ran $identicalStreak times in a row with no change in arguments or output",
                 guidance = buildString {
-                    append("【已强制拦截该无进展重复调用】\n")
-                    append("你已连续 $identicalStreak 次执行完全相同的操作 `$toolName`，系统检测到任务陷入停滞空转。\n")
-                    append("请跳出当前循环，总结已获取的信息，推进到下一阶段或向用户汇报。")
+                    append("[This no-progress repeated call was forcibly blocked]\n")
+                    append("You have run exactly the same operation `$toolName` $identicalStreak times in a row; the system detected that the task is stalled in an idle loop.\n")
+                    append("Break out of the current loop, summarize the information gathered, move on to the next stage or report to the user.")
                 },
             )
         }
@@ -136,14 +136,14 @@ class ToolCallLoopDetector(
                 val cycle3 = simulatedHistory.dropLast(period * 2).takeLast(period)
                 if (cycle1 == cycle2 && cycle2 == cycle3) {
                     return LoopVerdict.Block(
-                        reason = "检测到交替震荡死循环：工具调用序列以周期 $period 反复交替循环了 3 次",
+                        reason = "Oscillating infinite loop detected: the tool call sequence alternated with period $period 3 times",
                         guidance = buildString {
-                            append("【已强制拦截交替震荡死循环】\n")
-                            append("你正在反复交替执行相同的操作序列（周期 $period）。\n")
-                            append("系统检测到任务陷入来回摆动的震荡死循环，已直接阻断执行。\n\n")
-                            append("请立即执行以下反思：\n")
-                            append("1. 为什么上一个步骤的结果无法推进任务？\n")
-                            append("2. 立即停止当前循环模式，切换到新的解决思路或向用户汇报当前阻碍。")
+                            append("[Oscillating infinite loop forcibly blocked]\n")
+                            append("You keep alternating the same sequence of operations (period $period).\n")
+                            append("The system detected that the task is stuck oscillating back and forth; execution has been blocked.\n\n")
+                            append("Immediately reflect on the following:\n")
+                            append("1. Why could the result of the previous step not advance the task?\n")
+                            append("2. Stop the current loop pattern immediately and switch to a new approach, or report the current obstacle to the user.")
                         },
                     )
                 }
@@ -165,9 +165,9 @@ class ToolCallLoopDetector(
         unknownToolAttempts.add(toolName)
         while (unknownToolAttempts.size > MAX_UNKNOWN_TOOL_ATTEMPTS) unknownToolAttempts.removeAt(0)
         if (unknownToolAttempts.size < MAX_UNKNOWN_TOOL_ATTEMPTS) return null
-        return "【已连续 $MAX_UNKNOWN_TOOL_ATTEMPTS 次调用不存在的工具】最近尝试：" +
-            unknownToolAttempts.joinToString("、") +
-            "。不要再猜工具名：从上方清单中原样复制一个名称重新发起；若确实缺少所需能力，直接向用户说明。"
+        return "[Called non-existent tools $MAX_UNKNOWN_TOOL_ATTEMPTS times in a row] Recent attempts: " +
+            unknownToolAttempts.joinToString(", ") +
+            ". Stop guessing tool names: copy a name verbatim from the list above and try again; if the needed capability is truly missing, tell the user directly."
     }
 
     /**

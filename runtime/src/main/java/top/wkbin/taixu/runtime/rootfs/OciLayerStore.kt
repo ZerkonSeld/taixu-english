@@ -49,7 +49,7 @@ internal class OciLayerStore(
             }
             partial.delete()
             if (attempt >= MAX_BLOB_DOWNLOAD_ATTEMPTS) {
-                check(false) { "OCI layer 摘要校验失败：期望 $expected（已重试 $MAX_BLOB_DOWNLOAD_ATTEMPTS 次）" }
+                check(false) { "OCI layer digest verification failed: expected $expected (retried $MAX_BLOB_DOWNLOAD_ATTEMPTS times)" }
             }
         }
     }
@@ -108,7 +108,7 @@ internal class OciLayerStore(
                                     retryPolicy.parseRetryAfterSeconds(response.headers),
                                 )
                             } else {
-                                check(false) { "下载 OCI layer 失败 HTTP $code" }
+                                check(false) { "Failed to download OCI layer HTTP $code" }
                             }
                         }
                     }
@@ -159,9 +159,9 @@ internal class OciLayerStore(
     }
 
     private fun validateDigest(value: String): String {
-        if ('\n' in value || '\r' in value) throw SecurityException("非法或不支持的 OCI digest：$value")
+        if ('\n' in value || '\r' in value) throw SecurityException("Invalid or unsupported OCI digest: $value")
         val match = SHA256_DIGEST_RE.matchEntire(value)
-            ?: throw SecurityException("非法或不支持的 OCI digest：$value")
+            ?: throw SecurityException("Invalid or unsupported OCI digest: $value")
         return match.groupValues[1].lowercase()
     }
 

@@ -31,30 +31,30 @@ fun workspaceCleanupPlugin(engine: WorkspaceCleanupEngine): HarnessPlugin = Harn
     tools = listOf(
         PluginTool(
             id = "inventory",
-            description = "清理前必读：汇总工作区文件登记表（分类/体积）、未登记文件（默认保留）、托管临时区 .taixu-tmp/、回收站占用与最近清理日志。只读。",
+            description = "Read before cleanup: summarizes the Workspace file registry (category/size), unregistered files (kept by default), managed temp area .taixu-tmp/, trash usage and recent cleanup logs. Read-only.",
             schema = workspaceOnlySchema(),
         ) { request ->
             val inv = engine.inspectInventory(workspaceOf(request))
             val text = buildString {
-                appendLine("工作区：${inv.workspace}")
-                appendLine("已登记：${inv.registeredCount} 个 / ${fmt(inv.registeredBytes)}")
-                appendLine("未登记（默认保留，不会自动清理）：${inv.unregisteredCount} 个 / ${fmt(inv.unregisteredBytes)}")
-                appendLine("托管临时区：${inv.managedTempCount} 个 / ${fmt(inv.managedTempBytes)}")
-                appendLine("回收站：${inv.trashBatchCount} 批 / ${fmt(inv.trashBytes)}")
+                appendLine("Workspace: ${inv.workspace}")
+                appendLine("Registered: ${inv.registeredCount} files / ${fmt(inv.registeredBytes)}")
+                appendLine("Unregistered (kept by default, never auto-cleaned): ${inv.unregisteredCount} files / ${fmt(inv.unregisteredBytes)}")
+                appendLine("Managed temp area: ${inv.managedTempCount} files / ${fmt(inv.managedTempBytes)}")
+                appendLine("Trash: ${inv.trashBatchCount} batches / ${fmt(inv.trashBytes)}")
                 if (inv.categoryBreakdown.isNotEmpty()) {
-                    appendLine("分类：" + inv.categoryBreakdown.entries.joinToString("，") { (c, v) -> "${c.name} ${v.first}个/${fmt(v.second)}" })
+                    appendLine("Categories: " + inv.categoryBreakdown.entries.joinToString(", ") { (c, v) -> "${c.name} ${v.first} files/${fmt(v.second)}" })
                 }
-                if (inv.recentLogs.isEmpty()) appendLine("最近清理：无")
+                if (inv.recentLogs.isEmpty()) appendLine("Recent cleanups: none")
                 else {
-                    appendLine("最近清理：")
-                    inv.recentLogs.take(5).forEach { appendLine("- ${it.executedAt} ${it.summary}${it.trashBatchId?.let { b -> " · 回收站批次 $b" }.orEmpty()}") }
+                    appendLine("Recent cleanups:")
+                    inv.recentLogs.take(5).forEach { appendLine("- ${it.executedAt} ${it.summary}${it.trashBatchId?.let { b -> " · trash batch $b" }.orEmpty()}") }
                 }
             }
             PluginToolOutput(true, text.take(MAX_OUTPUT_CHARS))
         },
         PluginTool(
             id = "plan",
-            description = "生成分级清理计划（不删除任何文件）：LOW_RISK 低风险 / RECOMMENDED 推荐 / REVIEW_ONLY 需逐项确认 / PROTECTED 禁止。返回 plan_id，需把计划展示给用户确认后再 apply。当前会话登记的文件自动受保护。",
+            description = "Generate a tiered cleanup plan (deletes nothing): LOW_RISK low risk / RECOMMENDED recommended / REVIEW_ONLY confirm item by item / PROTECTED forbidden. Returns a plan_id; show the plan to the user for confirmation before apply. Files registered by the current Session are automatically protected.",
             schema = workspaceOnlySchema(),
         ) { request ->
             val plan = engine.generatePlan(workspaceOf(request), activeSessionIds = setOf(request.sessionId).filter { it.isNotBlank() }.toSet())
@@ -62,14 +62,14 @@ fun workspaceCleanupPlugin(engine: WorkspaceCleanupEngine): HarnessPlugin = Harn
         },
         PluginTool(
             id = "apply",
-            description = "按 plan_id 执行清理（需用户已确认计划）。默认只处理 LOW_RISK；可用 tiers 扩展到 RECOMMENDED/REVIEW_ONLY，或用 paths 精确指定。PROTECTED 文件一律拒绝。默认移入回收站可撤销；mode=direct 直接释放空间。",
+            description = "Execute cleanup by plan_id (requires the user to have confirmed the plan). By default only LOW_RISK is processed; use tiers to extend to RECOMMENDED/REVIEW_ONLY, or paths to specify exactly. PROTECTED files are always refused. By default files are moved to the trash and can be undone; mode=direct frees space immediately.",
             schema = pluginObjectSchema(
                 required = listOf("plan_id"),
                 properties = mapOf(
-                    "plan_id" to pluginStringProperty("plan 返回的计划 ID"),
-                    "tiers" to pluginStringArrayProperty("要清理的分级，默认 [\"LOW_RISK\"]", "LOW_RISK / RECOMMENDED / REVIEW_ONLY"),
-                    "paths" to pluginStringArrayProperty("精确指定的相对路径；提供后忽略 tiers", "工作区相对路径"),
-                    "mode" to pluginStringProperty("可选：trash（默认按推荐）或 direct（直接删除不进回收站）"),
+                    "plan_id" to pluginStringProperty("Plan ID returned by plan"),
+                    "tiers" to pluginStringArrayProperty("Tiers to clean, default [\"LOW_RISK\"]", "LOW_RISK / RECOMMENDED / REVIEW_ONLY"),
+                    "paths" to pluginStringArrayProperty("Exactly specified relative paths; tiers is ignored when provided", "Workspace-relative path"),
+                    "mode" to pluginStringProperty("Optional: trash (default, as recommended) or direct (delete directly without the trash)"),
                 ),
             ),
         ) { request ->
@@ -86,45 +86,45 @@ fun workspaceCleanupPlugin(engine: WorkspaceCleanupEngine): HarnessPlugin = Harn
             }
             when (val result = engine.applyPlan(planId, paths, tiers, mode, request.sessionId.ifBlank { null })) {
                 is AppResult.Success -> PluginToolOutput(true, buildString {
-                    append("清理完成：").append(result.data.summary)
-                    result.data.trashBatchId?.let { append("\n回收站批次：").append(it).append(" （7 天内可用 trash-restore 撤销）") }
-                    if (result.data.trashedBytes > 0) append("\n提示：回收站文件仍占用空间，需 trash-purge 后才真正释放。")
+                    append("Cleanup complete: ").append(result.data.summary)
+                    result.data.trashBatchId?.let { append("\nTrash batch: ").append(it).append(" (can be undone with trash-restore within 7 days)") }
+                    if (result.data.trashedBytes > 0) append("\nNote: trashed files still take up space until trash-purge actually frees it.")
                 })
-                is AppResult.Failure -> PluginToolOutput(false, "清理未执行：${result.error.message}")
+                is AppResult.Failure -> PluginToolOutput(false, "Cleanup not executed: ${result.error.message}")
             }
         },
         PluginTool(
             id = "trash-list",
-            description = "列出工作区回收站批次（批次 ID、文件数、占用、到期时间）。只读。",
+            description = "List Workspace trash batches (batch ID, file count, size, expiry time). Read-only.",
             schema = workspaceOnlySchema(),
         ) { request ->
             val batches = engine.listTrashBatches(workspaceOf(request))
-            val text = if (batches.isEmpty()) "回收站为空" else batches.joinToString("\n") {
-                "${it.batchId} · ${it.entries.size} 个 · ${fmt(it.totalBytes)} · 到期 ${it.expiresAt}"
+            val text = if (batches.isEmpty()) "Trash is empty" else batches.joinToString("\n") {
+                "${it.batchId} · ${it.entries.size} files · ${fmt(it.totalBytes)} · expires ${it.expiresAt}"
             }
             PluginToolOutput(true, text.take(MAX_OUTPUT_CHARS))
         },
         PluginTool(
             id = "trash-restore",
-            description = "按批次撤销清理，把回收站文件恢复到原路径；原路径已存在同名文件时跳过且不覆盖。",
+            description = "Undo a cleanup by batch, restoring trashed files to their original paths; if a file with the same name already exists at the original path, it is skipped and not overwritten.",
             schema = batchSchema(required = true),
         ) { request ->
             val batchId = request.arguments["batch_id"]?.jsonPrimitive?.content.orEmpty()
             when (val r = engine.restoreTrashBatch(workspaceOf(request), batchId)) {
                 is AppResult.Success -> PluginToolOutput(true,
-                    "已恢复 ${r.data.restoredCount} 个（${fmt(r.data.restoredBytes)}），跳过 ${r.data.skippedCount} 个同名冲突，失败 ${r.data.failedCount} 个")
-                is AppResult.Failure -> PluginToolOutput(false, "恢复失败：${r.error.message}")
+                    "Restored ${r.data.restoredCount} files (${fmt(r.data.restoredBytes)}), skipped ${r.data.skippedCount} name conflicts, ${r.data.failedCount} failed")
+                is AppResult.Failure -> PluginToolOutput(false, "Restore failed: ${r.error.message}")
             }
         },
         PluginTool(
             id = "trash-purge",
-            description = "永久清空回收站以真正释放磁盘空间（不可撤销）。提供 batch_id 只清该批次，省略则清空全部。",
+            description = "Permanently empty the trash to actually free disk space (cannot be undone). Provide batch_id to purge only that batch; omit to empty everything.",
             schema = batchSchema(required = false),
         ) { request ->
             val batchId = request.arguments["batch_id"]?.jsonPrimitive?.content
             when (val r = engine.purgeTrash(workspaceOf(request), batchId)) {
-                is AppResult.Success -> PluginToolOutput(true, "已永久删除 ${r.data.purgedBatches} 个批次，释放 ${fmt(r.data.releasedBytes)}")
-                is AppResult.Failure -> PluginToolOutput(false, "清空失败：${r.error.message}")
+                is AppResult.Success -> PluginToolOutput(true, "Permanently deleted ${r.data.purgedBatches} batches, freed ${fmt(r.data.releasedBytes)}")
+                is AppResult.Failure -> PluginToolOutput(false, "Purge failed: ${r.error.message}")
             }
         },
     ),
@@ -132,14 +132,14 @@ fun workspaceCleanupPlugin(engine: WorkspaceCleanupEngine): HarnessPlugin = Harn
 
 private fun workspaceOnlySchema(): JsonObject = pluginObjectSchema(
     required = emptyList(),
-    properties = mapOf("workspace" to pluginStringProperty("工作区名称；省略时使用当前会话工作区")),
+    properties = mapOf("workspace" to pluginStringProperty("Workspace name; defaults to the current Session's Workspace if omitted")),
 )
 
 private fun batchSchema(required: Boolean): JsonObject = pluginObjectSchema(
     required = if (required) listOf("batch_id") else emptyList(),
     properties = mapOf(
-        "workspace" to pluginStringProperty("工作区名称；省略时使用当前会话工作区"),
-        "batch_id" to pluginStringProperty("回收站批次 ID（trash-list 或 apply 返回）"),
+        "workspace" to pluginStringProperty("Workspace name; defaults to the current Session's Workspace if omitted"),
+        "batch_id" to pluginStringProperty("Trash batch ID (returned by trash-list or apply)"),
     ),
 )
 
@@ -153,25 +153,25 @@ private fun stringList(arguments: JsonObject, key: String): List<String> = when 
 }
 
 private fun renderPlan(plan: WorkspaceCleanupPlan): String = buildString {
-    appendLine("plan_id：${plan.planId} （工作区 ${plan.workspace}）")
-    appendLine("低风险 ${fmt(plan.lowRiskBytes)} · 推荐 ${fmt(plan.recommendedBytes)} · 待逐项确认 ${fmt(plan.reviewOnlyBytes)} · 受保护 ${fmt(plan.protectedBytes)}")
-    appendLine("未登记文件 ${plan.unregisteredCount} 个（${fmt(plan.unregisteredBytes)}）默认保留，不进入自动清理")
+    appendLine("plan_id: ${plan.planId} (Workspace ${plan.workspace})")
+    appendLine("Low risk ${fmt(plan.lowRiskBytes)} · Recommended ${fmt(plan.recommendedBytes)} · Needs item-by-item confirmation ${fmt(plan.reviewOnlyBytes)} · Protected ${fmt(plan.protectedBytes)}")
+    appendLine("${plan.unregisteredCount} unregistered files (${fmt(plan.unregisteredBytes)}) are kept by default and excluded from automatic cleanup")
     plan.warnings.forEach { appendLine("⚠ $it") }
     val actionable = plan.items.filter { it.tier != WorkspaceCleanupTier.PROTECTED }
     if (actionable.isEmpty()) {
-        appendLine("没有可清理文件。")
+        appendLine("No files to clean.")
         return@buildString
     }
-    appendLine("可清理明细（路径 | 分级 | 体积 | 分类 | 来源 | 建议方式 | 说明）：")
+    appendLine("Cleanable items (path | tier | size | category | source | suggested method | note):")
     actionable.take(MAX_PLAN_ITEMS).forEach { item ->
         append("- ").append(item.relativePath).append(" | ").append(item.tier.name).append(" | ").append(fmt(item.sizeBytes))
         append(" | ").append(item.category.name)
         append(" | ").append(listOfNotNull(item.originTool, item.sessionId?.take(12)).joinToString("@").ifBlank { "-" })
         append(" | ").append(item.recommendedMode.name)
-        append(" | ").append(listOf(item.purpose, item.recoveryHint).filter(String::isNotBlank).joinToString("；").ifBlank { "-" })
+        append(" | ").append(listOf(item.purpose, item.recoveryHint).filter(String::isNotBlank).joinToString("; ").ifBlank { "-" })
         appendLine()
     }
-    if (actionable.size > MAX_PLAN_ITEMS) appendLine("…另有 ${actionable.size - MAX_PLAN_ITEMS} 项未列出")
+    if (actionable.size > MAX_PLAN_ITEMS) appendLine("…${actionable.size - MAX_PLAN_ITEMS} more items not listed")
 }
 
 private fun fmt(bytes: Long): String = when {

@@ -136,7 +136,7 @@ class RuntimeRecoveryCoordinator(
             return AppResult.Failure(
                 AppError(
                     ErrorCode.CONFLICT,
-                    "仍有 ${reap.signaledPids.size} 个关联 PRoot 进程未能退出，请稍后重试切换",
+                    "${reap.signaledPids.size} related PRoot processes still haven't exited; try switching again later",
                 ),
             )
         }
@@ -153,7 +153,7 @@ class RuntimeRecoveryCoordinator(
                 AppResult.Failure(
                     AppError(
                         ErrorCode.INSUFFICIENT_STORAGE,
-                        "物化 PRoot 硬链接需要 ${result.needBytes shr 20} MB + 128 MB 预留空间，当前仅剩 ${result.freeBytes shr 20} MB",
+                        "Materializing PRoot hardlinks needs ${result.needBytes shr 20} MB + 128 MB reserved space; only ${result.freeBytes shr 20} MB left",
                     ),
                 )
             } else {
@@ -161,7 +161,7 @@ class RuntimeRecoveryCoordinator(
             }
         }.getOrElse { error ->
             recordError("runtime", error)
-            AppResult.Failure(AppError(ErrorCode.IO, error.message ?: "物化 PRoot 硬链接失败", error))
+            AppResult.Failure(AppError(ErrorCode.IO, error.message ?: "Failed to materialize PRoot hardlinks", error))
         }
     }
 
@@ -212,16 +212,16 @@ class RuntimeRecoveryCoordinator(
 
         val recommendations = buildList {
             if (safeMode.state == SafeModeState.ON) {
-                add("当前处于沙箱救援模式（连续失败 ${safeMode.strikes} 次），排查后可尝试退出并进入观察期")
+                add("Currently in Sandbox rescue mode (${safeMode.strikes} consecutive failures); after troubleshooting, you can try exiting and entering the observation period")
             }
             hazards.forEach { hazard ->
-                add("高危配置 ${hazard.guestPath}（${hazard.kind}）：${hazard.detail}")
+                add("High-risk config ${hazard.guestPath} (${hazard.kind}): ${hazard.detail}")
             }
             if (l2sSummary.present && !l2sSummary.isSymlinkHazard && l2sSummary.entryCount > 0) {
-                add("检测到 ${l2sSummary.entryCount} 个 PRoot .l2s 伪硬链缓存项，切换到原生/Direct 后端前建议先物化")
+                add("${l2sSummary.entryCount} PRoot .l2s pseudo-hardlink cache entries detected; materializing them is recommended before switching to the native/Direct backend")
             }
             if (lkgDrift?.modifiedProfiles?.isNotEmpty() == true) {
-                add("自上次健康运行以来启动配置已变更：${lkgDrift.modifiedProfiles.joinToString("、")}")
+                add("Startup configuration changed since the last healthy run: ${lkgDrift.modifiedProfiles.joinToString(", ")}")
             }
         }
 

@@ -29,14 +29,14 @@ internal object WorkspaceReadSelectors {
         val explicit = args["selector"]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
         if (explicit != null) {
             require("offset" !in args && "limit" !in args && "query" !in args) {
-                "selector 不能与 offset / limit / query 同时使用"
+                "selector cannot be used together with offset / limit / query"
             }
             return ResolvedSelector(rawPath, ReadLineSelector.parse(explicit))
         }
         val (basePath, inlineSelector) = ReadLineSelector.splitInlinePathSelector(rawPath)
         if (inlineSelector == null) return null
         require("offset" !in args && "limit" !in args && "query" !in args) {
-            "路径内联 selector 不能与 offset / limit / query 同时使用"
+            "An inline path selector cannot be used together with offset / limit / query"
         }
         // If a literal file with `:` actually exists on disk, read it normally instead of splitting.
         if (operations.existsOrNull(rawPath) == true) return null
@@ -69,11 +69,11 @@ internal object WorkspaceReadSelectors {
         val lines = HashlineAnchors.logicalLines(content)
         val (conflictCount, ranges) = ReadLineSelector.extractConflictRanges(lines, contextLines)
         if (conflictCount == 0) {
-            return AppResult.Success("[文件 $path 共 ${lines.size} 行，未发现 Git 合并冲突标记（<<<<<<< / >>>>>>>）]")
+            return AppResult.Success("[File $path has ${lines.size} lines; no Git merge conflict markers found (<<<<<<< / >>>>>>>)]")
         }
         val body = formatSpans(lines, ranges, anchors)
-        val header = "[文件 $path 共 ${lines.size} 行，定位到 $conflictCount 处 Git 合并冲突" +
-            (if (anchors) "；hash=${HashlineAnchors.HASH_ID}" else "") + "]\n"
+        val header = "[File $path has ${lines.size} lines; located $conflictCount Git merge conflicts" +
+            (if (anchors) "; hash=${HashlineAnchors.HASH_ID}" else "") + "]\n"
         return AppResult.Success(header + body)
     }
 
@@ -93,11 +93,11 @@ internal object WorkspaceReadSelectors {
         }
         if (clamped.isEmpty()) {
             return AppResult.Failure(
-                AppError(ErrorCode.IO, "selector 起始行超出文件总行数（共 ${lines.size} 行）"),
+                AppError(ErrorCode.IO, "selector start line exceeds the file's total line count (${lines.size} lines)"),
             )
         }
-        val header = "[文件 $path 共 ${lines.size} 行，按 selector 精读区间 ${clamped.joinToString(",") { "${it.startLine}-${it.endLine}" }}" +
-            (if (anchors) "；hash=${HashlineAnchors.HASH_ID}" else "") + "]\n"
+        val header = "[File $path has ${lines.size} lines; selector close-read ranges ${clamped.joinToString(",") { "${it.startLine}-${it.endLine}" }}" +
+            (if (anchors) "; hash=${HashlineAnchors.HASH_ID}" else "") + "]\n"
         return AppResult.Success(header + formatSpans(lines, clamped, anchors))
     }
 
@@ -110,11 +110,11 @@ internal object WorkspaceReadSelectors {
         var previousEnd = 0
         for (range in ranges) {
             if (budgetRemaining <= 0) {
-                append("\n... [已达单次 selector 精读上限 ${ReadLineSelector.MAX_SELECTED_LINES} 行，剩余区间请分批读取] ...")
+                append("\n... [Reached the per-call selector close-read limit of ${ReadLineSelector.MAX_SELECTED_LINES} lines; read the remaining ranges in batches] ...")
                 break
             }
             if (previousEnd > 0 && range.startLine > previousEnd + 1) {
-                append("\n... [第 ${previousEnd + 1}-${range.startLine - 1} 行已省略] ...\n")
+                append("\n... [Lines ${previousEnd + 1}-${range.startLine - 1} omitted] ...\n")
             } else if (previousEnd > 0) {
                 append('\n')
             }
@@ -128,7 +128,7 @@ internal object WorkspaceReadSelectors {
             budgetRemaining -= count
             previousEnd = range.startLine + count - 1
             if (count < range.lineCount) {
-                append("\n... [已达单次 selector 精读上限 ${ReadLineSelector.MAX_SELECTED_LINES} 行，续读可用 selector=\"${previousEnd + 1}-${range.endLine}\"] ...")
+                append("\n... [Reached the per-call selector close-read limit of ${ReadLineSelector.MAX_SELECTED_LINES} lines; continue with selector=\"${previousEnd + 1}-${range.endLine}\"] ...")
                 break
             }
         }

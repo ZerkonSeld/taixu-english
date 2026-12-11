@@ -42,7 +42,7 @@ class TwinLauncherActivity : Activity() {
         }
         root.addView(
             TextView(this).apply {
-                text = "分身桌面"
+                text = "Clone desktop"
                 setTextColor(Color.WHITE)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
                 setPadding(0, 0, 0, dp(4))
@@ -50,14 +50,14 @@ class TwinLauncherActivity : Activity() {
         )
         root.addView(
             TextView(this).apply {
-                text = "点选应用在此虚拟屏打开（已隔离系统桌面布局）"
+                text = "Tap an app to open it on this virtual display (isolated from the system launcher layout)"
                 setTextColor(0x99FFFFFF.toInt())
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 setPadding(0, 0, 0, dp(12))
             },
         )
         val searchBox = EditText(this).apply {
-            hint = "搜索应用名或包名…"
+            hint = "Search app name or package name…"
             setHintTextColor(0x66FFFFFF)
             setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
@@ -93,7 +93,7 @@ class TwinLauncherActivity : Activity() {
             columnCount = COLUMNS
         }
         emptyView = TextView(this).apply {
-            text = "未找到匹配应用"
+            text = "No matching apps found"
             setTextColor(0x99FFFFFF.toInt())
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(0, dp(24), 0, dp(24))

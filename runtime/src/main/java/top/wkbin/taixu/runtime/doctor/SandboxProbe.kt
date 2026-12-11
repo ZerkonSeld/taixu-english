@@ -40,7 +40,7 @@ internal suspend fun LinuxRuntime.probeSandbox(commandLine: String, timeoutMs: L
             return if (result.exitCode == TIMEOUT_EXIT_CODE) {
                 ProbeOutcome.Unreachable(
                     timedOut = true,
-                    reason = result.outputDiagnostic ?: "命令在 ${timeoutMs}ms 内未返回",
+                    reason = result.outputDiagnostic ?: "Command did not return within ${timeoutMs}ms",
                 )
             } else {
                 ProbeOutcome.Executed(result)
@@ -59,4 +59,4 @@ internal suspend fun LinuxRuntime.probeSandbox(commandLine: String, timeoutMs: L
  */
 internal fun ProbeOutcome.requireExecuted(): CommandResult =
     (this as? ProbeOutcome.Executed)?.command
-        ?: error("探测不可达时不应读取执行结果：$this")
+        ?: error("Execution result should not be read when the probe is unreachable: $this")

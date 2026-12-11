@@ -157,13 +157,13 @@ object AccessibilityNodeTreeReader {
         val h = (displayHeight - 1).coerceAtLeast(1)
         return buildString {
             if (observation.packageName.isNotBlank()) {
-                append("当前应用：").append(observation.packageName)
+                append("Current app: ").append(observation.packageName)
                 if (observation.activityName.isNotBlank()) {
-                    append("（").append(observation.activityName.safeTake(40)).append('）')
+                    append(" (").append(observation.activityName.safeTake(40)).append('）')
                 }
                 appendLine()
             }
-            appendLine("可见控件索引（优先传 index，无目标时再用截图坐标）：")
+            appendLine("Visible view index (prefer passing index; use screenshot coordinates only when there is no target):")
             observation.nodes.take(maxNodes).forEach { node ->
                 val rx = ((node.centerX.toLong() * 1000L) / w).coerceIn(0L, 1000L)
                 val ry = ((node.centerY.toLong() * 1000L) / h).coerceIn(0L, 1000L)
@@ -180,7 +180,7 @@ object AccessibilityNodeTreeReader {
                 append("@[").append(rx).append(',').append(ry).appendLine("]")
             }
             if (observation.nodes.size > maxNodes) {
-                append("… 其余 ").append(observation.nodes.size - maxNodes).append(" 个控件已折叠")
+                append("… remaining ").append(observation.nodes.size - maxNodes).append(" views collapsed")
             }
         }.trimEnd()
     }

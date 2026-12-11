@@ -142,13 +142,13 @@ object RuntimeSafeModePolicy {
                 nextState = SafeModeState.ON,
                 nextStrikes = nextStrikes,
                 restartInSafeMode = true,
-                notice = "正常模式观察期再次失败，已退回救援模式。",
+                notice = "Failed again during the normal-mode observation period; reverted to rescue mode.",
             )
             nextStrikes >= STRIKE_LIMIT && autoSafeModeEnabled -> TransitionOutcome(
                 nextState = SafeModeState.ON,
                 nextStrikes = nextStrikes,
                 restartInSafeMode = true,
-                notice = "沙箱连续两次启动异常，已自动切换到救援模式。",
+                notice = "The Sandbox failed to start twice in a row; switched to rescue mode automatically.",
             )
             else -> TransitionOutcome(
                 nextState = currentState,

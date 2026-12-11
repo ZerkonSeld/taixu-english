@@ -168,10 +168,10 @@ class SubagentLaneRunner(
                     operations.providerSettled(operationId, null, usage = usageEntity, round = round)
                 }
                 if (roundCalls.isEmpty() && !forceFinalAnswer && textNormalization.hasUnresolvedMarkers) {
-                    finalizer.finish(sessionId, "failed", details = "无法解析文本工具调用", laneName = laneName)
+                    finalizer.finish(sessionId, "failed", details = "Unable to parse text Tool call", laneName = laneName)
                     return SubagentLaneResult(
                         success = false,
-                        summary = "模型返回了无法解析的文本工具调用，未将其误判为任务完成",
+                        summary = "The model returned a text Tool call that cannot be parsed; it was not mistaken for Task completion",
                         toolCallCount = toolRoundRunner.toolCallCount,
                         termination = SubagentTermination.UNPARSEABLE_TOOL_CALL,
                         pendingApprovals = deferredApprovals.toList(),
@@ -217,9 +217,9 @@ class SubagentLaneRunner(
             SubagentLaneResult(
                 success = false,
                 summary = buildString {
-                    append("⚠️ 子智能体用尽 $toolRounds 轮工具预算仍未收束，未产出最终结论。")
+                    append("⚠️ Sub-Agent used up its $toolRounds-round Tool budget without converging; no final conclusion produced.")
                     if (finalText.isNotBlank()) {
-                        append("\n\n最后阶段输出：\n")
+                        append("\n\nFinal stage output:\n")
                         append(finalText)
                     }
                 },
@@ -229,13 +229,13 @@ class SubagentLaneRunner(
                 blockedWrites = blockedWrites.toList(),
             )
         } catch (cancellation: CancellationException) {
-            finalizer.interrupted(sessionId, laneName, operationId, "aborted", "已取消")
+            finalizer.interrupted(sessionId, laneName, operationId, "aborted", "Cancelled")
             throw cancellation
         } catch (throwable: Throwable) {
             val repairOutput = finalizer.interrupted(sessionId, laneName, operationId, "failed", throwable.message)
             SubagentLaneResult(
                 success = false,
-                summary = listOfNotNull(throwable.message ?: "子智能体执行失败", repairOutput).joinToString("\n\n"),
+                summary = listOfNotNull(throwable.message ?: "Sub-Agent execution failed", repairOutput).joinToString("\n\n"),
                 toolCallCount = toolRoundRunner.toolCallCount,
                 termination = SubagentTermination.FAILED,
                 pendingApprovals = deferredApprovals.toList(),
@@ -323,27 +323,27 @@ internal fun laneSummary(
 ): String {
     if (verdict.accepted) return roundText
     return buildString {
-        appendLine("⚠️ 子任务未确认完成：${verdict.reason}")
+        appendLine("⚠️ Subtask completion not confirmed: ${verdict.reason}")
         if (deferredApprovals.isNotEmpty()) {
             appendLine()
-            appendLine("**需要主智能体在主会话重新发起并完成审批的调用**（后台 Lane 无法暂停等待审批）：")
+            appendLine("**Calls the main Agent must re-issue in the main Session and get approved** (background Lanes cannot pause to wait for approval):")
             deferredApprovals.forEach { handoff ->
-                appendLine("- `${handoff.toolName}` 参数：${handoff.argumentsJson}")
+                appendLine("- `${handoff.toolName}` arguments: ${handoff.argumentsJson}")
             }
         }
         if (blockedWrites.isNotEmpty()) {
             appendLine()
-            appendLine("**被写租约拦截、实际未落盘的写入**：${blockedWrites.joinToString("、")}")
-            appendLine("重新派发时请为该子任务声明 write_paths，或由主智能体自行写入。")
+            appendLine("**Writes blocked by the write lease and not actually saved**: ${blockedWrites.joinToString(", ")}")
+            appendLine("When re-dispatching, declare write_paths for this subtask, or have the main Agent write it.")
         }
         if (failedWrites.isNotEmpty()) {
             appendLine()
-            appendLine("**未确认成功的写入目标**（可能已部分写入，请按各项说明核验）：")
+            appendLine("**Write targets not confirmed successful** (may be partially written; verify each as described):")
             failedWrites.forEach { (target, reason) -> appendLine("- $target → $reason") }
         }
         if (roundText.isNotBlank()) {
             appendLine()
-            appendLine("子智能体最后输出：")
+            appendLine("Sub-Agent's last output:")
             append(roundText)
         }
     }.trim()
@@ -366,7 +366,7 @@ internal fun isolatedProviderMessages(
     failureMemory: String = "",
 ): List<ApiMessage> = buildList {
     val finalInstruction = if (forceFinalAnswer) {
-        "\n这是最后一轮。禁止继续调用工具，请根据已有结果直接输出结论；信息不完整时明确说明限制。"
+        "\nThis is the final round. Do not call any more Tools; output your conclusion directly from the results you have, and clearly state limitations if information is incomplete."
     } else {
         ""
     }

@@ -20,14 +20,14 @@ data class ExecutionFileEntry(val name: String, val directory: Boolean, val size
 interface ExecutionFiles {
     /** Bounded literal search. Apply trusted redactLine before clipping; unsupported backends must not fall back. */
     suspend fun search(path: String, query: String, maxResults: Int = 50, redactLine: (String) -> String = { it }): AppResult<String> = AppResult.Failure(
-        AppError(ErrorCode.IO, "当前执行环境不支持原生文本检索；请使用当前环境的 base/grep"))
+        AppError(ErrorCode.IO, "The current execution environment does not support native text search; use the current environment's base/grep"))
     /** Optional, strict artifact inventory: absent directories are empty; incomplete/failed listing is a failure. */
     suspend fun listArtifactEntries(path: String): AppResult<List<ExecutionFileEntry>> = listEntries(path)
     /** Hash binary data in this world without copying it into chat. Missing capabilities fail, never fall back. */
     suspend fun fingerprint(path: String, maxBytes: Long = MAX_FILE_FINGERPRINT_BYTES): AppResult<FileFingerprint> = AppResult.Failure(
-        AppError(ErrorCode.IO, "当前环境不支持文件指纹"))
+        AppError(ErrorCode.IO, "The current environment does not support file fingerprints"))
     suspend fun listEntries(path: String): AppResult<List<ExecutionFileEntry>> = AppResult.Failure(
-        AppError(ErrorCode.IO, "当前环境不支持目录浏览"))
+        AppError(ErrorCode.IO, "The current environment does not support directory browsing"))
     /**
      * 读取文本。默认 [anchors]=true 时实现方应输出 Hashline 行锚（见 docs/HASHLINE_PROTOCOL.md）；
      * false 时返回无锚点正文（兼容旧调用）。分页语义由实现方定义。
@@ -37,7 +37,7 @@ interface ExecutionFiles {
     suspend fun readTextForEdit(path: String): AppResult<String> = AppResult.Failure(
         AppError(
             ErrorCode.IO,
-            "当前执行环境不支持 Hashline/全文编辑读取；请改用 legacy oldText/newText，或切换到本地/SSH 等已实现 readTextForEdit 的环境。",
+            "The current execution environment does not support Hashline/full-text edit reads; use legacy oldText/newText instead, or switch to an environment that implements readTextForEdit, such as local/SSH.",
         ),
     )
     suspend fun readRawBytes(path: String): AppResult<ByteArray>

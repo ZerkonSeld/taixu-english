@@ -17,23 +17,23 @@ internal object ArchiveWriter {
 
     fun pack(project: PluginProject, requestedOutput: Path, writeManifest: Boolean): Path {
         val target = requestedOutput.toAbsolutePath().normalize()
-        require(!target.startsWith(project.root.resolve("payload"))) { "输出文件不能放在 payload 目录内" }
-        require(target != project.root.resolve("manifest.json")) { "输出文件不能覆盖 manifest.json" }
+        require(!target.startsWith(project.root.resolve("payload"))) { "Output file cannot be placed inside the payload directory" }
+        require(target != project.root.resolve("manifest.json")) { "Output file cannot overwrite manifest.json" }
         val manifest = project.manifestWithIntegrity()
         PluginPackageProtocol.validate(manifest)
         val manifestBytes = ManifestCodec.encode(manifest).toByteArray(Charsets.UTF_8)
-        require(manifestBytes.size <= PluginProject.MAX_MANIFEST_BYTES) { "manifest.json 超过 1 MiB" }
+        require(manifestBytes.size <= PluginProject.MAX_MANIFEST_BYTES) { "manifest.json exceeds 1 MiB" }
         val entries = 2 + project.directories.size + project.files.size
         val archiveBytes = project.payloadBytes + manifestBytes.size
         if (WebPluginPackagePolicy.isWeb(manifest)) {
-            require(entries <= WebPluginPackagePolicy.MAX_ARCHIVE_ENTRIES) { "Web 插件归档条目过多" }
-            require(archiveBytes <= WebPluginPackagePolicy.MAX_ARCHIVE_BYTES) { "Web 插件归档超过 3 MiB" }
+            require(entries <= WebPluginPackagePolicy.MAX_ARCHIVE_ENTRIES) { "Too many entries in Web Plugin archive" }
+            require(archiveBytes <= WebPluginPackagePolicy.MAX_ARCHIVE_BYTES) { "Web Plugin archive exceeds 3 MiB" }
         } else {
-            require(entries <= PluginProject.MAX_ARCHIVE_ENTRIES) { "插件包条目过多" }
-            require(archiveBytes <= PluginProject.MAX_PROCESS_BYTES) { "插件包超过 8 GiB" }
+            require(entries <= PluginProject.MAX_ARCHIVE_ENTRIES) { "Too many entries in Plugin package" }
+            require(archiveBytes <= PluginProject.MAX_PROCESS_BYTES) { "Plugin package exceeds 8 GiB" }
         }
 
-        val parent = requireNotNull(target.parent) { "无法确定输出目录：$target" }
+        val parent = requireNotNull(target.parent) { "Unable to determine output directory: $target" }
         Files.createDirectories(parent)
         val temporary = Files.createTempFile(parent, ".taixu-plugin-", ".tmp")
         try {
@@ -42,7 +42,7 @@ internal object ArchiveWriter {
                 put(zip, "payload/", ByteArray(0))
                 project.directories.forEach { put(zip, "payload/$it/", ByteArray(0)) }
                 project.files.toSortedMap().forEach { (name, file) ->
-                    val source = requireNotNull(file.source) { "缺少 payload 源文件：$name" }
+                    val source = requireNotNull(file.source) { "Missing payload source file: $name" }
                     val entry = ZipEntry("payload/$name").apply { timeLocal = fixedTime }
                     zip.putNextEntry(entry)
                     val digest = MessageDigest.getInstance("SHA-256")
@@ -59,7 +59,7 @@ internal object ArchiveWriter {
                     }
                     zip.closeEntry()
                     require(size == file.size && digest.digest().hex() == file.sha256) {
-                        "打包期间 payload 发生变化：$name"
+                        "payload changed during packaging: $name"
                     }
                 }
             }

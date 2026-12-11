@@ -52,20 +52,20 @@ object GuiLocalOcrRegistry {
     }
 
     fun statusSummary(): String {
-        if (!enabled) return "已关闭端侧本地文字识别兜底"
+        if (!enabled) return "On-device local text recognition fallback disabled"
         customBackend?.let { backend ->
-            return "已启用自定义后端：${backend.displayName}"
+            return "Custom backend enabled: ${backend.displayName}"
         }
         mlKitBackend?.let { backend ->
-            return "已就绪：${backend.displayName}（纯端侧离线运行）"
+            return "Ready: ${backend.displayName} (fully on-device, offline)"
         }
-        return "未安装端侧 OCR 后端（自绘页面将依赖云端视觉模型；可通过构建参数启用 ML Kit）"
+        return "No on-device OCR backend installed (custom-drawn pages will rely on the cloud vision Model; ML Kit can be enabled via build parameters)"
     }
 }
 
 private object DisabledLocalOcr : GuiLocalOcr {
     override val id: String = "disabled"
-    override val displayName: String = "已关闭"
+    override val displayName: String = "Closed"
     override val unavailableReason: GuiLocalOcrResult.Reason = GuiLocalOcrResult.Reason.DISABLED
 
     override fun recognize(
@@ -184,10 +184,10 @@ internal class ReflectiveMlKitOcrBackend private constructor(
                 val builder = cls.getConstructor().newInstance()
                 cls.getMethod("build").invoke(builder)!!
             }.getOrNull()
-            if (chineseBuilder != null) return chineseBuilder to "ML Kit 中英文文字识别"
+            if (chineseBuilder != null) return chineseBuilder to "ML Kit Chinese/English text recognition"
             val latinCls = Class.forName("com.google.mlkit.vision.text.latin.TextRecognizerOptions")
             val defaultOptions = latinCls.getField("DEFAULT_OPTIONS").get(null)!!
-            return defaultOptions to "ML Kit 拉丁文字识别"
+            return defaultOptions to "ML Kit Latin text recognition"
         }
     }
 }

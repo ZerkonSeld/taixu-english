@@ -14,7 +14,7 @@ object GuiOwnNotificationMask {
     fun ownNotificationBounds(
         observation: ScreenObservation,
         ownPackage: String,
-        ownLabel: String = "太墟",
+        ownLabel: String = "TaiXu",
     ): List<Rect> {
         if (!observation.packageName.trim().equals(SYSTEM_UI_PACKAGE, ignoreCase = true)) {
             return emptyList()
@@ -45,6 +45,6 @@ object GuiOwnNotificationMask {
         ownPackage: String,
         x: Int,
         y: Int,
-        ownLabel: String = "太墟",
+        ownLabel: String = "TaiXu",
     ): Boolean = ownNotificationBounds(observation, ownPackage, ownLabel).any { it.contains(x, y) }
 }

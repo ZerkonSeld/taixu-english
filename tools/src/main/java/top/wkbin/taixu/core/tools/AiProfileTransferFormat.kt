@@ -28,7 +28,7 @@ object AiProfileTransferFormat {
         while (true) {
             val count = input.read(buffer)
             if (count < 0) break
-            require(bytes.size() + count <= MAX_BYTES) { "配置文件不能超过 2 MiB" }
+            require(bytes.size() + count <= MAX_BYTES) { "Config file cannot exceed 2 MiB" }
             bytes.write(buffer, 0, count)
         }
         return bytes.toString(Charsets.UTF_8.name())
@@ -37,8 +37,8 @@ object AiProfileTransferFormat {
     fun parse(raw: String): List<AiModelProfileExport> = parseBundle(raw).profiles
 
     fun parseBundle(raw: String): ParsedTransferPayload {
-        require(raw.isNotBlank()) { "导入内容为空" }
-        require(raw.length <= MAX_BYTES && raw.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "配置文件不能超过 2 MiB" }
+        require(raw.isNotBlank()) { "Import content is empty" }
+        require(raw.length <= MAX_BYTES && raw.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "Config file cannot exceed 2 MiB" }
         val payload = try {
             when (val root = json.parseToJsonElement(raw)) {
                 is JsonArray -> ParsedTransferPayload(json.decodeFromJsonElement<List<AiModelProfileExport>>(root))
@@ -47,15 +47,15 @@ object AiProfileTransferFormat {
                     requireVersion(bundle.schemaVersion)
                     val profiles = json.decodeFromJsonElement<List<AiModelProfileExport>>(root.getValue("profiles")).map {
                         requireVersion(it.schemaVersion)
-                        require(it.schemaVersion <= bundle.schemaVersion) { "配置包与档案版本不一致" }
+                        require(it.schemaVersion <= bundle.schemaVersion) { "Config bundle and profile versions do not match" }
                         it.copy(schemaVersion = bundle.schemaVersion)
                     }
                     ParsedTransferPayload(profiles, bundle.groups)
                 } else ParsedTransferPayload(listOf(json.decodeFromJsonElement<AiModelProfileExport>(root)))
-                else -> throw IllegalArgumentException("JSON 必须是模型档案、档案数组或配置包")
+                else -> throw IllegalArgumentException("JSON must be a Model profile, a profile array or a config bundle")
             }
         } catch (_: SerializationException) {
-            throw IllegalArgumentException("JSON 结构或字段类型无效，请检查配置文件")
+            throw IllegalArgumentException("Invalid JSON structure or field types; please check the config file")
         }
         validate(payload.profiles)
         validateGroups(payload.groups)
@@ -63,45 +63,45 @@ object AiProfileTransferFormat {
     }
 
     fun validateGroups(groups: List<ModelGroupExport>) {
-        require(groups.size <= MAX_GROUPS) { "一次最多导入 200 个模型组" }
+        require(groups.size <= MAX_GROUPS) { "At most 200 Model groups can be imported at once" }
         val ids = groups.mapNotNull { it.id?.trim()?.takeIf(String::isNotEmpty) }
-        require(ids.distinct().size == ids.size) { "配置包中存在重复模型组 ID" }
+        require(ids.distinct().size == ids.size) { "Config bundle contains duplicate Model group IDs" }
         groups.forEachIndexed { index, group ->
-            val prefix = "第 ${index + 1} 个模型组："
-            require(group.name.isNotBlank()) { prefix + "缺少模型组名称" }
-            require(group.name.length <= 256 && group.description.length <= 2_048) { prefix + "模型组名称或描述过长" }
-            require(group.members.size <= MAX_PROFILES) { prefix + "成员数量超出上限" }
+            val prefix = "Model group ${index + 1}: "
+            require(group.name.isNotBlank()) { prefix + "Missing Model group name" }
+            require(group.name.length <= 256 && group.description.length <= 2_048) { prefix + "Model group name or description too long" }
+            require(group.members.size <= MAX_PROFILES) { prefix + "Number of members exceeds the limit" }
             require(group.members.all { it.modelId.isNotBlank() && (it.modelVariant?.length ?: 0) <= 512 }) {
-                prefix + "模型组成员引用无效"
+                prefix + "Invalid Model group member reference"
             }
         }
     }
 
     fun validate(profiles: List<AiModelProfileExport>) {
-        require(profiles.isNotEmpty()) { "配置包中没有模型档案" }
-        require(profiles.size <= MAX_PROFILES) { "一次最多导入 500 个档案" }
+        require(profiles.isNotEmpty()) { "Config bundle contains no Model profiles" }
+        require(profiles.size <= MAX_PROFILES) { "At most 500 profiles can be imported at once" }
         val ids = profiles.mapNotNull { it.id?.trim()?.takeIf(String::isNotEmpty) }
-        require(ids.distinct().size == ids.size) { "配置包中存在重复档案 ID" }
+        require(ids.distinct().size == ids.size) { "Config bundle contains duplicate profile IDs" }
         profiles.forEachIndexed { index, profile ->
             requireVersion(profile.schemaVersion)
-            val prefix = "第 ${index + 1} 个档案："
-            require(profile.model.isNotBlank() || profile.name.isNotBlank()) { prefix + "缺少模型名称或 ID" }
-            require(profile.name.length <= 512 && profile.model.length <= 16_384 && profile.customHeaders.length <= 16_384) { prefix + "配置字段过长" }
+            val prefix = "Profile ${index + 1}: "
+            require(profile.model.isNotBlank() || profile.name.isNotBlank()) { prefix + "Missing Model name or ID" }
+            require(profile.name.length <= 512 && profile.model.length <= 16_384 && profile.customHeaders.length <= 16_384) { prefix + "Config field too long" }
             require(profile.credentialsIncluded != false || (profile.apiKey.isNullOrBlank() && profile.apiKeys.all(String::isBlank) && profile.customHeaders.isBlank())) {
-                prefix + "凭据声明与内容不一致"
+                prefix + "Credential declaration does not match content"
             }
             validateEndpoint(profile.baseUrl, prefix)
-            require(profile.temperature?.let { it.isFinite() && it in 0f..2f } != false) { prefix + "温度应为 0–2" }
-            require(profile.topP?.let { it.isFinite() && it in 0f..1f } != false) { prefix + "topP 应为 0–1" }
-            require(profile.requestsPerMinutePerKey >= 0) { prefix + "请求速率不能为负数" }
+            require(profile.temperature?.let { it.isFinite() && it in 0f..2f } != false) { prefix + "Temperature must be 0–2" }
+            require(profile.topP?.let { it.isFinite() && it in 0f..1f } != false) { prefix + "topP must be 0–1" }
+            require(profile.requestsPerMinutePerKey >= 0) { prefix + "Request rate cannot be negative" }
             require(listOf(profile.maxTokens, profile.contextTokens, profile.compactionKeepRecentTokens, profile.compactionReserveTokens).all { it == null || it > 0 }) {
-                prefix + "Token 预算必须为正数"
+                prefix + "Token budget must be positive"
             }
         }
     }
 
     private fun requireVersion(version: Int) {
-        require(version in 1..SCHEMA_VERSION) { "不支持此配置版本，请使用兼容版本的太墟导出" }
+        require(version in 1..SCHEMA_VERSION) { "This config version is not supported; please use an export from a compatible TaiXu version" }
     }
 
     private fun validateEndpoint(raw: String, prefix: String) {
@@ -112,7 +112,7 @@ object AiProfileTransferFormat {
         val loopback = host == "localhost" || host == "::1" ||
             (octets.size == 4 && octets.first() == "127" && octets.all { it.toIntOrNull() in 0..255 })
         require(uri != null && host.isNotBlank() && (uri.scheme.equals("https", true) || (uri.scheme.equals("http", true) && loopback))) {
-            prefix + "端点需使用 HTTPS，本地回环地址可使用 HTTP"
+            prefix + "Endpoint must use HTTPS; local loopback addresses may use HTTP"
         }
     }
 }

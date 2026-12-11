@@ -35,7 +35,7 @@ internal suspend fun admitBrowserTool(
     val host = HostActionPolicy.hostOf(policyUrl)
     if (host.isEmpty() && HostActionPolicy.constrainsPageHost()) {
         return BrowserMcpTools.InvokeResult.error(
-            HostActionPolicy.refuseMessage(PolicyDecision.Deny("无法确定当前页面主机，主机 allowlist 已启用")),
+            HostActionPolicy.refuseMessage(PolicyDecision.Deny("Cannot determine the current page host; host allowlist is enabled")),
         )
     }
     return when (val decision = HostActionPolicy.evaluate(

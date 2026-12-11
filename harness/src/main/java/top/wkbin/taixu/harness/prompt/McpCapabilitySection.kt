@@ -36,34 +36,34 @@ internal suspend fun buildMcpCapabilitySection(
         val enabled = preset.id in enabledById
         val ready = servers.firstOrNull { it.id == preset.id }?.installationReady
         val status = when {
-            enabled -> "已启用"
-            preset.requiresInstall && ready == false -> "未安装（当前环境缺少有效包）"
-            preset.requiresInstall && ready == null -> "安装状态未确认"
-            else -> "未启用（默认关闭）"
+            enabled -> "Enabled"
+            preset.requiresInstall && ready == false -> "Not installed (no valid package in the current environment)"
+            preset.requiresInstall && ready == null -> "Install status unconfirmed"
+            else -> "Not enabled (off by default)"
         }
         val trigger = mcpUsageGuidance[preset.id]
-        val triggerLine = if (!trigger.isNullOrBlank()) "使用时机：$trigger。" else ""
+        val triggerLine = if (!trigger.isNullOrBlank()) "When to use: $trigger." else ""
         val usage = when {
-            enabled -> "已授权常驻；本轮若已挂载该服务的 mcp__ 工具则直接调用，否则用 use_capability(action=\"call\", server=\"${preset.id}\", tool=…) 调用。"
+            enabled -> "Authorized and resident; if this turn already has this service's mcp__ Tools mounted, call them directly, otherwise call via use_capability(action=\"call\", server=\"${preset.id}\", tool=…)."
             // 未安装的能力不能靠"请求授权"解决：先要做一次安装动作，提示词必须区分这两件事，
             // 否则模型会反复请求用户开启一个开关（而开关在安装前是锁死的）。
             preset.requiresInstall && ready != true ->
-                "未安装：该能力已从 APK 内置改为按需安装。一旦任务命中上述使用时机，" +
-                    "请向用户说明并引导其到「设置 → 工具中心 → MCP 能力仓库」安装对应组件；" +
-                    "安装前不得绕过、不得模拟调用，也不要请求用户仅切换开关。"
-            else -> "未授权：一旦任务命中上述使用时机，请先向用户说明该能力并请求其到「设置 → MCP 插件与协议生态」开启，授权常驻后再调用；未授权前不得绕过或模拟。"
+                "Not installed: this capability was changed from built into the APK to install-on-demand. Once a Task matches the usage trigger above, " +
+                    "explain this to the user and guide them to \"Settings → Tool Center → MCP Capability Repository\" to install the component; " +
+                    "before installation, do not bypass it or simulate calls, and do not ask the user to merely flip a switch."
+            else -> "Not authorized: once a Task matches the usage trigger above, first explain the capability to the user and ask them to enable it in \"Settings → MCP Plugins & Protocol Ecosystem\", then call it once authorized and resident; do not bypass or simulate it before authorization."
         }
         val desc = preset.description.replace(Regex("\\s+"), " ").trim()
         val brief = if (desc.length > 120) desc.take(117) + "…" else desc
-        "- [${status}] ${preset.name}（server=\"${preset.id}\"）：${brief}。${triggerLine}${usage}"
+        "- [${status}] ${preset.name} (server=\"${preset.id}\"): ${brief}.${triggerLine}${usage}"
     }
     // 自定义（非内置）已启用服务
     val customLines = enabledServers.filter { it.id !in builtinIds }.map { server ->
-        "- [已启用] ${server.name}（server=\"${server.id}\"）：本轮若已出现该服务的 mcp__ 工具则直接调用；否则用 use_capability(action=\"inspect\", server=\"${server.id}\") 查看工具清单后调用。"
+        "- [Enabled] ${server.name} (server=\"${server.id}\"): if this service's mcp__ Tools appear this turn, call them directly; otherwise use use_capability(action=\"inspect\", server=\"${server.id}\") to view the Tool list, then call."
     }
     if (builtinLines.isEmpty() && customLines.isEmpty()) return ""
     val textToolNote = if (toolCallMode == ToolCallMode.JSON_TEXT) {
-        "（当前为文本工具协议：use_capability 的调用标记同样按工具调用协议输出。）\n"
+        "(Currently using the text Tool protocol: use_capability call markers are also output per the Tool call protocol.)\n"
     } else ""
     val protocol = PromptResourceLoader.render(
         "prompts/system/mcp-capability-protocol.md",
@@ -77,10 +77,10 @@ internal suspend fun buildMcpCapabilitySection(
  * 而不是等用户点名。key = 内置 MCP 的 serverId。
  */
 internal val mcpUsageGuidance: Map<String, String> = mapOf(
-    "mcp_codegraph" to "代码检索、项目重构、架构分析、符号定位、调用链与影响面分析（具体检索策略见 code-navigation 规则块）",
-    BuiltinMcpPresets.BROWSER_BUILTIN_ID to "用户要求打开/浏览具体网站（如\"打开百度\"\"去 GitHub 看看某仓库\"）、在真实浏览器里可视化操作页面（导航、点击、输入、截图、读 console）、从网页 API 拉取数据、做浏览器脚本测试时使用。与 websearch 的边界：用户点名网站或要看\"浏览器里发生了什么\"→ 用浏览器工具真实导航操作；只要纯文本检索结果不要可视化 → 用 websearch。用户说\"打开 XX 搜索 YY\"属于前者，应打开该网站并在页面内完成搜索",
-    "mcp_websearch" to "仅需联网获取文本资料（最新资讯、文档、外部信息）时使用；用户明确要求打开某个网站、或在浏览器里可视化操作/抓取页面时改用内置浏览器工具",
-    "mcp_git" to "只读分析 Git 历史提交、分支拓扑、Diff 差异与仓库状态时使用；实际变更仓库（add/commit/push/checkout 等）改用 base 执行 git 命令",
-    "mcp_sqlite" to "交互式查询与表结构分析 SQLite 数据库时使用；批量导入/dump/迁移等脚本化操作改用 base",
-    "mcp_apktool" to "APK 逆向、清单权限解析、硬编码凭据提取、Smali 敏感代码检索时使用",
+    "mcp_codegraph" to "Code search, project refactoring, architecture analysis, symbol lookup, call chain and impact analysis (see the code-navigation rule block for the specific search strategy)",
+    BuiltinMcpPresets.BROWSER_BUILTIN_ID to "Use when the user asks to open/browse a specific website (e.g. \"open Baidu\", \"go to GitHub and look at a repo\"), visually operate pages in a real browser (navigate, click, type, screenshot, read console), pull data from web APIs, or do browser script testing. Boundary with websearch: user names a website or wants to see \"what happens in the browser\" → use browser Tools for real navigation; only plain-text search results without visuals → use websearch. \"Open XX and search YY\" belongs to the former: open that site and search within the page",
+    "mcp_websearch" to "Use only when you need text from the web (latest news, docs, external info); when the user explicitly asks to open a website, or to visually operate/scrape pages in a browser, use the built-in browser Tools instead",
+    "mcp_git" to "Use for read-only analysis of Git commit history, branch topology, diffs and repo status; for actual repo changes (add/commit/push/checkout, etc.) run git commands via base instead",
+    "mcp_sqlite" to "Use for interactive queries and schema analysis of SQLite databases; for scripted operations like bulk import/dump/migration use base instead",
+    "mcp_apktool" to "Use for APK reverse engineering, manifest permission analysis, hard-coded credential extraction, and Smali sensitive code search",
 )

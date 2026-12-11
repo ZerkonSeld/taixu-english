@@ -126,17 +126,17 @@ class WorkflowRunManager(
     /** Explicit continuation of the stored definition; retries must match the reviewed snapshot. */
     suspend fun resume(executionId: String, retryNodeIds: Set<String>, expectedResumeCount: Int, expectedJournalSize: Int): WorkflowStartResult = resumeLock.withLock {
         fun rejected(message: String) = WorkflowStartResult(executionId, message)
-        if (executionId in runningIds || handles[executionId]?.settled == false) return@withLock rejected("此运行正在执行或收尾，请勿重复继续")
-        val row = repository.findExecutionById(executionId) ?: return@withLock rejected("运行记录不存在")
+        if (executionId in runningIds || handles[executionId]?.settled == false) return@withLock rejected("This run is executing or finishing; do not continue it again")
+        val row = repository.findExecutionById(executionId) ?: return@withLock rejected("Run record does not exist")
         val snapshot = runCatching { json.decodeFromString<WorkflowRuntimeState>(row.finalContextJson) }.getOrNull()
-            ?: return@withLock rejected("运行记录无法读取")
+            ?: return@withLock rejected("Run record cannot be read")
         if (snapshot.executionId != executionId || snapshot.resumeCount != expectedResumeCount || snapshot.journal.size != expectedJournalSize)
-            return@withLock rejected("运行记录已变化，请重新查看恢复计划")
+            return@withLock rejected("Run record has changed; please review the recovery plan again")
         val plan = WorkflowRecovery.inspect(snapshot)
         if (!plan.canResume) return@withLock rejected(plan.blockedReason!!)
-        if (retryNodeIds != plan.retryNodeIds) return@withLock rejected("请逐个确认所有失败或结果不确定的节点；不允许重试已完成节点")
-        if (linuxRuntime.state.value !is RuntimeState.Ready) return@withLock rejected("Linux 沙箱尚未就绪，请就绪后继续")
-        if (snapshot.runtimeEnvironmentId != linuxRuntime.activeDistroId.value) return@withLock rejected("当前发行版与原运行不同，请先切回原发行版")
+        if (retryNodeIds != plan.retryNodeIds) return@withLock rejected("Confirm every failed or uncertain node one by one; retrying completed nodes is not allowed")
+        if (linuxRuntime.state.value !is RuntimeState.Ready) return@withLock rejected("Linux Sandbox is not ready yet; continue once it is ready")
+        if (snapshot.runtimeEnvironmentId != linuxRuntime.activeDistroId.value) return@withLock rejected("Current distro differs from the original run; switch back to the original distro first")
         val interrupted = snapshot.journal.groupBy { it.nodeId }.values.map { it.last() }.filter { it.kind == WorkflowJournalKind.STARTED }
         val journal = snapshot.journal + interrupted.mapIndexed { index, entry ->
             WorkflowJournalEntry(snapshot.journal.size + index + 1, entry.nodeId, entry.attempt, WorkflowJournalKind.INTERRUPTED, System.currentTimeMillis())
@@ -152,7 +152,7 @@ class WorkflowRunManager(
     }
 
     private fun durableCheckpoint(source: String, scheduleId: String?): suspend (WorkflowRuntimeState) -> Unit = { state ->
-        check(historyWriter.save(state, source, scheduleId)) { "执行检查点保存失败，已停止派发后续动作" }
+        check(historyWriter.save(state, source, scheduleId)) { "Failed to save execution checkpoint; dispatching of further actions stopped" }
     }
 
     private fun register(handle: WorkflowRunHandle, trigger: WorkflowRunTrigger): WorkflowStartResult {
@@ -175,7 +175,7 @@ class WorkflowRunManager(
             val reconciled = state.copy(
                 status = WorkflowRunStatus.CANCELLED,
                 finishedAt = System.currentTimeMillis(),
-                error = "进程曾被系统终止，可重新运行",
+                error = "Process was killed by the system; you can run it again",
             )
             historyWriter.save(reconciled, row.triggerSource, row.scheduleId)
         }
@@ -254,12 +254,12 @@ class WorkflowRunManager(
         if (state.value is RuntimeState.NotInitialized) {
             val restored = runCatching { linuxRuntime.restoreInstalledState() }.getOrDefault(false)
             if (!restored && state.value !is RuntimeState.Ready) {
-                return "Linux 沙箱尚未初始化，无法运行工作流"
+                return "Linux Sandbox not initialized; cannot run Workflow"
             }
         }
         val ready = withTimeoutOrNull(RUNTIME_READY_TIMEOUT_MS) {
             state.first { it is RuntimeState.Ready }
-        } ?: return "等待 Linux 沙箱就绪超时（${RUNTIME_READY_TIMEOUT_MS / 1000} 秒），工作流未执行"
+        } ?: return "Timed out waiting for Linux Sandbox to be ready (${RUNTIME_READY_TIMEOUT_MS / 1000} s); Workflow not executed"
         return null
     }
 

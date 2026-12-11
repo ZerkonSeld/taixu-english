@@ -68,7 +68,7 @@ class OciRegistryClient private constructor(
                 logger.w("OCI manifest check on ${endpoint.name} failed", failure)
             }
         }
-        throw lastFailure ?: IllegalStateException("没有可用的 OCI Registry 检查线路")
+        throw lastFailure ?: IllegalStateException("No OCI Registry check route available")
     }
 
     suspend fun pull(
@@ -118,7 +118,7 @@ class OciRegistryClient private constructor(
                 logger.w("OCI registry route ${endpoint.name} failed", failure)
             }
         }
-        throw lastFailure ?: IllegalStateException("没有可用的 OCI Registry 下载线路")
+        throw lastFailure ?: IllegalStateException("No OCI Registry download route available")
     }
 
     private fun endpointsFor(route: RegistryRoute): List<Endpoint> = when (route) {
@@ -161,7 +161,7 @@ class OciRegistryClient private constructor(
                 val platform = entry.jsonObject["platform"]?.jsonObject ?: return@firstOrNull false
                 platform["os"]?.jsonPrimitive?.content == "linux" &&
                     platform["architecture"]?.jsonPrimitive?.content == "arm64"
-            }?.jsonObject ?: error("镜像 ${distribution.imageReference} 不提供 linux/arm64")
+            }?.jsonObject ?: error("Image ${distribution.imageReference} does not provide linux/arm64")
             digest = target.getValue("digest").jsonPrimitive.content
             response = manifests.get(
                 url = "${endpoint.registryBase}/v2/$repo/manifests/$digest",
@@ -176,7 +176,7 @@ class OciRegistryClient private constructor(
             )
             manifest = response.body
         }
-        val layers = manifest["layers"]?.jsonArray ?: error("OCI manifest 没有文件系统层")
+        val layers = manifest["layers"]?.jsonArray ?: error("OCI manifest has no filesystem layers")
         val total = layers.sumOf { it.jsonObject["size"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0L }
 
         // 阶段一：受控并发下载全部层（移动网络单连接常被限速，3 路并发可显著提速；
@@ -263,7 +263,7 @@ class OciRegistryClient private constructor(
                 val platform = entry.jsonObject["platform"]?.jsonObject ?: return@firstOrNull false
                 platform["os"]?.jsonPrimitive?.content == "linux" &&
                     platform["architecture"]?.jsonPrimitive?.content == "arm64"
-            }?.jsonObject ?: error("镜像 ${distribution.imageReference} 不提供 linux/arm64")
+            }?.jsonObject ?: error("Image ${distribution.imageReference} does not provide linux/arm64")
             digest = target.getValue("digest").jsonPrimitive.content
             response = manifests.get(
                 url = "${endpoint.registryBase}/v2/$repo/manifests/$digest",
@@ -276,7 +276,7 @@ class OciRegistryClient private constructor(
                 hasCredentials = hasCreds,
             )
         }
-        check(response.body["layers"]?.jsonArray != null) { "OCI manifest 没有文件系统层" }
+        check(response.body["layers"]?.jsonArray != null) { "OCI manifest has no filesystem layers" }
         return ImageInfo("oci-$PROOT_DISTRO_VERSION-${distribution.id}-${parsed.manifestRef}", digest)
     }
 

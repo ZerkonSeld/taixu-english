@@ -22,8 +22,8 @@ class TwinDisplayForegroundService : Service() {
         super.onCreate()
         val nm = getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "分身后台显示", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "任务期间保持分身虚拟屏在后台存活"
+            NotificationChannel(CHANNEL_ID, "Clone background display", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Keep the clone virtual display alive in the background during tasks"
                 setShowBadge(false)
                 enableVibration(false)
                 setSound(null, null)
@@ -83,8 +83,8 @@ class TwinDisplayForegroundService : Service() {
         val icon = applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.stat_notify_sync
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(icon)
-            .setContentTitle("分身后台显示")
-            .setContentText("虚拟屏运行中 · 点按打开分身")
+            .setContentTitle("Clone background display")
+            .setContentText("Virtual display running · tap to open clone")
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)

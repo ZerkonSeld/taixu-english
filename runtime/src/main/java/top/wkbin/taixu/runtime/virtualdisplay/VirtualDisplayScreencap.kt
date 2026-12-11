@@ -22,7 +22,7 @@ internal class VirtualDisplayScreencap(
         val dir = context.getExternalFilesDir(null) ?: return null
         tryScreencapDisplay(runner, dir, sessionId, logicalDisplayId, logicalDisplayId.toString())
             ?.also {
-                logger.d("screencap 逻辑屏成功 session=$sessionId display=$logicalDisplayId")
+                logger.d("screencap logical display succeeded session=$sessionId display=$logicalDisplayId")
                 return it
             }
         val physicalDisplayId = resolvePhysicalDisplayId(runner, logicalDisplayId) ?: return null
@@ -39,7 +39,7 @@ internal class VirtualDisplayScreencap(
         val file = try {
             File.createTempFile("vs_screenshot_", ".png", dir)
         } catch (e: Exception) {
-            logger.w("创建虚拟屏截图文件失败：${e.message}")
+            logger.w("Failed to create virtual screen screenshot file: ${e.message}")
             return null
         }
         try {
@@ -50,9 +50,9 @@ internal class VirtualDisplayScreencap(
             )
             if (!result.success || !file.exists() || file.length() == 0L) {
                 logger.w(
-                    "screencap 截图失败（session=$sessionId, display=$logicalDisplayId, " +
+                    "screencap screenshot failed (session=$sessionId, display=$logicalDisplayId, " +
                         "arg=$displayArg, exit=${result.exitCode}, " +
-                        "err=${result.stderr.trim().take(LOG_PREVIEW_LIMIT)}）",
+                        "err=${result.stderr.trim().take(LOG_PREVIEW_LIMIT)})",
                 )
                 return null
             }
@@ -60,7 +60,7 @@ internal class VirtualDisplayScreencap(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            logger.w("读取虚拟屏截图失败：${e.message}")
+            logger.w("Failed to read virtual screen screenshot: ${e.message}")
             return null
         } finally {
             file.delete()
@@ -80,7 +80,7 @@ internal class VirtualDisplayScreencap(
         val dump = runner.run("dumpsys SurfaceFlinger --display-id", ShellIdentity.SHELL)
         if (!dump.success) {
             logger.w(
-                "读取 SurfaceFlinger 显示器列表失败（exit=${dump.exitCode}）：" +
+                "Failed to read SurfaceFlinger display list (exit=${dump.exitCode}): " +
                     dump.stderr.trim().take(LOG_PREVIEW_LIMIT),
             )
             return null
@@ -88,7 +88,7 @@ internal class VirtualDisplayScreencap(
         val chosen = physicalDisplayIdForName(dump.stdout, name)
         if (chosen == null) {
             logger.w(
-                "未从 SurfaceFlinger 解析出物理屏 id（logical=$logicalDisplayId）：" +
+                "Could not parse physical display id from SurfaceFlinger (logical=$logicalDisplayId): " +
                     dump.stdout.trim().take(LOG_PREVIEW_LIMIT),
             )
             return null

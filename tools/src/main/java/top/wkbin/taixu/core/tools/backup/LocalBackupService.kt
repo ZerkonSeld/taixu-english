@@ -52,7 +52,7 @@ class LocalBackupService(
                 sourceFiles = locations.files.absolutePath)
             preferences.validate(prefs)
             BackupArchive.write(destination, manifest, File(stage, "assets"))
-            check(repository.snapshot() == original && preferences.snapshot() == prefs) { "备份期间数据已变化，请重试" }
+            check(repository.snapshot() == original && preferences.snapshot() == prefs) { "Data changed during backup, please retry" }
             currentCoroutineContext().ensureActive()
             destination
         } catch (failure: Exception) { destination.delete(); throw failure
@@ -80,8 +80,8 @@ class LocalBackupService(
 
     suspend fun restore(prepared: PreparedBackup, restorePreferences: Boolean): Int = mutex.withLock {
         recoverLocked()
-        check(prepared.stage.canonicalFile.parentFile == locations.cache.canonicalFile && prepared.stage.isDirectory) { "恢复预览已失效，请重新选择文件" }
-        check(repository.snapshot() == prepared.expected && preferences.snapshot() == prepared.expectedPreferences) { "数据已变化，请重新预览" }
+        check(prepared.stage.canonicalFile.parentFile == locations.cache.canonicalFile && prepared.stage.isDirectory) { "Restore preview has expired, please select the file again" }
+        check(repository.snapshot() == prepared.expected && preferences.snapshot() == prepared.expectedPreferences) { "Data has changed, please preview again" }
         val operation = UUID.randomUUID().toString()
         val rootName = "restored_$operation"
         val root = File(locations.attachments, rootName)
@@ -102,12 +102,12 @@ class LocalBackupService(
             // DB commit and the receipt must finish even when the settings page is closed mid-restore.
             withContext(NonCancellable) {
                 repository.merge(prepared.expected, adjusted, operation) {
-                    check(root.mkdirs()) { "无法创建恢复目录" }
+                    check(root.mkdirs()) { "Unable to create restore directory" }
                     val liveAttachments = AttachmentPaths.global(locations.files)
                     val files = BackupRestoreFiles(locations, root)
                     prepared.manifest.assets.forEach { asset ->
                         val source = File(prepared.stage, "assets/${asset.path}")
-                        check(source.length() == asset.bytes && BackupArchive.digest(source) == asset.sha256) { "恢复暂存文件校验失败" }
+                        check(source.length() == asset.bytes && BackupArchive.digest(source) == asset.sha256) { "Restore staging file verification failed" }
                         val target = restoreTargetFor(asset.path, root, liveAttachments)
                         files.install(source, target)
                     }
@@ -154,7 +154,7 @@ class LocalBackupService(
             val stored = row["payloadJson"]?.jsonPrimitive?.contentOrNull.orEmpty()
             val payload = if (stored.startsWith(HarnessBlobStore.BLOB_PREFIX)) {
                 val blob = File(locations.files, stored.removePrefix(HarnessBlobStore.BLOB_PREFIX)).canonicalFile
-                check(blob.toPath().startsWith(root.canonicalFile.toPath()) && blob.isFile) { "聊天载荷资源无效" }
+                check(blob.toPath().startsWith(root.canonicalFile.toPath()) && blob.isFile) { "Chat payload resource is invalid" }
                 blob.readText()
             } else stored
             AttachmentMigrator.referencedAttachmentNames(payload).forEach { name ->
@@ -179,23 +179,23 @@ class LocalBackupService(
             val output = ByteArrayOutputStream()
             val buffer = ByteArray(8192)
             while (true) { val n = input.read(buffer); if (n < 0) break
-                check(output.size() + n <= 1024 * 1024) { "恢复日志过大" }; output.write(buffer, 0, n)
+                check(output.size() + n <= 1024 * 1024) { "Restore log too large" }; output.write(buffer, 0, n)
             }
             output.toString(Charsets.UTF_8.name())
         }
         val journal = BackupArchive.json.decodeFromString<RestoreJournal>(text)
-        check(journal.rootName == "restored_${journal.operationId}" && journal.operationId.matches(Regex("[a-f0-9-]{36}"))) { "恢复日志无效" }
+        check(journal.rootName == "restored_${journal.operationId}" && journal.operationId.matches(Regex("[a-f0-9-]{36}"))) { "Restore log is invalid" }
         if (!repository.committed(journal.operationId)) {
             preferences.rollback(journal.operationId, journal.applied, journal.previous)
             val root = File(locations.attachments, journal.rootName)
-            check(root.canonicalFile.parentFile == locations.attachments.canonicalFile) { "恢复目录无效" }
+            check(root.canonicalFile.parentFile == locations.attachments.canonicalFile) { "Restore directory is invalid" }
             BackupRestoreFiles(locations, root).rollback()
-            check(!root.exists() || root.deleteRecursively()) { "无法清理未提交的恢复资源" }
+            check(!root.exists() || root.deleteRecursively()) { "Unable to clean up uncommitted restore resources" }
         } else {
             BackupRestoreFiles(locations, File(locations.attachments, journal.rootName)).complete()
         }
         atomic.delete()
-        check(!journalFile.exists()) { "无法清理恢复日志" }
+        check(!journalFile.exists()) { "Unable to clean up restore log" }
     }
 
     private fun writeJournal(journal: RestoreJournal) {

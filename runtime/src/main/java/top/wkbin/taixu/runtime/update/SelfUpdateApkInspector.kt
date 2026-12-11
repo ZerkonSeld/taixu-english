@@ -26,7 +26,7 @@ class SelfUpdateApkInspector(private val context: Context) {
             packageManager.getPackageInfo(pkgName, PackageManager.GET_SIGNATURES)
         }
         val sourcePath = info.applicationInfo?.sourceDir
-            ?: throw SelfUpdateException("installedUnavailable", "无法读取当前应用安装包路径")
+            ?: throw SelfUpdateException("installedUnavailable", "Unable to read the current app's package path")
         return InstalledAppSnapshot(
             identity = extractIdentity(info, abis = emptySet()),
             sourceApk = File(sourcePath),
@@ -36,7 +36,7 @@ class SelfUpdateApkInspector(private val context: Context) {
 
     fun inspectCandidate(apkFile: File): SelfUpdateApkIdentity {
         if (!apkFile.isFile) {
-            throw SelfUpdateException("fileMissing", "安装包文件不存在：${apkFile.name}")
+            throw SelfUpdateException("fileMissing", "Package file does not exist: ${apkFile.name}")
         }
         val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             packageManager.getPackageArchiveInfo(apkFile.path, PackageManager.GET_SIGNING_CERTIFICATES)
@@ -44,7 +44,7 @@ class SelfUpdateApkInspector(private val context: Context) {
         } else {
             null
         } ?: @Suppress("DEPRECATION") packageManager.getPackageArchiveInfo(apkFile.path, PackageManager.GET_SIGNATURES)
-            ?: throw SelfUpdateException("invalidApk", "无法解析 APK 清单或签名信息")
+            ?: throw SelfUpdateException("invalidApk", "Unable to parse the APK manifest or signature info")
         return extractIdentity(info, abis = scanNativeAbis(apkFile))
     }
 

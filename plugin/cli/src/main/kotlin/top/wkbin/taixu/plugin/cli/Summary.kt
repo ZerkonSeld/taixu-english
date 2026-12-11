@@ -7,25 +7,25 @@ import top.wkbin.taixu.plugin.packages.WebPluginPackagePolicy
 internal object Summary {
     fun print(out: PrintStream, manifest: ToolManifest, files: Collection<ContentFile>) {
         val spec = requireNotNull(manifest.plugin)
-        out.println("插件：${spec.id}（工具 ID：${manifest.id}）")
-        out.println("版本：${manifest.version}")
-        out.println("形态：${if (WebPluginPackagePolicy.isWeb(manifest)) "WEB / ${spec.webSource}" else spec.execution}")
-        out.println("文件：${files.size} 个，${formatBytes(files.sumOf { it.size })}")
+        out.println("Plugin: ${spec.id} (Tool ID: ${manifest.id})")
+        out.println("Version: ${manifest.version}")
+        out.println("Form: ${if (WebPluginPackagePolicy.isWeb(manifest)) "WEB / ${spec.webSource}" else spec.execution}")
+        out.println("Files: ${files.size}, ${formatBytes(files.sumOf { it.size })}")
         if (spec.extensions.isNotEmpty()) {
-            out.println("扩展：${spec.extensions.joinToString { "${it.id}/${it.point}" }}")
+            out.println("Extensions: ${spec.extensions.joinToString { "${it.id}/${it.point}" }}")
         }
         spec.harness?.let { harness ->
-            out.println("Harness：工具 ${harness.tools.size}，节点 ${harness.nodes.size}，Provider ${harness.providers.size}")
+            out.println("Harness: Tools ${harness.tools.size}, nodes ${harness.nodes.size}, Providers ${harness.providers.size}")
         }
         if (spec.capabilities.isNotEmpty()) {
-            out.println("能力：${spec.capabilities.joinToString { it.name + it.target.takeIf(String::isNotBlank)?.let { target -> ":$target" }.orEmpty() }}")
+            out.println("Capabilities: ${spec.capabilities.joinToString { it.name + it.target.takeIf(String::isNotBlank)?.let { target -> ":$target" }.orEmpty() }}")
         }
         if (spec.dependencies.isNotEmpty()) {
-            out.println("依赖：${spec.dependencies.joinToString { "${it.id} [${it.minimumVersion}, ${it.maximumVersionExclusive ?: "∞"})" }}")
+            out.println("Dependencies: ${spec.dependencies.joinToString { "${it.id} [${it.minimumVersion}, ${it.maximumVersionExclusive ?: "∞"})" }}")
         }
-        if (spec.resources.isNotEmpty()) out.println("资源：${spec.resources.size} 项")
-        if (manifest.installSteps.isNotEmpty()) out.println("安装步骤：${manifest.installSteps.size} 条")
-        if (!manifest.launchCommand.isNullOrBlank()) out.println("启动命令：${manifest.launchCommand}")
+        if (spec.resources.isNotEmpty()) out.println("Resources: ${spec.resources.size} items")
+        if (manifest.installSteps.isNotEmpty()) out.println("Install steps: ${manifest.installSteps.size}")
+        if (!manifest.launchCommand.isNullOrBlank()) out.println("Launch command: ${manifest.launchCommand}")
     }
 }
 

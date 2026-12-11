@@ -95,7 +95,7 @@ class NativePtySession internal constructor(
 
     override suspend fun close() {
         val active = currentCoroutineContext()[ClosingSessions]?.sessions.orEmpty()
-        check(this !in active) { "PTY 清理不能递归关闭所属会话" }
+        check(this !in active) { "PTY cleanup can't recursively close its own session" }
         withContext(NonCancellable + Dispatchers.IO + ClosingSessions(active + this)) {
             closeMutex.withLock {
                 closing.set(true)

@@ -131,7 +131,7 @@ class ProcessLinuxSession internal constructor(
 
     override suspend fun close() {
         val closing = currentCoroutineContext()[ClosingSessions]?.sessions.orEmpty()
-        check(this !in closing) { "进程清理回调不能再次关闭所属会话" }
+        check(this !in closing) { "Process cleanup callback cannot close its owning session again" }
         withContext(NonCancellable + Dispatchers.IO + ClosingSessions(closing + this)) {
             closeMutex.withLock {
                 closed.set(true)
@@ -189,7 +189,7 @@ class ProcessLinuxSession internal constructor(
         // 优雅退出（PRoot --kill-on-exit）时快照里的进程多半已经消失，kill 失败即静默跳过；
         // 但 tracer 未替我们收尾的那些（网关子进程、脚本孙进程）只能在这里被收掉。
         reaper.reapDetached(descendants)
-        check(exited) { "进程强制终止后仍未退出（root=${childPid ?: "未知"}），保留会话供重试" }
+        check(exited) { "Process still has not exited after forced termination (root=${childPid ?: "unknown"}), keeping the session for retry" }
     }
 
     private class ClosingSessions(val sessions: Set<ProcessLinuxSession>) :

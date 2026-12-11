@@ -42,8 +42,8 @@ class RecoveryManager(
             if (outcome !is RecoveryOutcome.Clean) {
                 val detail = when (outcome) {
                     is RecoveryOutcome.Suspended -> outcome.reason
-                    is RecoveryOutcome.ToolInterrupted -> "工具结果未知，已写入核验指引"
-                    RecoveryOutcome.WaitingApproval -> "存在等待中的审批"
+                    is RecoveryOutcome.ToolInterrupted -> "Tool result unknown; verification guidance written"
+                    RecoveryOutcome.WaitingApproval -> "There is a pending approval"
                     RecoveryOutcome.Clean -> null
                 }
                 val operationId = when (outcome) {
@@ -79,7 +79,7 @@ class RecoveryManager(
                 if (callId != null) {
                     val notice = ToolRecoveryNotice(
                         "approval_expired",
-                        "审批已过期或进程重启后失效，该工具未执行。请核验实际状态后重新发起。",
+                        "The approval expired or became invalid after a process restart; the Tool was not executed. Please verify the actual state and initiate it again.",
                     )
                     coordinator.toolSettled(
                         operationId = operation.id,
@@ -87,14 +87,14 @@ class RecoveryManager(
                         round = snapshot?.round ?: 0,
                     )
                 }
-                coordinator.finish(sessionId, "aborted", details = "等待中的审批已过期或失效", laneName = operation.laneName)
-                return RecoveryOutcome.Suspended(operation.id, "等待中的审批已过期或失效")
+                coordinator.finish(sessionId, "aborted", details = "Pending approval expired or invalid", laneName = operation.laneName)
+                return RecoveryOutcome.Suspended(operation.id, "Pending approval expired or invalid")
             }
             return RecoveryOutcome.WaitingApproval
         }
         if (snapshot == null) {
-            coordinator.suspendOperation(operation.id, "无法解码持久化运行状态")
-            return RecoveryOutcome.Suspended(operation.id, "运行状态损坏")
+            coordinator.suspendOperation(operation.id, "Unable to decode persisted run state")
+            return RecoveryOutcome.Suspended(operation.id, "Run state corrupted")
         }
 
         if (snapshot.phase == OperationPhase.TOOL_INTENT.id && operation.replayPolicy != ReplayPolicy.SAFE.id) {
@@ -108,14 +108,14 @@ class RecoveryManager(
                 ),
                 round = snapshot.round,
             )
-            coordinator.suspendOperation(operation.id, "工具结果未知，需核验实际状态后继续")
+            coordinator.suspendOperation(operation.id, "Tool result unknown; verify the actual state before continuing")
             return RecoveryOutcome.ToolInterrupted(operation.id, toolCallId)
         }
 
         val reason = when {
-            snapshot.phase == OperationPhase.TOOL_INTENT.id -> "可安全重放的工具在执行期间中断"
-            snapshot.phase == OperationPhase.PROVIDER_INTENT.id -> "模型请求结果未落盘，是否产生费用无法确定"
-            else -> "运行在检查点之外中断"
+            snapshot.phase == OperationPhase.TOOL_INTENT.id -> "A safely replayable Tool was interrupted during execution"
+            snapshot.phase == OperationPhase.PROVIDER_INTENT.id -> "Model request result was not persisted; whether it incurred charges is unknown"
+            else -> "Run was interrupted outside a checkpoint"
         }
         coordinator.suspendOperation(operation.id, reason)
         return RecoveryOutcome.Suspended(operation.id, reason)

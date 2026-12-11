@@ -62,7 +62,7 @@ class CdpSession(
                 if (droppedEvents > 0) {
                     val d = droppedEvents
                     droppedEvents = 0
-                    Log.w(TAG, "CDP 事件溢出丢弃 $d 条")
+                    Log.w(TAG, "CDP event overflow, dropped $d")
                 }
             }
         }

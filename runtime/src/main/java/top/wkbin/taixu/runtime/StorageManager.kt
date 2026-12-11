@@ -116,7 +116,7 @@ class StorageManager(
             val isProotTmp = rule.root == tmpPath && staleProotBytes > 0L
             val reclaimable = if (isProotTmp) staleProotBytes else targets[rule].orEmpty().sumOf { it.size }
             val risk = if (isProotTmp) StorageRiskLevel.SAFE else rule.risk
-            val hint = if (isProotTmp) "可安全清理宿主进程已退出的 proot-<pid>-* 残留目录；运行中会话不受影响" else rule.hint
+            val hint = if (isProotTmp) "Leftover proot-<pid>-* directories whose Host process has exited can be safely cleaned; running Sessions are unaffected" else rule.hint
             rule to StorageEntry(
                 id = rule.id, name = rule.name, detail = hint, bytes = tally.bytes,
                 cleanable = reclaimable > 0, riskLevel = risk, cleanupHint = hint,
@@ -131,7 +131,7 @@ class StorageManager(
                 id = id, name = info.first, description = info.second, bytes = children.sumOf { it.bytes },
                 cleanable = cleanable.isNotEmpty(),
                 riskLevel = cleanable.maxByOrNull { it.riskLevel.ordinal }?.riskLevel ?: StorageRiskLevel.READONLY,
-                cleanupHint = "仅处理下列可清理项中扫描时已存在且未改变的文件。依赖需重新下载，项目缓存需重新生成；使用中的环境请先停止。",
+                cleanupHint = "Only files listed below that existed at scan time and are unchanged will be processed. Dependencies must be re-downloaded and project caches regenerated; stop environments in use first.",
                 entries = children, reclaimableBytes = children.sumOf { it.reclaimableBytes },
                 fileCount = children.sumOf { it.fileCount },
             )
@@ -158,8 +158,8 @@ class StorageManager(
 
     /** lstat inspects the entry itself, including dangling links, without following its target. */
     private fun scanFailureDetails(path: Path, error: IOException?): String = buildString {
-        append("未完整读取：").append(path)
-        append("\n错误：").append(error?.javaClass?.simpleName ?: "未知读取错误")
+        append("Not fully read: ").append(path)
+        append("\nError: ").append(error?.javaClass?.simpleName ?: "Unknown read error")
         (error as? FileSystemException)?.reason?.takeIf { it.isNotBlank() }?.let {
             append(" · ").append(it)
         }
@@ -167,19 +167,19 @@ class StorageManager(
         // No chmod: a scan must not alter guest permissions or expose app-private files.
         runCatching {
             val stat = Os.lstat(path.toString())
-            append("\n权限：").append(Integer.toOctalString(stat.st_mode and 0xFFF))
-            append(" · UID：").append(stat.st_uid).append(" · GID：").append(stat.st_gid)
-            append(" · 应用 UID：").append(Process.myUid())
+            append("\nPermissions: ").append(Integer.toOctalString(stat.st_mode and 0xFFF))
+            append(" · UID: ").append(stat.st_uid).append(" · GID: ").append(stat.st_gid)
+            append(" · App UID: ").append(Process.myUid())
             if (OsConstants.S_ISLNK(stat.st_mode)) {
-                append("\n链接目标：").append(Os.readlink(path.toString()))
+                append("\nLink target: ").append(Os.readlink(path.toString()))
             } else if (OsConstants.S_ISDIR(stat.st_mode) && stat.st_uid == Process.myUid()) {
                 val needed = OsConstants.S_IRUSR or OsConstants.S_IXUSR
                 if (stat.st_mode and needed != needed) {
-                    append("\n该目录的所有者权限缺少读取或进入权限；与共享存储授权不同。")
+                    append("\nThis directory's owner permissions lack read or execute (enter) access; this is different from shared storage authorization.")
                 }
             }
         }.onFailure {
-            append("\n元数据读取失败：").append(it.javaClass.simpleName)
+            append("\nFailed to read metadata: ").append(it.javaClass.simpleName)
             it.message?.let { message -> append(" · ").append(message) }
         }
     }
@@ -248,7 +248,7 @@ class StorageManager(
                 onSuccess = { AppResult.Success(it) },
                 onFailure = {
                     if (it is CancellationException) throw it
-                    AppResult.Failure(AppError(ErrorCode.IO, it.message ?: "清理 PRoot 残留目录失败", it))
+                    AppResult.Failure(AppError(ErrorCode.IO, it.message ?: "Failed to clean PRoot leftover directories", it))
                 },
             )
         }
@@ -275,9 +275,9 @@ class StorageManager(
         withContext(Dispatchers.IO) {
             mutex.withLock {
                 try {
-                    check(inspected) { "请先刷新存储占用并查看清理范围" }
+                    check(inspected) { "Refresh storage usage and review the cleanup scope first" }
                     val selected = plans.values.filter(select)
-                    check(!requireMatch || selected.isNotEmpty()) { "此项不可直接清理或已失效，请刷新后重试" }
+                    check(!requireMatch || selected.isNotEmpty()) { "This item cannot be cleaned directly or is no longer valid; refresh and retry" }
                     var released = 0L
                     var skipped = 0
                     var failed = 0
@@ -288,7 +288,7 @@ class StorageManager(
                         for (plan in selected) for (target in plan.targets) {
                             currentCoroutineContext().ensureActive()
                             try {
-                                check(target.path.startsWith(plan.rule.root) && safePath(target.path)) { "路径已改变" }
+                                check(target.path.startsWith(plan.rule.root) && safePath(target.path)) { "Path has changed" }
                                 if (!Files.exists(target.path, NOFOLLOW_LINKS)) { skipped++; continue }
                                 val attrs = Files.readAttributes(target.path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
                                 if (!attrs.isRegularFile || attrs.isSymbolicLink || attrs.size() != target.size ||
@@ -306,11 +306,11 @@ class StorageManager(
                     inspected = false
                     // 部分完成不能伪装成成功，保留明确结果供 UI 呈现。
                     if (failed > 0 || skipped > 0) AppResult.Failure(AppError(ErrorCode.IO,
-                        "已删除 $released 字节；跳过 $skipped 个已改变或不存在的文件，失败 $failed 个。请刷新查看剩余占用"))
+                        "Deleted $released bytes; skipped $skipped changed or missing files, $failed failed. Refresh to view remaining usage"))
                     else AppResult.Success(released)
                 } catch (cancelled: CancellationException) { throw cancelled
                 } catch (error: Exception) {
-                    AppResult.Failure(AppError(ErrorCode.IO, error.message ?: "清理失败", error))
+                    AppResult.Failure(AppError(ErrorCode.IO, error.message ?: "Cleanup failed", error))
                 }
             }
         }

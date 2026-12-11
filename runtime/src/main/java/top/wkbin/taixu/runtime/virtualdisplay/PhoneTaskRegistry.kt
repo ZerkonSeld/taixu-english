@@ -161,7 +161,7 @@ class PhoneTaskControl(
 
     @Synchronized fun cancel() {
         finish(PhoneTaskState.CANCELLED)
-        job.cancel(CancellationException("用户停止了手机操作任务"))
+        job.cancel(CancellationException("User stopped the phone operation task"))
     }
 
     @Synchronized fun finish(state: PhoneTaskState) {
@@ -183,7 +183,7 @@ class PhoneTaskControl(
                 ) {
                     return@synchronized
                 }
-                throw CancellationException("手机操作任务已结束")
+                throw CancellationException("Phone operation task ended")
             }
         }
     }

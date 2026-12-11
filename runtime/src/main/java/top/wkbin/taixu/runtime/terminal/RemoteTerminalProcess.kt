@@ -131,7 +131,7 @@ class TermuxRemoteTerminalProcessFactory : RemoteTerminalProcessFactory {
             override suspend fun finish() {
                 withContext(Dispatchers.IO) { terminal.finishIfRunning() }
                 check(withTimeoutOrNull(5_000) { while (terminal.isRunning) delay(10); true } == true) {
-                    "终端进程尚未退出，保留资源供重试"
+                    "Terminal process has not exited yet, keeping resources for retry"
                 }
             }
             override fun write(data: ByteArray) = terminal.write(data, 0, data.size)

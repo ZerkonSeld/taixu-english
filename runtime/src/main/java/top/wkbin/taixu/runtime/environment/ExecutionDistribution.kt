@@ -7,7 +7,7 @@ internal suspend fun boundLocalDistribution(explicit: String?, fallback: String)
     val requested = explicit?.lowercase()?.trim()?.takeIf { it.isNotBlank() }
     val bound = currentCoroutineContext()[ExecutionEnvironmentContext]?.environment?.id
         ?: return requested ?: fallback
-    require(bound.backend == "local-proot") { "当前执行环境不能调用手机本地 Linux 运行时" }
-    require(requested == null || requested == bound.distribution) { "不能跨越绑定的发行版执行" }
+    require(bound.backend == "local-proot") { "The current execution environment cannot call the phone's local Linux Runtime" }
+    require(requested == null || requested == bound.distribution) { "Cannot execute across the bound distro" }
     return bound.distribution
 }

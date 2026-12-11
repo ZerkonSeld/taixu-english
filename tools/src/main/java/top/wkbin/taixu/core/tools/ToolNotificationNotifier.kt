@@ -37,10 +37,10 @@ class ToolNotificationNotifier(
     private fun createChannel() {
         val channel = NotificationChannel(
             channelId,
-            "插件与工具安装进度",
+            "Plugin and Tool installation progress",
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
-            description = "展示太墟 PRoot 沙箱内 AI 工具与插件的安装与更新进度"
+            description = "Shows installation and update progress of AI Tools and Plugins inside the TaiXu PRoot Sandbox"
             setShowBadge(false)
         }
         val systemManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
@@ -56,7 +56,7 @@ class ToolNotificationNotifier(
 
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(context.applicationInfo.icon)
-            .setContentTitle("正在安装 $toolName")
+            .setContentTitle("Installing $toolName")
             .setContentText(message)
             .setLargeIcon(appLogo)
             .setOngoing(true)
@@ -78,8 +78,8 @@ class ToolNotificationNotifier(
 
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(context.applicationInfo.icon)
-            .setContentTitle("$toolName 安装完成")
-            .setContentText("版本 ${version ?: "已就绪"}，可在控制台或工具中心直接使用")
+            .setContentTitle("$toolName installed")
+            .setContentText("Version ${version ?: "ready"}, ready to use from the console or Tool Center")
             .setLargeIcon(appLogo)
             .setOngoing(false)
             .setAutoCancel(true)
@@ -98,7 +98,7 @@ class ToolNotificationNotifier(
 
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(context.applicationInfo.icon)
-            .setContentTitle("$toolName 安装失败")
+            .setContentTitle("$toolName installation failed")
             .setContentText(error.safeTake(120))
             .setLargeIcon(appLogo)
             .setOngoing(false)
@@ -129,10 +129,10 @@ class ToolNotificationNotifier(
     private fun createBuildChannel() {
         val channel = NotificationChannel(
             buildChannelId,
-            "工坊工程构建结果",
+            "Workshop project Build results",
             NotificationManager.IMPORTANCE_DEFAULT,
         ).apply {
-            description = "展示太墟工坊中 Android / Flutter 工程的编译完成或失败结果"
+            description = "Shows compile success or failure results for Android / Flutter projects in the TaiXu Workshop"
             setShowBadge(true)
         }
         val systemManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
@@ -144,7 +144,7 @@ class ToolNotificationNotifier(
         val pendingIntent = getLaunchIntent()
         val builder = NotificationCompat.Builder(context, buildChannelId)
             .setSmallIcon(context.applicationInfo.icon)
-            .setContentTitle("🔨 正在编译 $projectName")
+            .setContentTitle("🔨 Compiling $projectName")
             .setContentText(step)
             .setLargeIcon(appLogo)
             .setOngoing(true)
@@ -163,8 +163,8 @@ class ToolNotificationNotifier(
         val pendingIntent = apkPath?.let { getApkInstallIntent(File(it)) } ?: getLaunchIntent()
         val builder = NotificationCompat.Builder(context, buildChannelId)
             .setSmallIcon(context.applicationInfo.icon)
-            .setContentTitle("✅ $projectName 编译成功")
-            .setContentText(if (apkPath != null) "APK 已生成，点击安装到手机" else "构建已完成")
+            .setContentTitle("✅ $projectName compiled successfully")
+            .setContentText(if (apkPath != null) "APK generated, tap to install on your phone" else "Build complete")
             .setLargeIcon(appLogo)
             .setOngoing(false)
             .setAutoCancel(true)
@@ -187,7 +187,7 @@ class ToolNotificationNotifier(
         val pendingIntent = getLaunchIntent()
         val builder = NotificationCompat.Builder(context, buildChannelId)
             .setSmallIcon(context.applicationInfo.icon)
-            .setContentTitle("❌ $projectName 编译失败")
+            .setContentTitle("❌ $projectName compilation failed")
             .setContentText(error.safeTake(120))
             .setLargeIcon(appLogo)
             .setOngoing(false)
@@ -256,7 +256,7 @@ class ToolNotificationNotifier(
             .forEach { it.delete() }
         val staged = File(dir, "${apk.nameWithoutExtension}-$now-${apk.length()}.apk")
         apk.inputStream().use { input -> staged.outputStream().use { output -> input.copyTo(output) } }
-        check(staged.isFile && staged.length() == apk.length()) { "APK 临时副本不完整" }
+        check(staged.isFile && staged.length() == apk.length()) { "APK temporary copy is incomplete" }
         return staged
     }
 
@@ -270,10 +270,10 @@ class ToolNotificationNotifier(
     private fun createServiceChannel() {
         val channel = NotificationChannel(
             serviceChannelId,
-            "插件网关服务",
+            "Plugin gateway service",
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
-            description = "展示沙箱内插件本地网关的运行状态；停止服务后自动消失"
+            description = "Shows the running status of the in-Sandbox Plugin local gateway; disappears automatically when the service stops"
             setShowBadge(false)
             enableVibration(false)
             setSound(null, null)
@@ -295,7 +295,7 @@ class ToolNotificationNotifier(
         )
         val builder = NotificationCompat.Builder(context, serviceChannelId)
             .setSmallIcon(context.applicationInfo.icon)
-            .setContentTitle("$toolName 网关运行中")
+            .setContentTitle("$toolName gateway running")
             .setContentText(detail)
             .setLargeIcon(appLogo)
             .setOngoing(true)
@@ -304,7 +304,7 @@ class ToolNotificationNotifier(
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(getLaunchIntent())
-            .addAction(context.applicationInfo.icon, "停止", stop)
+            .addAction(context.applicationInfo.icon, "Stop", stop)
         try {
             notificationManager.notify(serviceNotificationId(distroId, toolId), builder.build())
         } catch (_: SecurityException) {

@@ -64,7 +64,7 @@ class VoiceCaptureController(
             _snapshot.value = _snapshot.value.copy(
                 running = false,
                 speaking = false,
-                lastError = "未授予麦克风（RECORD_AUDIO）权限",
+                lastError = "Microphone (RECORD_AUDIO) permission not granted",
             )
             return false
         }
@@ -78,7 +78,7 @@ class VoiceCaptureController(
         if (minBufBytes == AudioRecord.ERROR || minBufBytes == AudioRecord.ERROR_BAD_VALUE) {
             _snapshot.value = _snapshot.value.copy(
                 running = false,
-                lastError = "当前设备不支持 16kHz 单声道录音",
+                lastError = "This device does not support 16kHz mono recording",
             )
             return false
         }
@@ -96,7 +96,7 @@ class VoiceCaptureController(
         }.getOrElse { err ->
             _snapshot.value = _snapshot.value.copy(
                 running = false,
-                lastError = "创建录音器失败：${err.message ?: err::class.simpleName}",
+                lastError = "Failed to create recorder: ${err.message ?: err::class.simpleName}",
             )
             return false
         }
@@ -105,7 +105,7 @@ class VoiceCaptureController(
             runCatching { recorder.release() }
             _snapshot.value = _snapshot.value.copy(
                 running = false,
-                lastError = "AudioRecord 初始化未就绪",
+                lastError = "AudioRecord initialization not ready",
             )
             return false
         }
@@ -126,7 +126,7 @@ class VoiceCaptureController(
                         _snapshot.value = _snapshot.value.copy(
                             running = false,
                             speaking = false,
-                            lastError = "录音读取返回错误码 $read",
+                            lastError = "Recording read returned error code $read",
                         )
                         break
                     }

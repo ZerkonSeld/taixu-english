@@ -83,7 +83,7 @@ class PrivilegedSelfUpdater(
                             channel = SelfUpdateChannel.SYSTEM_INSTALLER,
                             sha256 = actualSha256,
                             versionCode = candidate.versionCode,
-                            message = "已完成签名与 SHA-256 校验，已调起系统安装器",
+                            message = "Signature and SHA-256 verified, system installer launched",
                             fallbackToSystemInstaller = true,
                         )
                     }
@@ -101,7 +101,7 @@ class PrivilegedSelfUpdater(
                         ),
                     )
                     if (!committed) {
-                        throw SelfUpdateException("persistenceFailed", "无法持久化更新事务凭证，已中止安装")
+                        throw SelfUpdateException("persistenceFailed", "Unable to persist the update transaction credential, installation aborted")
                     }
 
                     val userId = Process.myUid() / 100_000
@@ -117,7 +117,7 @@ class PrivilegedSelfUpdater(
                             channel = channel,
                             sha256 = actualSha256,
                             versionCode = candidate.versionCode,
-                            message = "已通过 ${channel.wire} 完成校验并安装（v${candidate.versionCode}）",
+                            message = "Verified and installed via ${channel.wire} (v${candidate.versionCode})",
                         )
                     } else {
                         SelfUpdateOutcome(
@@ -127,7 +127,7 @@ class PrivilegedSelfUpdater(
                             channel = channel,
                             sha256 = actualSha256,
                             versionCode = candidate.versionCode,
-                            message = errMsg ?: "特权安装未返回成功回执，状态已记为 ${reconciled.state.wire}",
+                            message = errMsg ?: "Privileged install returned no success receipt; state recorded as ${reconciled.state.wire}",
                         )
                     }
                 } finally {
@@ -186,10 +186,10 @@ class PrivilegedSelfUpdater(
         SelfUpdateChannel.WIRELESS_ADB -> {
             adbManager.installApk(snapshot).fold(
                 onSuccess = { true to null },
-                onFailure = { false to (it.message ?: "无线 ADB 安装失败") },
+                onFailure = { false to (it.message ?: "Wireless ADB install failed") },
             )
         }
-        SelfUpdateChannel.SYSTEM_INSTALLER -> false to "未启用特权通道"
+        SelfUpdateChannel.SYSTEM_INSTALLER -> false to "Privileged channel not enabled"
     }
 
     private fun reconcileLocked(inFlight: Boolean, failureMessage: String?): SelfUpdatePendingRecord {
@@ -222,7 +222,7 @@ class PrivilegedSelfUpdater(
                 } else 0L,
                 errorMessage = when (state) {
                     SelfUpdateReconcileState.FAILED -> failureMessage ?: current.errorMessage
-                    SelfUpdateReconcileState.UNKNOWN -> failureMessage ?: "安装状态未知，请在设置中核对版本"
+                    SelfUpdateReconcileState.UNKNOWN -> failureMessage ?: "Install status unknown, please check the version in Settings"
                     else -> null
                 },
             )

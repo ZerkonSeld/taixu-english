@@ -18,7 +18,7 @@ object RemotePluginSource {
         channel == PluginLibraryChannel.GITHUB || release.parts.all { channel.name in it.mirrors }
 
     fun select(release: RemotePluginRelease, channel: PluginLibraryChannel): RemotePluginRelease {
-        require(available(release, channel)) { "此插件未同步到 Gitee，请切换到 GitHub 渠道下载" }
+        require(available(release, channel)) { "This Plugin hasn't been synced to Gitee; switch to the GitHub channel to download" }
         return if (channel == PluginLibraryChannel.GITHUB) release else release.copy(parts = release.parts.map {
             it.copy(url = it.mirrors.getValue(channel.name))
         })

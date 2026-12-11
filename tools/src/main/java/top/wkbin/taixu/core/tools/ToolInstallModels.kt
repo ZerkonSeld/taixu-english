@@ -8,7 +8,7 @@ internal data class UninstallOutcome(val success: Boolean, val message: String)
 /** Invoked under ToolManager's import monitor, immediately before reserving the import slot. */
 internal fun requireLocalPluginImportAvailable(state: LocalPluginImportState, jobActive: Boolean) {
     check(!jobActive && state !is LocalPluginImportState.Reading && state !is LocalPluginImportState.Importing &&
-        state !is LocalPluginImportState.PendingConfirmation) { "请先在插件中心完成或取消当前导入" }
+        state !is LocalPluginImportState.PendingConfirmation) { "Please finish or cancel the current import in the Plugin Center first" }
 }
 
 data class ToolInstallProgress(

@@ -57,7 +57,7 @@ internal class SshExecutionEnvironment(
         val current = connection
         if (!closed && current.isUsable()) return current
         return transportMutex.withLock {
-            check(!closed) { "远程执行环境已关闭" }
+            check(!closed) { "Remote execution environment closed" }
             val latest = connection
             if (latest.isUsable()) latest else fresh(latest)
         }
@@ -65,12 +65,12 @@ internal class SshExecutionEnvironment(
 
     /** Installs a new transport and drops [stale]; callers still holding it fail fast. Caller holds [transportMutex]. */
     private suspend fun fresh(stale: Session): Session {
-        check(!closed) { "远程执行环境已关闭" }
+        check(!closed) { "Remote execution environment closed" }
         val next = reconnect(server, credentials)
         // close() sets the flag before taking this mutex, so it can flip while reconnect is in flight.
         val closedDuringReconnect = closed
         if (closedDuringReconnect) runCatching { next.disconnect() }
-        check(!closedDuringReconnect) { "远程执行环境已关闭" }
+        check(!closedDuringReconnect) { "Remote execution environment closed" }
         connection = next
         if (protocolTransport !== next) {
             protocolTransport = null
@@ -105,7 +105,7 @@ internal class SshExecutionEnvironment(
         generateSequence(cause) { it.cause }.take(4).any { it is JSchException }
 
     private suspend fun open(config: SessionConfig, pty: Boolean): SshLinuxSession = mutex.withLock {
-        check(!closed) { "远程执行环境已关闭" }
+        check(!closed) { "Remote execution environment closed" }
         val session = onTransport { deliver(config, pty, it) }
         sessions.add(session)
         session
@@ -135,7 +135,7 @@ internal class SshExecutionEnvironment(
     override suspend fun openSession(config: SessionConfig): LinuxSession = open(config, false)
     override suspend fun openTerminal(config: SessionConfig): LinuxSession = open(config, true)
     override suspend fun execute(command: ShellCommand): CommandResult {
-        require(!command.useQemuCompatibility) { "远程环境不使用手机 QEMU" }
+        require(!command.useQemuCompatibility) { "Remote environment doesn't use phone QEMU" }
         val started = System.currentTimeMillis()
         val session = open(SessionConfig(commandLine = command.commandLine, workingDirectory = command.workingDirectory,
             environment = command.environment), command.forcePty)
@@ -160,7 +160,7 @@ internal class SshExecutionEnvironment(
     }
     override suspend fun startBackground(id: String, command: ShellCommand): ManagedProcess = mutex.withLock {
         check(!closed)
-        check(background[id] == null) { "远程进程名称已存在，请先停止" }
+        check(background[id] == null) { "Remote process name already exists; stop it first" }
         require(!command.useQemuCompatibility)
         val session = onTransport { transport -> deliver(SessionConfig(commandLine = command.commandLine,
             workingDirectory = command.workingDirectory, environment = command.environment), command.forcePty, transport) }

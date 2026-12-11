@@ -38,8 +38,8 @@ object TawcrootDevView {
     /** 幂等创建或校验符号链接集合；若宿主机目录本身是符号链接则拒绝操作以防路径穿越。 */
     fun ensureLinks(spec: Spec): Boolean = runCatching {
         val dirPath = spec.directory.toPath()
-        check(!Files.isSymbolicLink(dirPath)) { "dev-view 目录不可为符号链接: ${spec.directory.absolutePath}" }
-        check(spec.directory.isDirectory || spec.directory.mkdirs()) { "无法创建 dev-view 目录: ${spec.directory.absolutePath}" }
+        check(!Files.isSymbolicLink(dirPath)) { "dev-view directory must not be a symlink: ${spec.directory.absolutePath}" }
+        check(spec.directory.isDirectory || spec.directory.mkdirs()) { "Unable to create dev-view directory: ${spec.directory.absolutePath}" }
 
         for ((name, target) in spec.links) {
             val linkPath = File(spec.directory, name).toPath()

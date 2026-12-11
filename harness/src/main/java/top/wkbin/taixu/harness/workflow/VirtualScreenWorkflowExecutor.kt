@@ -29,25 +29,25 @@ class VirtualScreenWorkflowExecutor(
         val action = args.getValue("action").jsonPrimitive.content
         val waitMs = args["wait_ms"]!!.jsonPrimitive.content.toLong()
         val screen = runs.screen(context.executionId, session)
-        if (!screen.lock.tryLock()) return@coroutineScope failed("同一虚拟屏的步骤不能并行执行；请按成功端口依次连线。")
+        if (!screen.lock.tryLock()) return@coroutineScope failed("Steps on the same virtual screen cannot run in parallel; connect them in sequence via the success port.")
         val task = screen.control
         try {
             var version = task.awaitReady()
             val manualRevision = task.manualRevision()
             if (screen.revision != null && screen.revision != manualRevision) {
-                return@coroutineScope failed("步骤之间存在人工介入，请核对页面后重新运行工作流。")
+                return@coroutineScope failed("Manual intervention occurred between steps; check the screen and rerun the Workflow.")
             }
             screen.revision = manualRevision
             val actions = VirtualScreenHostActions(
                 coordinator, toolkit, PACKAGE,
                 requireHostIdentifier = { values, key, pattern ->
-                    string(values, key).trim().also { require(pattern.matches(it)) { "$key 格式不合法" } }
+                    string(values, key).trim().also { require(pattern.matches(it)) { "$key has an invalid format" } }
                 },
                 requireString = ::string,
-                requireInt = { values, key -> string(values, key).toIntOrNull() ?: error("$key 必须为整数") },
+                requireInt = { values, key -> string(values, key).toIntOrNull() ?: error("$key must be an integer") },
                 optionalLong = { values, key, default, min, max ->
                     values[key]?.jsonPrimitive?.contentOrNull?.toLongOrNull()?.also {
-                        require(it in min..max) { "$key 必须在 $min–$max" }
+                        require(it in min..max) { "$key must be between $min–$max" }
                     } ?: default
                 },
                 optionalSession = { session },
@@ -57,7 +57,7 @@ class VirtualScreenWorkflowExecutor(
             services.log(session, "WorkflowAction execution=${context.executionId} node=${node.id} action=$action waitMs=$waitMs")
             version = task.awaitReady()
             if (task.manualRevision() != manualRevision) {
-                return@coroutineScope failed("发出操作前存在人工介入，请核对页面后重新运行工作流。")
+                return@coroutineScope failed("Manual intervention occurred before the action was sent; check the screen and rerun the Workflow.")
             }
             // closeSession cancels registered tasks: release this run's ownership before closing.
             if (action == "virtual_screen_close") runs.beforeClose(context.executionId, session)
@@ -65,7 +65,7 @@ class VirtualScreenWorkflowExecutor(
             if (success) delay(waitMs)
             if (action != "virtual_screen_close") task.awaitReady()
             if (action != "virtual_screen_close" && task.manualRevision() != manualRevision) {
-                return@coroutineScope failed("步骤期间存在人工介入，工作流已中止；请核对页面和坐标后重新运行。")
+                return@coroutineScope failed("Manual intervention occurred during the step; the Workflow was aborted. Check the screen and coordinates and rerun.")
             }
             services.log(session, "WorkflowResult node=${node.id} success=$success")
             NodeExecutionOutput(
@@ -80,7 +80,7 @@ class VirtualScreenWorkflowExecutor(
 
     private fun failed(message: String) = NodeExecutionOutput(NodeRunStatus.FAILED, exitCode = 1, error = message)
     private fun string(args: JsonObject, key: String): String = args[key]?.jsonPrimitive?.contentOrNull
-        ?: error("缺少参数：$key")
+        ?: error("Missing parameter: $key")
 
     companion object {
         private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)+")
@@ -94,21 +94,21 @@ internal fun virtualWorkflowArguments(node: WorkflowNode, context: WorkflowRunti
         interpolate(value, context).let { if (key == "text") it else it.trim() }
     }.toMutableMap()
     val action = values["action"].orEmpty()
-    require(VirtualScreenWorkflowExecutor.handles(action)) { "不支持的虚拟屏工作流动作：$action" }
+    require(VirtualScreenWorkflowExecutor.handles(action)) { "Unsupported virtual screen Workflow action: $action" }
     val definition = VirtualScreenWorkflowActions.all.first { it.id == action }
     val fields = definition.fields.map { it.key }.toSet()
     values.keys.retainAll(fields + "action")
     values["session"] = values["session"].orEmpty().ifBlank { "workflow-${context.executionId}" }
     definition.fields.filter { it.required }.forEach {
         val missing = if (it.key == "text") values[it.key].isNullOrEmpty() else values[it.key].isNullOrBlank()
-        require(!missing) { "缺少参数：${it.label}" }
+        require(!missing) { "Missing argument: ${it.label}" }
     }
     if (action == "virtual_screen_set_text") values.putIfAbsent("text", "")
     for (key in listOf("x", "y", "x1", "y1", "x2", "y2").filter { it in fields }) {
-        values[key]?.let { require(it.toIntOrNull() in 0..1000) { "$key 必须为 0–1000 的整数" } }
+        values[key]?.let { require(it.toIntOrNull() in 0..1000) { "$key must be an integer from 0–1000" } }
     }
     val wait = values["wait_ms"].orEmpty().ifBlank { "0" }
-    require(wait.toLongOrNull() in 0L..600_000L) { "操作后等待必须为 0–600000ms 的整数" }
+    require(wait.toLongOrNull() in 0L..600_000L) { "Post-action wait must be an integer from 0–600000ms" }
     values["wait_ms"] = wait
     values["duration_ms"]?.takeIf { it.isNotBlank() }?.let {
         val range = when (action) {
@@ -116,7 +116,7 @@ internal fun virtualWorkflowArguments(node: WorkflowNode, context: WorkflowRunti
             "virtual_screen_long_press" -> 200L..5000L
             else -> 50L..5000L
         }
-        require(it.toLongOrNull() in range) { "duration_ms 必须在 $range" }
+        require(it.toLongOrNull() in range) { "duration_ms must be within $range" }
     }
     // Empty optional values should use the primitive's defaults, not become malformed numbers.
     if (values["duration_ms"]?.isBlank() == true) values.remove("duration_ms")

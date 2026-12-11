@@ -16,18 +16,18 @@ class DelayNodeExecutor : NodeExecutor {
     ): NodeExecutionOutput {
         val millis = if ("milliseconds" in node.config) {
             interpolate(node.config.getValue("milliseconds"), context).trim().toLongOrNull()
-                ?.also { require(it in 0L..600_000L) { "等待时间必须在 0–600000ms" } }
-                ?: error("等待毫秒数必须为整数")
+                ?.also { require(it in 0L..600_000L) { "Wait time must be within 0–600000ms" } }
+                ?: error("Wait milliseconds must be an integer")
         } else {
             val seconds = interpolate(node.config["seconds"] ?: node.config["delaySeconds"] ?: "1", context)
-                .trim().toDoubleOrNull() ?: error("等待秒数必须是数字")
-            require(seconds.isFinite() && seconds in 0.0..600.0) { "等待时间必须在 0–600 秒" }
+                .trim().toDoubleOrNull() ?: error("Wait seconds must be a number")
+            require(seconds.isFinite() && seconds in 0.0..600.0) { "Wait time must be 0–600 seconds" }
             (seconds * 1000).toLong()
         }
-        onProgress(NodeRunStatus.RUNNING, "等待 ${millis}ms…")
+        onProgress(NodeRunStatus.RUNNING, "Waiting ${millis}ms…")
         delay(millis)
         return NodeExecutionOutput(
-            status = NodeRunStatus.SUCCESS, textOutput = "已等待 ${millis}ms",
+            status = NodeRunStatus.SUCCESS, textOutput = "Waited ${millis}ms",
             variables = mapOf("DELAY_SECONDS" to (millis / 1000.0).toString(), "DELAY_MS" to millis.toString()),
             durationMs = millis,
         )

@@ -44,23 +44,23 @@ internal object PhoneSkillScriptCompiler {
         appPackages: List<String> = emptyList(),
     ): CompileResult {
         if (!cleanRun) {
-            return CompileResult.Rejected(CompileRejectReason.NOT_CLEAN_RUN, "包含人工接管或中断步骤，不可编译")
+            return CompileResult.Rejected(CompileRejectReason.NOT_CLEAN_RUN, "Contains manual takeover or interruption steps; cannot be compiled")
         }
         if (steps.isEmpty()) {
-            return CompileResult.Rejected(CompileRejectReason.EMPTY_TRACE, "轨迹为空")
+            return CompileResult.Rejected(CompileRejectReason.EMPTY_TRACE, "Trajectory is empty")
         }
         val executable = steps.filterNot { it.action is PhoneAgentAction.Note || it.action is PhoneAgentAction.Finish }
         if (executable.isEmpty()) {
-            return CompileResult.Rejected(CompileRejectReason.EMPTY_TRACE, "无可执行物理步骤")
+            return CompileResult.Rejected(CompileRejectReason.EMPTY_TRACE, "No executable physical steps")
         }
         if (executable.size > PhoneSkillScript.MAX_STEPS) {
-            return CompileResult.Rejected(CompileRejectReason.STEP_LIMIT_EXCEEDED, "步骤数超过 ${PhoneSkillScript.MAX_STEPS}")
+            return CompileResult.Rejected(CompileRejectReason.STEP_LIMIT_EXCEEDED, "Step count exceeds ${PhoneSkillScript.MAX_STEPS}")
         }
         if (executable.any { !it.succeeded }) {
-            return CompileResult.Rejected(CompileRejectReason.UNSUCCESSFUL_STEP, "存在失败步骤，禁止生成确定性脚本")
+            return CompileResult.Rejected(CompileRejectReason.UNSUCCESSFUL_STEP, "Contains failed steps; generating a deterministic script is not allowed")
         }
         if (executable.any { it.action is PhoneAgentAction.TypeSecret || it.action is PhoneAgentAction.TakeOver }) {
-            return CompileResult.Rejected(CompileRejectReason.SECRET_ACTION_PRESENT, "含秘密凭据或接管动作，不生成脚本")
+            return CompileResult.Rejected(CompileRejectReason.SECRET_ACTION_PRESENT, "Contains secret credentials or takeover actions; no script generated")
         }
 
         // 1. 提取输入文本参数与私密令牌表
@@ -93,19 +93,19 @@ internal object PhoneSkillScriptCompiler {
             val actionResult = compileAction(recorded, textToParam, privateTokens)
                 ?: return CompileResult.Rejected(
                     CompileRejectReason.MISSING_LITERAL_SELECTOR,
-                    "第 ${index + 1} 步缺少可唯一复现的字面控件选择器",
+                    "Step ${index + 1} lacks a literal widget selector that reproduces uniquely",
                 )
             if (actionResult.leakedPrivate) {
                 return CompileResult.Rejected(
                     CompileRejectReason.PRIVATE_LITERAL_LEAK,
-                    "第 ${index + 1} 步选择器包含用户输入私密文本且剥离后不再唯一",
+                    "Step ${index + 1} selector contains private user-entered text and is no longer unique once stripped",
                 )
             }
 
             val rawCondition = resolveInitialPostcondition(recorded)
                 ?: return CompileResult.Rejected(
                     CompileRejectReason.MISSING_POSTCONDITION,
-                    "第 ${index + 1} 步缺少可观测的后置状态变化",
+                    "Step ${index + 1} lacks an observable post-state change",
                 )
             val safeCondition = sanitizeCondition(rawCondition, recorded, privateTokens)
 
@@ -131,7 +131,7 @@ internal object PhoneSkillScriptCompiler {
         )
         return runCatching { script.validate() }.fold(
             onSuccess = { CompileResult.Ready(script) },
-            onFailure = { CompileResult.Rejected(CompileRejectReason.INVALID_SCRIPT, it.message ?: "脚本校验未通过") },
+            onFailure = { CompileResult.Rejected(CompileRejectReason.INVALID_SCRIPT, it.message ?: "Script validation failed") },
         )
     }
 
@@ -275,5 +275,5 @@ internal object PhoneSkillScriptCompiler {
         node?.contentDesc?.trim()?.takeIf { it.isNotBlank() }
             ?: node?.text?.trim()?.takeIf { it.isNotBlank() }
             ?: node?.resourceId?.substringAfterLast('/')?.trim()?.takeIf { it.isNotBlank() }
-            ?: "输入项"
+            ?: "Input field"
 }

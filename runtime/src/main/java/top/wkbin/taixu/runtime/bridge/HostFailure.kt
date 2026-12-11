@@ -8,12 +8,12 @@ package top.wkbin.taixu.runtime.bridge
  * 而不是看到一个布尔失败就原样重试。
  */
 enum class HostFailure(val wire: String, val exitCode: Int, val hint: String) {
-    USAGE("usage", 2, "参数不合法：修正参数后重试"),
-    NOT_FOUND("not_found", 66, "目标不存在：先确认路径或包名，不要重复同一请求"),
-    PERMISSION_DENIED("permission_denied", 126, "宿主拒绝或未授权：不要重试同一操作，需用户在设置中授权"),
-    UNAVAILABLE("unavailable", 69, "宿主通道不可用：提示用户开启无线调试或 Shizuku/Root"),
-    TIMEOUT("timeout", 124, "执行超时：缩小范围或拆成更短的命令"),
-    INTERNAL("internal", 1, "宿主内部错误：换一条路径，或把错误报告给用户"),
+    USAGE("usage", 2, "Invalid arguments: fix the arguments and retry"),
+    NOT_FOUND("not_found", 66, "Target not found: check the path or package name first, do not repeat the same request"),
+    PERMISSION_DENIED("permission_denied", 126, "Host refused or not authorized: do not retry the same operation; the user must authorize it in Settings"),
+    UNAVAILABLE("unavailable", 69, "Host channel unavailable: ask the user to enable Wireless debugging or Shizuku/Root"),
+    TIMEOUT("timeout", 124, "Execution timed out: narrow the scope or split into shorter commands"),
+    INTERNAL("internal", 1, "Host internal error: try a different approach, or report the error to the user"),
     ;
 
     companion object {

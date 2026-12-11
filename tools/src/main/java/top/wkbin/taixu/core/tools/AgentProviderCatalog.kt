@@ -40,17 +40,17 @@ class AgentProviderCatalog(
             json.decodeFromString<AgentProviderDocument>(reader.readText())
         }
         require(document.schemaVersion == SUPPORTED_SCHEMA) {
-            "不支持的 Agent provider 配置版本：${document.schemaVersion}"
+            "Unsupported Agent provider config version: ${document.schemaVersion}"
         }
-        require(document.providers.isNotEmpty()) { "Agent provider 配置为空" }
+        require(document.providers.isNotEmpty()) { "Agent provider config is empty" }
         require(document.providers.map { it.id }.distinct().size == document.providers.size) {
-            "Agent provider 配置包含重复 id"
+            "Agent provider config contains duplicate ids"
         }
         document.providers.onEach { provider ->
-            require(provider.id.isNotBlank() && provider.name.isNotBlank()) { "Provider id/name 不能为空" }
+            require(provider.id.isNotBlank() && provider.name.isNotBlank()) { "Provider id/name cannot be empty" }
             if (provider.group != ProviderGroup.CUSTOM) {
                 require(ProviderEndpointPolicy.isSafeBaseUrl(provider.baseUrl)) {
-                    "Provider ${provider.id} 的 Base URL 不安全"
+                    "Base URL of Provider ${provider.id} is insecure"
                 }
             }
         }

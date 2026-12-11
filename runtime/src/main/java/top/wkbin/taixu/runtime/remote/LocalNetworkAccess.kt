@@ -14,7 +14,7 @@ object LocalNetworkAccess {
 
     /** 局域网 SSH 失败或用户拒绝授权时展示的固定说明，不回显异常原文。 */
     const val USER_HINT =
-        "请允许「附近的设备 / 本地网络」权限。Android 17 及以上会拦截未授权应用的局域网连接"
+        "Please allow the \"Nearby devices / Local network\" permission. Android 17 and above block LAN connections from unauthorized apps"
 
     fun enforcedAt(sdkInt: Int): Boolean = sdkInt >= MIN_SDK
 

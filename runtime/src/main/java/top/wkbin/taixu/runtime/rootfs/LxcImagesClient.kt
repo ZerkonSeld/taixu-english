@@ -55,7 +55,7 @@ class LxcImagesClient private constructor(
         applyLayer: suspend (File, String) -> Unit,
     ): String = withContext(Dispatchers.IO) {
         val lxcPath = lxcPathFor(distribution.id)
-            ?: error("lxc-images 暂不支持发行版 ${distribution.id}")
+            ?: error("lxc-images doesn't support distribution ${distribution.id} yet")
         cacheDir.mkdirs()
         val ranked = racer.rank(
             mirrorBases.map { base ->
@@ -78,10 +78,10 @@ class LxcImagesClient private constructor(
                 throw cancelled
             } catch (failure: Throwable) {
                 lastFailure = failure
-                logger.w("lxc-images 镜像源 $base 不可用（${distribution.id}）", failure)
+                logger.w("lxc-images mirror $base unavailable (${distribution.id})", failure)
             }
         }
-        throw lastFailure ?: IllegalStateException("没有可用的 lxc-images 镜像源")
+        throw lastFailure ?: IllegalStateException("No lxc-images mirror available")
     }
 
     /** 抓取目录列表并解析出最新一次构建的时间戳目录（形如 20260820_05:24）。 */
@@ -94,7 +94,7 @@ class LxcImagesClient private constructor(
             .distinct()
             .sorted()
             .toList()
-        check(builds.isNotEmpty()) { "lxc-images 目录解析失败：$url" }
+        check(builds.isNotEmpty()) { "Failed to parse lxc-images directory: $url" }
         return builds.last()
     }
 
@@ -108,8 +108,8 @@ class LxcImagesClient private constructor(
             ?.split(Regex("\\s+"))
             ?.firstOrNull()
             ?.lowercase()
-            ?: error("SHA256SUMS 中找不到 rootfs.tar.xz 条目：$url")
-        check(expected.matches(Regex("[0-9a-f]{64}"))) { "lxc-images SHA256SUMS 摘要格式非法：$expected" }
+            ?: error("No rootfs.tar.xz entry found in SHA256SUMS: $url")
+        check(expected.matches(Regex("[0-9a-f]{64}"))) { "Invalid lxc-images SHA256SUMS digest format: $expected" }
         return expected
     }
 
@@ -123,7 +123,7 @@ class LxcImagesClient private constructor(
     private fun fetchText(url: String, client: OkHttpClient): String {
         val request = Request.Builder().url(url).header("User-Agent", PROOT_DISTRO_USER_AGENT).build()
         client.newCall(request).execute().use { response ->
-            check(response.isSuccessful) { "lxc-images 元数据请求失败 HTTP ${response.code}: $url" }
+            check(response.isSuccessful) { "lxc-images metadata request failed HTTP ${response.code}: $url" }
             return readMetadataBody(response.body, url).toString(Charsets.UTF_8)
         }
     }

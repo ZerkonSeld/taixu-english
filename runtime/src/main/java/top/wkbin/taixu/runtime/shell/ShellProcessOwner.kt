@@ -58,7 +58,7 @@ internal class ShellProcessOwner(
                 }
             }
             reaper.reapDetached(descendants)
-            check(exited) { "命令进程尚未退出（root=${childPid ?: "未知"}），保留资源供重试" }
+            check(exited) { "Command process has not exited yet (root=${childPid ?: "unknown"}), keeping resources for retry" }
             stopped = true
         }
     }

@@ -4,7 +4,7 @@ import top.wkbin.taixu.harness.HarnessMessage
 import top.wkbin.taixu.harness.UserMessage
 
 /** 子任务指派模板的首行标记，须与 assets/prompts/subagent_task.md 首行保持一致。 */
-internal const val SUBAGENT_TASK_MARKER = "【子智能体任务指派】"
+internal const val SUBAGENT_TASK_MARKER = "[Sub-Agent Task Assignment]"
 
 /**
  * Lane 自身历史在共享树路径中的起点。

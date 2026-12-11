@@ -41,12 +41,12 @@ internal class LocalPluginStore(private val root: File, private val cache: File)
             val manifest = input().use { LocalPluginArchive.extract(it, staging, total, progress,
                 checkCancellation = { operation.ensureActive() }, maximumBytes = maximumBytes, maximumEntries = maximumEntries) }
             operation.ensureActive()
-            require(expected == null || manifest == expected) { "插件清单已变化，请重新预览并确认" }
+            require(expected == null || manifest == expected) { "Plugin manifest has changed; please preview and confirm again" }
             validateCandidate(manifest)
             val destination = versionDirectory(manifest.id, manifest.version)
             if (destination.exists()) {
                 val existing = readVersion(destination)
-                require(existing == manifest) { "同版本插件内容不同，请递增版本号" }
+                require(existing == manifest) { "Same-version Plugin content differs; please bump the version number" }
                 return@withLock manifest
             }
             check(destination.parentFile!!.mkdirs() || destination.parentFile!!.isDirectory)
@@ -54,7 +54,7 @@ internal class LocalPluginStore(private val root: File, private val cache: File)
             selected(destination.parentFile!!)?.let { old ->
                 if (!File(destination.parentFile, "active-version").exists()) writeSelection(destination.parentFile!!, old.version)
             }
-            check(staging.renameTo(destination)) { "无法提交插件版本目录" }
+            check(staging.renameTo(destination)) { "Unable to commit Plugin version directory" }
             try { writeSelection(destination.parentFile!!, manifest.version) } catch (failure: Exception) {
                 check(destination.canonicalFile.toPath().startsWith(root.canonicalFile.toPath()))
                 destination.deleteRecursively()
@@ -70,7 +70,7 @@ internal class LocalPluginStore(private val root: File, private val cache: File)
     suspend fun removeWeb(expected: ToolManifest) = mutations.withLock {
         require(WebPluginPackagePolicy.isWeb(expected))
         val directory = versionDirectory(expected.id, expected.version).parentFile!!
-        require(selected(directory) == expected) { "插件版本已变化，请重新确认移除" }
+        require(selected(directory) == expected) { "Plugin version has changed; please confirm removal again" }
         val canonical = directory.canonicalFile
         require(canonical.toPath().startsWith(root.canonicalFile.toPath()) && canonical != root.canonicalFile)
         java.nio.file.Files.walkFileTree(canonical.toPath(), object : java.nio.file.SimpleFileVisitor<java.nio.file.Path>() {

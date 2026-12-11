@@ -30,7 +30,7 @@ internal suspend fun resolveSwitchTarget(
         val (primaryProfile, primaryVariant, validCount) = resolvePrimaryGroupMember(group, modelDao) ?: return null
         val canonicalId = ModelGroupIds.encode(group.id)
         val primaryName = SessionModelSwitcher.modelLabel(primaryProfile, primaryVariant)
-        val suffix = if (validCount > 1) "（主用 $primaryName 等 $validCount 项）" else "（$primaryName）"
+        val suffix = if (validCount > 1) " (primary $primaryName and $validCount items)" else " ($primaryName)"
         return ResolvedSwitchTarget(
             persistedModelId = canonicalId,
             persistedVariant = null,

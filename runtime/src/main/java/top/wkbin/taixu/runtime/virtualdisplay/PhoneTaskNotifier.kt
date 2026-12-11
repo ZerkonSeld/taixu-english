@@ -30,13 +30,13 @@ internal class PhoneTaskNotifier(private val context: Context) {
             if (label.isNotEmpty()) append(label.safeTake(40))
             if (stepIndex > 0) {
                 if (isNotEmpty()) append(" · ")
-                append("第").append(stepIndex).append("步")
+                append("Step ").append(stepIndex).append("")
             }
-            if (isEmpty()) append("正在操作")
+            if (isEmpty()) append("Operating")
         }
         val builder = NotificationCompat.Builder(context, CHANNEL_PROGRESS)
             .setSmallIcon(smallIcon())
-            .setContentTitle(title.ifBlank { "分身任务进行中" })
+            .setContentTitle(title.ifBlank { "Clone task in progress" })
             .setContentText(body.safeTake(80))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -52,14 +52,14 @@ internal class PhoneTaskNotifier(private val context: Context) {
     }
 
     fun showProgress(step: String, stepIndex: Int = 0) =
-        showProgress("分身任务进行中", step, stepIndex)
+        showProgress("Clone task in progress", step, stepIndex)
 
     /** 人工触摸暂停：对齐 need Action，继续=accepted、停止=rejected。 */
     fun showPaused(sessionId: String, step: String) {
-        val body = step.ifBlank { "人工操作中 · 任务已暂停" }
+        val body = step.ifBlank { "Manual operation · task paused" }
         val builder = NotificationCompat.Builder(context, CHANNEL_NEED)
             .setSmallIcon(smallIcon())
-            .setContentTitle("分身任务已暂停")
+            .setContentTitle("Clone task paused")
             .setContentText(body.safeTake(80))
             .setStyle(NotificationCompat.BigTextStyle().bigText(body.safeTake(200)))
             .setOnlyAlertOnce(true)
@@ -69,8 +69,8 @@ internal class PhoneTaskNotifier(private val context: Context) {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setGroup(CHANNEL_NEED)
-            .addAction(0, "停止任务", answerIntent(sessionId, PhoneTaskActionReceiver.KIND_PAUSE, accepted = false))
-            .addAction(0, "继续任务", answerIntent(sessionId, PhoneTaskActionReceiver.KIND_PAUSE, accepted = true))
+            .addAction(0, "Stop task", answerIntent(sessionId, PhoneTaskActionReceiver.KIND_PAUSE, accepted = false))
+            .addAction(0, "Resume task", answerIntent(sessionId, PhoneTaskActionReceiver.KIND_PAUSE, accepted = true))
         runCatching {
             manager.cancel(ID_PROGRESS)
             manager.notify(ID_NEED, builder.build())
@@ -78,10 +78,10 @@ internal class PhoneTaskNotifier(private val context: Context) {
     }
 
     fun showNeed(sessionId: String, step: String) {
-        val body = step.ifBlank { "登录、验证码或确认" }
+        val body = step.ifBlank { "Sign-in, verification code or confirmation" }
         val builder = NotificationCompat.Builder(context, CHANNEL_NEED)
             .setSmallIcon(smallIcon())
-            .setContentTitle("分身需要你接手")
+            .setContentTitle("Clone needs you to take over")
             .setContentText(body.safeTake(80))
             .setStyle(NotificationCompat.BigTextStyle().bigText(body.safeTake(200)))
             .setOnlyAlertOnce(true)
@@ -91,8 +91,8 @@ internal class PhoneTaskNotifier(private val context: Context) {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setGroup(CHANNEL_NEED)
             // 任务已结束时的提示：知道了=关掉通知，打开分身=进 Tab。
-            .addAction(0, "知道了", answerIntent(sessionId, PhoneTaskActionReceiver.KIND_NEED, accepted = false))
-            .addAction(0, "打开分身", answerIntent(sessionId, PhoneTaskActionReceiver.KIND_NEED, accepted = true))
+            .addAction(0, "Got it", answerIntent(sessionId, PhoneTaskActionReceiver.KIND_NEED, accepted = false))
+            .addAction(0, "Open clone", answerIntent(sessionId, PhoneTaskActionReceiver.KIND_NEED, accepted = true))
         runCatching {
             manager.cancel(ID_PROGRESS)
             manager.notify(ID_NEED, builder.build())
@@ -105,11 +105,11 @@ internal class PhoneTaskNotifier(private val context: Context) {
     fun showHandoff(sessionId: String, step: String) {
         showWaitNeed(
             sessionId = sessionId,
-            title = "分身需要你接手",
-            body = step.ifBlank { "登录、验证码或确认" },
-            detail = "在分身页做完后点「我做完了」，任务会继续。",
-            reject = "停止任务",
-            accept = "我做完了",
+            title = "Clone needs you to take over",
+            body = step.ifBlank { "Sign-in, verification code or confirmation" },
+            detail = "When you're done on the clone page, tap \"I'm done\" and the task will continue.",
+            reject = "Stop task",
+            accept = "I'm done",
             kind = PhoneTaskActionReceiver.KIND_HANDOFF,
         )
     }
@@ -118,11 +118,11 @@ internal class PhoneTaskNotifier(private val context: Context) {
     fun showConfirm(sessionId: String, step: String) {
         showWaitNeed(
             sessionId = sessionId,
-            title = "分身需要你确认",
-            body = step.ifBlank { "请确认是否继续" },
-            detail = "允许后任务继续；拒绝则停止本次手机操作。",
-            reject = "拒绝",
-            accept = "允许",
+            title = "Clone needs your confirmation",
+            body = step.ifBlank { "Please confirm whether to continue" },
+            detail = "Allow to continue the task; deny to stop this phone operation.",
+            reject = "Reject",
+            accept = "Allow",
             kind = PhoneTaskActionReceiver.KIND_CONFIRM,
         )
     }
@@ -158,9 +158,9 @@ internal class PhoneTaskNotifier(private val context: Context) {
 
     fun showResult(step: String, success: Boolean, cancelled: Boolean = false) {
         val title = when {
-            cancelled -> "分身任务已取消"
-            success -> "分身任务完成"
-            else -> "分身任务未完成"
+            cancelled -> "Clone task cancelled"
+            success -> "Clone task completed"
+            else -> "Clone task not completed"
         }
         val body = step.ifBlank { title }
         val builder = NotificationCompat.Builder(context, CHANNEL_RESULT)
@@ -225,22 +225,22 @@ internal class PhoneTaskNotifier(private val context: Context) {
     private fun ensureChannels() {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_PROGRESS, "分身任务进度", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "手机操作进行中的步骤"
+            NotificationChannel(CHANNEL_PROGRESS, "Clone task progress", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "Steps of the phone operation in progress"
                 setShowBadge(false)
                 enableVibration(false)
                 setSound(null, null)
             },
         )
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_RESULT, "分身任务结果", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "完成或失败摘要"
+            NotificationChannel(CHANNEL_RESULT, "Clone task result", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "Completion or failure summary"
                 setShowBadge(false)
             },
         )
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_NEED, "分身需要接手", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "登录、验证码、确认或人工暂停"
+            NotificationChannel(CHANNEL_NEED, "Clone needs takeover", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Sign-in, verification code, confirmation or manual pause"
                 setShowBadge(false)
             },
         )

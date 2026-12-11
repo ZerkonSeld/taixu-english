@@ -31,7 +31,7 @@ class ShizukuHostUserService : IShizukuHostService.Stub {
 
     override fun installApk(apkFd: ParcelFileDescriptor?, sizeBytes: Long, userId: Int): String {
         if (apkFd == null || sizeBytes !in 1L..SelfUpdatePolicy.MAX_APK_BYTES || userId !in 0..21474) {
-            return encode(false, -1, "", "无效的自更新安装参数")
+            return encode(false, -1, "", "Invalid self-update install parameters")
         }
         return runCatching {
             val argv = listOf("/system/bin/cmd", "package", "install", "-r", "--user", userId.toString(), "-S", sizeBytes.toString(), "-")
@@ -42,20 +42,20 @@ class ShizukuHostUserService : IShizukuHostService.Stub {
                     var remaining = sizeBytes
                     while (remaining > 0) {
                         val read = input.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
-                        if (read < 0) error("APK 流提前结束")
+                        if (read < 0) error("APK stream ended prematurely")
                         if (read > 0) {
                             out.write(buffer, 0, read)
                             remaining -= read
                         }
                     }
-                    if (input.read() != -1) error("APK 流大小超出声明值")
+                    if (input.read() != -1) error("APK stream size exceeds the declared value")
                     out.flush()
                 }
             }
             val finished = process.waitFor(SelfUpdatePolicy.INSTALL_TIMEOUT_MS, TimeUnit.MILLISECONDS)
             if (!finished) {
                 process.destroyForcibly()
-                return encode(false, -1, "", "PackageInstaller 超时")
+                return encode(false, -1, "", "PackageInstaller timed out")
             }
             val text = process.inputStream.bufferedReader().readText().take(SelfUpdatePolicy.MAX_OUTPUT_BYTES)
             val exitCode = process.exitValue()

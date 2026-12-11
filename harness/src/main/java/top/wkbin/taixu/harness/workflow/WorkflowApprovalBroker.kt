@@ -31,7 +31,7 @@ class WorkflowApprovalBroker() {
         val key = key(request.executionId, request.nodeId)
         val deferred = CompletableDeferred<WorkflowApprovalDecision>()
         synchronized(waiting) {
-            check(key !in waiting) { "审批请求已存在：$key" }
+            check(key !in waiting) { "Approval request already exists: $key" }
             waiting[key] = request to deferred
             requestsByExecution.getOrPut(request.executionId) { MutableStateFlow(null) }
             publish(request.executionId)

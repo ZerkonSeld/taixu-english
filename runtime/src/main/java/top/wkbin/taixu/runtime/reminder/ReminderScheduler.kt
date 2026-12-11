@@ -59,7 +59,7 @@ internal class AndroidReminderAlarmGateway(
         val contentPi = launchIntent?.let {
             PendingIntent.getActivity(app, entry.id.hashCode(), it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
-        val title = if (missed) "错过的太墟定时提醒" else "太墟定时提醒"
+        val title = if (missed) "Missed TaiXu scheduled reminders" else "TaiXu scheduled reminder"
         val sub = "${entry.localDate} ${entry.localTime} · ${entry.id}"
         val notification = NotificationCompat.Builder(app, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
@@ -90,10 +90,10 @@ internal class AndroidReminderAlarmGateway(
         if (notificationManager.getNotificationChannel(CHANNEL_ID) != null) return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "太墟离线提醒",
+            "TaiXu offline reminder",
             NotificationManager.IMPORTANCE_HIGH,
         ).apply {
-            description = "用于触发用户通过太墟智能体设定的离线定时提醒与重启补发通知"
+            description = "Used to trigger offline scheduled reminders set by the user through the TaiXu Agent, and to re-send notifications after reboot"
         }
         notificationManager.createNotificationChannel(channel)
     }
@@ -125,13 +125,13 @@ class ReminderScheduler(
         val resolved = ReminderTimeResolver.resolveLocal(localDate, localTime, zoneId)
         val epochMs = when (resolved.kind) {
             ReminderTimeResolver.ResolutionKind.GAP ->
-                error("当地时间 $localDate $localTime 在时区 ${resolved.zoneId} 中因夏令时跳变不存在")
+                error("Local time $localDate $localTime does not exist in time zone ${resolved.zoneId} due to a daylight saving time jump")
             ReminderTimeResolver.ResolutionKind.OVERLAP ->
                 resolved.moments.first().epochMs
             ReminderTimeResolver.ResolutionKind.UNIQUE ->
                 resolved.singleEpochMs()!!
         }
-        require(epochMs > now + 5_000L) { "提醒时间必须在当前时刻之后（至少延后 5 秒）" }
+        require(epochMs > now + 5_000L) { "Reminder time must be after the current time (at least 5 seconds later)" }
         val entry = ledger.create(text, epochMs, resolved.zoneId, resolved.localDate, resolved.localTime, now)
         gateway.schedule(entry.id, entry.triggerEpochMs)
         entry
@@ -184,9 +184,9 @@ class ReminderScheduler(
     fun formatSummary(includeHistory: Boolean = false): String {
         val active = ledger.listActive()
         val list = if (includeHistory) ledger.listRecent(20) else active
-        if (list.isEmpty()) return "当前没有${if (includeHistory) "" else "待触发的"}离线提醒。"
+        if (list.isEmpty()) return "No ${if (includeHistory) "" else "pending "}offline reminders."
         return buildString {
-            appendLine(if (includeHistory) "太墟离线提醒账本（最近 ${list.size} 条）：" else "当前待触发离线提醒（${list.size} 条）：")
+            appendLine(if (includeHistory) "TaiXu offline reminder ledger (latest ${list.size}):" else "Pending offline reminders (${list.size}):")
             list.forEachIndexed { idx, item ->
                 appendLine("${idx + 1}. [${item.id}] (${item.state.name}) ${item.localDate} ${item.localTime} · ${item.text}")
             }
@@ -218,7 +218,7 @@ object ReminderCenter {
         initialize(context).recoverAll()
 
     fun formatListSummary(includeHistory: Boolean = false): String {
-        val s = cachedScheduler ?: return "离线提醒中心尚未初始化。"
+        val s = cachedScheduler ?: return "Offline reminder center is not initialized yet."
         return s.formatSummary(includeHistory)
     }
 

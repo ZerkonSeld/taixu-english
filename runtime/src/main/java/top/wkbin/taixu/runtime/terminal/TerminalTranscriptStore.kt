@@ -48,7 +48,7 @@ class TerminalTranscriptStore(
 
         val snapshot = TerminalTranscriptSnapshot(
             sessionId = safeId,
-            label = label.ifBlank { "终端会话" },
+            label = label.ifBlank { "Terminal session" },
             distroId = distroId.ifBlank { "ubuntu" },
             workingDirectory = workingDirectory.ifBlank { "/workspace" },
             savedAtMs = nowMs,

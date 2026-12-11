@@ -7,8 +7,8 @@ enum class ProjectType {
         get() = when (this) {
             ANDROID -> "Android"
             FLUTTER -> "Flutter"
-            REVERSE -> "APK 逆向"
-            GENERAL -> "通用"
-            TAIXU_PLUGIN -> "太墟本地插件"
+            REVERSE -> "APK Reverse Engineering"
+            GENERAL -> "General"
+            TAIXU_PLUGIN -> "TaiXu Local Plugin"
         }
 }

@@ -191,7 +191,7 @@ object TextReplacerEngine {
         newText: String,
         chain: List<TextReplacer> = defaultChain,
     ): ReplaceTextResult {
-        require(oldText.isNotEmpty()) { "oldText 不能为空" }
+        require(oldText.isNotEmpty()) { "oldText cannot be empty" }
         val stripBom = content.startsWith(TextFormatStyle.UTF8_BOM) && !oldText.startsWith(TextFormatStyle.UTF8_BOM)
         val body = if (stripBom) content.substring(1) else content
         chain.forEach { replacer ->
@@ -199,8 +199,8 @@ object TextReplacerEngine {
             if (matches.isEmpty()) return@forEach
             if (matches.size > 1) {
                 throw TextReplacementException(
-                    "oldText 在文件中匹配 ${matches.size} 处（策略：${replacer.name}），" +
-                        "请提供更精确的上下文或唯一锚点后重试",
+                    "oldText matched ${matches.size} places in the file (strategy: ${replacer.name}), " +
+                        "please provide more precise context or a unique anchor and try again",
                 )
             }
             val match = matches.first()
@@ -213,8 +213,8 @@ object TextReplacerEngine {
             return ReplaceTextResult(updated, 1, 1, replacer.name)
         }
         throw TextReplacementException(
-            "oldText 未找到（已尝试策略：${chain.joinToString("/") { it.name }}）。" +
-                "请先用 read 工具确认原文后重试，避免凭记忆猜测代码",
+            "oldText not found (strategies tried: ${chain.joinToString("/") { it.name }}). " +
+                "Use the read Tool to confirm the original text first and retry; don't guess code from memory",
         )
     }
 }

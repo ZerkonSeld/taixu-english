@@ -20,8 +20,8 @@ object PromptVariableResolver {
         context: Context,
         modelId: String = "",
         modelName: String = "",
-        charName: String = "太墟智枢",
-        userName: String = "用户",
+        charName: String = "TaiXu Hub",
+        userName: String = "User",
     ): String {
         if (!template.contains("{{")) return template
 

@@ -19,15 +19,15 @@ object PluginDebugPackager {
     fun pack(project: File, checkCancellation: () -> Unit = {}): File {
         val root = project.canonicalFile.toPath()
         val manifestPath = root.resolve("manifest.json")
-        require(Files.isRegularFile(manifestPath, NOFOLLOW_LINKS)) { "工程缺少 manifest.json 或清单为符号链接" }
+        require(Files.isRegularFile(manifestPath, NOFOLLOW_LINKS)) { "Project is missing manifest.json or the manifest is a symlink" }
         val source = Files.newInputStream(manifestPath).use(LocalPluginArchive::readManifest)
         val manifest = PluginPackageProtocol.decode(source)
-        require(manifest.schemaVersion == 2) { "一键调试仅支持 v2 PROCESS 插件工程" }
+        require(manifest.schemaVersion == 2) { "One-tap debugging only supports v2 PROCESS Plugin projects" }
         val payload = root.resolve("payload")
-        require(Files.isDirectory(payload, NOFOLLOW_LINKS)) { "payload 必须为真实目录" }
+        require(Files.isDirectory(payload, NOFOLLOW_LINKS)) { "payload must be a real directory" }
         val dist = root.resolve("dist")
         if (!Files.exists(dist, NOFOLLOW_LINKS)) Files.createDirectory(dist)
-        require(Files.isDirectory(dist, NOFOLLOW_LINKS)) { "dist 必须为真实目录" }
+        require(Files.isDirectory(dist, NOFOLLOW_LINKS)) { "dist must be a real directory" }
         val temporary = Files.createTempFile(dist, ".plugin-debug-", ".tmp").toFile()
         try {
             val hashes = sortedMapOf<String, String>()
@@ -37,16 +37,16 @@ object PluginDebugPackager {
                 Files.walkFileTree(payload, object : SimpleFileVisitor<Path>() {
                     override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult {
                         checkCancellation()
-                        require(++entries <= LocalPluginArchive.MAX_ENTRIES - 1) { "payload 条目过多" }
+                        require(++entries <= LocalPluginArchive.MAX_ENTRIES - 1) { "Too many payload entries" }
                         return FileVisitResult.CONTINUE
                     }
 
                     override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
                         checkCancellation()
-                        require(attrs.isRegularFile && !attrs.isSymbolicLink) { "payload 不允许符号链接或特殊文件" }
-                        require(++entries <= LocalPluginArchive.MAX_ENTRIES - 1) { "payload 条目过多" }
+                        require(attrs.isRegularFile && !attrs.isSymbolicLink) { "payload does not allow symlinks or special files" }
+                        require(++entries <= LocalPluginArchive.MAX_ENTRIES - 1) { "Too many payload entries" }
                         val name = payload.relativize(file).joinToString("/")
-                        require(PluginPackageProtocol.safePayloadPath("payload/$name")) { "payload 包含不安全路径" }
+                        require(PluginPackageProtocol.safePayloadPath("payload/$name")) { "payload contains an unsafe path" }
                         val digest = MessageDigest.getInstance("SHA-256")
                         zip.putNextEntry(ZipEntry("payload/$name"))
                         Files.newInputStream(file, NOFOLLOW_LINKS).use { input ->
@@ -56,7 +56,7 @@ object PluginDebugPackager {
                                 val count = input.read(buffer)
                                 if (count < 0) break
                                 bytes += count
-                                require(bytes <= LocalPluginArchive.MAX_BYTES) { "插件包超过大小限制" }
+                                require(bytes <= LocalPluginArchive.MAX_BYTES) { "Plugin package exceeds size limit" }
                                 zip.write(buffer, 0, count)
                                 digest.update(buffer, 0, count)
                             }
@@ -76,7 +76,7 @@ object PluginDebugPackager {
                 ToolManifestValidator.validateAll(listOf(debug))
                 val encoded = Json.encodeToString(ToolManifest.serializer(), debug).toByteArray()
                 require(encoded.size <= LocalPluginArchive.MAX_MANIFEST && bytes + encoded.size <= LocalPluginArchive.MAX_BYTES) {
-                    "插件清单或包超过大小限制"
+                    "Plugin manifest or package exceeds the size limit"
                 }
                 zip.putNextEntry(ZipEntry("manifest.json"))
                 zip.write(encoded)
@@ -85,7 +85,7 @@ object PluginDebugPackager {
             checkCancellation()
             // Unique snapshots keep an open confirmation bound to its original bytes.
             val archive = File(dist.toFile(), "${manifest.id}-debug-${java.util.UUID.randomUUID()}.txplugin")
-            check(temporary.renameTo(archive)) { "无法保存调试插件包" }
+            check(temporary.renameTo(archive)) { "Unable to save debug Plugin package" }
             return archive
         } finally {
             temporary.delete()

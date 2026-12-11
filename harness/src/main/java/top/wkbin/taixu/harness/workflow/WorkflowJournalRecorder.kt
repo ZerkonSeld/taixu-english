@@ -22,8 +22,8 @@ internal class WorkflowJournalRecorder(
 
     private suspend fun record(nodeId: String, output: NodeExecutionOutput?, expansion: WorkflowExpansion? = null) = lock.withLock {
         currentCoroutineContext().ensureActive()
-        require(expansion == null || output?.status == NodeRunStatus.SUCCESS) { "只有成功审批可以保存扩图" }
-        require(state.value.journal.size < 10_000) { "执行日志超过 10000 条，请另起一次运行" }
+        require(expansion == null || output?.status == NodeRunStatus.SUCCESS) { "Only successful approvals can save graph expansions" }
+        require(state.value.journal.size < 10_000) { "Execution log exceeds 10000 entries; please start a new run" }
         state.update { current ->
             val previous = current.journal.lastOrNull { it.nodeId == nodeId }
             val attempt = if (output == null) (previous?.attempt ?: 0) + 1 else previous?.attempt ?: 1

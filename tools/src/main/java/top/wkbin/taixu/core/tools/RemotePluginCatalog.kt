@@ -19,9 +19,9 @@ data class RemotePluginCatalog(val revision: Long, val releases: List<RemotePlug
 
     companion object {
         fun verify(bytes: ByteArray, signature: ByteArray, publicKey: ByteArray): RemotePluginCatalog {
-            require(bytes.size <= 1024 * 1024) { "插件目录过大" }
+            require(bytes.size <= 1024 * 1024) { "Plugin directory is too large" }
             require(PluginSignatureVerifier.verify(bytes,
-                Base64.getDecoder().decode(signature.toString(Charsets.UTF_8).trim()), publicKey)) { "插件目录签名无效" }
+                Base64.getDecoder().decode(signature.toString(Charsets.UTF_8).trim()), publicKey)) { "Invalid Plugin directory signature" }
             return parse(bytes.toString(Charsets.UTF_8))
         }
 
@@ -50,7 +50,7 @@ data class RemotePluginCatalog(val revision: Long, val releases: List<RemotePlug
                     val parts = r.getValue("parts").jsonArray.also { require(it.size in 1..64) }.map { part ->
                         val obj = part.jsonObject
                         val mirrors = obj["mirrors"]?.jsonObject?.mapValues { (channel, value) ->
-                            require(channel == "GITEE") { "未知插件分发渠道" }
+                            require(channel == "GITEE") { "Unknown Plugin distribution channel" }
                             value.jsonPrimitive.content.also(::validateUrl)
                         }.orEmpty()
                         RemotePluginPart(obj.string("url").also(::validateUrl),

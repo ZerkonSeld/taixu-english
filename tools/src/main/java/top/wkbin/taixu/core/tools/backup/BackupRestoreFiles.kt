@@ -17,7 +17,7 @@ internal class BackupRestoreFiles(private val locations: BackupLocations, privat
         val digest = BackupArchive.digest(source)
         if (target.exists()) {
             check(target.isFile && target.length() == source.length() && BackupArchive.digest(target) == digest) {
-                "恢复目标已存在且内容不同：${target.name}"
+                "Restore target already exists with different content: ${target.name}"
             }
             return
         }
@@ -26,7 +26,7 @@ internal class BackupRestoreFiles(private val locations: BackupLocations, privat
         var receipt: File? = null
         try {
             source.inputStream().use { input -> staged.outputStream().use { input.copyTo(it) } }
-            check(staged.length() == source.length() && BackupArchive.digest(staged) == digest) { "恢复文件复制不完整" }
+            check(staged.length() == source.length() && BackupArchive.digest(staged) == digest) { "Restore file copy incomplete" }
             if (!target.toPath().startsWith(root.toPath())) {
                 check(ledger.mkdirs() || ledger.isDirectory)
                 receipt = File(ledger, UUID.randomUUID().toString() + ".json")
@@ -52,19 +52,19 @@ internal class BackupRestoreFiles(private val locations: BackupLocations, privat
 
     fun rollback() {
         ledger.listFiles().orEmpty().filter { it.extension == "json" }.forEach { receipt ->
-            check(receipt.isFile && receipt.length() <= 16_384) { "恢复资源日志无效" }
+            check(receipt.isFile && receipt.length() <= 16_384) { "Restore resource log is invalid" }
             val record = BackupArchive.json.parseToJsonElement(receipt.readText()).jsonObject
             val target = File(record.getValue("path").jsonPrimitive.content)
             validate(target)
             // Preserve a file changed by a later writer, instead of deleting their content.
             if (target.isFile && BackupArchive.digest(target) == record.getValue("sha256").jsonPrimitive.content) {
-                check(target.delete()) { "无法回滚恢复资源" }
+                check(target.delete()) { "Unable to roll back restored resources" }
             }
         }
     }
 
     fun complete() {
-        check(!ledger.exists() || ledger.deleteRecursively()) { "无法清理恢复资源日志" }
+        check(!ledger.exists() || ledger.deleteRecursively()) { "Unable to clean up restore resource log" }
     }
 
     private fun validate(target: File) {
@@ -74,6 +74,6 @@ internal class BackupRestoreFiles(private val locations: BackupLocations, privat
             val basePath = base.absoluteFile.normalize().toPath()
             path != basePath && path.startsWith(basePath) &&
                 canonical == File(base.canonicalFile, basePath.relativize(path).toString()).normalize()
-        }) { "恢复资源目标越界" }
+        }) { "Restore resource target out of bounds" }
     }
 }

@@ -75,10 +75,10 @@ class AiProfileBackupCodec(
     }
 
     private suspend fun readKeys(entity: AiModelEntity, includeApiKeys: Boolean): List<String> {
-        check(!includeApiKeys || entity.apiKeyCount == 0 || entity.secretRef.isNotBlank()) { "模型凭据引用缺失，请重新配置后再导出" }
+        check(!includeApiKeys || entity.apiKeyCount == 0 || entity.secretRef.isNotBlank()) { "Model credential reference missing; reconfigure before exporting" }
         return if (includeApiKeys && entity.secretRef.isNotBlank()) {
             providerRepository.readModelApiKeys(entity.secretRef).also {
-                check(entity.apiKeyCount == 0 || it.isNotEmpty()) { "模型凭据无法读取，请重新配置后再导出" }
+                check(entity.apiKeyCount == 0 || it.isNotEmpty()) { "Model credential cannot be read; reconfigure before exporting" }
             }
         } else {
             emptyList()

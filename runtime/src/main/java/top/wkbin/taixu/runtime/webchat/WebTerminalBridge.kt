@@ -74,9 +74,9 @@ internal class WebTerminalBridge(
                 } catch (cancellation: CancellationException) {
                     throw cancellation
                 } catch (throwable: Throwable) {
-                    logger.e("太墟智枢 Web 终端请求失败：${exchange.requestURI.path}", throwable)
+                    logger.e("TaiXu Hub Web Terminal request failed: ${exchange.requestURI.path}", throwable)
                     if (!exchange.isResponseStarted) {
-                        runCatching { sendJson(exchange, 500, errorJson(throwable.message ?: "终端请求失败")) }
+                        runCatching { sendJson(exchange, 500, errorJson(throwable.message ?: "Terminal request failed")) }
                     }
                     runCatching { exchange.close() }
                 } finally {
@@ -107,7 +107,7 @@ internal class WebTerminalBridge(
                 inputTerminal(exchange, parts[0])
             parts.size == 2 && parts[1] == "resize" && exchange.requestMethod == "POST" ->
                 resizeTerminal(exchange, parts[0])
-            else -> sendText(exchange, 404, "终端接口不存在")
+            else -> sendText(exchange, 404, "Terminal endpoint not found")
         }
     }
 
@@ -133,7 +133,7 @@ internal class WebTerminalBridge(
     private suspend fun createTerminal(exchange: AndroidHttpExchange) = createMutex.withLock {
         // 每个会话都是一个真实 PTY（进程 + fd），必须设上限，避免一次配对后无限放大。
         if (handles.size >= MAX_TERMINALS) {
-            sendJson(exchange, 429, errorJson("并发终端已达上限（$MAX_TERMINALS）", "too_many_terminals"))
+            sendJson(exchange, 429, errorJson("Concurrent Terminals limit reached ($MAX_TERMINALS)", "too_many_terminals"))
             return@withLock
         }
         val body = requestJson(exchange)
@@ -144,7 +144,7 @@ internal class WebTerminalBridge(
         val workingDirectory = body["workingDirectory"]?.jsonPrimitive?.content?.trim()
             ?.takeIf(String::isNotEmpty) ?: DEFAULT_CWD
         val label = body["label"]?.jsonPrimitive?.content?.trim()
-            ?.takeIf(String::isNotEmpty) ?: "Web 终端 ${handles.size + 1}"
+            ?.takeIf(String::isNotEmpty) ?: "Web Terminal ${handles.size + 1}"
         val distroId = linuxRuntime.activeDistroId.value
 
         val session = try {
@@ -161,8 +161,8 @@ internal class WebTerminalBridge(
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (throwable: Throwable) {
-            logger.e("太墟智枢 Web 终端创建失败", throwable)
-            throw IllegalArgumentException("终端启动失败：${throwable.message ?: "PTY 不可用"}")
+            logger.e("TaiXu Hub Web Terminal creation failed", throwable)
+            throw IllegalArgumentException("Terminal failed to start: ${throwable.message ?: "PTY unavailable"}")
         }
 
         val id = UUID.randomUUID().toString()
@@ -172,7 +172,7 @@ internal class WebTerminalBridge(
         }
         handles[id] = handle
         startPump(handle)
-        logger.i("太墟智枢 Web 终端已创建：$id（$label，$columns×$rows，$distroId）")
+        logger.i("TaiXu Hub Web Terminal created: $id ($label, $columns×$rows, $distroId)")
         sendJson(exchange, 200, buildJsonObject {
             put("id", id)
             put("label", handle.label)
@@ -189,13 +189,13 @@ internal class WebTerminalBridge(
         val handle = requireTerminal(terminalId)
         val body = requestJson(exchange)
         val encoded = body["data"]?.jsonPrimitive?.content.orEmpty()
-        require(encoded.isNotBlank()) { "缺少输入数据" }
+        require(encoded.isNotBlank()) { "Missing input data" }
         val bytes = try {
             Base64.getDecoder().decode(encoded)
         } catch (_: IllegalArgumentException) {
-            throw IllegalArgumentException("输入数据不是有效的 base64")
+            throw IllegalArgumentException("Input data is not valid base64")
         }
-        require(bytes.size <= MAX_INPUT_BYTES) { "输入过大（上限 ${MAX_INPUT_BYTES / 1024} KB）" }
+        require(bytes.size <= MAX_INPUT_BYTES) { "Input too large (limit ${MAX_INPUT_BYTES / 1024} KB)" }
         handle.session.write(bytes)
         sendJson(exchange, 200, buildJsonObject { put("written", bytes.size) })
     }
@@ -204,9 +204,9 @@ internal class WebTerminalBridge(
         val handle = requireTerminal(terminalId)
         val body = requestJson(exchange)
         val columns = body["columns"]?.jsonPrimitive?.content?.toIntOrNull()
-            ?: throw IllegalArgumentException("缺少 columns")
+            ?: throw IllegalArgumentException("Missing columns")
         val rows = body["rows"]?.jsonPrimitive?.content?.toIntOrNull()
-            ?: throw IllegalArgumentException("缺少 rows")
+            ?: throw IllegalArgumentException("Missing rows")
         handle.session.resize(columns, rows)
         handle.columns = columns.coerceIn(MIN_COLUMNS, MAX_COLUMNS)
         handle.rows = rows.coerceIn(MIN_ROWS, MAX_ROWS)
@@ -220,7 +220,7 @@ internal class WebTerminalBridge(
      */
     private suspend fun streamTerminal(exchange: AndroidHttpExchange, terminalId: String) {
         val handle = handles[terminalId] ?: run {
-            sendJson(exchange, 404, errorJson("终端会话不存在"))
+            sendJson(exchange, 404, errorJson("Terminal Session does not exist"))
             return
         }
         val channel = Channel<TerminalOutput>(LISTENER_BUFFER)
@@ -259,7 +259,7 @@ internal class WebTerminalBridge(
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (throwable: Throwable) {
-                logger.e("太墟智枢 Web 终端输出转发异常：${handle.id}", throwable)
+                logger.e("TaiXu Hub Web Terminal output forwarding error: ${handle.id}", throwable)
             }
             closeTerminal(handle.id)
         }
@@ -283,11 +283,11 @@ internal class WebTerminalBridge(
         handle.listeners.forEach { runCatching { it.close() } }
         handle.listeners.clear()
         runCatching { handle.session.close() }
-        logger.i("太墟智枢 Web 终端已关闭：$id（${handle.label}）")
+        logger.i("TaiXu Hub Web Terminal closed: $id (${handle.label})")
     }
 
     private suspend fun requireTerminal(id: String): WebTerminalHandle =
-        handles[id] ?: throw IllegalArgumentException("终端会话不存在")
+        handles[id] ?: throw IllegalArgumentException("Terminal Session does not exist")
 
     private fun terminalJson(handle: WebTerminalHandle) = buildJsonObject {
         put("id", handle.id)

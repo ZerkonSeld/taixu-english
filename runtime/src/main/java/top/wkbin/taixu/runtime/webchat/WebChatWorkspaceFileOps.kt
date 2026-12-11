@@ -13,11 +13,11 @@ import top.wkbin.taixu.runtime.WorkspaceFileService
 /** 解析 /workspace/{project}/{relative}；越界（..）与非注册空间直接拒绝。 */
 internal fun parseWorkspacePath(path: String): Pair<String, String> {
     val normalized = path.replace('\\', '/').trim().removeSuffix("/")
-    require(normalized.startsWith("/workspace/")) { "仅允许访问已注册的 /workspace 工程" }
+    require(normalized.startsWith("/workspace/")) { "Only registered /workspace projects may be accessed" }
     val tail = normalized.removePrefix("/workspace/")
     val project = tail.substringBefore('/')
     val relative = tail.substringAfter('/', "")
-    require(project.isNotBlank() && relative.split('/').none { it == ".." }) { "工作区路径无效" }
+    require(project.isNotBlank() && relative.split('/').none { it == ".." }) { "Invalid Workspace path" }
     return project to relative
 }
 
@@ -35,11 +35,11 @@ internal fun <T> AppResult<T>.orThrow(): T = when (this) {
  * AndroidHttpServer 已按 Content-Length 预读进内存，超限会直接 413。
  */
 internal suspend fun WebChatBridgeServer.uploadWorkspaceFile(exchange: AndroidHttpExchange) {
-    val path = requireNotNull(getQueryParam(exchange, "path")) { "缺少 path 参数" }
+    val path = requireNotNull(getQueryParam(exchange, "path")) { "Missing path parameter" }
     val bytes = exchange.requestBody.readBytes()
-    require(bytes.isNotEmpty()) { "上传内容为空" }
+    require(bytes.isNotEmpty()) { "Upload content is empty" }
     require(bytes.size <= WorkspaceFileService.MAX_UPLOAD_BYTES) {
-        "文件过大（上限 ${WorkspaceFileService.MAX_UPLOAD_BYTES / 1024 / 1024} MB）"
+        "File too large (limit ${WorkspaceFileService.MAX_UPLOAD_BYTES / 1024 / 1024} MB)"
     }
     val (project, relative) = parseWorkspacePath(path)
     workspaceFiles.writeBytes(project, relative, bytes).orThrow()
@@ -62,10 +62,10 @@ internal suspend fun WebChatBridgeServer.workspaceItemAction(exchange: AndroidHt
         "delete" -> workspaceFiles.deleteItem(project, relative).orThrow()
         "rename" -> {
             val newName = body["newName"]?.jsonPrimitive?.content.orEmpty()
-            require(newName.isNotBlank()) { "缺少 newName" }
+            require(newName.isNotBlank()) { "Missing newName" }
             workspaceFiles.renameItem(project, relative, newName).orThrow()
         }
-        else -> throw IllegalArgumentException("不支持的操作：$action")
+        else -> throw IllegalArgumentException("Unsupported operation: $action")
     }
     sendJson(exchange, 200, buildJsonObject { put("ok", true) })
     broadcastEvent("workspace_changed", buildJsonObject { put("path", workspacePath(project, relative)) }.toString())

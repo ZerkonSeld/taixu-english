@@ -28,10 +28,10 @@ class EnvironmentDoctor(
             val unreadyItem = DoctorItem(
                 id = "sandbox_unready",
                 category = DoctorCategory.SANDBOX,
-                title = "PRoot 沙箱状态",
+                title = "PRoot Sandbox status",
                 status = DoctorStatus.ERROR,
-                summary = if (state is RuntimeState.Error) "沙箱异常: ${state.throwable.message}" else "沙箱未初始化",
-                detail = "请先在仪表盘初始化并启动 Linux 沙箱环境",
+                summary = if (state is RuntimeState.Error) "Sandbox error: ${state.throwable.message}" else "Sandbox not initialized",
+                detail = "Please initialize and start the Linux Sandbox environment from the dashboard first",
                 fixable = false,
             )
             return@withContext DoctorReport(
@@ -106,9 +106,9 @@ class EnvironmentDoctor(
     ): DoctorItem? {
         val missed = this as? ProbeOutcome.Unreachable ?: return null
         val detail = if (missed.timedOut) {
-            "$timedOutPhrase，沙箱可能正忙（如正在执行构建/安装任务），稍后重新体检即可确认"
+            "$timedOutPhrase, the Sandbox may be busy (e.g. running a build/install Task); run the health check again later to confirm"
         } else {
-            "沙箱探测未能执行：${missed.reason}；稍后重新体检即可确认"
+            "Sandbox probe could not run: ${missed.reason}; run the health check again later to confirm"
         }
         return unknownItem(id = id, category = category, title = title, detail = detail)
     }
@@ -124,8 +124,8 @@ class EnvironmentDoctor(
         category = category,
         title = title,
         status = DoctorStatus.UNKNOWN,
-        summary = "沙箱正忙，暂时无法确认",
-        detail = detail ?: "沙箱正在处理其他任务导致探测超时，稍后重新体检即可恢复",
+        summary = "Sandbox busy, cannot confirm right now",
+        detail = detail ?: "The Sandbox is handling another Task and the probe timed out; run the health check again later to recover",
         fixable = false,
     )
 
@@ -142,18 +142,18 @@ class EnvironmentDoctor(
             DoctorItem(
                 id = "host_all_files_access",
                 category = DoctorCategory.SANDBOX,
-                title = "所有文件访问权限",
+                title = "All files access permission",
                 status = DoctorStatus.HEALTHY,
-                summary = "已授权「所有文件访问」，文件浏览器可完整访问共享存储",
+                summary = "\"All files access\" granted; the file browser can fully access shared storage",
             )
         } else {
             DoctorItem(
                 id = "host_all_files_access",
                 category = DoctorCategory.SANDBOX,
-                title = "所有文件访问权限",
+                title = "All files access permission",
                 status = DoctorStatus.WARNING,
-                summary = "未授权「所有文件访问」权限",
-                detail = "Android 会过滤共享存储中其他应用的文件，文件浏览器 /sdcard 入口可能只显示文件夹而看不到文件。点击右侧「去授权」立即前往系统设置开启。",
+                summary = "\"All files access\" permission not granted",
+                detail = "Android filters other apps' files in shared storage, so the file browser's /sdcard entry may show only folders without files. Tap \"Grant\" on the right to open system settings and enable it now.",
                 fixable = true,
             )
         }
@@ -168,24 +168,24 @@ class EnvironmentDoctor(
             commandLine = "mkdir -p /workspace /tmp && touch /workspace/.doctor_probe && rm -f /workspace/.doctor_probe",
             timeoutMs = 5000L,
         )
-        outcome.unreachableItem("sandbox_storage", DoctorCategory.SANDBOX, "PRoot 沙箱与工作区", "读写探针超时")?.let { return it }
+        outcome.unreachableItem("sandbox_storage", DoctorCategory.SANDBOX, "PRoot Sandbox & Workspace", "Read/write probe timed out")?.let { return it }
         val res = outcome.requireExecuted()
 
         return when {
             res.isSuccess -> DoctorItem(
                 id = "sandbox_storage",
                 category = DoctorCategory.SANDBOX,
-                title = "PRoot 沙箱与工作区",
+                title = "PRoot Sandbox & Workspace",
                 status = DoctorStatus.HEALTHY,
-                summary = "沙箱虚拟环境正常，/workspace 与 /tmp 读写就绪",
+                summary = "Sandbox environment OK, /workspace and /tmp read/write ready",
             )
             else -> DoctorItem(
                 id = "sandbox_storage",
                 category = DoctorCategory.SANDBOX,
-                title = "PRoot 沙箱与工作区",
+                title = "PRoot Sandbox & Workspace",
                 status = DoctorStatus.ERROR,
-                summary = "工作区读写或权限测试失败",
-                detail = res.stderr.ifBlank { res.stdout }.ifBlank { "探针命令执行失败" },
+                summary = "Workspace read/write or permission test failed",
+                detail = res.stderr.ifBlank { res.stdout }.ifBlank { "Probe command failed" },
             )
         }
     }
@@ -194,7 +194,7 @@ class EnvironmentDoctor(
         val resolvOutcome = linuxRuntime.probeSandbox("cat /etc/resolv.conf 2>/dev/null", timeoutMs = 3000L)
 
         // 探测不可达（超时/执行异常）：不确定是否真的缺 DNS，如实给灰牌
-        resolvOutcome.unreachableItem("network_dns", DoctorCategory.NETWORK_SSL, "DNS 域名解析", "DNS 探针超时")?.let { return it }
+        resolvOutcome.unreachableItem("network_dns", DoctorCategory.NETWORK_SSL, "DNS resolution", "DNS probe timed out")?.let { return it }
         val resolvCheck = resolvOutcome.requireExecuted()
 
         val resolvContent = resolvCheck.stdout
@@ -204,19 +204,19 @@ class EnvironmentDoctor(
             return DoctorItem(
                 id = "network_dns",
                 category = DoctorCategory.NETWORK_SSL,
-                title = "DNS 域名解析",
+                title = "DNS resolution",
                 status = DoctorStatus.WARNING,
-                summary = "未配置有效 DNS 解析服务器",
-                detail = "/etc/resolv.conf 为空或缺失，可能导致无法解析软件下载域名",
+                summary = "No valid DNS server configured",
+                detail = "/etc/resolv.conf is empty or missing, which may prevent resolving software download domains",
             )
         }
 
         return DoctorItem(
             id = "network_dns",
             category = DoctorCategory.NETWORK_SSL,
-            title = "DNS 域名解析",
+            title = "DNS resolution",
             status = DoctorStatus.HEALTHY,
-            summary = "DNS 解析配置正常",
+            summary = "DNS configuration OK",
             detail = resolvContent.lineSequence().filter { it.startsWith("nameserver") }.take(2).joinToString(", "),
         )
     }
@@ -227,24 +227,24 @@ class EnvironmentDoctor(
             timeoutMs = 3000L,
         )
         // 探测不可达：不把「没探测到」当成「证书缺失」
-        certOutcome.unreachableItem("ca_certificates", DoctorCategory.NETWORK_SSL, "SSL 根证书 (CA)", "SSL 根证书探针超时")?.let { return it }
+        certOutcome.unreachableItem("ca_certificates", DoctorCategory.NETWORK_SSL, "SSL root certificates (CA)", "SSL root certificate probe timed out")?.let { return it }
         val certCheck = certOutcome.requireExecuted()
 
         return when {
             certCheck.isSuccess -> DoctorItem(
                 id = "ca_certificates",
                 category = DoctorCategory.NETWORK_SSL,
-                title = "SSL 根证书 (CA)",
+                title = "SSL root certificates (CA)",
                 status = DoctorStatus.HEALTHY,
-                summary = "CA 根证书正常就绪，支持 HTTPS 依赖下载",
+                summary = "CA root certificates ready, HTTPS dependency downloads supported",
             )
             else -> DoctorItem(
                 id = "ca_certificates",
                 category = DoctorCategory.NETWORK_SSL,
-                title = "SSL 根证书 (CA)",
+                title = "SSL root certificates (CA)",
                 status = DoctorStatus.WARNING,
-                summary = "系统缺失 CA 根证书",
-                detail = "下载 HTTPS 资源或 Git Clone 时可能出现 SSL 验证错误",
+                summary = "System is missing CA root certificates",
+                detail = "SSL verification errors may occur when downloading HTTPS resources or running Git Clone",
             )
         }
     }
@@ -255,7 +255,7 @@ class EnvironmentDoctor(
             timeoutMs = 4000L,
         )
         // 探测不可达：不能因超时或执行异常误报「官方默认源」（沙箱正忙时 cat 拿不到输出）
-        sourcesOutcome.unreachableItem("apt_mirrors", DoctorCategory.PACKAGE_MANAGER, "APT 软件包源", "APT 源探针超时")?.let { return it }
+        sourcesOutcome.unreachableItem("apt_mirrors", DoctorCategory.PACKAGE_MANAGER, "APT package sources", "APT source probe timed out")?.let { return it }
         val sourcesCheck = sourcesOutcome.requireExecuted()
 
         val content = sourcesCheck.stdout
@@ -264,8 +264,8 @@ class EnvironmentDoctor(
             return unknownItem(
                 id = "apt_mirrors",
                 category = DoctorCategory.PACKAGE_MANAGER,
-                title = "APT 软件包源",
-                detail = "未读取到任何 APT 源配置内容，无法判定镜像状态；沙箱正忙或源列表异常，稍后重新体检确认",
+                title = "APT package sources",
+                detail = "No APT source configuration could be read, so mirror status cannot be determined; the Sandbox is busy or the source list is abnormal, run the health check again later to confirm",
             )
         }
 
@@ -276,10 +276,10 @@ class EnvironmentDoctor(
             return DoctorItem(
                 id = "apt_mirrors",
                 category = DoctorCategory.PACKAGE_MANAGER,
-                title = "APT 软件包源",
+                title = "APT package sources",
                 status = DoctorStatus.WARNING,
-                summary = "APT 源配置异常 (Ubuntu ARM64 需使用 ubuntu-ports 源)",
-                detail = "检测到 ARM64 架构下使用了 x86 镜像路径，会导致软件包 404 错误。请点击一键修复自动纠正。",
+                summary = "APT source misconfigured (Ubuntu ARM64 must use ubuntu-ports sources)",
+                detail = "Detected x86 mirror paths on ARM64, which cause package 404 errors. Tap one-click fix to correct automatically.",
             )
         }
 
@@ -293,18 +293,18 @@ class EnvironmentDoctor(
             DoctorItem(
                 id = "apt_mirrors",
                 category = DoctorCategory.PACKAGE_MANAGER,
-                title = "APT 软件包源",
+                title = "APT package sources",
                 status = DoctorStatus.HEALTHY,
-                summary = "已配置国内镜像源加速 (清华/阿里/中科大)",
+                summary = "China mirror acceleration configured (Tsinghua/Aliyun/USTC)",
             )
         } else {
             DoctorItem(
                 id = "apt_mirrors",
                 category = DoctorCategory.PACKAGE_MANAGER,
-                title = "APT 软件包源",
+                title = "APT package sources",
                 status = DoctorStatus.WARNING,
-                summary = "当前为官方默认源，国内安装可能缓慢或超时",
-                detail = "建议一键切换为国内镜像源以获得高速稳定的依赖下载体验",
+                summary = "Currently using official default sources; installs from China may be slow or time out",
+                detail = "Recommended: switch to China mirrors in one click for fast, stable dependency downloads",
             )
         }
     }
@@ -315,7 +315,7 @@ class EnvironmentDoctor(
             timeoutMs = 4000L,
         )
         // 探测不可达：不把「没探测到」当成「工具缺失」
-        toolsOutcome.unreachableItem("base_devtools", DoctorCategory.DEV_RUNTIMES, "核心基础工具链", "基础工具探针超时")?.let { return it }
+        toolsOutcome.unreachableItem("base_devtools", DoctorCategory.DEV_RUNTIMES, "Core base toolchain", "Base tools probe timed out")?.let { return it }
         val toolsCheck = toolsOutcome.requireExecuted()
 
         val missingTools = toolsCheck.stdout.lines().map { it.trim() }.filter { it.isNotBlank() }
@@ -324,18 +324,18 @@ class EnvironmentDoctor(
             DoctorItem(
                 id = "base_devtools",
                 category = DoctorCategory.DEV_RUNTIMES,
-                title = "核心基础工具链",
+                title = "Core base toolchain",
                 status = DoctorStatus.HEALTHY,
-                summary = "Git, Curl, Tar, XZ, File 等常用工具已就绪",
+                summary = "Common tools such as Git, Curl, Tar, XZ and File are ready",
             )
         } else {
             DoctorItem(
                 id = "base_devtools",
                 category = DoctorCategory.DEV_RUNTIMES,
-                title = "核心基础工具链",
+                title = "Core base toolchain",
                 status = DoctorStatus.WARNING,
-                summary = "缺少常用基础工具: ${missingTools.joinToString(", ")}",
-                detail = "部分安装脚本或插件依赖上述工具进行解压与代码拉取",
+                summary = "Missing common base tools: ${missingTools.joinToString(", ")}",
+                detail = "Some install scripts or Plugins rely on these tools for extraction and code fetching",
             )
         }
     }
@@ -352,10 +352,10 @@ class EnvironmentDoctor(
         val notInstalledItem = DoctorItem(
             id = "android_environment",
             category = DoctorCategory.DEV_RUNTIMES,
-            title = "Android 开发环境",
+            title = "Android dev environment",
             status = DoctorStatus.WARNING,
-            summary = "未安装 Android / Flutter / 反编译环境",
-            detail = "可加入官方 QQ 群下载全量离线插件包（已集成 Android、Flutter、反编译三大环境，免在线安装），或前往插件中心在线安装。",
+            summary = "Android / Flutter / decompilation environment not installed",
+            detail = "Join the official QQ group to download the full offline Plugin package (integrating Android, Flutter and decompilation environments, no online install needed), or install online from the Plugin Center.",
             fixable = false,
         )
 
@@ -365,16 +365,16 @@ class EnvironmentDoctor(
         val androidOutcome = linuxRuntime.probeSandbox(commandLine = checkCommand, timeoutMs = 8000L)
         // 探测不可达：灰牌，不误报「未安装」
         androidOutcome
-            .unreachableItem("android_environment", DoctorCategory.DEV_RUNTIMES, "Android 开发环境", "Android 环境探针超时")
+            .unreachableItem("android_environment", DoctorCategory.DEV_RUNTIMES, "Android dev environment", "Android environment probe timed out")
             ?.let { return it }
         if (!androidOutcome.requireExecuted().isSuccess) return notInstalledItem
 
         return DoctorItem(
             id = "android_environment",
             category = DoctorCategory.DEV_RUNTIMES,
-            title = "Android 开发环境",
+            title = "Android dev environment",
             status = DoctorStatus.HEALTHY,
-            summary = "JDK 17 / Android SDK / Gradle / NDK 已就绪，可构建与反编译 APK",
+            summary = "JDK 17 / Android SDK / Gradle / NDK ready; can build and decompile APKs",
         )
     }
 
@@ -384,7 +384,7 @@ class EnvironmentDoctor(
             timeoutMs = 4000L,
         )
         // 探测不可达：不把「没探测到」当成「Node 未安装」
-        nodeOutcome.unreachableItem("node_runtime", DoctorCategory.DEV_RUNTIMES, "Node.js 运行时", "Node.js 探针超时")?.let { return it }
+        nodeOutcome.unreachableItem("node_runtime", DoctorCategory.DEV_RUNTIMES, "Node.js Runtime", "Node.js probe timed out")?.let { return it }
         val nodeCheck = nodeOutcome.requireExecuted()
 
         val rawVersion = nodeCheck.stdout.trim()
@@ -392,10 +392,10 @@ class EnvironmentDoctor(
             return DoctorItem(
                 id = "node_runtime",
                 category = DoctorCategory.DEV_RUNTIMES,
-                title = "Node.js 运行时",
+                title = "Node.js Runtime",
                 status = DoctorStatus.WARNING,
-                summary = "未检测到 Node.js 运行时",
-                detail = "OpenClaw、Claude Code 等 AI 智能体工具强依赖 Node.js (推荐 >= v20)",
+                summary = "Node.js Runtime not detected",
+                detail = "AI Agent tools such as OpenClaw and Claude Code depend heavily on Node.js (>= v20 recommended)",
             )
         }
 
@@ -404,18 +404,18 @@ class EnvironmentDoctor(
             DoctorItem(
                 id = "node_runtime",
                 category = DoctorCategory.DEV_RUNTIMES,
-                title = "Node.js 运行时",
+                title = "Node.js Runtime",
                 status = DoctorStatus.HEALTHY,
-                summary = "Node.js $rawVersion (满足主流 AI 工具要求)",
+                summary = "Node.js $rawVersion (meets mainstream AI tool requirements)",
             )
         } else {
             DoctorItem(
                 id = "node_runtime",
                 category = DoctorCategory.DEV_RUNTIMES,
-                title = "Node.js 运行时",
+                title = "Node.js Runtime",
                 status = DoctorStatus.WARNING,
-                summary = "Node.js $rawVersion 版本较低 (建议 >= v20)",
-                detail = "新版 AI 工具可能需要更新的 JavaScript/V8 引擎特性",
+                summary = "Node.js $rawVersion is outdated (>= v20 recommended)",
+                detail = "Newer AI tools may need more recent JavaScript/V8 engine features",
             )
         }
     }

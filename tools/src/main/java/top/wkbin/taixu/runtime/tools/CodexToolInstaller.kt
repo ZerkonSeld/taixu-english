@@ -29,10 +29,10 @@ class CodexToolInstaller(
         emit(InstallEvent.Started(toolId))
         try {
             checkRuntimeReady()
-            emit(InstallEvent.Progress(toolId, "准备 curl 和 CA 证书", 0.15f, InstallEvent.Phase.INSTALLING_DEPENDENCY))
+            emit(InstallEvent.Progress(toolId, "Preparing curl and CA certificates", 0.15f, InstallEvent.Phase.INSTALLING_DEPENDENCY))
             ensureDependency(RuntimeName.CURL, toolId)
             ensureDependency(RuntimeName.CA_CERTIFICATES, toolId)
-            emit(InstallEvent.Progress(toolId, "运行 OpenAI Codex 安装脚本", 0.45f, InstallEvent.Phase.RUNNING_INSTALLER))
+            emit(InstallEvent.Progress(toolId, "Running the OpenAI Codex install script", 0.45f, InstallEvent.Phase.RUNNING_INSTALLER))
             val installEnvironment = providerManager.environment() + mapOf(
                 "HOME" to ToolLayout.toolDirectory(toolId),
                 "CODEX_HOME" to ToolLayout.toolDataDirectory(toolId),
@@ -50,7 +50,7 @@ class CodexToolInstaller(
                         installEnvironment,
                     ),
                 )
-            }.getOrElse { CommandResult(exitCode = 1, stdout = "", stderr = it.message ?: "网络超时", durationMs = 0L) }
+            }.getOrElse { CommandResult(exitCode = 1, stdout = "", stderr = it.message ?: "Network timeout", durationMs = 0L) }
 
             if (!install.isSuccess) {
                 // 失败必须如实上抛。此前这里会写入一个只会打印 "codex 0.1.0" 的 stub
@@ -58,11 +58,11 @@ class CodexToolInstaller(
                 // 真实 CLI 从未落盘却被掩盖，网络恢复后也不会触发重装。
                 val reason = install.stderr.ifBlank { install.stdout }.trim()
                 if (install.stderr.contains(": FAILED")) {
-                    error("Codex 安装脚本 SHA-256 校验失败，已中止安装")
+                    error("Codex install script SHA-256 verification failed; installation aborted")
                 }
                 error(
-                    "Codex 远程安装脚本执行失败（exit=${install.exitCode}）：" +
-                        reason.lineSequence().firstOrNull().orEmpty().ifBlank { "网络受限或脚本下载失败" },
+                    "Codex remote install script failed (exit=${install.exitCode}): " +
+                        reason.lineSequence().firstOrNull().orEmpty().ifBlank { "Network restricted or script download failed" },
                 )
             }
             val link = toolCommandLinker.link(
@@ -70,16 +70,16 @@ class CodexToolInstaller(
                 target = "${ToolLayout.toolDirectory(toolId)}/.local/bin/codex",
                 environment = providerManager.environment(),
             )
-            if (!link.isSuccess) error(link.stderr.ifBlank { "无法创建 codex 命令入口" })
-            emit(InstallEvent.Progress(toolId, "验证 codex 命令", 0.85f, InstallEvent.Phase.VERIFYING_INSTALLATION))
+            if (!link.isSuccess) error(link.stderr.ifBlank { "Unable to create the codex command entry" })
+            emit(InstallEvent.Progress(toolId, "Verifying codex command", 0.85f, InstallEvent.Phase.VERIFYING_INSTALLATION))
             val version = executeAndReport("codex --version")
-            if (!version.isSuccess) error(version.stderr.ifBlank { "找不到 codex 命令" })
+            if (!version.isSuccess) error(version.stderr.ifBlank { "codex command not found" })
             emit(InstallEvent.Completed(toolId, version.stdout.trim().lineSequence().firstOrNull()))
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (throwable: Throwable) {
             emit(InstallEvent.RolledBack(toolId))
-            emit(InstallEvent.Failed(toolId, throwable.message ?: "Codex 安装失败"))
+            emit(InstallEvent.Failed(toolId, throwable.message ?: "Codex installation failed"))
         }
     }
 
@@ -101,14 +101,14 @@ class CodexToolInstaller(
             success = link.isSuccess && directory.isSuccess,
             message = listOf(link, directory).firstOrNull { !it.isSuccess }
                 ?.let { it.stderr.ifBlank { it.stdout } }
-                ?.ifBlank { "卸载失败" }
-                ?: "卸载完成",
+                ?.ifBlank { "Uninstall failed" }
+                ?: "Uninstall complete",
         )
     }
 
     private suspend fun ensureDependency(name: RuntimeName, toolId: String) {
         val result = dependencyManager.acquire(RuntimeRequirement(name), toolId)
-        if (result.isFailure) error(result.errorOrNull()?.message ?: "依赖安装失败：$name")
+        if (result.isFailure) error(result.errorOrNull()?.message ?: "Dependency installation failed: $name")
     }
 
     private suspend fun execute(command: String) = linuxRuntime.execute(
@@ -129,7 +129,7 @@ class CodexToolInstaller(
 
     private fun checkRuntimeReady() {
         check(linuxRuntime.state.value is RuntimeState.Ready) {
-            "Linux Runtime 未就绪，请先初始化 Linux"
+            "Linux Runtime not ready; please initialize Linux first"
         }
     }
 

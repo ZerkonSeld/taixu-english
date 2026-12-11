@@ -117,7 +117,7 @@ class RuntimeSafeModeTracker(
             current.copy(
                 state = next,
                 notice = if (next == SafeModeState.PROBATION) {
-                    "已切入正常模式观察期（连续稳定运行 120 秒后解除）"
+                    "Entered normal-mode observation period (ends after 120 seconds of stable running)"
                 } else {
                     current.notice
                 },
@@ -126,7 +126,7 @@ class RuntimeSafeModeTracker(
     }
 
     @Synchronized
-    fun enterSafeMode(reason: String = "已手动启用沙箱救援模式"): SafeModeSnapshot {
+    fun enterSafeMode(reason: String = "Sandbox rescue mode enabled manually"): SafeModeSnapshot {
         emitStageEvidence("recovering")
         return persist(_snapshot.value.copy(state = SafeModeState.ON, notice = reason))
     }

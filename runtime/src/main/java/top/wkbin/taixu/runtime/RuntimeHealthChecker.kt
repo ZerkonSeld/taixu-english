@@ -15,13 +15,13 @@ class RuntimeHealthChecker(
         if (!pathManager.isProotInstalled()) {
             return RuntimeHealth(
                 status = RuntimeHealthStatus.UNHEALTHY,
-                detail = "PRoot 运行组件不完整：缺少或无法读取 APK 内的 ARM64 tracee loader",
+                detail = "PRoot runtime components incomplete: the ARM64 tracee loader in the APK is missing or unreadable",
             )
         }
         if (!pathManager.isRootfsInstalled()) {
             return RuntimeHealth(
                 status = RuntimeHealthStatus.UNHEALTHY,
-                detail = "Linux RootFS 校验失败：Bash、/bin/sh 或其 ARM64 ELF 解释器不完整",
+                detail = "Linux RootFS verification failed: Bash, /bin/sh or their ARM64 ELF interpreter is incomplete",
             )
         }
 
@@ -81,11 +81,11 @@ class RuntimeHealthChecker(
             ready = false,
         )
         return when (classified.kind) {
-            SandboxFailureKind.NO_SPACE -> "$label exit=$exitCode: 磁盘空间不足（ENOSPC）"
-            SandboxFailureKind.SECCOMP_SIGSYS -> "$label exit=$exitCode: 被系统 seccomp 拦截（SIGSYS）"
-            SandboxFailureKind.LAUNCH_FAILED -> "$label exit=$exitCode: PRoot tracee loader 或 Guest ELF 解释器未能启动"
+            SandboxFailureKind.NO_SPACE -> "$label exit=$exitCode: Insufficient disk space (ENOSPC)"
+            SandboxFailureKind.SECCOMP_SIGSYS -> "$label exit=$exitCode: Blocked by system seccomp (SIGSYS)"
+            SandboxFailureKind.LAUNCH_FAILED -> "$label exit=$exitCode: PRoot tracee loader or Guest ELF interpreter failed to start"
             else -> if (output.contains("the loader was not found", ignoreCase = true)) {
-                "$label exit=$exitCode: PRoot 外置 loader 缺失或不可执行"
+                "$label exit=$exitCode: PRoot external loader missing or not executable"
             } else {
                 val detail = output.take(240).ifBlank { "no diagnostic output" }
                 "$label exit=$exitCode: $detail"

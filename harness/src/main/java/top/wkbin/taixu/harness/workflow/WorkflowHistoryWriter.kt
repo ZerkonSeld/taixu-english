@@ -38,10 +38,10 @@ internal class WorkflowHistoryWriter(
                 throw cancelled
             } catch (error: Exception) {
                 failures.update { current ->
-                    (current - state.executionId + (state.executionId to (error.message ?: "工作流历史保存失败")))
+                    (current - state.executionId + (state.executionId to (error.message ?: "Failed to save Workflow history")))
                         .entries.toList().takeLast(64).associate { it.key to it.value }
                 }
-                reportFailure("保存工作流历史失败：${state.executionId} / ${state.status}（${attempt + 1}/$attempts）", error)
+                reportFailure("Failed to save Workflow history: ${state.executionId} / ${state.status} (${attempt + 1}/$attempts)", error)
                 if (attempt + 1 < attempts) delay(500L * (attempt + 1))
             }
         }

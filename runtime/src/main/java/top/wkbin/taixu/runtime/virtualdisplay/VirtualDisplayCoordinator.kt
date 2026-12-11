@@ -83,8 +83,8 @@ class VirtualDisplayCoordinator(
     fun getDisplayId(sessionId: String): Int? = sessions[sessionId]?.getDisplayId()
 
     fun creationFailure(sessionId: String): String =
-        "虚拟屏创建失败（session=$sessionId）：" +
-            (creationFailures[sessionId] ?: "请查看 runtime.log 中的 [Shower] 日志")
+        "Virtual display creation failed (session=$sessionId): " +
+            (creationFailures[sessionId] ?: "Please check the [Shower] logs in runtime.log")
 
     /** 指定会话的视频流尺寸（未创建或未收到流为 null） */
     fun getVideoSize(sessionId: String): Pair<Int, Int>? = sessions[sessionId]?.getVideoSize()
@@ -106,14 +106,14 @@ class VirtualDisplayCoordinator(
 
     private suspend fun ensureDisplayLocked(sessionId: String, bitrateKbps: Int?): Int? {
         if (twinPhonePreferences?.isVirtualDisplayEnabled() == false) {
-            creationFailures[sessionId] = "虚拟屏分身已在设置中禁用；请前往设置 → 手机操作模型启用"
+            creationFailures[sessionId] = "Virtual display clone is disabled in Settings; go to Settings → Phone operation model to enable it"
             return null
         }
         // 手机任务全局单飞期间禁止另建 VD，避免双屏抢 Surface 黑屏。
         val owner = phoneTasks.activeSession()
         if (owner != null && owner != sessionId) {
             creationFailures[sessionId] =
-                "手机任务占用中（session=$owner），全局同时只能一块虚拟屏"
+                "Phone task in use (session=$owner); only one virtual display is allowed globally at a time"
             logger.w(creationFailure(sessionId))
             return null
         }
@@ -137,8 +137,8 @@ class VirtualDisplayCoordinator(
             if (!detail.isNullOrBlank()) {
                 creationFailures[sessionId] = detail
             }
-            logger.w("虚拟屏创建失败（session=$sessionId，server 已启动）" +
-                if (!detail.isNullOrBlank()) "：$detail" else "")
+            logger.w("Virtual display creation failed (session=$sessionId, server started)" +
+                if (!detail.isNullOrBlank()) ": $detail" else "")
             return null
         }
         // 有活跃虚拟屏时拉起 SPECIAL_USE FGS 保活后台显示。
@@ -165,10 +165,10 @@ class VirtualDisplayCoordinator(
      */
     suspend fun bringCurrentAppToMainDisplay(sessionId: String = DEFAULT_SESSION_ID): Result<String> {
         val pkg = resolveForegroundAppPackage(sessionId)
-            ?: return Result.failure(IllegalStateException("屏上没有能挪到主屏的应用"))
+            ?: return Result.failure(IllegalStateException("No apps on screen can be moved to the main screen"))
         val launchIntent = context.packageManager.getLaunchIntentForPackage(pkg)?.apply {
             addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-        } ?: return Result.failure(IllegalStateException("找不到应用「$pkg」的主屏启动入口"))
+        } ?: return Result.failure(IllegalStateException("No main-screen launch entry found for app \"$pkg\""))
         val started = runCatching {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                 val opts = android.app.ActivityOptions.makeBasic()
@@ -180,7 +180,7 @@ class VirtualDisplayCoordinator(
         }
         return started.map {
             if (phoneTasks.activeSession() == sessionId) {
-                takeOverPhoneTask(sessionId, "已切到主屏继续")
+                takeOverPhoneTask(sessionId, "Switched to the main screen to continue")
             }
             pkg
         }
@@ -214,10 +214,10 @@ class VirtualDisplayCoordinator(
         if (controller(sessionId).getDisplayId() == null) return false
         for (pkg in resolveVirtualDisplayWarmPackages(context)) {
             if (launchApp(sessionId, pkg)) {
-                logger.w("虚拟屏预热已启动 session=$sessionId pkg=$pkg")
+                logger.w("Virtual display prewarm started session=$sessionId pkg=$pkg")
                 return true
             }
-            logger.w("虚拟屏预热候选失败 session=$sessionId pkg=$pkg")
+            logger.w("Virtual display prewarm candidate failed session=$sessionId pkg=$pkg")
         }
         return false
     }
@@ -229,7 +229,7 @@ class VirtualDisplayCoordinator(
     ): ByteArray? = withContext(Dispatchers.IO) {
         VirtualDisplayFrameCaptures.capture(sessionId)?.let { return@withContext it }
         screencapToBytes(sessionId)?.let { return@withContext it }
-        logger.w("虚拟屏截图回退 Binder 通道（session=$sessionId）")
+        logger.w("Virtual display screenshot falling back to Binder channel (session=$sessionId)")
         controller(sessionId).requestScreenshot(timeoutMs)
     }
 
@@ -281,12 +281,12 @@ class VirtualDisplayCoordinator(
 
     fun publishPhoneTaskPaused(
         sessionId: String = DEFAULT_SESSION_ID,
-        step: String = "人工操作中 · 任务已暂停",
+        step: String = "Manual operation · task paused",
     ) = phoneTaskUi.paused(sessionId, step)
 
     fun takeOverPhoneTask(
         sessionId: String = DEFAULT_SESSION_ID,
-        step: String = "你正在操作 · 接管中",
+        step: String = "You are operating · taking over",
     ) = phoneTaskUi.takeOver(sessionId, step)
 
     fun publishPhoneTaskNeed(
@@ -321,7 +321,7 @@ class VirtualDisplayCoordinator(
     @Suppress("UNUSED_PARAMETER")
     fun showOverlay(sessionId: String = DEFAULT_SESSION_ID): Boolean {
         TwinPhonePresence.requestOpen()
-        publishPhoneTaskProgress("分身画面")
+        publishPhoneTaskProgress("Clone view")
         hideOverlay()
         return true
     }
@@ -363,7 +363,7 @@ class VirtualDisplayCoordinator(
         }
         val controller = sessions.remove(sessionId) ?: return
         runCatching { controller.shutdown() }
-            .onFailure { logger.w("关闭虚拟屏会话失败 (session=$sessionId): ${it.message}") }
+            .onFailure { logger.w("Failed to close virtual display session (session=$sessionId): ${it.message}") }
         if (sessions.isEmpty()) {
             TwinDisplayKeepAlive.stop(context)
             phoneTaskUi.cancelAllNotifications()

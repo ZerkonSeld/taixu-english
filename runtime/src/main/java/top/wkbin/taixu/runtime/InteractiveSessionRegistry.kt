@@ -22,7 +22,7 @@ internal class InteractiveSessionRegistry {
 
             override suspend fun close() {
                 val closing = currentCoroutineContext()[ClosingSessions]?.sessions.orEmpty()
-                check(this !in closing) { "会话清理不能递归关闭同一注册实例" }
+                check(this !in closing) { "Session cleanup cannot recursively close the same registered instance" }
                 val tracked = this
                 withContext(NonCancellable + ClosingSessions(closing + this)) {
                     mutex.withLock {

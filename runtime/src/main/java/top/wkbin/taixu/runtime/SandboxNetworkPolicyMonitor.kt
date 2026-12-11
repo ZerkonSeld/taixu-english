@@ -51,9 +51,9 @@ internal class NetworkBlockTracker {
         blocked = nowBlocked
         if (nowBlocked) blockedSinceMs = nowMs
         return if (nowBlocked) {
-            "[taixu] 系统已限制本应用网络访问（Doze/省流量/后台链），沙箱联网请求将暂不可达"
+            "[taixu] The system has restricted network access for this app (Doze/Data Saver/background restrictions); Sandbox network requests will be temporarily unreachable"
         } else {
-            "[taixu] 系统已解除本应用网络访问限制"
+            "[taixu] The system has lifted network access restrictions for this app"
         }
     }
 
@@ -138,7 +138,7 @@ class SandboxNetworkPolicyMonitor(
         }.onFailure { error ->
             active.compareAndSet(reg, null)
             tracker.stopWatch(token)
-            logger.w("[taixu] 注册默认网络状态监听失败", error)
+            logger.w("[taixu] Failed to register default network state listener", error)
         }
     }
 

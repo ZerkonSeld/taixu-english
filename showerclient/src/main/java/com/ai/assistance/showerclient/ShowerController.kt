@@ -213,7 +213,7 @@ class ShowerController {
                 val summary = serverLog?.lineSequence()
                     ?.map { it.trim() }
                     ?.lastOrNull { it.contains("ensureDisplay failed") || it.contains("rejected") || it.contains("Exception") }
-                lastEnsureFailure = summary ?: "服务端返回无效 displayId=$id"
+                lastEnsureFailure = summary ?: "Server returned invalid displayId=$id"
                 val detail = if (!serverLog.isNullOrBlank()) "\n--- shower.log ---\n$serverLog" else ""
                 ShowerLog.e(TAG, "ensureDisplay: server reported invalid displayId=$id$detail")
                 return false

@@ -64,7 +64,7 @@ class PromptQueueManager(
         val original = decodeOrCancel(item) ?: return false
         val updated = original.copy(text = text.trim())
         if (updated.text.isBlank() && updated.imageUrls.isEmpty()) return false
-        val description = updated.text.ifBlank { "用户发送了 ${updated.imageUrls.size} 张图片" }
+        val description = updated.text.ifBlank { "User sent ${updated.imageUrls.size} images" }
         return repository.saveQueueEdit(itemId, sessionId, SessionTreeStore.MAIN_LANE, token,
             json.encodeToString(PendingMessage.serializer(), updated), updated.taskId,
             DefaultSessionTitle.fromInstruction(description), description, System.currentTimeMillis())

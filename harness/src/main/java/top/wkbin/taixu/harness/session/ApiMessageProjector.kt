@@ -86,7 +86,7 @@ object ApiMessageProjector {
             val admitted = imageBudget.urls(message)
             val dropped = imageBudget.dropped(message)
             if (dropped <= 0) return mapped.copy(imageUrls = admitted)
-            val note = "\n[为控制请求体积，本次未重新附上 $dropped 张历史图片]"
+            val note = "\n[To limit request size, $dropped historical images were not re-attached this time]"
             return mapped.copy(imageUrls = admitted, content = (mapped.content ?: "") + note)
         }
 
@@ -126,9 +126,9 @@ object ApiMessageProjector {
                             i++
                         }
                         is ToolResult -> {
-                            val name = toolNames[message.toolCallId] ?: "工具"
-                            val status = if (message.success) "成功" else "失败"
-                            val content = "【工具 $name 执行结果·$status】\n${message.modelOutput()}"
+                            val name = toolNames[message.toolCallId] ?: "Tools"
+                            val status = if (message.success) "Success" else "Failed"
+                            val content = "[Tool $name result · $status]\n${message.modelOutput()}"
                             add(ApiMessage(role = "user", content = content))
                             visionBridgeMessage(message, visionEnabled)?.let { add(it) }
                             i++
@@ -192,7 +192,7 @@ object ApiMessageProjector {
                         !message.imageDataUrl.isNullOrBlank() &&
                         message.id !in keptToolImageIds
                     val content = if (imageOmitted) {
-                        message.modelOutput() + "\n[这张历史截图未再次附上，上下文只保留最近 $MAX_RECENT_TOOL_IMAGES 张画面。需要旧画面请重新截图。]"
+                        message.modelOutput() + "\n[This historical screenshot was not re-attached; the context keeps only the latest $MAX_RECENT_TOOL_IMAGES frames. Take a new screenshot if you need older views.]"
                     } else {
                         message.modelOutput()
                     }
@@ -228,7 +228,7 @@ object ApiMessageProjector {
         if (!visionEnabled || !message.success) return null
         return ApiMessage(
             role = "user",
-            content = "[工具结果附带的图片，已作为多模态图像提供]",
+            content = "[Image attached to Tool result, provided as a multimodal image]",
             imageUrls = listOf(payload),
         )
     }
