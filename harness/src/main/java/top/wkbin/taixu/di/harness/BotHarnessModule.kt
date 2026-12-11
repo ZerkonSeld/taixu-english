@@ -157,11 +157,11 @@ val botHarnessModule = module {
                 val target = requireNotNull(bots.getBot(task.botId))
                 val caller = requireNotNull(bots.getBot(requireNotNull(task.reportToBotId)))
                 val proposal = task.proposalId?.let { groups.getProposal(it) }
-                val reviewContext = proposal?.let { "\n【绑定方案 ${it.id} v${task.proposalVersion} · ${it.decision}，成员材料】\n${it.content}\n审核依据：${it.reason}\n" }.orEmpty()
+                val reviewContext = proposal?.let { "\n[Bound proposal ${it.id} v${task.proposalVersion} · ${it.decision}, member materials]\n${it.content}\nReview basis: ${it.reason}\n" }.orEmpty()
                 get<GroupChatDispatcher>().runAssignment(
                     group, target, caller,
-                    "【独立任务 ${task.id} · 第 ${task.revision} 轮】\n${request.instruction}\n$reviewContext" +
-                            "这是同一任务的后续工作，先核验已有产物再修改。真正受阻时用 report-assignment 记录原因与产物；偏好问题60秒未回复采用推荐项继续。",
+                    "[Independent Task ${task.id} · round ${task.revision}]\n${request.instruction}\n$reviewContext" +
+                            "This is follow-up work on the same Task; verify existing artifacts before modifying. When truly blocked, use report-assignment to record the reason and artifacts; if a preference question gets no reply within 60 seconds, continue with the recommended option.",
                     task.id, task.writePaths, task.sessionId, admitted
                 )
         }

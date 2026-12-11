@@ -12,10 +12,10 @@ fun planBlockedResult(now: Long, toolCallId: String, displayName: String, reason
         success = false,
         errorCode = "PLAN_BLOCKED",
         output = buildString {
-            append("⛔ 只读规划模式（PLAN）已拦截本次调用：").append(displayName).append('\n')
-            append("原因：").append(reason).append('\n')
-            append("本次调用未执行，也未进入审批队列。\n")
-            append("请不要重试同一调用，也不要声称该操作已完成：")
-            append("把该动作写进规划结论的待办中，由用户切换到 BUILD（构建）模式后再执行。")
+            append("⛔ Read-only planning mode (PLAN) blocked this call: ").append(displayName).append('\n')
+            append("Reason: ").append(reason).append('\n')
+            append("This call was not executed and was not queued for approval.\n")
+            append("Do not retry the same call, and do not claim the operation is done: ")
+            append("add this action to the to-dos in your plan conclusion, to be run after the user switches to BUILD mode.")
         },
     )

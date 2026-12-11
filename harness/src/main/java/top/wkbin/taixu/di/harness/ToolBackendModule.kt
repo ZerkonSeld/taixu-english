@@ -198,8 +198,8 @@ internal val toolBackendModule = module {
                 val bot = get<PersonaBotRepository>().getBotBySessionId(sessionId)
                 val groupId = get<BotGroupSessionRepository>().groupIdForSession(sessionId)
                 if (bot?.isMainBot == true && groupId != null) {
-                    "群聊主控不能用 ${rawToolName ?: "invoke_subagent"} 替代成员派单；" +
-                        "请使用 bot-management 的 assign-task，将任务分别派给不同群成员（同一轮可多次调用，wait=false）。"
+                    "The group chat lead must not use ${rawToolName ?: "invoke_subagent"} in place of dispatching to members; " +
+                        "use bot-management's assign-task to dispatch tasks to different group members separately (can be called multiple times in one round, wait=false)."
                 } else {
                     null
                 }

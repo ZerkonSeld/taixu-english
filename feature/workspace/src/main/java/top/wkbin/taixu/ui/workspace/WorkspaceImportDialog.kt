@@ -296,12 +296,12 @@ internal fun ImportProjectDialog(
                 )
                 val selectedDirectory = state.importDirectoryPath.trim()
                 val directoryOptions = if (commonDirectories.none { it.first == selectedDirectory } && selectedDirectory.isNotBlank()) {
-                    listOf(selectedDirectory to "当前自定义：$selectedDirectory") + commonDirectories
+                    listOf(selectedDirectory to "Current custom: $selectedDirectory") + commonDirectories
                 } else {
                     commonDirectories
                 }
                 RuntimeDropdownField(
-                    title = "常用目录",
+                    title = "Common directories",
                     items = directoryOptions.map { it.second },
                     selectedIndex = directoryOptions.indexOfFirst { it.first == selectedDirectory }.coerceAtLeast(0),
                     onSelectedIndexChange = { index ->

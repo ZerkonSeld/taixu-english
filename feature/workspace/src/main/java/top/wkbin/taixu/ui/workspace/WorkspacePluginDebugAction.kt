@@ -35,7 +35,7 @@ internal class WorkspacePluginDebugAction(
         checkAvailable = {
             val state = manager.localPluginImportState.value
             check(state !is LocalPluginImportState.Reading && state !is LocalPluginImportState.Importing &&
-                state !is LocalPluginImportState.PendingConfirmation) { "请先在插件中心完成或取消当前导入" }
+                state !is LocalPluginImportState.PendingConfirmation) { "Please finish or cancel the current import in the Plugin Center first" }
         },
         beginImport = { manager.startLocalPluginImport(Uri.fromFile(it), it.name, requireAvailable = true) },
     )
@@ -66,7 +66,7 @@ internal class WorkspacePluginDebugAction(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                error = failure.message ?: "插件打包失败"
+                error = failure.message ?: "Plugin packaging failed"
             } finally {
                 if (!handedOff) archive?.delete()
             }

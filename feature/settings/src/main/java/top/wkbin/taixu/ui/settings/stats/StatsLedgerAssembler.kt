@@ -132,7 +132,7 @@ internal fun assembleLedger(
             id = row.id,
             createdAt = row.createdAt,
             // 旁路问答（/btw）单独标注 kind，与普通轮次调用区分（DS Bot 用量页语义）。
-            label = modelLabelOf(row.modelId.orEmpty()) + (if (row.operationId == "btw") " · 旁路问答" else ""),
+            label = modelLabelOf(row.modelId.orEmpty()) + (if (row.operationId == "btw") " · Side Q&A" else ""),
             provider = providerLabelOf(row.provider.orEmpty(), row.modelId.orEmpty()),
             inputTokens = row.inputTokens,
             outputTokens = row.outputTokens,
@@ -158,7 +158,7 @@ internal fun assembleLedger(
                 .map { (id, rows) -> StatsLedgerScopeOption(id, modelLabelOf(id)) to rows.sumOf { it.calls } }
                 .sortedByDescending { it.second }.map { it.first },
             providers = baseDayRows.groupBy { it.provider }.entries
-                .map { (id, rows) -> StatsLedgerScopeOption(id, id.ifBlank { "内置" }) to rows.sumOf { it.calls } }
+                .map { (id, rows) -> StatsLedgerScopeOption(id, id.ifBlank { "Built-in" }) to rows.sumOf { it.calls } }
                 .sortedByDescending { it.second }.map { it.first },
             sessions = baseSessionRows.groupBy { it.sessionId }.entries
                 .map { (id, rows) -> StatsLedgerScopeOption(id, sessionLabelOf(id)) to rows.sumOf { it.calls } }

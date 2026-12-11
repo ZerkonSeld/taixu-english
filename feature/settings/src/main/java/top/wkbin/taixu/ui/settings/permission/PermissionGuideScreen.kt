@@ -87,7 +87,7 @@ fun PermissionGuideScreen(
     }
 
     RuntimeSettingsScaffold(
-        title = "后台保活与权限向导", onBack = onBack, modifier = modifier,
+        title = "Background Keep-Alive & Permission Guide", onBack = onBack, modifier = modifier,
     ) {
         // 1. 顶部当前品牌选择与提示卡片
         item {
@@ -106,7 +106,7 @@ fun PermissionGuideScreen(
                     ) {
                         Column {
                             Text(
-                                text = "当前适配厂商机型",
+                                text = "Current device brand",
                                 style = RuntimeTheme.typography.labelMedium,
                                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
                             )
@@ -117,7 +117,7 @@ fun PermissionGuideScreen(
                             )
                         }
                         RuntimeDropdownField(
-                            title = "切换品牌",
+                            title = "Switch brand",
                             items = OemBrand.entries.map { brand -> "${brand.label} (${brand.osName})" },
                             selectedIndex = OemBrand.entries.indexOf(selectedBrand),
                             onSelectedIndexChange = { index ->
@@ -127,7 +127,7 @@ fun PermissionGuideScreen(
                     }
 
                     Text(
-                        text = "国产定制系统后台清理机制较为激进，为了保证 PRoot 沙箱、后台编译任务与 Agent 长时间思考不被冻结杀掉，建议根据指引完成配置。",
+                        text = "Custom Android skins from Chinese vendors clean up background apps aggressively. To keep the PRoot Sandbox, background build tasks and long Agent thinking from being frozen or killed, complete the configuration following this guide.",
                         style = RuntimeTheme.typography.bodySmall,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                         lineHeight = 18.sp,
@@ -157,7 +157,7 @@ fun PermissionGuideScreen(
                         trailingIcon = if (hasRealStatus) ({
                             Box(Modifier.size(8.dp).clip(CircleShape)
                                 .background(if (isGranted) successStatusColor() else warningStatusColor())
-                                .semantics { contentDescription = if (isGranted) "权限已授权" else "权限未授权" })
+                                .semantics { contentDescription = if (isGranted) "Permission granted" else "Permission not granted" })
                         }) else null,
                     )
                 }
@@ -202,7 +202,7 @@ fun PermissionGuideScreen(
                                 shape = CircleShape,
                             ) {
                                 Text(
-                                    text = if (isGranted) "已放行 / 已就绪" else "待配置 / 未豁免",
+                                    text = if (isGranted) "Allowed / Ready" else "Needs setup / Not exempted",
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                     style = RuntimeTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                                     color = if (isGranted) semanticColors().onSuccessContainer else semanticColors().onWarningContainer,
@@ -226,7 +226,7 @@ fun PermissionGuideScreen(
                     ) {
                         RuntimeIcon(RuntimeIconName.OpenInNew, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("直达系统对应设置页")
+                        Text("Go to the system settings page")
                     }
 
                     val restrictedHint = if (selectedTopic == KeepaliveTopic.FLOATING_OVERLAY) {
@@ -237,7 +237,7 @@ fun PermissionGuideScreen(
                         RuntimeOutlinedButton(
                             onClick = { RestrictedSettingsHelper.openAppDetails(context) },
                             modifier = Modifier.fillMaxWidth(),
-                        ) { Text("打开应用信息 ⋮ 放行受限制的设置") }
+                        ) { Text("Open App info ⋮ Allow restricted settings") }
                     }
                 }
             }
@@ -246,7 +246,7 @@ fun PermissionGuideScreen(
         // 4. 分步指引卡片列表
         item {
             Text(
-                text = "配置步骤详解",
+                text = "Step-by-step configuration",
                 style = RuntimeTheme.typography.labelLarge,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 4.dp, top = 4.dp),
@@ -319,5 +319,5 @@ private fun launchSettingIntents(context: Context, brand: OemBrand, topic: Keepa
             // 继续尝试降级 intent
         }
     }
-    Toast.makeText(context, "无法直接跳转，请在系统设置的应用管理中手动配置", Toast.LENGTH_LONG).show()
+    Toast.makeText(context, "Cannot jump directly; please configure manually in the system Settings app management", Toast.LENGTH_LONG).show()
 }

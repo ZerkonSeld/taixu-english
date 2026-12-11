@@ -37,17 +37,17 @@ internal suspend fun paginateSubagentSummary(
 
     return buildString {
         append(subagentBatchHeader(outcomes))
-        append("（本批输出总量超出注入预算，超长子任务已截断；完整结果可用 read 工具按 offset/limit 分页读取）\n\n")
+        append("(Total output of this batch exceeded the injection budget; overly long subtasks were truncated. Full results can be read page by page with the read tool using offset/limit)\n\n")
         outcomes.forEachIndexed { index, outcome ->
             append(subagentOutcomeHeader(outcome, index, includeModelBadge = false))
-            append("- **子任务输出**：\n")
+            append("- **Subtask output**:\n")
             val spillPath = spilled[outcome.subSessionId]
             if (spillPath != null) {
                 append(outcome.summary.take(PER_TASK_INLINE_BUDGET))
-                append("\n\n…（截断，共 ${outcome.summary.length} 字符。完整结果：read 路径 `$spillPath`）\n\n")
+                append("\n\n… (truncated, ${outcome.summary.length} characters total. Full result: read path `$spillPath`)\n\n")
             } else {
                 append(outcome.summary.take(PER_TASK_INLINE_BUDGET).trim())
-                if (outcome.summary.length > PER_TASK_INLINE_BUDGET) append("\n\n…（截断；完整结果未能保存，请缩小任务范围或输出预算）")
+                if (outcome.summary.length > PER_TASK_INLINE_BUDGET) append("\n\n… (truncated; the full result could not be saved, please narrow the task scope or output budget)")
                 append("\n\n")
             }
         }

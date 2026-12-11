@@ -38,7 +38,7 @@ internal class WorkspaceRunViewModel(
         mutableState.update { it.copy(loaded = true, hasFile = entry != null, configs = emptyList()) }
         if (entry != null) {
             val inspection = workspace.inspectFile(project, WORKSPACE_RUN_FILE).value()
-            require(!inspection.binary && inspection.sizeBytes <= WORKSPACE_RUN_MAX_BYTES) { "运行配置必须是 64 KiB 以内的文本文件" }
+            require(!inspection.binary && inspection.sizeBytes <= WORKSPACE_RUN_MAX_BYTES) { "Run configuration must be a text file within 64 KiB" }
             val configs = parseWorkspaceRunConfigs(workspace.readFile(project, WORKSPACE_RUN_FILE).value())
             mutableState.update { it.copy(configs = configs) }
         }
@@ -86,7 +86,7 @@ internal class WorkspaceRunViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                mutableState.update { it.copy(error = failure.message ?: "运行操作失败") }
+                mutableState.update { it.copy(error = failure.message ?: "Run operation failed") }
             } finally {
                 mutableState.update { it.copy(busy = false) }
             }

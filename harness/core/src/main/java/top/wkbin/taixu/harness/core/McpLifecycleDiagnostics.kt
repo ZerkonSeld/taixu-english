@@ -34,53 +34,53 @@ object McpLifecycleDiagnostics {
     fun diagnoseError(rawError: String?): McpFailureDiagnosis {
         val text = rawError.orEmpty().lowercase()
         return when {
-            "退避中" in text || "cooldown" in text || "后自动重试" in text -> McpFailureDiagnosis(
+            "Backing off" in text || "cooldown" in text || " until automatic retry" in text -> McpFailureDiagnosis(
                 phase = McpLifecyclePhase.COOLDOWN_BACKOFF,
                 recoverable = true,
                 actionKind = "wait_mcp_cooldown",
-                guidance = "目标 MCP 服务正处于连续失败退避窗口；在冷却结束前切勿密集重试，先改用其他能力或稍后再试。",
+                guidance = "The target MCP service is in a consecutive-failure backoff window; do not retry intensively before the cooldown ends, use other capabilities first or try again later.",
             )
-            "oauth" in text || "401" in text || "403" in text || "unauthorized" in text || "未授权" in text || "授权" in text -> McpFailureDiagnosis(
+            "oauth" in text || "401" in text || "403" in text || "unauthorized" in text || "Not authorized" in text || "Authorize" in text -> McpFailureDiagnosis(
                 phase = McpLifecyclePhase.OAUTH_AUTHENTICATION,
                 recoverable = false,
                 actionKind = "mcp_reauth_required",
-                guidance = "MCP 服务鉴权未通过或令牌已过期；不要重复调用同一工具，请提示用户到「设置 → MCP」完成授权或检查请求头。",
+                guidance = "MCP service authentication failed or the token has expired; do not call the same Tool repeatedly, ask the user to complete authorization in \"Settings → MCP\" or check the request headers.",
             )
-            "未安装" in text || "install" in text || "probe" in text || "不存在" in text && "命令" in text -> McpFailureDiagnosis(
+            "Not installed" in text || "install" in text || "probe" in text || "Not found" in text && "Command" in text -> McpFailureDiagnosis(
                 phase = McpLifecyclePhase.INSTALL_PREFLIGHT,
                 recoverable = false,
                 actionKind = "mcp_install_missing",
-                guidance = "MCP 服务运行时包尚未就绪或已卸载；请改用内置工具或提示用户在 MCP 设置中安装该服务。",
+                guidance = "The MCP service runtime package is not ready yet or has been uninstalled; use built-in Tools instead or ask the user to install the service in MCP Settings.",
             )
-            "initialize" in text || "握手" in text || "protocol" in text || "json-rpc" in text -> McpFailureDiagnosis(
+            "initialize" in text || "Handshake" in text || "protocol" in text || "json-rpc" in text -> McpFailureDiagnosis(
                 phase = McpLifecyclePhase.INITIALIZE_HANDSHAKE,
                 recoverable = true,
                 actionKind = "mcp_handshake_failed",
-                guidance = "MCP 协议 initialize 握手失败；可能是服务端输出污染了 stdout 或版本不兼容，请检查服务配置或改用备选方案。",
+                guidance = "MCP protocol initialize handshake failed; the server may be polluting stdout or the version is incompatible, check the service configuration or use a fallback.",
             )
-            "工具发现超时" in text || "discover" in text || "tools/list" in text -> McpFailureDiagnosis(
+            "Tool discovery timed out" in text || "discover" in text || "tools/list" in text -> McpFailureDiagnosis(
                 phase = McpLifecyclePhase.TOOL_DISCOVERY,
                 recoverable = true,
                 actionKind = "mcp_discovery_timeout",
-                guidance = "MCP 工具发现阶段超时；沙箱或远端连接可能繁忙，建议稍后重试一次或降级使用现有内置能力。",
+                guidance = "MCP Tool discovery timed out; the Sandbox or remote connection may be busy, retry once later or fall back to existing built-in capabilities.",
             )
-            "配置" in text || "解密失败" in text || "url" in text && "非法" in text -> McpFailureDiagnosis(
+            "Config" in text || "Decryption failed" in text || "url" in text && "Invalid" in text -> McpFailureDiagnosis(
                 phase = McpLifecyclePhase.CONFIG_VALIDATION,
                 recoverable = false,
                 actionKind = "mcp_config_invalid",
-                guidance = "MCP 服务配置或凭据校验失败；无法通过重试恢复，请提示用户在设置中修正配置。",
+                guidance = "MCP service configuration or credential validation failed; retrying cannot recover it, ask the user to fix the configuration in Settings.",
             )
-            "eof" in text || "broken pipe" in text || "connection refused" in text || "进程已退出" in text || "启动失败" in text -> McpFailureDiagnosis(
+            "eof" in text || "broken pipe" in text || "connection refused" in text || "Process exited" in text || "Failed to start" in text -> McpFailureDiagnosis(
                 phase = McpLifecyclePhase.SPAWN_CONNECT,
                 recoverable = true,
                 actionKind = "mcp_spawn_connect_failed",
-                guidance = "MCP 服务连接或子进程启动中断；可核验执行环境状态后尝试重新调用一次，连续失败则放弃该服务。",
+                guidance = "MCP service connection or subprocess startup was interrupted; verify the execution environment and try calling once more, and give up on this service if it keeps failing.",
             )
             else -> McpFailureDiagnosis(
                 phase = McpLifecyclePhase.INVOCATION,
                 recoverable = true,
                 actionKind = "mcp_invocation_failed",
-                guidance = "MCP 工具调用在执行阶段失败；请核对 inspect 参数契约与错误信息，修正参数后再决定是否继续。",
+                guidance = "MCP Tool call failed during execution; check the inspect parameter contract and the error message, fix the parameters, then decide whether to continue.",
             )
         }
     }
@@ -91,8 +91,8 @@ object McpLifecycleDiagnostics {
     ): String? {
         if (degraded.isEmpty()) return null
         return buildString {
-            append("[MCP 降级状态报告：").append(healthyCount).append(" 个服务就绪，")
-            append(degraded.size).append(" 个服务异常]")
+            append("[MCP degraded status report: ").append(healthyCount).append(" services ready, ")
+            append(degraded.size).append(" services abnormal]")
             for (entry in degraded) {
                 append("\n- ").append(entry.serverId)
                 append(" (phase=").append(entry.diagnosis.phase.wireName)

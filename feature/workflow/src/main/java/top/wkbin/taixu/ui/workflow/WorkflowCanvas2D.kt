@@ -313,7 +313,7 @@ fun WorkflowCanvas2D(
         )
 
         Text(
-            text = "双指缩放 · 拖动画布 · 双击适配",
+            text = "Pinch to zoom · Drag canvas · Double-tap to fit",
             style = RuntimeTheme.typography.labelSmall,
             color = RuntimeTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = 10.dp),
@@ -526,7 +526,7 @@ private fun WorkflowNodeCard(
                             modifier = Modifier.weight(1f),
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 4.dp)) {
-                                Text("⚙ 调参", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.primary, maxLines = 1)
+                                Text("⚙ Tune", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.primary, maxLines = 1)
                             }
                         }
                         Surface(
@@ -536,7 +536,7 @@ private fun WorkflowNodeCard(
                             modifier = Modifier.weight(1f),
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 4.dp)) {
-                                Text("🔗 连线", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.primary, maxLines = 1)
+                                Text("🔗 Connect", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.primary, maxLines = 1)
                             }
                         }
                         Surface(
@@ -546,7 +546,7 @@ private fun WorkflowNodeCard(
                             modifier = Modifier.weight(1f),
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 4.dp)) {
-                                Text("🗑 删除", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.error, maxLines = 1)
+                                Text("🗑 Delete", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.error, maxLines = 1)
                             }
                         }
                     }
@@ -557,11 +557,11 @@ private fun WorkflowNodeCard(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         val previewText = when (node.type) {
-                            WorkflowNodeType.BASH_COMMAND -> ">_ ${node.config["command"]?.trim() ?: "待配置命令"}"
+                            WorkflowNodeType.BASH_COMMAND -> ">_ ${node.config["command"]?.trim() ?: "Command not configured"}"
                             WorkflowNodeType.CONDITION_BRANCH -> "🔀 ${node.config["expression"]?.trim() ?: "exitCode == 0"}"
-                            WorkflowNodeType.AGENT_INFERENCE -> "✨ ${node.config["prompt"]?.trim()?.take(20) ?: "AI 提示词"}"
+                            WorkflowNodeType.AGENT_INFERENCE -> "✨ ${node.config["prompt"]?.trim()?.take(20) ?: "AI prompt"}"
                             WorkflowNodeType.TAIXU_BUILD -> "📦 ${node.config["projectType"] ?: "android"} · ${node.config["task"] ?: "assemble"}"
-                            WorkflowNodeType.HUMAN_APPROVAL -> "🛡️ 需要人工确认"
+                            WorkflowNodeType.HUMAN_APPROVAL -> "🛡️ Manual confirmation required"
                             WorkflowNodeType.HOST_ACTION -> "📱 ${node.config["action"] ?: "status"}"
                             WorkflowNodeType.DELAY -> "⏱ ${node.config["seconds"] ?: "1"}s"
                             WorkflowNodeType.SET_VARIABLE -> "🔤 ${node.config["variables"]?.lineSequence()?.firstOrNull() ?: "KEY=value"}"
@@ -605,7 +605,7 @@ private fun ViewportControls(
             RuntimeIconButton(
                 onClick = onZoomOut,
                 modifier = Modifier.size(32.dp),
-                contentDescription = "缩小",
+                contentDescription = "Zoom out",
             ) {
                 Text("−", style = RuntimeTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
             }
@@ -619,14 +619,14 @@ private fun ViewportControls(
             RuntimeIconButton(
                 onClick = onFit,
                 modifier = Modifier.size(32.dp),
-                contentDescription = "适配视口",
+                contentDescription = "Fit viewport",
             ) {
-                Text("适配", style = RuntimeTheme.typography.labelSmall, fontWeight = FontWeight.Medium, color = RuntimeTheme.colorScheme.primary)
+                Text("Fit", style = RuntimeTheme.typography.labelSmall, fontWeight = FontWeight.Medium, color = RuntimeTheme.colorScheme.primary)
             }
             RuntimeIconButton(
                 onClick = onZoomIn,
                 modifier = Modifier.size(32.dp),
-                contentDescription = "放大",
+                contentDescription = "Zoom in",
             ) {
                 RuntimeIcon(RuntimeIconName.Plus, Modifier.size(15.dp))
             }

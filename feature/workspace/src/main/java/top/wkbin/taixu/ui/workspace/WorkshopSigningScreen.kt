@@ -184,13 +184,13 @@ private fun CreateKeystoreDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (!createError.isNullOrBlank()) {
-                    val displayReason = if (createError == "环境不完整" || createError?.contains("环境") == true) {
-                        "环境不完整"
+                    val displayReason = if (createError == "Environment incomplete" || createError?.contains("Environment") == true) {
+                        "Environment incomplete"
                     } else {
-                        createError?.replace(Regex("^(生成|创建)签名失败[：:]?\\s*"), "") ?: ""
+                        createError?.replace(Regex("^Failed to (generate|create) keystore[：:]?\\s*"), "") ?: ""
                     }
                     Text(
-                        text = "创建签名失败：$displayReason",
+                        text = "Failed to create keystore: $displayReason",
                         style = RuntimeTheme.typography.bodySmall,
                         color = RuntimeTheme.colorScheme.error,
                     )
@@ -335,7 +335,7 @@ private fun ImportKeystoreDialog(
                 Text(stringResource(R.string.workshop_signing_import))
                 if (!importError.isNullOrBlank()) {
                     Text(
-                        text = "（导入失败：$importError）",
+                        text = " (import failed: $importError)",
                         style = RuntimeTheme.typography.titleSmall,
                         color = RuntimeTheme.colorScheme.error,
                         maxLines = 1,
@@ -413,7 +413,7 @@ private fun SigningField(
     RuntimeFilledTextField(
         value = value,
         onValueChange = onValueChange,
-        labelText = if (optional) "$label（可选）" else label,
+        labelText = if (optional) "$label (optional)" else label,
         singleLine = true,
         isError = isError,
         supportingText = supportingText?.let { hint -> { Text(hint) } },

@@ -40,32 +40,32 @@ class McpWorkspaceRecommender() {
         if (entries.any { it.isDirectory && it.name == ".git" }) {
             recommendations += Recommendation(
                 presetId = "mcp_git",
-                presetName = "Git 仓库协同中心",
-                reason = "检测到 Git 仓库（.git），启用后 Agent 可直接分析提交历史、分支与 Diff",
+                presetName = "Git repository collaboration hub",
+                reason = "Git repository (.git) detected; when enabled, the Agent can analyze commit history, branches and diffs directly",
             )
         }
         if (entries.any { it.isFile && it.extension.lowercase() in SQLITE_EXTENSIONS }) {
             recommendations += Recommendation(
                 presetId = "mcp_sqlite",
-                presetName = "SQLite 数据库探索器",
-                reason = "检测到 SQLite 数据库文件，启用后 Agent 可直接查询与分析数据",
+                presetName = "SQLite database explorer",
+                reason = "SQLite database file detected; when enabled, the Agent can query and analyze the data directly",
             )
         }
         if (entries.any { it.isFile && it.extension.lowercase() == "apk" }) {
             recommendations += Recommendation(
                 presetId = "mcp_apktool",
-                presetName = "Android 逆向与 APK 审计",
-                reason = "检测到 APK 文件，启用后 Agent 可反编译、分析清单权限与 Smali 代码",
+                presetName = "Android reverse engineering & APK audit",
+                reason = "APK file detected; when enabled, the Agent can decompile it and analyze manifest permissions and Smali code",
             )
         }
         val codeFileCount = entries.count { it.isFile && it.extension.lowercase() in CODE_EXTENSIONS }
         if (codeFileCount >= CODE_FILE_THRESHOLD) {
             recommendations += Recommendation(
                 presetId = "mcp_codegraph",
-                presetName = "CodeGraph 代码知识图谱",
-                reason = "检测到 $codeFileCount 个代码文件。该能力来自上游 npm 包、不再内置，" +
-                    "需先在「设置 → 工具中心 → MCP 能力仓库」安装组件，装好后可建立符号索引，" +
-                    "减少代码探索的调用轮次",
+                presetName = "CodeGraph Code Knowledge Graph",
+                reason = "$codeFileCount code files detected. This capability comes from an upstream npm package and is no longer built in; " +
+                    "install the component in \"Settings → Tool Center → MCP Capability Repository\" first; once installed it can build a symbol index " +
+                    "to reduce the number of calls needed to explore code",
                 needsInstall = true,
             )
         }

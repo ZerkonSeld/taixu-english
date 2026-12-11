@@ -73,7 +73,7 @@ class BotInboxProjection(
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (failure: Throwable) {
-        logger.w("[BotInboxProjection] $action 失败: ${failure.message}", failure)
+        logger.w("[BotInboxProjection] $action failed: ${failure.message}", failure)
         null
     }
 }

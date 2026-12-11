@@ -40,51 +40,51 @@ internal class VirtualScreenHostActions(
 ) {
     suspend fun execute(action: String, args: JsonObject): Pair<Boolean, String> = when (action) {
         "virtual_screen_ensure" -> {
-            val coordinator = coordinator ?: return false to "未初始化虚拟屏协调器"
+            val coordinator = coordinator ?: return false to "Virtual screen coordinator not initialized"
             val session = optionalSession(args)
             val displayId = coordinator.ensureVirtualDisplay(session)
             if (displayId == null) {
                 false to coordinator.creationFailure(session)
             } else {
-                coordinator.reveal(session, "等待打开应用")
-                true to "虚拟屏已就绪：session=$session displayId=$displayId。" +
-                    "已打开聊天「分身」页；刚建好的屏上没有应用时画面可能是黑的。" +
-                    "用 virtual_screen_launch 打开应用后才会有画面。" +
-                    "多步操作交给 virtual_screen_task；只有要亲自看画面时才截图。" +
-                    "点击坐标是 0–1000 相对位置，打字用 virtual_screen_input_text"
+                coordinator.reveal(session, "Waiting to open app")
+                true to "Virtual screen ready: session=$session displayId=$displayId." +
+                    "The chat \"Clone\" page is open; a newly created screen may be black if no app is on it." +
+                    "The screen will show content after you open an app with virtual_screen_launch." +
+                    "Hand multi-step operations to virtual_screen_task; take screenshots only when you need to see the screen yourself." +
+                    "Tap coordinates are 0–1000 relative positions; type with virtual_screen_input_text"
             }
         }
         "virtual_screen_launch" -> {
-            val coordinator = coordinator ?: return false to "未初始化虚拟屏协调器"
+            val coordinator = coordinator ?: return false to "Virtual screen coordinator not initialized"
             val session = optionalSession(args)
             val packageName = requireHostIdentifier(args, "package", packageNamePattern)
-            if (!canInject()) return false to "操作已中止：虚拟屏任务暂停或已被人工介入"
+            if (!canInject()) return false to "Operation aborted: the virtual screen task was paused or manually taken over"
             if (coordinator.getDisplayId(session) == null &&
                 coordinator.ensureVirtualDisplay(session) == null
             ) {
                 return false to coordinator.creationFailure(session)
             }
-            if (!canInject()) return false to "应用启动已中止：任务暂停或已被人工介入"
+            if (!canInject()) return false to "App launch aborted: the task was paused or manually taken over"
             val res = coordinator.launchApp(session, packageName)
             if (res) {
-                coordinator.reveal(session, "启动 $packageName")
-                true to "已在虚拟屏启动应用：$packageName（session=$session " +
-                    "displayId=${coordinator.getDisplayId(session)}）。" +
-                    "请在聊天「分身」页查看画面；步骤进度在系统通知里。"
+                coordinator.reveal(session, "Launch $packageName")
+                true to "App launched on virtual screen: $packageName (session=$session " +
+                    "displayId=${coordinator.getDisplayId(session)})." +
+                    "View the screen on the chat \"Clone\" page; step progress is shown in the system notification."
             } else {
-                coordinator.reveal(session, "启动失败 $packageName")
-                false to "虚拟屏启动应用失败：$packageName（检查包名是否为已安装应用）"
+                coordinator.reveal(session, "Launch failed $packageName")
+                false to "Virtual screen failed to launch app: $packageName (check that the package name is an installed app)"
             }
         }
         "virtual_screen_screenshot" -> {
-            val coordinator = coordinator ?: return false to "未初始化虚拟屏协调器"
+            val coordinator = coordinator ?: return false to "Virtual screen coordinator not initialized"
             val session = optionalSession(args)
             if (coordinator.getDisplayId(session) == null) {
-                return false to "虚拟屏未创建（session=$session）：先调用 virtual_screen_ensure"
+                return false to "Virtual screen not created (session=$session): call virtual_screen_ensure first"
             }
-            val hiddenShot = coordinator.reveal(session, "正在截图")
+            val hiddenShot = coordinator.reveal(session, "Taking screenshot")
             val shot = coordinator.requestScreenshot(session)
-                ?: return false to "虚拟屏截图失败（session=$session）：screencap/Binder 通道均不可用，详见 runtime.log 的 [Shower] 日志"
+                ?: return false to "Virtual screen screenshot failed (session=$session): both screencap/Binder channels unavailable; see the [Shower] logs in runtime.log"
             val (width, height) = imageDimensions(shot)
             val mime = imageMimeType(shot)
             val dataUrl = "data:$mime;base64," + Base64.getEncoder().encodeToString(shot)
@@ -98,21 +98,21 @@ internal class VirtualScreenHostActions(
                 }.getOrNull()
             }
             true to buildString {
-                append("虚拟屏截图已随本条结果附上")
-                if (width > 0 && height > 0) append("，物理分辨率 ${width}×${height}")
-                append("，${shot.size} 字节（$mime）。")
-                append("点击、双击、长按、滑动用 0–1000 相对坐标，左上角是 0,0，不要用像素，也不要按截图缩放换算。")
-                append("输入文字用 virtual_screen_input_text。paste_text 和 screen_input_text 打到主屏焦点，会把虚拟屏里的应用切走。")
-                if (saved != null) append(" 文件副本：$saved。")
+                append("Virtual screen screenshot attached to this result")
+                if (width > 0 && height > 0) append(", physical resolution ${width}×${height}")
+                append(", ${shot.size} bytes ($mime).")
+                append("Use 0–1000 relative coordinates for tap, double-tap, long-press and swipe; the top-left is 0,0. Do not use pixels, and do not rescale based on the screenshot.")
+                append("Use virtual_screen_input_text to type text. paste_text and screen_input_text type into the main screen focus and will switch the app away from the virtual screen.")
+                if (saved != null) append(" File copy: $saved.")
                 hiddenShot?.let { append(' ').append(it) }
             }
         }
         "virtual_screen_input_text", "virtual_screen_set_text" -> {
-            val toolkit = toolkit ?: return false to "未初始化虚拟屏工具"
-            val coordinator = coordinator ?: return false to "未初始化虚拟屏协调器"
+            val toolkit = toolkit ?: return false to "Virtual screen Tool not initialized"
+            val coordinator = coordinator ?: return false to "Virtual screen coordinator not initialized"
             val session = optionalSession(args)
             if (coordinator.getDisplayId(session) == null) {
-                return false to "虚拟屏未创建（session=$session）：先调用 virtual_screen_ensure"
+                return false to "Virtual screen not created (session=$session): call virtual_screen_ensure first"
             }
             val text = requireString(args, "text")
             val result = if (action == "virtual_screen_set_text") toolkit.setText(session, text, canInject)
@@ -121,27 +121,27 @@ internal class VirtualScreenHostActions(
             result.success to if (hiddenStep == null) result.message else "${result.message} $hiddenStep"
         }
         "virtual_screen_type_secret" -> {
-            val toolkit = toolkit ?: return false to "未初始化虚拟屏工具"
-            val coordinator = coordinator ?: return false to "未初始化虚拟屏协调器"
+            val toolkit = toolkit ?: return false to "Virtual screen Tool not initialized"
+            val coordinator = coordinator ?: return false to "Virtual screen coordinator not initialized"
             val session = optionalSession(args)
             if (coordinator.getDisplayId(session) == null) {
-                return false to "虚拟屏未创建（session=$session）：先调用 virtual_screen_ensure"
+                return false to "Virtual screen not created (session=$session): call virtual_screen_ensure first"
             }
             val secretId = requireString(args, "secret_id").trim()
             val secret = services?.secretVault?.resolveSecret(secretId)
-                ?: return false to "未找到凭据 ID「$secretId」，请先在设置 → 手机操作模型 → 零明文凭据保险箱添加"
+                ?: return false to "Credential ID \"$secretId\" not found; add it first in Settings → Phone operation model → Zero-plaintext credential vault"
             val result = toolkit.typeSecret(session, secret, canInject)
-            val hiddenStep = coordinator.reveal(session, "填入凭据 $secretId")
+            val hiddenStep = coordinator.reveal(session, "Fill in credential $secretId")
             result.success to if (hiddenStep == null) "${result.message} (id=$secretId)" else "${result.message} (id=$secretId) $hiddenStep"
         }
         "virtual_screen_observe" -> {
-            val coordinator = coordinator ?: return false to "未初始化虚拟屏协调器"
+            val coordinator = coordinator ?: return false to "Virtual screen coordinator not initialized"
             val session = optionalSession(args)
             if (coordinator.getDisplayId(session) == null) {
-                return false to "虚拟屏未创建（session=$session）：先调用 virtual_screen_ensure"
+                return false to "Virtual screen not created (session=$session): call virtual_screen_ensure first"
             }
             val obs = coordinator.observeDisplayTree(session, onlyInteractive = true)
-                ?: return false to "未能读取虚拟屏无障碍节点树（可能尚未启用无障碍服务或当前为纯自绘画面），请回退使用 virtual_screen_screenshot"
+                ?: return false to "Could not read the virtual screen accessibility node tree (the Accessibility service may not be enabled yet, or the screen is custom-drawn); fall back to virtual_screen_screenshot"
             val size = coordinator.getVideoSize(session) ?: (1080 to 2400)
             true to top.wkbin.taixu.runtime.gui.AccessibilityNodeTreeReader.formatIndexedForPhoneAgent(obs, size.first, size.second, maxNodes = 80)
         }
@@ -152,8 +152,8 @@ internal class VirtualScreenHostActions(
         "virtual_screen_scroll",
         "virtual_screen_key",
         -> {
-            val toolkit = toolkit ?: return false to "未初始化虚拟屏工具"
-            val coordinator = coordinator ?: return false to "未初始化虚拟屏协调器"
+            val toolkit = toolkit ?: return false to "Virtual screen Tool not initialized"
+            val coordinator = coordinator ?: return false to "Virtual screen coordinator not initialized"
             val session = optionalSession(args)
             val primitive = when (action) {
                 "virtual_screen_click" -> {
@@ -194,14 +194,14 @@ internal class VirtualScreenHostActions(
                         "down" -> ScrollDirection.DOWN
                         "left" -> ScrollDirection.LEFT
                         "right" -> ScrollDirection.RIGHT
-                        else -> return false to "screen_scroll 需要 direction: up/down/left/right"
+                        else -> return false to "screen_scroll requires direction: up/down/left/right"
                     },
                     distanceRatio = args["distance_ratio"]?.jsonPrimitive?.doubleOrNull?.toFloat() ?: 0.45f,
                     durationMs = optionalLong(args, "duration_ms", 350L, 50L, 5_000L),
                 )
                 else -> {
                     val key = GuiKey.parse(requireString(args, "key"))
-                        ?: return false to "未知按键：支持 back/home/recents/enter/delete/paste/power"
+                        ?: return false to "Unknown key: supported are back/home/recents/enter/delete/paste/power"
                     GuiPrimitive.Key(key)
                 }
             }
@@ -210,14 +210,14 @@ internal class VirtualScreenHostActions(
             result.success to if (hiddenStep == null) result.message else "${result.message} $hiddenStep"
         }
         "virtual_screen_close" -> {
-            val coordinator = coordinator ?: return false to "未初始化虚拟屏协调器"
+            val coordinator = coordinator ?: return false to "Virtual screen coordinator not initialized"
             val session = optionalSession(args)
             coordinator.closeSession(session)
             TwinPhonePresence.unpinMini()
-            true to "已关闭虚拟屏会话：$session"
+            true to "Closed virtual screen Session: $session"
         }
         "virtual_screen_show" -> {
-            val coordinator = coordinator ?: return false to "未初始化虚拟屏协调器"
+            val coordinator = coordinator ?: return false to "Virtual screen coordinator not initialized"
             val session = optionalSession(args)
             if (coordinator.getDisplayId(session) == null &&
                 coordinator.ensureVirtualDisplay(session) == null
@@ -225,14 +225,14 @@ internal class VirtualScreenHostActions(
                 return false to coordinator.creationFailure(session)
             }
             coordinator.showOverlay(session)
-            coordinator.reveal(session, "正在显示画面")
-            true to "已打开聊天「分身」页（session=$session）：画面在 Tab 内，进度走系统通知；用户可触摸干预。"
+            coordinator.reveal(session, "Showing screen")
+            true to "Opened the chat \"Clone\" page (session=$session): the screen is in the Tab, progress goes through system notifications; the user can intervene by touch."
         }
         "virtual_screen_task" -> {
-            val client = providerClient ?: return false to "手机操作模型还没接上。"
-            val prefs = preferences ?: return false to "手机操作模型还没接上。"
-            val coordinator = coordinator ?: return false to "未初始化虚拟屏协调器"
-            val toolkit = toolkit ?: return false to "未初始化虚拟屏工具"
+            val client = providerClient ?: return false to "The phone operation model isn't connected yet."
+            val prefs = preferences ?: return false to "The phone operation model isn't connected yet."
+            val coordinator = coordinator ?: return false to "Virtual screen coordinator not initialized"
+            val toolkit = toolkit ?: return false to "Virtual screen Tool not initialized"
             // 任务强制走 default：预览 Surface 只挂这一路，避免多 session 建第二块 VD 抢黑。
             val session = VirtualDisplayCoordinator.DEFAULT_SESSION_ID
             val goal = requireString(args, "goal")
@@ -245,38 +245,38 @@ internal class VirtualScreenHostActions(
             // 入口处先请求打开分身，避免 ensure/launch 期间 UI 还停在聊天页。
             TwinPhonePresence.requestOpen()
             coordinator.setPhoneTaskTitle(goal.take(40))
-            coordinator.publishPhoneTaskProgress((ack.ifBlank { "准备执行" }).take(40), stepIndex = 0)
+            coordinator.publishPhoneTaskProgress((ack.ifBlank { "Preparing to run" }).take(40), stepIndex = 0)
             val result = PhoneAgentPilot(client, prefs, coordinator, toolkit, services, fallbackMainModel, phoneSkillCoordinator)
                 .run(session, goal, packageName, maxSteps, workflowName, allow)
             // 失败时先回失败原因，避免导出里只剩「对用户说」像成功。
             when {
                 ack.isBlank() -> result
-                result.first -> true to "对用户说：$ack\n${result.second}"
-                else -> false to "${result.second}\n（已告知用户：$ack）"
+                result.first -> true to "Tell the user: $ack\n${result.second}"
+                else -> false to "${result.second}\n(User informed: $ack)"
             }
         }
         "virtual_screen_back" -> {
-            val coordinator = coordinator ?: return false to "未初始化虚拟屏协调器"
+            val coordinator = coordinator ?: return false to "Virtual screen coordinator not initialized"
             val session = optionalSession(args)
             if (coordinator.getDisplayId(session) == null) {
-                return false to "虚拟屏未创建（session=$session）：先调用 virtual_screen_ensure"
+                return false to "Virtual screen not created (session=$session): call virtual_screen_ensure first"
             }
             TwinPhonePresence.pinMini()
             val ok = coordinator.injectKey(session, android.view.KeyEvent.KEYCODE_BACK)
-            ok to if (ok) "已向虚拟屏注入返回键" else "注入返回键失败"
+            ok to if (ok) "Back key injected into virtual screen" else "Failed to inject back key"
         }
         "virtual_screen_wait" -> {
             val millis = optionalLong(args, "duration_ms", 1000L, 0L, 600_000L)
             delay(millis)
-            true to "已等待 ${millis}ms"
+            true to "Waited ${millis}ms"
         }
         "virtual_screen_hide" -> {
-            val coordinator = coordinator ?: return false to "未初始化虚拟屏协调器"
+            val coordinator = coordinator ?: return false to "Virtual screen coordinator not initialized"
             coordinator.hideOverlay()
             TwinPhonePresence.unpinMini()
-            true to "已收起分身任务通知条（虚拟屏会话与分身 Tab 不受影响，仍可继续操作）"
+            true to "Clone Task notification collapsed (the virtual screen Session and Clone Tab are unaffected and can still be operated)"
         }
-        else -> error("virtual_screen action 未登记：$action")
+        else -> error("virtual_screen action not registered: $action")
     }
 
     /**
@@ -284,13 +284,13 @@ internal class VirtualScreenHostActions(
      * 尺寸未知时返回 null，避免把相对坐标当成物理像素打偏。
      */
     private fun relativePoint(session: String, x: Int, y: Int): Pair<Int, Int>? {
-        require(x in 0..1000 && y in 0..1000) { "虚拟屏坐标必须在 0–1000" }
+        require(x in 0..1000 && y in 0..1000) { "Virtual screen coordinates must be within 0–1000" }
         val size = coordinator?.getVideoSize(session) ?: return null
         return phoneAgentPoint(x, size.first) to phoneAgentPoint(y, size.second)
     }
 
     private fun relativePointUnavailable(session: String): String =
-        "虚拟屏尺寸未知（session=$session），无法把 0–1000 坐标换算成像素。先 virtual_screen_ensure，等画面出现后再操作。"
+        "Virtual screen size unknown (session=$session), cannot convert 0–1000 coordinates to pixels. Run virtual_screen_ensure first and operate after the screen appears."
 
         private fun parseTaskAllow(raw: kotlinx.serialization.json.JsonElement?): Set<String> {
         val allowed = setOf("send", "delete")

@@ -21,16 +21,16 @@ data class ToolRecoveryNotice(val code: String, val output: String) {
         fun unknown(userStopped: Boolean = false) = ToolRecoveryNotice(
             OUTCOME_UNKNOWN,
             "[$OUTCOME_UNKNOWN] " +
-                (if (userStopped) "用户停止了本次执行。" else "本次执行中断，工具结果未完整落盘。") +
-                "工具执行结果未知，可能已产生全部或部分副作用；这不代表执行失败或尚未执行。" +
-                "该工具不可自动重放，未再次执行。请先通过只读查询核验文件、进程或外部系统的实际状态；" +
-                "无法核验时先向用户说明不确定性并取得确认，禁止直接重新发起有副作用的操作。",
+                (if (userStopped) "The user stopped this run." else "This run was interrupted; Tool results were not fully persisted.") +
+                "The Tool's result is unknown and it may have produced all or some side effects; this does not mean it failed or did not run." +
+                "This Tool cannot be replayed automatically and was not run again. First verify the actual state of files, processes or external systems with read-only queries; " +
+                "if it cannot be verified, explain the uncertainty to the user and get confirmation first; never directly re-run operations with side effects.",
         )
 
         fun cancelled(userStopped: Boolean = true) = ToolRecoveryNotice(
             INTERRUPTED,
-            "[$INTERRUPTED] " + (if (userStopped) "用户停止了本次执行。" else "本次执行中断。") +
-                "只读工具被中断，未自动重放。",
+            "[$INTERRUPTED] " + (if (userStopped) "The user stopped this run." else "This run was interrupted.") +
+                "Read-only Tool was interrupted and not replayed automatically.",
         )
     }
 }

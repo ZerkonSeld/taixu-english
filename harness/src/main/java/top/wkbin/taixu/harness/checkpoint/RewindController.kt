@@ -94,15 +94,15 @@ class RewindController(
             forkedSessionId = conversationRewinder?.rewindConversation(plan.sessionId, plan.turn)
             if (forkedSessionId == null) {
                 partial = true
-                note = "对话尚未在目标轮派生新会话（未配置对话 fork 处理器或该轮无锚点）；代码恢复已完成。"
+                note = "The conversation has not forked a new Session at the target turn (no conversation fork handler configured or no anchor for that turn); code restore is complete."
             }
         }
         if (conflicts.isNotEmpty()) {
             note = (note?.let { "$it\n" } ?: "") +
-                "以下文件在会话外被修改过，已跳过恢复以免覆盖外部改动（如需回滚请先自行备份）：${conflicts.joinToString("；")}"
+                "The following files were modified outside the Session and were skipped to avoid overwriting external changes (back them up yourself first if you need to roll back): ${conflicts.joinToString("; ")}"
         }
         if (problems.isNotEmpty()) {
-            note = (note?.let { "$it\n" } ?: "") + "以下文件恢复失败：${problems.joinToString("；")}"
+            note = (note?.let { "$it\n" } ?: "") + "The following files failed to restore: ${problems.joinToString("; ")}"
         }
         return RewindResult(
             filesRestored = restored,
@@ -161,8 +161,8 @@ class RewindController(
             }
         }
         val note = listOfNotNull(
-            conflicts.takeIf { it.isNotEmpty() }?.let { "以下文件在 rewind 后又被改动，已跳过撤销：${it.joinToString("；")}" },
-            problems.takeIf { it.isNotEmpty() }?.let { "以下文件撤销失败：${it.joinToString("；")}" },
+            conflicts.takeIf { it.isNotEmpty() }?.let { "The following files were changed again after rewind; undo skipped: ${it.joinToString("; ")}" },
+            problems.takeIf { it.isNotEmpty() }?.let { "The following files failed to undo: ${it.joinToString("; ")}" },
         ).joinToString("\n").ifEmpty { null }
         return RewindResult(
             filesRestored = restored,

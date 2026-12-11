@@ -15,17 +15,17 @@ internal object MemoryFileAccess {
         val normalized = path.replace('\\', '/').trim()
         val parts = normalized.split('/')
         require(normalized.isNotBlank() && !normalized.startsWith('/') && ':' !in normalized && '\u0000' !in normalized &&
-            parts.none { it.isEmpty() || it == "." || it == ".." || it.equals(".git", true) }) { "非法记忆路径: $path" }
+            parts.none { it.isEmpty() || it == "." || it == ".." || it.equals(".git", true) }) { "Invalid memory path: $path" }
         var current = root
-        parts.forEach { part -> current = File(current, part); require(!Files.isSymbolicLink(current.toPath())) { "记忆路径不能经过符号链接" } }
-        require(current.canonicalFile.toPath().startsWith(root.canonicalFile.toPath())) { "记忆路径越界: $path" }
+        parts.forEach { part -> current = File(current, part); require(!Files.isSymbolicLink(current.toPath())) { "Memory path cannot pass through a symbolic link" } }
+        require(current.canonicalFile.toPath().startsWith(root.canonicalFile.toPath())) { "Memory path out of bounds: $path" }
         return current
     }
 
     fun read(root: File, path: String): BotMemoryDocument {
         val file = resolve(root, path)
-        require(file.extension.equals("md", true)) { "记忆编辑仅支持 Markdown" }
-        require(!file.exists() || file.isFile) { "记忆路径不是文件" }
+        require(file.extension.equals("md", true)) { "Memory editing only supports Markdown" }
+        require(!file.exists() || file.isFile) { "Memory path is not a file" }
         val bytes = if (file.exists()) bytes(file) else byteArrayOf()
         val decoder = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
         val content = decoder.decode(ByteBuffer.wrap(bytes)).toString()
@@ -34,14 +34,14 @@ internal object MemoryFileAccess {
     }
 
     fun bytes(file: File): ByteArray {
-        require(file.length() <= MAX_BYTES) { "单个记忆文件不能超过 1 MiB，未截断或覆盖原文" }
+        require(file.length() <= MAX_BYTES) { "A single memory file cannot exceed 1 MiB; original not truncated or overwritten" }
         return file.inputStream().use { input ->
             val output = java.io.ByteArrayOutputStream()
             val buffer = ByteArray(8192)
             while (true) {
                 val count = input.read(buffer)
                 if (count < 0) break
-                require(output.size() + count <= MAX_BYTES) { "单个记忆文件不能超过 1 MiB" }
+                require(output.size() + count <= MAX_BYTES) { "A single memory file cannot exceed 1 MiB" }
                 output.write(buffer, 0, count)
             }
             output.toByteArray()
@@ -49,8 +49,8 @@ internal object MemoryFileAccess {
     }
 
     fun write(file: File, bytes: ByteArray) {
-        require(bytes.size <= MAX_BYTES) { "单个记忆文件不能超过 1 MiB" }
-        check(file.parentFile?.let { it.isDirectory || it.mkdirs() } == true) { "无法创建记忆目录" }
+        require(bytes.size <= MAX_BYTES) { "A single memory file cannot exceed 1 MiB" }
+        check(file.parentFile?.let { it.isDirectory || it.mkdirs() } == true) { "Unable to create memory directory" }
         val temporary = File.createTempFile(".memory-", ".tmp", file.parentFile)
         try {
             temporary.writeBytes(bytes)

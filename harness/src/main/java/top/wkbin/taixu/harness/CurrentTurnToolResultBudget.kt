@@ -45,7 +45,7 @@ internal object CurrentTurnToolResultBudget {
             if (result.id in protected) continue
             val (name, args) = toolCallDetails[result.toolCallId] ?: (null to null)
             val compacted = ContextWindowPolicy.compactActiveToolOutput(name, args, result.output, result.success) +
-                "\n[本轮较早的工具输出已压缩到上下文预算内；全文在会话记录中，需要细节时调用 history_read(message_id=\"${result.id}\") 回读]"
+                "\n[Earlier tool output from this turn was compacted to fit the context budget; full text is in the session record. Call history_read(message_id=\"${result.id}\") to read it back when details are needed]"
             if (compacted.length >= result.output.length) continue
             val saved = ContextWindowPolicy.estimateTokens(result.output) -
                 ContextWindowPolicy.estimateTokens(compacted)

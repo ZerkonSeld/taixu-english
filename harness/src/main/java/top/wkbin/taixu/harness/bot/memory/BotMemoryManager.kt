@@ -37,24 +37,24 @@ class BotMemoryManager(
     }
 
     fun memoryDir(botId: String): File {
-        require(botId.matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,127}"))) { "非法 Bot ID" }
+        require(botId.matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,127}"))) { "Invalid Bot ID" }
         val bots = File(pathManager.baseDir, "bots")
         val bot = File(bots, botId)
         val memory = File(bot, "memory")
-        require(listOf(bots, bot, memory).none { Files.isSymbolicLink(it.toPath()) }) { "Bot 记忆根目录不能是符号链接" }
+        require(listOf(bots, bot, memory).none { Files.isSymbolicLink(it.toPath()) }) { "Bot memory root directory cannot be a symbolic link" }
         return memory
     }
 
     suspend fun initRepo(botId: String, botName: String) = withMemory(botId) {
         val dir = memoryDir(botId)
-        if (!dir.exists() && !dir.mkdirs()) throw IOException("无法创建 Bot 记忆目录: $dir")
+        if (!dir.exists() && !dir.mkdirs()) throw IOException("Unable to create Bot memory directory: $dir")
         cleanStaleLock(dir)
         val alreadyInitialized = RepositoryCacheAccess.hasRepository(dir)
         Git.init().setDirectory(dir).call().use { git ->
             configureIdentity(git, botName, botId)
             if (!alreadyInitialized || !hasCommits(git.repository)) {
                 writeSeedFiles(dir)
-                commitAll(git, botName, "chore: 初始化 Bot 记忆库")
+                commitAll(git, botName, "chore: initialize Bot memory repository")
             }
         }
     }
@@ -62,9 +62,9 @@ class BotMemoryManager(
     suspend fun appendDialogueNote(botId: String, note: String, author: String, stamp: String) = withMemory(botId) {
         ScopedBotMemoryCoordinator.rejectLikelySecrets(note)
         val existing = MemoryFileAccess.read(memoryDir(botId), DIALOGUE_NOTES).content
-        val prefix = existing.ifEmpty { "# 历史工作备忘笔记\n" }
+        val prefix = existing.ifEmpty { "# Past Work Notes\n" }
         val content = prefix + (if (prefix.endsWith('\n')) "" else "\n") + "- $note [by: $author; added: $stamp]\n"
-        writeLocked(botId, DIALOGUE_NOTES, content, "note: 来自 $author 的交接备注", null)
+        writeLocked(botId, DIALOGUE_NOTES, content, "note: handoff note from $author", null)
     }
 
     suspend fun writeMemory(
@@ -79,11 +79,11 @@ class BotMemoryManager(
         expectedRevision: String?): MemoryCommit? {
         val dir = memoryDir(botId)
         val target = resolveSafe(dir, relativePath)
-        require(target.extension.lowercase() == "md") { "记忆文件仅允许 Markdown: $relativePath" }
+        require(target.extension.lowercase() == "md") { "Memory files must be Markdown only: $relativePath" }
         if (expectedRevision != null) require(MemoryFileAccess.read(dir, relativePath).revision == expectedRevision) {
-            "记忆已被其他执行修改；草稿已保留，请重新载入后合并，未覆盖当前内容"
+            "Memory was modified by another execution; draft kept. Reload and merge; current content was not overwritten"
         }
-        require(content.toByteArray(Charsets.UTF_8).size <= MAX_MEMORY_BYTES) { "单个记忆文件不能超过 1 MiB" }
+        require(content.toByteArray(Charsets.UTF_8).size <= MAX_MEMORY_BYTES) { "A single memory file cannot exceed 1 MiB" }
         ensureRepo(dir, botId)
         MemoryFileAccess.write(target, content.toByteArray(Charsets.UTF_8))
         cleanStaleLock(dir)
@@ -126,9 +126,9 @@ class BotMemoryManager(
         val dir = memoryDir(botId)
         if (!dir.isDirectory) return@withMemory ""
         buildString {
-            appendFileSection("【Bot 核心人格与设定】", File(dir, PERSONA), 1_600)
-            appendFileSection("【用户长效偏好记忆】", File(dir, PREFERENCES), 1_200)
-            appendFileSection("【历史工作备忘笔记】", File(dir, DIALOGUE_NOTES), 1_200)
+            appendFileSection("[Bot Core Persona & Settings]", File(dir, PERSONA), 1_600)
+            appendFileSection("[Long-term User Preference Memory]", File(dir, PREFERENCES), 1_200)
+            appendFileSection("[Past Work Notes]", File(dir, DIALOGUE_NOTES), 1_200)
             val knowledgeDir = File(dir, "knowledge")
             val knowledge = knowledgeDir.listFiles()
                 ?.filter { it.isFile && it.extension.lowercase() == "md" }
@@ -136,7 +136,7 @@ class BotMemoryManager(
                 ?.take(MAX_KNOWLEDGE_FILES)
                 .orEmpty()
             if (knowledge.isNotEmpty()) {
-                appendLine("【领域知识摘要】")
+                appendLine("[Domain Knowledge Summary]")
                 knowledge.forEach { file ->
                     appendLine("### ${file.name}")
                     appendLine(readBounded(file, MAX_KNOWLEDGE_CHARS))
@@ -160,11 +160,11 @@ class BotMemoryManager(
 
     suspend fun deleteMemory(botId: String) = withMemory(botId) {
         val dir = memoryDir(botId)
-        if (dir.exists() && !dir.deleteRecursively()) logger.w("[BotMemoryManager] 记忆目录删除不完整: $dir")
+        if (dir.exists() && !dir.deleteRecursively()) logger.w("[BotMemoryManager] Memory directory deletion incomplete: $dir")
     }
 
     suspend fun replaceMemoryTree(botId: String, source: File, botName: String) = withMemory(botId) {
-        require(source.isDirectory) { "导入包缺少 memory/ 目录" }
+        require(source.isDirectory) { "Import package is missing the memory/ directory" }
         val dir = memoryDir(botId)
         if (dir.exists()) dir.deleteRecursively()
         copyTreeSafely(source, dir)
@@ -173,7 +173,7 @@ class BotMemoryManager(
             Git.init().setDirectory(dir).call().use { git ->
                 configureIdentity(git, botName, botId)
                 writeSeedFiles(dir)
-                commitAll(git, botName, "chore: 导入 Bot 记忆库")
+                commitAll(git, botName, "chore: import Bot memory repository")
             }
         } else {
             Git.open(dir).use { git -> configureIdentity(git, botName, botId) }
@@ -182,7 +182,7 @@ class BotMemoryManager(
 
     suspend fun exportMemoryTree(botId: String, dest: File) = withMemory(botId) {
         val dir = memoryDir(botId)
-        require(dir.isDirectory) { "Bot 记忆仓库不存在" }
+        require(dir.isDirectory) { "Bot memory repository does not exist" }
         copyTreeSafely(dir, dest, skipGitLocks = true)
     }
 
@@ -196,12 +196,12 @@ class BotMemoryManager(
     private fun hasCommits(repository: Repository): Boolean = runCatching { repository.resolve("HEAD") }.getOrNull() != null
 
     private fun ensureRepo(dir: File, botId: String) {
-        if (!dir.exists() && !dir.mkdirs()) throw IOException("无法创建 Bot 记忆目录: $dir")
+        if (!dir.exists() && !dir.mkdirs()) throw IOException("Unable to create Bot memory directory: $dir")
         if (!RepositoryCacheAccess.hasRepository(dir)) {
             Git.init().setDirectory(dir).call().use { git ->
                 configureIdentity(git, "Bot $botId", botId)
                 writeSeedFiles(dir)
-                commitAll(git, "Bot $botId", "chore: 初始化 Bot 记忆库")
+                commitAll(git, "Bot $botId", "chore: initialize Bot memory repository")
             }
         }
     }
@@ -264,7 +264,7 @@ class BotMemoryManager(
         val lock = File(dir, ".git/index.lock")
         if (!lock.isFile) return
         if (System.currentTimeMillis() - lock.lastModified() > STALE_LOCK_MS) {
-            if (lock.delete()) logger.w("[BotMemoryManager] 已清理陈旧 Git 锁: ${lock.path}")
+            if (lock.delete()) logger.w("[BotMemoryManager] Cleaned up stale Git lock: ${lock.path}")
         }
     }
 
@@ -281,7 +281,7 @@ class BotMemoryManager(
                 return@forEach
             }
             val target = File(dest, relative)
-            require(target.canonicalFile.toPath().startsWith(destRoot)) { "导入路径越界: $relative" }
+            require(target.canonicalFile.toPath().startsWith(destRoot)) { "Import path out of bounds: $relative" }
             if (entry.isDirectory) {
                 target.mkdirs()
             } else if (!Files.isSymbolicLink(entry.toPath())) {

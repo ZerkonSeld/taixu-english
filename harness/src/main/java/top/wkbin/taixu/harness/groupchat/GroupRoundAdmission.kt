@@ -30,12 +30,12 @@ internal class GroupRoundAdmission(
             val external = responders.filter { it.runtimeMode == BotRuntimeMode.EXTERNAL }
             val local = responders.filter { it.runtimeMode != BotRuntimeMode.EXTERNAL }
             val message = GroupMessage(
-                UUID.randomUUID().toString(), groupId, "user_me", "我", GroupSenderType.USER,
+                UUID.randomUUID().toString(), groupId, "user_me", "Me", GroupSenderType.USER,
                 text, System.currentTimeMillis(), attachments = files,
             )
             if (responders.isEmpty()) {
                 groups.stageMessage(message, emptyList())
-                notify(groupId, "⚠️ 当前群聊暂无可响应的 Bot 成员")
+                notify(groupId, "⚠️ This group chat has no Bot members able to respond")
                 return@withLock
             }
             // EXTERNAL 成员落可 claim 收件；本地成员仍走手机轮次，避免两边同时发言。
@@ -47,13 +47,13 @@ internal class GroupRoundAdmission(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                notify(groupId, "附件读取失败：${failure.message}")
+                notify(groupId, "Failed to read attachment: ${failure.message}")
                 return@withLock
             }
             val trigger = buildString {
                 if (text.isNotBlank()) appendLine(text)
-                if (prepared.description.isNotBlank()) appendLine("【附件】\n${prepared.description}")
-            }.ifBlank { "（用户发送了附件，请查看并处理）" }.trimEnd()
+                if (prepared.description.isNotBlank()) appendLine("[Attachments]\n${prepared.description}")
+            }.ifBlank { "(The user sent attachments, please review and handle them)" }.trimEnd()
             val round = rounds.newRound(group, local, trigger, prepared.imageUrls) ?: return@withLock
             groups.insertRound(round)
             rounds.resetLateRounds(groupId)

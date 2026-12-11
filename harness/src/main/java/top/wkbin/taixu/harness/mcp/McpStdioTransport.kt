@@ -138,11 +138,11 @@ class McpStdioTransport(
                     json.decodeFromJsonElement(McpCallToolResult.serializer(), it)
                 } ?: error("MCP tools/call did not return a result")
                 !result.isError to result.content.joinToString("\n") { it.text.orEmpty() }
-                    .ifBlank { if (result.isError) "执行失败" else "执行成功" }
+                    .ifBlank { if (result.isError) "Execution failed" else "Succeeded" }
             }
         } catch (e: McpJsonRpcErrorException) {
             // B5: server 返回的 JSON-RPC 错误响应是正常协议行为，连接健康； 错误作为结果返回给模型，而不是销毁子进程重启（丢失有状态上下文）
-            false to (e.message ?: "MCP JSON-RPC 错误")
+            false to (e.message ?: "MCP JSON-RPC error")
         } catch (cancellation: CancellationException) {
             // B2: 调用被取消不代表进程损坏，保留连接
             throw cancellation
@@ -240,7 +240,7 @@ class McpStdioTransport(
             val until = downUntil[server.id]
             if (until != null && now < until) {
                 throw IllegalStateException(
-                    "MCP[" + server.name + "] 沙箱会话拉起冷却中（剩余 " + (until - now) / 1000 + "s），跳过本次连接",
+                    "MCP[" + server.name + "] Sandbox session startup cooling down (" + (until - now) / 1000 + "s left), skipping this connection",
                 )
             }
         }
@@ -251,7 +251,7 @@ class McpStdioTransport(
                 channelFactory.open(server)
             } ?: run {
                 downUntil[server.id] = clock() + FAILURE_COOLDOWN_MS
-                error("MCP 沙箱会话启动超时（" + STARTUP_TIMEOUT_MS / 1000 + "s）：" + server.command)
+                error("MCP Sandbox session startup timed out (" + STARTUP_TIMEOUT_MS / 1000 + "s): " + server.command)
             }
         } catch (t: Throwable) {
             setProcessState(server.id, if (t is CancellationException) McpConnectionState.UNKNOWN else McpConnectionState.OFFLINE)
@@ -274,8 +274,8 @@ class McpStdioTransport(
                 throw cancellation // close() 主动取消，等待者已由 close 收尾
             } catch (t: Throwable) {
                 // B5/B2: EOF/进程退出/IO 是传输层故障，只有此类失败才值得销毁重建
-                connection.failPending(McpStdioChannelException("MCP 通道读取终止：" +
-                    if (t is kotlinx.coroutines.channels.ClosedReceiveChannelException) "子进程输出已结束（无诊断输出）" else (t.message ?: t::class.simpleName)))
+                connection.failPending(McpStdioChannelException("MCP channel read terminated: " +
+                    if (t is kotlinx.coroutines.channels.ClosedReceiveChannelException) "Subprocess output ended (no diagnostic output)" else (t.message ?: t::class.simpleName)))
             }
         }
     }

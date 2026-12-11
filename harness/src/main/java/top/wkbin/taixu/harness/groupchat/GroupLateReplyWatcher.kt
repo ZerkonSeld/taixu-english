@@ -77,19 +77,19 @@ internal class GroupLateReplyWatcher(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            logger.w("[GroupChatDispatcher] 读取迟到回复失败", failure)
+            logger.w("[GroupChatDispatcher] Failed to read late reply", failure)
             return
         }
         watching.forEach { reply ->
             scope.launch {
                 try {
                     val group = groups.getGroup(reply.groupId)
-                        ?: return@launch fail(reply, "群聊已删除")
+                        ?: return@launch fail(reply, "Group chat has been deleted")
                     val bot = groups.getMembers(reply.groupId).firstOrNull { it.id == reply.workerId }
-                        ?: return@launch fail(reply, "成员已离开群聊")
+                        ?: return@launch fail(reply, "Member has left the group chat")
                     val messages = groups.observeMessages(reply.groupId).first()
                     val placeholder = messages.firstOrNull { it.id == reply.placeholderId }
-                        ?: return@launch fail(reply, "占位消息已删除")
+                        ?: return@launch fail(reply, "Placeholder message deleted")
                     if (!placeholder.isStreaming) {
                         groups.finishLateReply(reply.id, GroupLateReplyStatus.DONE)
                         return@launch
@@ -99,7 +99,7 @@ internal class GroupLateReplyWatcher(
                     val state = sessionControl.sessionRunStates.value[reply.sessionId]
                     if (reply.taskId == null && sessionMessages.isEmpty() &&
                         (state == null || state == SessionRunState.IDLE)) {
-                        return@launch fail(reply, "执行会话已丢失，结果待核对")
+                        return@launch fail(reply, "Execution session lost; result to be verified")
                     }
                     // awaitReply filters session messages, so the baseline must use session IDs too.
                     val baseline = sessionMessages
@@ -121,8 +121,8 @@ internal class GroupLateReplyWatcher(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {
-                    logger.e("[GroupChatDispatcher] 迟到回复恢复失败", failure)
-                    fail(reply, "恢复失败，结果待核对")
+                    logger.e("[GroupChatDispatcher] Failed to recover late reply", failure)
+                    fail(reply, "Recovery failed; result to be verified")
                 }
             }
         }
@@ -158,7 +158,7 @@ internal class GroupLateReplyWatcher(
                 liveReplies.update { it - placeholderId }
                 throw cancelled
             } catch (failure: Exception) {
-                logger.e("[GroupChatDispatcher] ${bot.name} 迟到回复等待失败", failure)
+                logger.e("[GroupChatDispatcher] ${bot.name} failed while waiting for late reply", failure)
                 null
             }
             val latest = outcome?.candidate?.text?.trim().orEmpty()
@@ -166,10 +166,10 @@ internal class GroupLateReplyWatcher(
                 (outcome.candidate == null && outcome.steps.isEmpty())
             val finalText = when {
                 outcome?.replyTimedOut == true ->
-                    "❌ 后台执行超过 ${GroupReplyTimeoutPolicy.REPLY_TIMEOUT_MS / 60_000} 分钟，已请求停止；结果待核对"
-                failed -> "❌ 群聊成员的后台执行未能完成" +
-                    latest.takeIf { it.isNotBlank() }?.let { "\n最后输出：$it" }.orEmpty()
-                latest.isBlank() -> "（工作完成，未补充文字）"
+                    "❌ Background execution exceeded ${GroupReplyTimeoutPolicy.REPLY_TIMEOUT_MS / 60_000} minutes; stop requested; result to be verified"
+                failed -> "❌ Group chat member's background execution did not complete" +
+                    latest.takeIf { it.isNotBlank() }?.let { "\nLast output: $it" }.orEmpty()
+                latest.isBlank() -> "(Work done, no additional text)"
                 else -> latest
             }
             try {
@@ -195,7 +195,7 @@ internal class GroupLateReplyWatcher(
                 liveReplies.update { it - placeholderId }
                 throw cancelled
             } catch (failure: Exception) {
-                logger.w("[GroupChatDispatcher] 迟到回复收尾失败", failure)
+                logger.w("[GroupChatDispatcher] Failed to finalize late reply", failure)
                 liveReplies.update { it - placeholderId }
             }
         }
@@ -208,7 +208,7 @@ internal class GroupLateReplyWatcher(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            logger.w("[GroupChatDispatcher] 迟到回复占位读取失败", failure)
+            logger.w("[GroupChatDispatcher] Failed to read late reply placeholder", failure)
             false
         }
         if (stillStreaming) {
@@ -217,7 +217,7 @@ internal class GroupLateReplyWatcher(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                logger.w("[GroupChatDispatcher] 迟到回复占位收尾失败", failure)
+                logger.w("[GroupChatDispatcher] Failed to finalize late reply placeholder", failure)
             }
         }
         liveReplies.update { it - reply.placeholderId }
@@ -226,7 +226,7 @@ internal class GroupLateReplyWatcher(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            logger.w("[GroupChatDispatcher] 迟到回复失败状态落库失败", failure)
+            logger.w("[GroupChatDispatcher] Failed to persist late reply failure status", failure)
         }
     }
 }

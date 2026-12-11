@@ -71,21 +71,21 @@ internal fun buildRoundTrigger(
     index: Int,
     roundTrigger: String,
 ): String = buildString {
-    appendLine("【群聊轮次 · ${index + 1}/${slots.size}】")
-    appendLine("发言顺序：${formatSpeakingOrder(slots)}")
+    appendLine("[Group chat round · ${index + 1}/${slots.size}]")
+    appendLine("Speaking order: ${formatSpeakingOrder(slots)}")
     appendLine(
-        "你是 ${bot.name}。" +
-            if (index == 0) "本轮由你先说。" else "前面 $index 位已经发言。",
+        "You are ${bot.name}." +
+            if (index == 0) "You speak first this round." else "$index members have already spoken.",
     )
     appendLine(
-        if (index == slots.lastIndex) "你是最后一位，说完本轮结束。"
-        else "之后还有 ${slots.size - index - 1} 位会看到你的发言。",
+        if (index == slots.lastIndex) "You are the last one; the round ends after you speak."
+        else "${slots.size - index - 1} more members will see your message after you.",
     )
-    appendLine("只回应群里的最新消息；没有新的补充、或这条消息不是找你的，只回复 [PASS]。")
-    appendLine("不要复述已有结论，不要发感谢、确认或进度回声。需要别人接手时用 @名字；需要多步执行就直接做，完成后给出结果。")
-    if (slot.botId == group.adminBotId) appendLine("你是本群管理员：可以 @ 其他成员接手；管理员每轮最多发言 4 次。")
+    appendLine("Only respond to the latest message in the group; if you have nothing new to add, or the message isn't for you, reply only [PASS].")
+    appendLine("Don't restate existing conclusions, and don't send thanks, confirmations or progress echoes. Use @name when someone else needs to take over; if multi-step execution is needed, just do it and give the result when done.")
+    if (slot.botId == group.adminBotId) appendLine("You are this group's admin: you can @ other members to take over; the admin may speak at most 4 times per round.")
     appendLine()
-    appendLine("【本次触发】")
+    appendLine("[This trigger]")
     appendLine(slot.trigger ?: roundTrigger)
 }
 
@@ -98,19 +98,19 @@ internal fun formatSpeakingOrder(
         return slots.joinToString(" → ") { it.name + statusSuffix(it.status) }
     }
     val preview = slots.take(maxEntries).joinToString(" → ") { it.name + statusSuffix(it.status) }
-    return "$preview → …（共 ${slots.size} 位）"
+    return "$preview → … (${slots.size} total)"
 }
 
 internal fun capFor(bot: Bot, group: GroupChat): Int =
     if (bot.id == group.adminBotId) ADMIN_TURNS_EACH else MEMBER_TURNS_EACH
 
 private fun statusSuffix(status: GroupSlotStatus): String = when (status) {
-    GroupSlotStatus.SPEAKING -> "（你，现在）"
-    GroupSlotStatus.POSTED -> "（已发言）"
-    GroupSlotStatus.PASSED -> "（已跳过）"
-    GroupSlotStatus.WORKING -> "（执行中，完成后回报）"
-    GroupSlotStatus.FAILED -> "（失败）"
-    GroupSlotStatus.LEFT -> "（已离开）"
+    GroupSlotStatus.SPEAKING -> " (you, now)"
+    GroupSlotStatus.POSTED -> " (spoke)"
+    GroupSlotStatus.PASSED -> " (skipped)"
+    GroupSlotStatus.WORKING -> " (executing, will report when done)"
+    GroupSlotStatus.FAILED -> " (failed)"
+    GroupSlotStatus.LEFT -> " (left)"
     GroupSlotStatus.WAITING -> ""
 }
 

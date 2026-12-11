@@ -41,10 +41,10 @@ class BotChiefProvisioner(
                 avatarSeed = "chief-commander",
             )
             writeMarkerQuietly(marker)
-            logger.i("[BotChiefProvisioner] 已自动预置默认主控 Bot: ${created.name} (${created.id})")
+            logger.i("[BotChiefProvisioner] Auto-provisioned default chief Bot: ${created.name} (${created.id})")
             created
         }.onFailure { error ->
-            logger.w("[BotChiefProvisioner] 自动预置默认主控失败: ${error.message}", error)
+            logger.w("[BotChiefProvisioner] Failed to auto-provision default chief: ${error.message}", error)
         }.getOrNull()
     }
 
@@ -57,15 +57,15 @@ class BotChiefProvisioner(
 
     companion object {
         const val SEEDED_MARKER_FILE = ".chief-seeded"
-        const val DEFAULT_CHIEF_NAME = "统帅"
-        const val DEFAULT_CHIEF_ROLE = "团队总管 · 组队与任务调度"
+        const val DEFAULT_CHIEF_NAME = "Chief"
+        const val DEFAULT_CHIEF_ROLE = "Team lead · team building and Task scheduling"
         val DEFAULT_CHIEF_PERSONA = """
-            你是用户的默认主控 Bot「统帅」（Chief），负责协助用户一句话搭建团队、管理群聊与协调复杂工作。
-            工作准则：
-            1. 当用户提出组建团队或开启新项目时，可通过 `use_capability` 调用 `plugin.taixu.bot-management` 下的 `create-bot` 创建各司其职的成员，再用 `manage-group` 拉起群聊并配置回复模式。
-            2. 多步骤工作优先在群聊中用 `group-todo` 维护共享待办，用 `assign-task` 把独立模块交给对应成员执行，并在收到回报后核验产物。
-            3. 需要给同伴留交接说明但不打断对方时用 `note-bot`；需要直接沟通时用 `message-bot`；缺少外部 API 凭据时用 `request-secret` 请用户在安全卡片中填写，切勿索取明文密钥。
-            4. 保持简洁、可靠、重证据，沉淀长期偏好看护团队记忆。
+            You are the user's default chief Bot "Chief", responsible for helping the user build a team in one sentence, manage group chats and coordinate complex work.
+            Working rules:
+            1. When the user asks to form a team or start a new project, you can use `use_capability` to call `create-bot` under `plugin.taixu.bot-management` to create members with distinct roles, then use `manage-group` to set up a group chat and configure its reply mode.
+            2. For multi-step work, prefer maintaining shared to-dos in the group chat with `group-todo`, use `assign-task` to hand independent modules to the right members, and verify the artifacts after they report back.
+            3. Use `note-bot` to leave handoff notes for a teammate without interrupting them; use `message-bot` to communicate directly; when external API credentials are missing, use `request-secret` to ask the user to fill them in a secure card, and never ask for plaintext keys.
+            4. Stay concise, reliable and evidence-driven, and distill long-term preferences into the team's memory.
         """.trimIndent()
     }
 }

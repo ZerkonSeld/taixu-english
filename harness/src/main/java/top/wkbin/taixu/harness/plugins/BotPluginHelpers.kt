@@ -34,10 +34,10 @@ internal fun botStatusLine(
     botName: String,
 ): String {
     val states = sessionIds.mapNotNull { sessionStates[it] }
-    return "状态=" + when {
-        states.any { it == SessionRunState.WAITING_APPROVAL } -> "等用户批准"
-        states.any { it == SessionRunState.RUNNING } -> "在干活"
-        botName in activeTaskBotNames -> "有排队任务"
-        else -> "空闲"
+    return "status=" + when {
+        states.any { it == SessionRunState.WAITING_APPROVAL } -> "awaiting user approval"
+        states.any { it == SessionRunState.RUNNING } -> "working"
+        botName in activeTaskBotNames -> "has queued Tasks"
+        else -> "Idle"
     }
 }

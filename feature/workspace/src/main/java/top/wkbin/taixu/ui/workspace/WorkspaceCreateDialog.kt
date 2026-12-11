@@ -178,8 +178,8 @@ internal fun CreateProjectDialog(
             ) {
                 when (state.step) {
                     CreateProjectStep.PROJECT_TYPE -> {
-                        Text("选择项目类型", style = RuntimeTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
-                        Text("先选择要创建的项目平台", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+                        Text("Choose project type", style = RuntimeTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                        Text("First choose the platform for the new project", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
                         val projectTypes = projectTemplates.map { it.manifest.projectType }.distinct()
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             // 空项目：跳过平台与模板选择，直接输入名称创建空文件夹
@@ -203,9 +203,9 @@ internal fun CreateProjectDialog(
                                 ) {
                                     RuntimeIcon(RuntimeIconName.Folder, Modifier.size(36.dp), RuntimeTheme.colorScheme.onSurface)
                                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text("空项目", fontWeight = FontWeight.Medium)
+                                        Text("Empty project", fontWeight = FontWeight.Medium)
                                         Text(
-                                            "只创建一个空文件夹，随时手动添加内容",
+                                            "Creates just an empty folder; add content manually anytime",
                                             style = RuntimeTheme.typography.bodySmall,
                                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -254,8 +254,8 @@ internal fun CreateProjectDialog(
                     }
 
                     CreateProjectStep.EMPTY_DETAILS -> {
-                        Text("新建空项目", style = RuntimeTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
-                        Text("输入名称即创建一个空文件夹", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+                        Text("New empty project", style = RuntimeTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                        Text("Enter a name to create an empty folder", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
                         RuntimeFilledTextField(
                             value = state.projectName,
                             onValueChange = { state.projectName = it },
@@ -274,8 +274,8 @@ internal fun CreateProjectDialog(
                     }
 
                     CreateProjectStep.TEMPLATE -> {
-                        Text("选择模板", style = RuntimeTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
-                        Text("选择一个具体模板后继续", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+                        Text("Choose template", style = RuntimeTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                        Text("Select a specific template to continue", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
                         val filteredTemplates = projectTemplates.filter { it.manifest.projectType == state.selectedProjectType }
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             filteredTemplates.groupBy { it.manifest.category }.forEach { (category, templates) ->

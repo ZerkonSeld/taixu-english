@@ -71,7 +71,7 @@ class McpManager(
     private fun errorForKey(key: String): String? {
         val error = lastErrors[key] ?: return null
         val remaining = remainingDiscoveryCooldownMs(key) ?: return error
-        return "退避中，${remaining / 1000 + 1}s 后自动重试（$error）"
+        return "Backing off, retrying automatically in ${remaining / 1000 + 1}s ($error)"
     }
 
     suspend fun checkConnection(server: McpServerConfig): Boolean = withContext(Dispatchers.IO) {
@@ -176,7 +176,7 @@ class McpManager(
             if (!linuxReady) {
                 lastErrors[key] = RUNTIME_NOT_READY_MSG
                 state(server.id, McpConnectionState.OFFLINE, key)
-                logger.w("MCP[${server.name}] 工具发现推迟：Linux runtime 尚未就绪，下一轮对话将重试")
+                logger.w("MCP[${server.name}] tool discovery deferred: Linux runtime not ready yet; will retry next conversation turn")
                 return@withContext emptyList()
             }
         }
@@ -192,21 +192,21 @@ class McpManager(
                 remainingDiscoveryCooldownMs(key)?.let { remaining ->
                     state(server.id, McpConnectionState.OFFLINE, key)
                     logger.w(
-                        "MCP[${server.name}] 工具发现冷却中（剩余 ${remaining / 1000}s，" +
-                            "连续失败 ${discoveryFailureStreak[key] ?: 0} 次），本轮跳过；" +
-                            "最近错误：${lastErrors[key] ?: "未知"}",
+                        "MCP[${server.name}] tool discovery cooling down (${remaining / 1000}s left, " +
+                            "${discoveryFailureStreak[key] ?: 0} consecutive failures), skipping this turn; " +
+                            "last error: ${lastErrors[key] ?: "unknown"}",
                     )
                     return@withLock emptyList<McpToolInfo>()
                 }
                 // 总超时兜底：沙箱会话拉起或 MCP 进程挂起时不能阻塞每轮对话（挂起是无日志的），
                 // 超时按失败处理，本轮不注入该服务工具，退避到期后重试。
-                agentEventLogger.log(DISCOVERY_LOG_SESSION, "McpDiscovery", "MCP[${server.name}] 工具发现开始（transport=${server.transportType}）")
+                agentEventLogger.log(DISCOVERY_LOG_SESSION, "McpDiscovery", "MCP[${server.name}] tool discovery started (transport=${server.transportType})")
                 val startedAtNanos = System.nanoTime()
                 cancellableResult { discoverWithTimeout(bound, key) }.onSuccess {
                     agentEventLogger.log(
                         DISCOVERY_LOG_SESSION,
                         "McpDiscovery",
-                        "MCP[${server.name}] 发现 ${it.size} 个工具，耗时 ${(System.nanoTime() - startedAtNanos) / 1_000_000L}ms",
+                        "MCP[${server.name}] discovered ${it.size} tools in ${(System.nanoTime() - startedAtNanos) / 1_000_000L}ms",
                     )
                     cache[key] = CachedMcpTools(fingerprint, it, bound.catalogDistribution, bound.catalogRevision)
                     lastErrors.remove(key)
@@ -216,18 +216,18 @@ class McpManager(
                     agentEventLogger.log(
                         DISCOVERY_LOG_SESSION,
                         "McpDiscovery",
-                        "MCP[${server.name}] 工具发现失败，耗时 ${(System.nanoTime() - startedAtNanos) / 1_000_000L}ms：${it.message ?: it::class.simpleName}",
+                        "MCP[${server.name}] tool discovery failed after ${(System.nanoTime() - startedAtNanos) / 1_000_000L}ms: ${it.message ?: it::class.simpleName}",
                         it,
                     )
-                    val msg = it.message ?: "工具发现异常"
+                    val msg = it.message ?: "Tool discovery error"
                     lastErrors[key] = msg
                     val cooldownMs = recordDiscoveryFailure(key)
                     // 静默失败会让"模型不调用 MCP 工具"无从排查，这里必须留下线索；
                     // 冷却期内的重复失败只记一行，不再打整段堆栈刷屏。
-                    val inCooldown = msg.contains("冷却中")
+                    val inCooldown = msg.contains("Cooling down")
                     logger.w(
-                        "MCP[${server.name}] 工具发现失败，本轮对话不注入该服务的工具" +
-                            "（后续 ${cooldownMs / 1000}s 内不再重试）: $msg",
+                        "MCP[${server.name}] tool discovery failed; this service's tools won't be injected in this conversation turn" +
+                            " (no retry for the next ${cooldownMs / 1000}s): $msg",
                         if (inCooldown) null else it,
                     )
                     cache.remove(key)
@@ -268,40 +268,40 @@ class McpManager(
         authorize: suspend (McpToolInfo) -> Boolean = { true },
     ): Pair<Boolean, String> = withContext(Dispatchers.IO) {
         val server = effectiveServers().firstOrNull { it.id == serverId && it.isEnabled }
-            ?: return@withContext false to "未找到或未启用的 MCP 服务：$serverId"
+            ?: return@withContext false to "MCP server not found or not enabled: $serverId"
         val bound = boundConfig(server, workspace)
         val tools = discoverServerIfNeeded(bound)
         val tool = tools.firstOrNull { it.name == toolName }
             ?: return@withContext false to buildString {
-                append("MCP[${server.name}] 没有名为 `$toolName` 的工具。")
+                append("MCP[${server.name}] has no tool named `$toolName`.")
                 val visible = tools.filter { authorize(it) }
-                val available = visible.take(12).joinToString("、") { it.name }
+                val available = visible.take(12).joinToString(", ") { it.name }
                 if (available.isNotBlank()) {
-                    append("可用：$available")
-                    if (visible.size > 12) append(" 等 ${visible.size} 个")
-                    append("。")
+                    append("Available: $available")
+                    if (visible.size > 12) append(" and ${visible.size} more")
+                    append(".")
                 }
-                append("可用 use_capability(action=\"inspect\", server=\"$serverId\") 查看工具清单与参数。")
+                append("Use use_capability(action=\"inspect\", server=\"$serverId\") to view the tool list and parameters.")
             }
-        if (toolPolicy?.policyFor(server.id, tool.name)?.enabled == false) return@withContext false to "MCP[${server.name}] 工具 `${tool.name}` 已在设置中禁用，本次调用未执行。"
-        if (!authorize(tool)) return@withContext false to "MCP[${server.id}] 工具 `${tool.name}` 不在当前 Bot 的工具授权内，本次调用未执行。"
+        if (toolPolicy?.policyFor(server.id, tool.name)?.enabled == false) return@withContext false to "MCP[${server.name}] tool `${tool.name}` is disabled in Settings; this call was not executed."
+        if (!authorize(tool)) return@withContext false to "MCP[${server.id}] tool `${tool.name}` is not in the current Bot's tool authorization; this call was not executed."
         cancellableResult { transport(bound).execute(bound, tool.name, arguments) }
-            .onFailure { logger.e("MCP[${server.name}] 工具 ${tool.name} 执行异常: ${it.message}", it) }
+            .onFailure { logger.e("MCP[${server.name}] tool ${tool.name} execution error: ${it.message}", it) }
             .onSuccess { (ok, output) ->
                 state(server.id, McpConnectionState.ONLINE, discoveryKey(bound))
-                if (!ok) logger.w("MCP[${server.name}] 工具 ${tool.name} 返回错误: $output".take(500))
+                if (!ok) logger.w("MCP[${server.name}] tool ${tool.name} returned an error: $output".take(500))
             }
-            .getOrElse { false to "MCP 工具执行异常：${it.message ?: it::class.simpleName}" }
+            .getOrElse { false to "MCP tool execution error: ${it.message ?: it::class.simpleName}" }
     }
     suspend fun discoverTools(server: McpServerConfig): List<McpToolInfo> = withContext(Dispatchers.IO) {
         val ready = catalogAvailability.resolve(listOf(server)).single()
-        check(!server.requiresInstall || ready.installationReady == true) { "MCP 未启用或当前环境未安装：${server.id}" }
+        check(!server.requiresInstall || ready.installationReady == true) { "MCP not enabled or not installed in the current environment: ${server.id}" }
         val bound = boundConfig(ready)
         transport(bound).discover(bound)
     }
     suspend fun testServer(server: McpServerConfig): Result<List<McpToolInfo>> = withContext(Dispatchers.IO) {
         val ready = catalogAvailability.resolve(listOf(server)).single()
-        if (server.requiresInstall && ready.installationReady != true) return@withContext Result.failure(IllegalStateException("MCP 未启用或当前环境未安装：${server.id}"))
+        if (server.requiresInstall && ready.installationReady != true) return@withContext Result.failure(IllegalStateException("MCP not enabled or not installed in the current environment: ${server.id}"))
         // B1: 测试路径同样按绑定后配置发现并写缓存，保证缓存 fingerprint 与其他路径一致
         val bound = boundConfig(ready)
         // 设置页手动测试不受冷却限制，成功时也顺带清掉对话路径的退避。
@@ -324,7 +324,7 @@ class McpManager(
         allowedServers: Set<String>? = null,
         authorize: suspend (McpToolInfo) -> Boolean = { true },
     ): Pair<Boolean, String> = withContext(Dispatchers.IO) {
-        if (!fullToolName.startsWith("mcp__")) return@withContext false to "无效的 MCP 工具名称：$fullToolName"
+        if (!fullToolName.startsWith("mcp__")) return@withContext false to "Invalid MCP tool name: $fullToolName"
         val servers = effectiveServers().filter { it.isEnabled && (allowedServers == null || it.id.lowercase() in allowedServers) }
         val parsedServerId = fullToolName.removePrefix("mcp__").substringBefore("__")
         val candidateServers = servers.filter { server ->
@@ -336,23 +336,23 @@ class McpManager(
             candidateServers.flatMap { discoverServerIfNeeded(it) }
         }
         val tool = tools.firstOrNull { McpToolApiName.matches(it, fullToolName) }
-            ?: return@withContext false to "未找到 MCP 工具：$fullToolName"
+            ?: return@withContext false to "MCP tool not found: $fullToolName"
         val server = servers.firstOrNull { it.id == tool.serverId }
-            ?: return@withContext false to "未找到 MCP 服务：${tool.serverId}"
-        if (toolPolicy?.policyFor(server.id, tool.name)?.enabled == false) return@withContext false to "MCP[${server.name}] 工具 `${tool.name}` 已在设置中禁用，本次调用未执行。"
+            ?: return@withContext false to "MCP server not found: ${tool.serverId}"
+        if (toolPolicy?.policyFor(server.id, tool.name)?.enabled == false) return@withContext false to "MCP[${server.name}] tool `${tool.name}` is disabled in Settings; this call was not executed."
         val bound = boundConfig(server, workspace)
-        if (!authorize(tool)) return@withContext false to "MCP[${server.id}] 工具 `${tool.name}` 不在当前 Bot 的工具授权内，本次调用未执行。"
+        if (!authorize(tool)) return@withContext false to "MCP[${server.id}] tool `${tool.name}` is not in the current Bot's tool authorization; this call was not executed."
         return@withContext cancellableResult { transport(bound).execute(bound, tool.name, arguments) }
-            .onFailure { logger.e("MCP[${server.name}] 工具 ${tool.name} 执行异常: ${it.message}", it) }
+            .onFailure { logger.e("MCP[${server.name}] tool ${tool.name} execution error: ${it.message}", it) }
             .onSuccess { (ok, output) ->
                 state(server.id, McpConnectionState.ONLINE, discoveryKey(bound))
-                if (!ok) logger.w("MCP[${server.name}] 工具 ${tool.name} 返回错误: $output".take(500))
+                if (!ok) logger.w("MCP[${server.name}] tool ${tool.name} returned an error: $output".take(500))
             }
-            .getOrElse { false to "MCP 工具执行异常：${it.message ?: it::class.simpleName}" }
+            .getOrElse { false to "MCP tool execution error: ${it.message ?: it::class.simpleName}" }
     }
     private suspend fun discoverWithTimeout(server: McpServerConfig, key: String? = null): List<McpToolInfo> =
         withContext(McpConnectionScope(key ?: discoveryKey(server))) { withTimeoutOrNull(DISCOVERY_TIMEOUT_MS.milliseconds) { transport(server).discover(server) } }
-            ?: error("工具发现超时（${DISCOVERY_TIMEOUT_MS / 1000}s）：沙箱会话或 MCP 进程可能已挂起")
+            ?: error("Tool discovery timed out (${DISCOVERY_TIMEOUT_MS / 1000}s): the Sandbox session or MCP process may be hung")
 
     private suspend fun <T> cancellableResult(block: suspend () -> T): Result<T> = try {
         Result.success(block())

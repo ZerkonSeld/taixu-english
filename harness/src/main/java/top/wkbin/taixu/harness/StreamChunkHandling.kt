@@ -10,5 +10,5 @@ internal inline fun <T> withinStreamHandling(block: () -> T): T = try {
 } catch (cancellation: CancellationException) {
     throw cancellation
 } catch (throwable: Throwable) {
-    throw StreamChunkHandlingException(throwable.message ?: "流式增量处理失败", throwable)
+    throw StreamChunkHandlingException(throwable.message ?: "Streaming delta processing failed", throwable)
 }

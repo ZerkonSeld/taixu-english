@@ -54,7 +54,7 @@ class CapabilityToolGateway(
             val runLegacy: suspend () -> Pair<Boolean, String> = {
                 mcpManager?.executeTool(rawToolName ?: "mcp", args, workspace, allowedServers = allowed) { tool ->
                     capabilityScope?.allowsTool(sessionId, tool.serverId, tool.name) != false
-                } ?: (false to "未初始化 MCP 管理器")
+                } ?: (false to "MCP manager not initialized")
             }
             return if (cookieSlotManager != null && rawToolName?.lowercase()?.contains("browser") == true) {
                 cookieSlotManager.withSessionBrowserSlot(sessionId, "browser", args, runLegacy)

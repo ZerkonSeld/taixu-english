@@ -90,7 +90,7 @@ class ApprovalPolicyEngine(
             else -> null
         }
         if (fileTarget != null && ShellApprovalEvaluator.isProtectedHookConfigPath(fileTarget.jsonPrimitive.content)) {
-            return ApprovalDecision(true, "critical", "修改工作区自动化 Hook 配置须经人工确认。", summary)
+            return ApprovalDecision(true, "critical", "Changing Workspace automation Hook configuration requires manual confirmation.", summary)
         }
         val decision = when (tool) {
             HarnessTool.WRITE, HarnessTool.EDIT -> {
@@ -99,7 +99,7 @@ class ApprovalPolicyEngine(
                 if (isWithinWorkspace(path, targetWorkspace)) {
                     ApprovalDecision(false)
                 } else {
-                    ApprovalDecision(true, "high", "写入目标不在当前工作区内，可能影响工作区之外的文件。", summary)
+                    ApprovalDecision(true, "high", "The write target is not inside the current Workspace and may affect files outside the Workspace.", summary)
                 }
             }
             HarnessTool.BASE -> {
@@ -123,16 +123,16 @@ class ApprovalPolicyEngine(
                         summary,
                     )
                 }
-                "stop" -> ApprovalDecision(true, "high", "停止操作会终止一个由 TaiXu 托管的后台进程。", summary)
+                "stop" -> ApprovalDecision(true, "high", "Stopping will terminate a background process managed by TaiXu.", summary)
                 else -> ApprovalDecision(false)
             }
-            HarnessTool.DOWNLOAD -> ApprovalDecision(true, "high", "下载会访问外部网络并写入工作区文件。", summary)
-            HarnessTool.BUILD_SCRIPT -> ApprovalDecision(true, "normal", "操作将修改构建脚本或项目挂载关系。", summary)
-            HarnessTool.HOST -> error("HOST 已在审批策略入口处理")
+            HarnessTool.DOWNLOAD -> ApprovalDecision(true, "high", "Downloading will access the external network and write files to the Workspace.", summary)
+            HarnessTool.BUILD_SCRIPT -> ApprovalDecision(true, "normal", "This operation will modify build scripts or project mount relationships.", summary)
+            HarnessTool.HOST -> error("HOST is already handled at the approval policy entry")
             HarnessTool.MCP -> AnnotationEscalation.escalate(
                 mcpBrowserRule(effectiveMcpToolName(tool, args, rawToolName))?.let {
                     ApprovalDecision(true, it.level, it.reason, summary)
-                } ?: ApprovalDecision(true, "high", "MCP 工具可能访问外部服务或产生工作区之外的副作用。", summary),
+                } ?: ApprovalDecision(true, "high", "MCP tools may access external services or cause side effects outside the Workspace.", summary),
                 annotations,
             )
             HarnessTool.READ, HarnessTool.MEMORY, HarnessTool.PLAN, HarnessTool.SCRATCHPAD,
@@ -140,7 +140,7 @@ class ApprovalPolicyEngine(
             HarnessTool.LOAD_SKILL, HarnessTool.COMPRESS, HarnessTool.RENDER_SURFACE, HarnessTool.SEARCH_WEB,
             HarnessTool.ASK_USER -> ApprovalDecision(false)
         }
-        return if (mode == ApprovalMode.REQUEST && !decision.required) ApprovalDecision(true, "normal", "当前权限模式要求先获得批准。", summary) else decision
+        return if (mode == ApprovalMode.REQUEST && !decision.required) ApprovalDecision(true, "normal", "The current permission mode requires approval first.", summary) else decision
     }
 
     /**
@@ -158,19 +158,19 @@ class ApprovalPolicyEngine(
         HarnessTool.BASE -> if (ShellApprovalEvaluator.isReadOnlyCommand(args["command"]?.jsonPrimitive?.content.orEmpty())) {
             null
         } else {
-            "base 命令不是只读检索：只读规划模式仅允许 ls / cat / rg / grep / find / sed -n / git status 等查看类命令，不允许安装、构建、测试或写文件。"
+            "The base command is not a read-only lookup: read-only planning mode only allows viewing commands such as ls / cat / rg / grep / find / sed -n / git status, and does not allow installing, building, testing or writing files."
         }
         HarnessTool.PROCESS -> if (processAction(args) in setOf("status", "logs", "list")) {
             null
         } else {
-            "process 仅允许查看（status / logs / list），不允许启动或停止进程。"
+            "process only allows viewing (status / logs / list), not starting or stopping processes."
         }
         HarnessTool.HOST -> {
             val action = args["action"]?.jsonPrimitive?.content.orEmpty().trim().lowercase()
             if (action in HostCapabilityDirectory.READ_ONLY_ACTIONS) {
                 null
             } else {
-                "宿主操作仅允许只读查询（status / settings_get / package_list / app_list / logcat / device_status / notifications_inbox / reminder_list / screen_observe），不允许改动真实 Android 系统。"
+                "Host operations only allow read-only queries (status / settings_get / package_list / app_list / logcat / device_status / notifications_inbox / reminder_list / screen_observe), not changes to the real Android system."
             }
         }
         HarnessTool.MCP -> when {
@@ -178,14 +178,14 @@ class ApprovalPolicyEngine(
             HostCapabilityDirectory.isCapabilityCall(args, rawToolName) ->
                 planBlock(HarnessTool.HOST, HostCapabilityDirectory.flattenToHostArgs(args))
             isReadOnlyMcpCall(args, rawToolName) -> null
-            else -> "MCP 仅允许只读能力查询（use_capability 的 list / inspect / decline）与低风险浏览器只读工具。"
+            else -> "MCP only allows read-only capability queries (use_capability list / inspect / decline) and low-risk read-only browser tools."
         }
         HarnessTool.BUILD_SCRIPT -> if (args["action"]?.jsonPrimitive?.content.orEmpty().trim().lowercase() in setOf("list", "get")) {
             null
         } else {
-            "build_script 仅允许查看（list / get），不允许创建、绑定或删除脚本。"
+            "build_script only allows viewing (list / get), not creating, binding or deleting scripts."
         }
-        else -> "该工具会写入文件、访问外部网络或改变状态，只读规划模式下不可用。"
+        else -> "This tool writes files, accesses the external network or changes state; it is unavailable in read-only planning mode."
     }
 
     private fun isReadOnlyMcpCall(args: JsonObject, rawToolName: String?): Boolean {
@@ -244,11 +244,11 @@ class ApprovalPolicyEngine(
                 val server = args["server"]?.jsonPrimitive?.content.orEmpty()
                 val inner = args["tool"]?.jsonPrimitive?.content.orEmpty()
                 if (inner.isNotBlank()) "MCP $server.$inner"
-                else "MCP ${args["action"]?.jsonPrimitive?.content ?: "能力查询"}"
+                else "MCP ${args["action"]?.jsonPrimitive?.content ?: "capability query"}"
             } else {
                 val toolName = rawToolName?.substringAfter("__")?.substringAfter("__")?.substringBefore("__")
                     ?: args["name"]?.jsonPrimitive?.content
-                "MCP ${toolName ?: "工具调用"}"
+                "MCP ${toolName ?: "tool call"}"
             }
         }
         HarnessTool.BUILD_SCRIPT -> "build_script ${args["action"]?.jsonPrimitive?.content.orEmpty()} ${args["name"]?.jsonPrimitive?.content.orEmpty()}".trim()

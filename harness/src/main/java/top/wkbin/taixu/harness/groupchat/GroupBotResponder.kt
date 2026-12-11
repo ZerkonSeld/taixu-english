@@ -87,8 +87,8 @@ internal class GroupBotResponder(
             val sessionReady = runCatching { sessionOverride ?: prepareSession(bot, group.id) }
             if (sessionReady.isFailure) {
                 val error = sessionReady.exceptionOrNull()
-                logger.e("[GroupChatDispatcher] Bot ${bot.name} 群维度会话准备失败", error)
-                val text = "❌ 无法准备会话：${error?.message}"
+                logger.e("[GroupChatDispatcher] Bot ${bot.name} group-scoped Session preparation failed", error)
+                val text = "❌ Cannot prepare Session: ${error?.message}"
                 groupRepository.updateStreamingMessage(placeholderId, text, false)
                 if (deliveryId != null) {
                     groupRepository.finishDelivery(deliveryId, GroupDelivery.REJECTED, text, claimNonce)
@@ -107,11 +107,11 @@ internal class GroupBotResponder(
             val prompt = buildGroupPrompt(group, bot, trigger, resolvedHistory, members, groupRepository.getTeam(group.id), groupRepository.getGovernance(group.id))
             bindAttachments(sessionId, prompt)
             if (deliveryId != null) {
-                val nonce = requireNotNull(claimNonce) { "收件租约缺失" }
-                check(groupRepository.prepareDelivery(deliveryId, sessionId, nonce)) { "收件已停止、成员已移出或来源已清除" }
+                val nonce = requireNotNull(claimNonce) { "Inbox lease missing" }
+                check(groupRepository.prepareDelivery(deliveryId, sessionId, nonce)) { "Inbox stopped, member removed, or source cleared" }
             }
             if (sessionOverride != null) require(groupRepository.getMembers(group.id).any { it.id == bot.id }) {
-                "执行成员已移出来源群聊，未提交任务"
+                "Executing member was removed from the source group chat; Task not submitted"
             }
             submissionAttempted = true
             val inheritedWork = contextScope?.workForReceipt(workReceiptId ?: delegatedTaskId)
@@ -120,8 +120,8 @@ internal class GroupBotResponder(
             val submission = withContext(work) { sessionControl.submit(sessionId, prompt, imageUrls) }
             admittedTaskId = (submission as? PromptSubmission.Accepted)?.taskId
             if (deliveryId != null && submission is PromptSubmission.Accepted) {
-                val nonce = requireNotNull(claimNonce) { "收件租约缺失" }
-                check(groupRepository.admitDelivery(deliveryId, sessionId, submission.taskId, nonce)) { "群消息受理回执未保存" }
+                val nonce = requireNotNull(claimNonce) { "Inbox lease missing" }
+                check(groupRepository.admitDelivery(deliveryId, sessionId, submission.taskId, nonce)) { "Group message acceptance receipt not saved" }
             }
             if (submission is PromptSubmission.Accepted) {
                 onAdmitted(submission.taskId)
@@ -130,14 +130,14 @@ internal class GroupBotResponder(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {
-                    logger.w("[GroupChatDispatcher] ${bot.name} 提交后记录 seen 失败", failure)
+                    logger.w("[GroupChatDispatcher] ${bot.name} failed to record seen after submission", failure)
                 }
             }
             currentCoroutineContext().ensureActive()
             admission?.complete(submission is PromptSubmission.Accepted)
             if (submission !is PromptSubmission.Accepted) {
-                val reason = (submission as? PromptSubmission.Rejected)?.reason?.name ?: "提交异常"
-                val text = "❌ 无法开始回复：$reason"
+                val reason = (submission as? PromptSubmission.Rejected)?.reason?.name ?: "Submission error"
+                val text = "❌ Cannot start reply: $reason"
                 groupRepository.updateStreamingMessage(placeholderId, text, false)
                 if (deliveryId != null) {
                     groupRepository.finishDelivery(deliveryId, GroupDelivery.REJECTED, text, claimNonce)
@@ -161,8 +161,8 @@ internal class GroupBotResponder(
                             warned = true
                             groupRepository.postMessage(GroupMessage(
                                 id = "execution-warning:$placeholderId", groupId = group.id,
-                                senderId = "system", senderName = "系统通知", senderType = GroupSenderType.SYSTEM,
-                                content = "⚠️ ${bot.name} 已连续${limits.warnAfterMs / 1_000}秒没有工具执行进展；模型输出不代表任务推进。${limits.stopAfterMs / 1_000}秒仍无进展将停止本轮并回报原负责人。",
+                                senderId = "system", senderName = "System notice", senderType = GroupSenderType.SYSTEM,
+                                content = "⚠️ ${bot.name} has made no Tool execution progress for ${limits.warnAfterMs / 1_000}s; Model output does not mean the Task is advancing. If there is still no progress after ${limits.stopAfterMs / 1_000}s, this round will stop and report back to the original owner.",
                                 timestamp = System.currentTimeMillis(), delegatedTaskId = delegatedTaskId))
                         }
                         if (progress.steps.isNotEmpty() || progress.contentText.hasText) sawWork = true
@@ -213,17 +213,17 @@ internal class GroupBotResponder(
                 it.success == true && it.detail?.contains(top.wkbin.taixu.harness.plugins.TAIXU_VIEW_FENCE_OPEN) == true
             }
             val finalText = when {
-                outcome.replyTimedOut -> "❌ 本轮超过 ${GroupReplyTimeoutPolicy.REPLY_TIMEOUT_MS / 60_000} 分钟，已请求停止；执行结果待核对，请检查已有工具结果"
-                outcome.noExecutionProgress -> "⛔ 连续${limits.stopAfterMs / 1_000}秒没有有效执行进展，本轮已停止；任务受阻，请原负责人核验原会话与已有产物后继续。"
+                outcome.replyTimedOut -> "❌ This round exceeded ${GroupReplyTimeoutPolicy.REPLY_TIMEOUT_MS / 60_000} minutes; stop requested. Execution result pending verification, please check existing Tool results"
+                outcome.noExecutionProgress -> "⛔ No effective execution progress for ${limits.stopAfterMs / 1_000}s; this round has stopped. Task blocked; the original owner should verify the original Session and existing artifacts before continuing."
                 outcome.firstTokenTimedOut ->
-                    "❌ ${FIRST_TOKEN_TIMEOUT_MS / 1000} 秒未收到模型正文、推理或工具调用，已请求停止；执行结果待核对"
-                outcome.stalled -> "❌ 连续 ${FIRST_TOKEN_TIMEOUT_MS / 1000} 秒无新输出，已请求停止；执行结果待核对，请先检查已有产物"
-                outcome.failed -> "❌ 本轮执行失败，请核对会话错误与已有产物" + content.takeIf { it.isNotBlank() }?.let { "\n最后输出：$it" }.orEmpty()
-                outcome.interrupted -> "⏹ 本轮已中断，执行结果待核对" + content.takeIf { it.isNotBlank() }?.let { "\n最后输出：$it" }.orEmpty()
+                    "❌ No Model content, reasoning or Tool call received for ${FIRST_TOKEN_TIMEOUT_MS / 1000} seconds; stop requested. Execution result pending verification"
+                outcome.stalled -> "❌ No new output for ${FIRST_TOKEN_TIMEOUT_MS / 1000} seconds; stop requested. Execution result pending verification, please check existing artifacts first"
+                outcome.failed -> "❌ This round failed, please check the Session error and existing artifacts" + content.takeIf { it.isNotBlank() }?.let { "\nLast output: $it" }.orEmpty()
+                outcome.interrupted -> "⏹ This round was interrupted; execution result pending verification" + content.takeIf { it.isNotBlank() }?.let { "\nLast output: $it" }.orEmpty()
                 content.isNotBlank() -> content
-                hasRichViewStep -> "📊 已生成视图卡片"
-                latest == null -> "❌ 本轮未产生回复，请稍后重试"
-                else -> "（无文本回复）"
+                hasRichViewStep -> "📊 View card generated"
+                latest == null -> "❌ This round produced no reply, please try again later"
+                else -> "(No text reply)"
             }
             groupRepository.updateStreamingMessage(placeholderId, finalText, false, outcome.steps, outcome.reasoning)
             awaitSettledPlaceholder(group.id, placeholderId)
@@ -249,10 +249,10 @@ internal class GroupBotResponder(
             admission?.completeExceptionally(failure)
             if (deliveryId != null) groupRepository.finishDelivery(deliveryId,
                 if (submissionAttempted) GroupDelivery.UNKNOWN else GroupDelivery.REJECTED,
-                if (submissionAttempted) "群消息处理结果待核对，请检查会话记录" else "群消息准备失败，未提交执行",
+                if (submissionAttempted) "Group message processing result pending verification, please check the Session log" else "Group message preparation failed; not submitted for execution",
                 claimNonce)
-            logger.e("[GroupChatDispatcher] 群聊回复失败", failure)
-            val text = "❌ 回复失败：${failure.message}"
+            logger.e("[GroupChatDispatcher] Group chat reply failed", failure)
+            val text = "❌ Reply failed: ${failure.message}"
             groupRepository.updateStreamingMessage(placeholderId, text, false)
             awaitSettledPlaceholder(group.id, placeholderId)
             return GroupTurnOutcome(text, failed = true, uncertain = submissionAttempted, observed = submissionAttempted)
@@ -278,7 +278,7 @@ internal class GroupBotResponder(
     }
 
     private companion object {
-        const val STOPPED_MARKER = "⏹ 已停止"
+        const val STOPPED_MARKER = "⏹ Stopped"
         const val FIRST_TOKEN_TIMEOUT_MS = GroupReplyTimeoutPolicy.OUTPUT_WAIT_MS
         const val WORK_GRACE_MS = 15_000L
     }

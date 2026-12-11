@@ -16,8 +16,8 @@ internal fun WorkflowDelayFields(config: MutableMap<String, String>) {
         RuntimeFilledTextField(
             value = config[key] ?: config["delaySeconds"] ?: "1",
             onValueChange = { config[key] = it },
-            labelText = if (milliseconds) "等待毫秒数" else "等待秒数",
-            supportingText = { Text(if (milliseconds) "0–600000 整数，支持 \${VAR}" else "0–600 秒，可写小数或 \${VAR}") },
+            labelText = if (milliseconds) "Wait milliseconds" else "Wait seconds",
+            supportingText = { Text(if (milliseconds) "Integer 0–600000, supports \${VAR}" else "0–600 seconds, decimals or \${VAR} allowed") },
             singleLine = true, modifier = Modifier.fillMaxWidth(),
         )
         RuntimeTextButton(onClick = {
@@ -28,7 +28,7 @@ internal fun WorkflowDelayFields(config: MutableMap<String, String>) {
             config.remove("delaySeconds")
             config[if (milliseconds) "seconds" else "milliseconds"] = converted ?: raw
         }, enabled = (config[key] ?: config["delaySeconds"] ?: "1").toDoubleOrNull()?.isFinite() == true) {
-            Text(if (milliseconds) "改用秒（数值自动换算）" else "改用毫秒（数值自动换算）")
+            Text(if (milliseconds) "Switch to seconds (value auto-converted)" else "Switch to milliseconds (value auto-converted)")
         }
     }
 }

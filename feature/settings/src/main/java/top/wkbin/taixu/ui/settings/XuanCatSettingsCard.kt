@@ -47,17 +47,17 @@ internal fun XuanCatSettingsCard() {
                 overlayController?.syncOverlay(true)
             }
         } else {
-            Toast.makeText(context, "未授予悬浮窗权限", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Overlay permission not granted", Toast.LENGTH_SHORT).show()
         }
     }
 
-    PersonalizationSection("小玄猫") {
+    PersonalizationSection("Xuan Kitty") {
         PreferenceSegments {
             row {
                 PersonalizationToggle(
                     icon = RuntimeIconName.Chat,
-                    title = "聊天页显示小玄猫",
-                    subtitle = "欢迎页与输入框上",
+                    title = "Show Xuan Kitty on chat page",
+                    subtitle = "On the welcome page and above the input box",
                     checked = config.showInChatWelcome || config.perchOnComposer,
                     onCheckedChange = { enabled ->
                         scope.launch {
@@ -70,8 +70,8 @@ internal fun XuanCatSettingsCard() {
             row {
                 PersonalizationToggle(
                     icon = RuntimeIconName.Brain,
-                    title = "悬浮对话使用小玄猫头像",
-                    subtitle = "悬浮窗收起时显示",
+                    title = "Use Xuan Kitty avatar for floating chat",
+                    subtitle = "Shown when the floating window is collapsed",
                     checked = config.floatingChatAvatar,
                     onCheckedChange = { enabled -> scope.launch { prefs?.setFloatingChatAvatar(enabled) } },
                 )
@@ -79,8 +79,8 @@ internal fun XuanCatSettingsCard() {
             row {
                 PersonalizationToggle(
                     icon = RuntimeIconName.OpenInNew,
-                    title = "桌面悬浮小玄猫",
-                    subtitle = "在其他应用上显示",
+                    title = "Floating Desktop Xuan Kitty",
+                    subtitle = "Show over other apps",
                     checked = config.overlayEnabled,
                     onCheckedChange = { enabled ->
                         when {
@@ -103,7 +103,7 @@ internal fun XuanCatSettingsCard() {
                     RuntimeOverlayDropdownPreference(
                         items = modes.map { resolveLegacyString(it.label) },
                         selectedIndex = modes.indexOf(config.displayMode).coerceAtLeast(0),
-                        title = resolveLegacyString("显示方式"),
+                        title = resolveLegacyString("Display mode"),
                         startAction = { SettingsRowIcon(RuntimeIconName.Tune) },
                         onSelectedIndexChange = { idx ->
                             scope.launch {
@@ -120,7 +120,7 @@ internal fun XuanCatSettingsCard() {
     if (showPermissionDialog) {
         RuntimeAlertDialog(
             onDismissRequest = { showPermissionDialog = false },
-            title = { Text("需要悬浮窗权限") },
+            title = { Text("Overlay permission required") },
             confirmButton = {
                 RuntimeTextButton(onClick = {
                     showPermissionDialog = false
@@ -129,10 +129,10 @@ internal fun XuanCatSettingsCard() {
                             Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri()),
                         )
                     }
-                }) { Text("去授权") }
+                }) { Text("Grant") }
             },
             dismissButton = {
-                RuntimeTextButton(onClick = { showPermissionDialog = false }) { Text("取消") }
+                RuntimeTextButton(onClick = { showPermissionDialog = false }) { Text("Cancel") }
             },
         )
     }

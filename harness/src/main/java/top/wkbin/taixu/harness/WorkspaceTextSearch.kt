@@ -23,9 +23,9 @@ internal class WorkspaceTextSearch(
 ) {
     suspend fun search(root: File, query: String, maxResults: Int, redactLine: (String) -> String = { it }): String {
         require(query.isNotBlank() && query.length <= 256 && query.none { it == '\n' || it == '\r' || it == '\u0000' }) {
-            "query 必须为 1–256 字符的非空单行字面文本"
+            "query must be non-empty single-line literal text of 1–256 characters"
         }
-        require(maxResults in 1..100) { "max_results 必须为 1–100" }
+        require(maxResults in 1..100) { "max_results must be 1–100" }
         val context = currentCoroutineContext()
         context.ensureActive()
         val start = clock()
@@ -105,10 +105,10 @@ internal class WorkspaceTextSearch(
         }
         walk(base, visitor)
         return buildString {
-            append("[字面检索：路径相对于请求目录（单文件为父目录）；命中 ${matches.size}；读取 $bytes 字节；跳过 $skipped 项；")
-            append(if (stopped || skipped > 0) "结果不完整" else "范围内扫描结束")
-            append("；最大深度 16；排除 ${EXCLUDED.joinToString(",")}；每行仅展示命中附近最多 400 字符]\n")
-            append(matches.joinToString("\n").ifBlank { "未发现匹配（受上述范围与限额约束）" })
+            append("[Literal search: paths relative to the requested directory (parent directory for a single file); matches ${matches.size}; read $bytes bytes; skipped $skipped items; ")
+            append(if (stopped || skipped > 0) "Results incomplete" else "Scan of range completed")
+            append("; max depth 16; excluded ${EXCLUDED.joinToString(",")}; each line shows at most 400 characters around the match]\n")
+            append(matches.joinToString("\n").ifBlank { "No matches found (subject to the above scope and limits)" })
         }
     }
 

@@ -45,44 +45,44 @@ fun botManagementPlugin(
     val createSchema = pluginObjectSchema(
         required = listOf("name", "role", "system_prompt"),
         properties = mapOf(
-            "name" to pluginStringProperty("新 Bot 的名称（团队内建议唯一）"),
-            "role" to pluginStringProperty("一句话职责，如「后端工程师」"),
-            "system_prompt" to pluginStringProperty("完整人格与工作约束，会写入 persona.md"),
-            "model_id" to pluginStringProperty("可选模型 ID；省略则使用默认模型"),
-            "model" to pluginStringProperty("该供应商档案下已添加的具体模型名；省略使用档案默认"),
-            "color_hex" to pluginStringProperty("可选主题色，如 #3D5AFE"),
-            "group_id" to pluginStringProperty("可选群聊 ID；省略时加入你所在的第一个群聊"),
+            "name" to pluginStringProperty("Name of the new Bot (recommended to be unique within the team)"),
+            "role" to pluginStringProperty("One-line role, e.g. \"Backend engineer\""),
+            "system_prompt" to pluginStringProperty("Full persona and working constraints, written to persona.md"),
+            "model_id" to pluginStringProperty("Optional model ID; uses the default model if omitted"),
+            "model" to pluginStringProperty("Specific model name already added under this provider profile; uses the profile default if omitted"),
+            "color_hex" to pluginStringProperty("Optional theme color, e.g. #3D5AFE"),
+            "group_id" to pluginStringProperty("Optional group chat ID; if omitted, joins the first group chat you are in"),
         ),
     )
     val assignSchema = pluginObjectSchema(
         required = listOf("bot_name", "task"),
         properties = mapOf(
-            "bot_name" to pluginStringProperty("目标 Bot 名称"),
-            "proposal_id" to pluginStringProperty("审议方案ID；审核和执行须绑定方案。下级执行继承原方案"),
-            "work_item_id" to pluginStringProperty("同阶段工作项的稳定ID；重试须复用，省略按执行成员去重。拆分互不冲突的交付物时分别提供ID、写入范围与验收标准"),
-            "task" to pluginStringProperty("要交给它独立完成的具体任务"),
+            "bot_name" to pluginStringProperty("Target Bot name"),
+            "proposal_id" to pluginStringProperty("Review proposal ID; review and execution must be bound to a proposal. Subordinate execution inherits the original proposal"),
+            "work_item_id" to pluginStringProperty("Stable ID for work items in the same stage; retries must reuse it, and if omitted it is deduplicated by executing member. When splitting non-conflicting deliverables, provide a separate ID, write scope and acceptance criteria for each"),
+            "task" to pluginStringProperty("The specific task to hand over for it to complete independently"),
             "write_paths" to pluginStringArrayProperty(
-                "可选建议写入目录；群聊独立任务作为提示，无群聊子任务作为写入租约",
-                "建议写入的沙箱路径",
+                "Optional suggested write directory; a hint for independent group chat tasks, a write lease for subtasks without a group chat",
+                "Suggested sandbox path to write to",
             ),
-            "group_id" to pluginStringProperty("可选群聊 ID；省略时使用主控 Bot 所在的第一个群"),
+            "group_id" to pluginStringProperty("Optional group chat ID; if omitted, uses the first group the lead Bot is in"),
             "wait" to pluginBooleanProperty(
-                "是否等待独立任务本轮结束并返回；省略时有群聊则立即返回并归入本轮工作批次，全部任务结束后统一回报；wait=true 不进入批次",
+                "Whether to wait for the independent task's current round to finish and return; if omitted and there is a group chat, returns immediately and joins this round's work batch, reporting once all tasks finish; wait=true does not join a batch",
             ),
             "depends_on" to pluginStringArrayProperty(
-                "可选前置任务 ID 列表；全部 COMPLETED 后才允许派发，用于串行依赖",
-                "assign-task 返回的任务 ID",
+                "Optional list of prerequisite task IDs; dispatch is allowed only after all are COMPLETED, for serial dependencies",
+                "Task ID returned by assign-task",
             ),
         ),
     )
-    val listSchema = pluginObjectSchema(emptyList(), mapOf("group_id" to pluginStringProperty("来源群聊 ID；仅列直属下级")))
+    val listSchema = pluginObjectSchema(emptyList(), mapOf("group_id" to pluginStringProperty("Source group chat ID; lists direct subordinates only")))
     val assignmentListSchema = pluginObjectSchema(
         emptyList(),
-        mapOf("group_id" to pluginStringProperty("可选群聊 ID；省略时列出最近 20 条")),
+        mapOf("group_id" to pluginStringProperty("Optional group chat ID; if omitted, lists the 20 most recent")),
     )
     val assignmentIdSchema = pluginObjectSchema(
         required = listOf("assignment_id"),
-        properties = mapOf("assignment_id" to pluginStringProperty("assign-task 返回的任务 ID")),
+        properties = mapOf("assignment_id" to pluginStringProperty("Task ID returned by assign-task")),
     )
     return HarnessPlugin(
         descriptor = descriptor,
@@ -95,7 +95,7 @@ fun botManagementPlugin(
                 val unmounted = catalog.filter { it !in mounted }.sorted()
                 if (unmounted.isEmpty()) return@PluginContext ""
                 buildString {
-                    appendLine("【按需能力包清单（需要时经 plugin.taixu.bot-management 的 use-pack 挂载，用完可 drop-pack 卸载）】")
+                    appendLine("[On-demand capability pack catalog (mount via use-pack of plugin.taixu.bot-management when needed, unmount with drop-pack when done)]")
                     unmounted.forEach { pack -> appendLine("- $pack") }
                 }.trimEnd()
             },
@@ -111,7 +111,7 @@ fun botManagementPlugin(
         tools = listOf(
             PluginTool(
                 id = "create-bot",
-                description = "创建一名具有独立人格、独占会话与 Git 记忆的 Bot。仅主控 Bot 可用。",
+                description = "Create a Bot with its own persona, exclusive Session and Git memory. Available to the lead Bot only.",
                 schema = createSchema,
                 visibleToSession = { sid ->
                     val b = botRepository.getBotBySessionId(sid)
@@ -131,7 +131,7 @@ fun botManagementPlugin(
                     groupRepository,
                 )
                 if (!request.arguments["group_id"]?.jsonPrimitive?.content.isNullOrBlank() && group == null) {
-                    return@PluginTool PluginToolOutput(false, "找不到群聊或你不是群成员")
+                    return@PluginTool PluginToolOutput(false, "Group chat not found or you are not a member")
                 }
                 runCatching {
                     orchestrator().createBot(
@@ -147,50 +147,50 @@ fun botManagementPlugin(
                     onSuccess = { bot ->
                         PluginToolOutput(
                             true,
-                            "✅ 已孵化 ${bot.name}（${bot.role}）${group?.let { "，已加入群聊「${it.name}」" } ?: ""}",
+                            "✅ Spawned ${bot.name} (${bot.role})${group?.let { ", joined group chat \"${it.name}\"" } ?: ""}",
                         )
                     },
                     onFailure = {
                         if (it is CancellationException) throw it
-                        PluginToolOutput(false, "创建 Bot 失败：${it.message}")
+                        PluginToolOutput(false, "Failed to create Bot: ${it.message}")
                     },
                 )
             },
             PluginTool(
                 id = "assign-task",
-                description = "把任务交给指定 Bot 在独立会话执行：成员仍在群聊实时输出与展示工具步骤，任务可继续。同一轮 wait=false 的任务归入同一工作批次，全部结束后统一回报。可派给直属下级或审议规则授权的协作成员；审核与执行传 proposal_id。",
+                description = "Hand a Task to the specified Bot to run in an independent Session: the member still streams output and shows Tool steps in the group chat in real time, and the Task can continue. Tasks with wait=false in the same round are grouped into one work batch and reported together when all finish. Can be assigned to direct subordinates or collaborators authorized by review rules; pass proposal_id for review and execution.",
                 schema = assignSchema,
             ) { request ->
                 val caller = botRepository.getBotBySessionId(request.sessionId)
-                    ?: return@PluginTool PluginToolOutput(false, "无法确认当前 Bot 身份")
+                    ?: return@PluginTool PluginToolOutput(false, "Unable to confirm the current Bot identity")
                 val targetName = request.arguments["bot_name"]?.jsonPrimitive?.content?.trim().orEmpty()
                 val task = request.arguments["task"]?.jsonPrimitive?.content.orEmpty()
-                if (task.isBlank()) return@PluginTool PluginToolOutput(false, "任务内容不能为空")
+                if (task.isBlank()) return@PluginTool PluginToolOutput(false, "Task content cannot be empty")
                 val dependsOn = request.stringArray("depends_on")
                 val unmet = unmetDependencies(assignments, dependsOn)
                 if (unmet.isNotEmpty()) {
                     return@PluginTool PluginToolOutput(
                         false,
-                        "前置任务尚未完成：${unmet.joinToString("；")}。请先用 list-assignments / inspect-assignment 确认状态为 COMPLETED 后再派发。",
+                        "Prerequisite Tasks not finished yet: ${unmet.joinToString("; ")}. Use list-assignments / inspect-assignment to confirm their status is COMPLETED before assigning.",
                     )
                 }
                 val writePaths = request.stringArray("write_paths")
                 val requestedGroup = request.arguments["group_id"]?.jsonPrimitive?.content
                 val group = resolveTeamGroup(caller, request.sessionId, requestedGroup, groupRepository, botRepository)
                 if (group == null && (!requestedGroup.isNullOrBlank() || !caller.isMainBot)) {
-                    return@PluginTool PluginToolOutput(false, "找不到来源群聊或当前会话不能管理该群")
+                    return@PluginTool PluginToolOutput(false, "Source group chat not found, or the current Session cannot manage that group")
                 }
                 val target = (if (group == null) {
                     botRepository.findBotByName(targetName)
                         ?: botRepository.listBots().firstOrNull { it.name.trim().equals(targetName, ignoreCase = true) }
                 } else {
                     groupRepository.getMembers(group.id).singleOrNull { it.name.trim().equals(targetName, ignoreCase = true) }
-                }) ?: return@PluginTool PluginToolOutput(false, "找不到名为「$targetName」的 Bot")
+                }) ?: return@PluginTool PluginToolOutput(false, "No Bot named \"$targetName\" found")
                 if (target.isPrivate && target.id != caller.id) {
-                    return@PluginTool PluginToolOutput(false, "隐私隔离：禁止向隐私 Bot「${target.name}」派发任务")
+                    return@PluginTool PluginToolOutput(false, "Privacy isolation: assigning Tasks to private Bot \"${target.name}\" is forbidden")
                 }
                 if (target.id == caller.id) {
-                    return@PluginTool PluginToolOutput(false, "不能把任务派发给自己；请直接执行")
+                    return@PluginTool PluginToolOutput(false, "You can't assign a Task to yourself; just do it directly")
                 }
                 if (group != null && !groupRepository.getTeam(group.id).canAssign(caller.id, target.id) && !groupRepository.getGovernance(group.id).canRoute(caller.id, target.id)) {
                     return@PluginTool PluginToolOutput(false, DIRECT_REPORT_ONLY)
@@ -198,11 +198,11 @@ fun botManagementPlugin(
                 if (group != null && groupRepository.getMembers(group.id).none { it.id == target.id }) {
                     return@PluginTool PluginToolOutput(
                         false,
-                        "${target.name} 不在群聊「${group.name}」中；请先把成员加入群聊再派发。",
+                        "${target.name} is not in group chat \"${group.name}\"; add the member to the group chat before assigning.",
                     )
                 }
                 if (group != null) {
-                    val engine = runtime?.invoke() ?: return@PluginTool PluginToolOutput(false, "独立任务执行器尚未初始化")
+                    val engine = runtime?.invoke() ?: return@PluginTool PluginToolOutput(false, "Independent Task executor not initialized yet")
                     val wait = request.arguments["wait"]?.jsonPrimitive?.booleanOrNull ?: false
                     val created = runCatching {
                         engine.create(
@@ -213,22 +213,22 @@ fun botManagementPlugin(
                         )
                     }.getOrElse {
                         if (it is CancellationException) throw it
-                        return@PluginTool PluginToolOutput(false, "派发失败：${it.message}")
+                        return@PluginTool PluginToolOutput(false, "Assignment failed: ${it.message}")
                     }
                     if (wait) {
                         val result = engine.awaitSynchronousTask(created.id, request.sessionId)
                         return@PluginTool PluginToolOutput(result.status == BotAssignmentStatus.COMPLETED,
-                            "任务 ${created.id}：${result.summary ?: result.error ?: result.status}")
+                            "Task ${created.id}: ${result.summary ?: result.error ?: result.status}")
                     }
                     val batchNote = created.batchId?.let { batchId ->
                         val size = runCatching { engine.batchSize(batchId) }
                             .getOrElse { if (it is CancellationException) throw it; 1 }
-                        "，已归入本轮工作批次（同批 $size 个任务，全部结束后统一回报）"
+                        ", added to this round's work batch ($size Tasks in batch, reported together when all finish)"
                     }.orEmpty()
-                    return@PluginTool PluginToolOutput(true, "任务 ${created.id} · ${created.status} · 执行成员 ${target.name} · 原负责人 ${created.reportToBotId}$batchNote；同一工作项复用原任务，不重复执行、不覆盖原指令。补充或修改要求请用 continue-assignment 继续原任务。")
+                    return@PluginTool PluginToolOutput(true, "Task ${created.id} · ${created.status} · executor ${target.name} · original owner ${created.reportToBotId}$batchNote; the same work item reuses the original Task — no duplicate execution, original instructions not overwritten. To add or change requirements, continue the original Task with continue-assignment.")
                 }
                 if (request.arguments["wait"]?.jsonPrimitive?.booleanOrNull == false) {
-                    return@PluginTool PluginToolOutput(false, "独立后台委派需要群聊来源；请加入群聊或使用 wait=true 同步执行")
+                    return@PluginTool PluginToolOutput(false, "Independent background delegation requires a group chat source; join a group chat or use wait=true for synchronous execution")
                 }
                 val assignment = newAssignment(target, null, task, writePaths, dependsOn = dependsOn)
                 assignments.start(assignment, currentCoroutineContext()[Job])
@@ -239,34 +239,34 @@ fun botManagementPlugin(
                     val result = orchestrator().dispatchSubtask(target.id, task, writePaths)
                     summary = result.summary
                     status = if (result.success) BotAssignmentStatus.COMPLETED else BotAssignmentStatus.FAILED
-                    PluginToolOutput(result.success, "任务 ${assignment.id}：${result.summary}")
+                    PluginToolOutput(result.success, "Task ${assignment.id}: ${result.summary}")
                 } catch (cancelled: CancellationException) {
                     status = BotAssignmentStatus.CANCELLED
-                    error = "用户取消"
+                    error = "Cancelled by user"
                     throw cancelled
                 } catch (failure: Exception) {
                     error = failure.message
-                    PluginToolOutput(false, "执行失败：$error")
+                    PluginToolOutput(false, "Execution failed: $error")
                 } finally {
                     withContext(NonCancellable) { assignments.finish(assignment.id, status, summary, error) }
                 }
             },
             PluginTool(
                 id = "list-bots",
-                description = "查看当前团队的直属下级名册。",
+                description = "View the roster of direct subordinates in the current team.",
                 schema = listSchema,
             ) { request ->
                 val caller = botRepository.getBotBySessionId(request.sessionId)
-                    ?: return@PluginTool PluginToolOutput(false, "无法确认当前 Bot 身份")
+                    ?: return@PluginTool PluginToolOutput(false, "Unable to confirm the current Bot identity")
                 val group = resolveTeamGroup(caller, request.sessionId,
                     request.arguments["group_id"]?.jsonPrimitive?.content, groupRepository, botRepository)
-                if (group == null && !request.arguments["group_id"]?.jsonPrimitive?.content.isNullOrBlank()) return@PluginTool PluginToolOutput(false, "找不到来源群聊")
+                if (group == null && !request.arguments["group_id"]?.jsonPrimitive?.content.isNullOrBlank()) return@PluginTool PluginToolOutput(false, "Source group chat not found")
                 val reports = group?.let { groupRepository.getTeam(it.id).directReports(caller.id) + groupRepository.getMembers(it.id).filter { bot -> groupRepository.getGovernance(it.id).canRoute(caller.id, bot.id) }.map { bot -> bot.id } }.orEmpty()
                 if (group == null && !caller.isMainBot || group != null && caller.id != group.adminBotId && reports.isEmpty()) return@PluginTool PluginToolOutput(false, DIRECT_REPORT_ONLY)
                 val bots = (if (group != null) groupRepository.getMembers(group.id).filter { it.id in reports }
                     else botRepository.listBots()).let { top.wkbin.taixu.harness.bot.BotPrivacyPolicy.filterVisiblePeers(caller, it) }
                 if (bots.isEmpty()) {
-                    PluginToolOutput(true, "（暂无 Bot）")
+                    PluginToolOutput(true, "(No Bots yet)")
                 } else {
                     val states = sessionStates()
                     val activeBots = assignments.active.value.map { it.botName }.toSet()
@@ -279,13 +279,13 @@ fun botManagementPlugin(
                         }
                     }.orEmpty()
                     val text = bots.joinToString("\n") { bot ->
-                        val mark = if (bot.isMainBot) "👑 主控" else "成员"
+                        val mark = if (bot.isMainBot) "👑 Lead" else "Member"
                         val sessionIds = buildList {
                             add(bot.sessionId)
                             groupSessionIds[bot.id]?.let(::add)
                         }
                         "- bot_name=\"${bot.name}\" · ${botStatusLine(states, sessionIds, activeBots, bot.name)}" +
-                            " · 职责=${bot.role} · $mark · 模型 ${bot.modelId ?: "默认"} / ${bot.modelVariant ?: "档案默认"}"
+                            " · role=${bot.role} · $mark · Model ${bot.modelId ?: "default"} / ${bot.modelVariant ?: "profile default"}"
                     }
                     PluginToolOutput(true, text.take(BOT_TOOL_MAX_CHARS))
                 }
@@ -309,6 +309,6 @@ internal suspend fun requireMainBot(
     botRepository: PersonaBotRepository,
 ): Bot? = botRepository.getBotBySessionId(sessionId)?.takeIf { it.isMainBot }
 
-internal const val MAIN_BOT_ONLY = "只有主控 Bot 可以管理团队"
+internal const val MAIN_BOT_ONLY = "Only the lead Bot can manage the team"
 internal const val BOT_TOOL_MAX_CHARS = 12_000
 internal const val BOT_BACKGROUND_SUMMARY_CHARS = 4_000

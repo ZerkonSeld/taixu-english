@@ -78,14 +78,14 @@ class TerminalViewModel(
     fun retryFailedRestorations() {
         viewModelScope.launch {
             runCatching { terminalManager.retryFailedRestorations() }
-                .onSuccess { _error.value = null }.onFailure { _error.value = it.message ?: "终端恢复失败" }
+                .onSuccess { _error.value = null }.onFailure { _error.value = it.message ?: "Terminal restore failed" }
         }
     }
     fun removeFailedRestoration(id: String) {
         viewModelScope.launch {
             runCatching { terminalManager.removeFailedRestoration(id) }
                 .onSuccess { if (handles.value.isNotEmpty()) _error.value = null }
-                .onFailure { _error.value = it.message ?: "无法移除终端记录" }
+                .onFailure { _error.value = it.message ?: "Unable to remove Terminal record" }
         }
     }
 
@@ -211,12 +211,12 @@ class TerminalViewModel(
                         targetDistro?.startsWith("ssh:") == true -> {
                             val id = targetDistro.removePrefix("ssh:")
                             remoteServerProfiles.value.firstOrNull { it.id == id }?.name
-                                ?: "远程 ${handles.value.size + 1}"
+                                ?: "Remote ${handles.value.size + 1}"
                         }
                         else -> {
                             val shortName = targetDistro?.let {
                                 DistributionCatalog.require(it).id.replaceFirstChar { ch -> ch.uppercase() }
-                            } ?: "会话"
+                            } ?: "Session"
                             "$shortName ${handles.value.size + 1}"
                         }
                     }
@@ -268,7 +268,7 @@ class TerminalViewModel(
 
     fun reopenFromSnapshot(snapshot: TerminalTranscriptSnapshot) {
         createSession(
-            label = "${snapshot.label}(恢复)",
+            label = "${snapshot.label}(restored)",
             workingDirectory = snapshot.workingDirectory,
             distroId = snapshot.distroId,
         )

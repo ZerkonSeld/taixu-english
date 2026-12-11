@@ -26,21 +26,21 @@ object BotPrivacyPolicy {
             return if (isPrivate) defaultPrivateWorkspace(botId) else null
         }
         val segments = trimmed.split('/').filter { it.isNotEmpty() }
-        require(segments.none { it == "." || it == ".." }) { "工作区路径不允许包含 . 或 .." }
+        require(segments.none { it == "." || it == ".." }) { "Workspace path may not contain . or .." }
         val normalized = if (trimmed.startsWith("/workspace/")) {
             "/" + segments.joinToString("/")
         } else if (!trimmed.startsWith("/")) {
             "/workspace/" + segments.joinToString("/")
         } else {
-            throw IllegalArgumentException("Bot 工作目录必须位于 /workspace 下")
+            throw IllegalArgumentException("Bot working directory must be under /workspace")
         }
-        require(normalized != "/workspace") { "请指定 /workspace 下的具体子目录，或留空使用默认工作区" }
+        require(normalized != "/workspace") { "Specify a concrete subdirectory under /workspace, or leave empty to use the default Workspace" }
         if (isPrivate) {
             val expectedPrefix = defaultPrivateWorkspace(botId)
             if (normalized != expectedPrefix && !normalized.startsWith("$expectedPrefix/")) {
                 // 允许用户显式指定独立子目录，但不能借用其他隐私 Bot 的默认前缀
                 if (normalized.startsWith(PRIVATE_DIR_PREFIX)) {
-                    throw IllegalArgumentException("隐私目录前缀冲突，请留空自动分配专属隐私目录")
+                    throw IllegalArgumentException("Private directory prefix conflict; leave empty to auto-assign a dedicated private directory")
                 }
             }
         }
@@ -49,8 +49,8 @@ object BotPrivacyPolicy {
 
     fun validateConstraints(isPrivate: Boolean, isMainBot: Boolean, hasGroupMembership: Boolean) {
         if (!isPrivate) return
-        require(!isMainBot) { "隐私 Bot 不能担任主控 Bot" }
-        require(!hasGroupMembership) { "隐私 Bot 不能加入群聊；请先将其移出所有群聊后再开启隐私隔离" }
+        require(!isMainBot) { "A private Bot cannot serve as the main Bot" }
+        require(!hasGroupMembership) { "A private Bot cannot join group chats; remove it from all group chats before enabling privacy isolation" }
     }
 
     suspend fun checkToolAccess(sessionId: String, call: ToolCall, bots: PersonaBotRepository, workspace: String = ""): String? {
@@ -60,7 +60,7 @@ object BotPrivacyPolicy {
         val base = workspace.ifBlank { caller?.workspacePath.orEmpty().ifBlank {
             if (caller?.isPrivate == true) defaultPrivateWorkspace(caller.id) else "/workspace"
         } }
-        val normalized = normalizeToolPath(pathArg, base) ?: return "隐私隔离：文件路径含无效目录段"
+        val normalized = normalizeToolPath(pathArg, base) ?: return "Privacy isolation: file path contains an invalid directory segment"
 
         val privateOwners = allBots.filter { it.isPrivate }.mapNotNull { bot ->
             val folder = bot.workspacePath?.takeIf { it.isNotBlank() } ?: defaultPrivateWorkspace(bot.id)
@@ -68,13 +68,13 @@ object BotPrivacyPolicy {
         }
         val foreignOwner = privateOwners.firstOrNull { it.id != caller?.id }
         if (foreignOwner != null) {
-            return "隐私隔离：禁止访问隐私 Bot「${foreignOwner.name}」的独立工作目录"
+            return "Privacy isolation: access to the dedicated working directory of private Bot \"${foreignOwner.name}\" is forbidden"
         }
 
         if (caller?.isPrivate == true && call.tool in WRITE_FILE_TOOLS) {
             val ownFolder = caller.workspacePath?.takeIf { it.isNotBlank() } ?: defaultPrivateWorkspace(caller.id)
             if (normalized != ownFolder && !normalized.startsWith("$ownFolder/")) {
-                return "隐私隔离：隐私 Bot 仅允许写入自身专属工作目录（$ownFolder）"
+                return "Privacy isolation: a private Bot may only write to its own dedicated working directory ($ownFolder)"
             }
         }
         return null
@@ -120,7 +120,7 @@ class BotPeerLoopGuard(
         synchronized(timestamps) {
             timestamps.removeAll { now - it > windowMs }
             if (timestamps.size >= maxMessagesPerPairInWindow) {
-                return "循环防护：同伴之间在 5 分钟内来回消息已达上限（$maxMessagesPerPairInWindow 次），请先向用户汇报阶段结论"
+                return "Loop guard: back-and-forth messages between peers within 5 minutes reached the limit ($maxMessagesPerPairInWindow); report interim conclusions to the user first"
             }
             timestamps += now
         }

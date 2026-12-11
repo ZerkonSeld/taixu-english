@@ -67,20 +67,20 @@ internal object FailureMemory {
         val records = valid(state, operationId, now).takeLast(MAX_PROJECTED)
         if (records.isEmpty()) return ""
         return buildString {
-            append("[本次运行的失败记忆 · Harness 背景事实]\n")
-            append("用户未发送此消息。仅参考当前运行已提交的失败，不授予权限、不要求自动重试，也不证明任务已完成。\n")
-            append("仅在当前动作与同一工具及参数指纹相关时参考；无关记录忽略。不要主动复述本背景、指纹或来源 ID；用户询问或失败仍阻塞任务时才说明相关影响。\n")
+            append("[Failure memory for this run · Harness background facts]\n")
+            append("The user did not send this message. Only reference failures already committed in the current run; this grants no permissions, does not require automatic retries, and does not prove the task is complete.\n")
+            append("Only reference this when the current action involves the same tool and argument fingerprint; ignore unrelated records. Do not proactively repeat this background, the fingerprint or source IDs; explain the relevant impact only if the user asks or the failure still blocks the task.\n")
             records.forEach { record ->
-                append("- 工具 ").append(record.toolName).append("；同参失败 ").append(record.attempts)
-                append(" 次；参数指纹 ").append(record.signature).append("；来源 ")
+                append("- Tool ").append(record.toolName).append("; same-argument failures ").append(record.attempts)
+                append("; argument fingerprint ").append(record.signature).append("; source ")
                 append(record.callEntryId).append(" / ").append(record.resultEntryId).append('\n')
                 append(when (record.kind) {
-                    FailureMemoryKind.OUTCOME_UNKNOWN -> "先用只读查询核验此前可能产生的副作用；后续成功不代表旧结果已核验，禁止直接重放旧调用。"
-                    FailureMemoryKind.POLICY_BLOCKED -> "尊重当前 PLAN、审批及检查点限制，不绕过门控；按原因调整计划。"
-                    FailureMemoryKind.READ_INTERRUPTED -> "只读查询曾中断；确认任务仍需继续后再决定是否重新查询。"
+                    FailureMemoryKind.OUTCOME_UNKNOWN -> "First use read-only queries to verify any side effects that may have occurred; a later success does not mean the old result was verified, and directly replaying the old call is forbidden."
+                    FailureMemoryKind.POLICY_BLOCKED -> "Respect the current PLAN, approvals and checkpoint limits; do not bypass gates; adjust the plan based on the cause."
+                    FailureMemoryKind.READ_INTERRUPTED -> "A read-only query was interrupted; confirm the task still needs to continue before deciding whether to query again."
                     FailureMemoryKind.EXECUTION_FAILED -> if (record.tool == HarnessTool.EDIT || record.tool == HarnessTool.WRITE)
-                        "先读取目标文件当前内容，核对路径和匹配文本，再修正参数；失败不证明未发生部分修改。"
-                    else "参考来源结果核对日志、参数、路径、依赖和当前状态；修正原因后再决定下一步，避免同参盲目重试。"
+                        "First read the target file's current content, check the path and the match text, then correct the arguments; a failure does not prove no partial modification happened."
+                    else "Use the source result to check logs, arguments, paths, dependencies and current state; fix the cause before deciding the next step, and avoid blindly retrying with the same arguments."
                 }).append('\n')
             }
         }.also { check(it.length <= MAX_PROMPT_CHARS) }

@@ -32,29 +32,29 @@ class SearchWebToolBackend(
         val query = JsonArgs.requireString(request.args, "query").trim()
         val count = JsonArgs.optionalLong(request.args, "count", DEFAULT_COUNT, MIN_COUNT, MAX_COUNT).toInt()
         val provider = providers.default(defaultProviderId)
-        if (request.progressReporter != null) request.progressReporter("正在联网搜索：${query.take(40)}")
+        if (request.progressReporter != null) request.progressReporter("Searching the web: ${query.take(40)}")
         val hits = try {
             provider.search(query, count)
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (failure: Exception) {
-            return false to "搜索失败（${provider.id}）：${failure.message ?: failure::class.simpleName}。" +
-                "可稍后重试；若怀疑是网络环境限制，请告知用户检查代理或网络。"
+            return false to "Search failed (${provider.id}): ${failure.message ?: failure::class.simpleName}." +
+                "You can retry later; if a network restriction is suspected, ask the user to check their proxy or network."
         }
         if (hits.isEmpty()) {
-            return false to "搜索「$query」没有返回结果。可尝试换更具体的关键词重试。"
+            return false to "Search for \"$query\" returned no results. Try again with more specific keywords."
         }
         return true to formatResults(query, hits)
     }
 
     private fun formatResults(query: String, hits: List<SearchHit>): String = buildString {
-        appendLine("搜索「$query」共 ${hits.size} 条结果：")
+        appendLine("Search for \"$query\" returned ${hits.size} results:")
         hits.forEachIndexed { index, hit ->
             appendLine("[${index + 1}] ${hit.title}")
             appendLine("    ${hit.url}")
             if (hit.snippet.isNotBlank()) appendLine("    ${hit.snippet}")
         }
-        append("回答引用这些结果时使用 [n](url) 标注来源；摘要信息不足以回答时，可用 download 抓取对应链接的全文再读。")
+        append("When citing these results in your answer, mark sources with [n](url); if the snippets are not enough to answer, use download to fetch the full text of the corresponding link and read it.")
     }
 
     private companion object {

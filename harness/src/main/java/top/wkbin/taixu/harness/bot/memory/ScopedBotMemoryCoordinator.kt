@@ -42,19 +42,19 @@ class ScopedBotMemoryCoordinator(
                 val normalizedPath = relativePath.trim().trimStart('/')
                 if (target.id != caller.id && !caller.isMainBot) {
                     require(normalizedPath == BotMemoryManager.PERSONA) {
-                        "跨成员仅允许读取公开人格设定（persona.md），无权读取「${target.name}」的私有记忆文件"
+                        "Cross-member access only allows reading the public persona (persona.md); no permission to read private memory files of \"${target.name}\""
                     }
                     return memoryManager.readMemory(target.id, BotMemoryManager.PERSONA)
                 }
                 memoryManager.readMemory(target.id, relativePath)
             }
             MemoryScopeKind.GROUP -> {
-                require(!caller.isPrivate) { "隐私 Bot 不参与群聊共享记忆" }
+                require(!caller.isPrivate) { "Private Bots do not participate in group shared memory" }
                 val groupId = resolveAuthorizedGroupId(caller, sessionId, requestedGroupId)
                 memoryManager.readMemory(groupRepoId(groupId), relativePath.ifBlank { GROUP_MAIN_FILE })
             }
             MemoryScopeKind.TEAM -> {
-                require(!caller.isPrivate) { "隐私 Bot 已与团队全局记忆隔离" }
+                require(!caller.isPrivate) { "Private Bots are isolated from team-wide memory" }
                 memoryManager.readMemory(TEAM_REPO_ID, relativePath.ifBlank { TEAM_MAIN_FILE })
             }
         }
@@ -97,27 +97,27 @@ class ScopedBotMemoryCoordinator(
                 val target = resolveBotWriteTarget(caller, targetBotName)
                 val path = relativePath.ifBlank { BotMemoryManager.DIALOGUE_NOTES }
                 val commit = memoryManager.writeMemory(target.id, path, content, commitMessage)
-                if (commit != null) notifyUpdated(MemoryScopeKind.BOT, target.id, "${target.name} 更新了 $path")
+                if (commit != null) notifyUpdated(MemoryScopeKind.BOT, target.id, "${target.name} updated $path")
                 ScopedMemoryWriteOutcome(MemoryScopeKind.BOT, target.id, path, commit)
             }
             MemoryScopeKind.GROUP -> {
-                require(!caller.isPrivate) { "隐私 Bot 不能写入群记忆" }
+                require(!caller.isPrivate) { "Private Bots cannot write group memory" }
                 val groupId = resolveAuthorizedGroupId(caller, sessionId, requestedGroupId)
                 val path = relativePath.ifBlank { GROUP_MAIN_FILE }
                 val repoId = groupRepoId(groupId)
                 val commit = memoryManager.writeMemory(repoId, path, content.take(MAX_GROUP_MEMORY_CHARS), commitMessage)
-                if (commit != null) notifyUpdated(MemoryScopeKind.GROUP, groupId, "${caller.name} 更新了群记忆 $path")
+                if (commit != null) notifyUpdated(MemoryScopeKind.GROUP, groupId, "${caller.name} updated group memory $path")
                 ScopedMemoryWriteOutcome(MemoryScopeKind.GROUP, groupId, path, commit)
             }
             MemoryScopeKind.TEAM -> {
-                require(!caller.isPrivate) { "隐私 Bot 不能写入团队记忆" }
+                require(!caller.isPrivate) { "Private Bots cannot write team memory" }
                 val isGroupAdmin = groupRepository.countGroupsAsAdmin(caller.id) > 0
                 val path = relativePath.ifBlank { if (caller.isMainBot || isGroupAdmin) TEAM_MAIN_FILE else TEAM_SHARED_TOPIC }
                 if (path.equals(TEAM_MAIN_FILE, ignoreCase = true) && !caller.isMainBot && !isGroupAdmin) {
-                    throw IllegalArgumentException("仅主控 Bot 或群管理员可写入团队常驻 MEMORY.md；普通成员请写入 shared.md")
+                    throw IllegalArgumentException("Only the lead Bot or group admin can write the team resident MEMORY.md; regular members should write shared.md")
                 }
                 val commit = memoryManager.writeMemory(TEAM_REPO_ID, path, content.take(MAX_TEAM_MEMORY_CHARS), commitMessage)
-                if (commit != null) notifyUpdated(MemoryScopeKind.TEAM, TEAM_REPO_ID, "${caller.name} 更新了团队记忆 $path")
+                if (commit != null) notifyUpdated(MemoryScopeKind.TEAM, TEAM_REPO_ID, "${caller.name} updated team memory $path")
                 ScopedMemoryWriteOutcome(MemoryScopeKind.TEAM, TEAM_REPO_ID, path, commit)
             }
         }
@@ -131,12 +131,12 @@ class ScopedBotMemoryCoordinator(
     ): List<BotMemoryFile> = when (parseScope(scopeRaw)) {
         MemoryScopeKind.BOT -> memoryManager.listFiles(caller.id)
         MemoryScopeKind.GROUP -> {
-            require(!caller.isPrivate) { "隐私 Bot 不参与群聊记忆" }
+            require(!caller.isPrivate) { "Private Bots do not participate in group chat memory" }
             val groupId = resolveAuthorizedGroupId(caller, sessionId, requestedGroupId)
             memoryManager.listFiles(groupRepoId(groupId))
         }
         MemoryScopeKind.TEAM -> {
-            require(!caller.isPrivate) { "隐私 Bot 已隔离" }
+            require(!caller.isPrivate) { "Private Bot is isolated" }
             memoryManager.listFiles(TEAM_REPO_ID)
         }
     }
@@ -161,18 +161,18 @@ class ScopedBotMemoryCoordinator(
     private suspend fun resolveBotReadTarget(caller: Bot, targetName: String?): Bot {
         val clean = targetName?.trim().orEmpty()
         if (clean.isEmpty() || clean.equals(caller.name, ignoreCase = true)) return caller
-        require(!caller.isPrivate) { "隐私隔离：隐私 Bot 不能读取其他成员记忆" }
-        val target = requireNotNull(botRepository.findBotByName(clean)) { "找不到名为「$clean」的 Bot" }
-        require(!target.isPrivate) { "隐私隔离：禁止读取隐私 Bot「${target.name}」的记忆" }
+        require(!caller.isPrivate) { "Privacy isolation: private Bots cannot read other members' memory" }
+        val target = requireNotNull(botRepository.findBotByName(clean)) { "No Bot named \"$clean\" found" }
+        require(!target.isPrivate) { "Privacy isolation: reading memory of private Bot \"${target.name}\" is forbidden" }
         return target
     }
 
     private suspend fun resolveBotWriteTarget(caller: Bot, targetName: String?): Bot {
         val clean = targetName?.trim().orEmpty()
         if (clean.isEmpty() || clean.equals(caller.name, ignoreCase = true)) return caller
-        require(caller.isMainBot) { "仅主控 Bot 可代为修改其他公开成员的记忆" }
-        val target = requireNotNull(botRepository.findBotByName(clean)) { "找不到名为「$clean」的 Bot" }
-        require(!target.isPrivate) { "隐私隔离：禁止其他 Bot 修改隐私 Bot「${target.name}」的记忆" }
+        require(caller.isMainBot) { "Only the lead Bot can modify other public members' memory on their behalf" }
+        val target = requireNotNull(botRepository.findBotByName(clean)) { "No Bot named \"$clean\" found" }
+        require(!target.isPrivate) { "Privacy isolation: other Bots are forbidden to modify memory of private Bot \"${target.name}\"" }
         return target
     }
 
@@ -180,9 +180,9 @@ class ScopedBotMemoryCoordinator(
         val fromSession = botRepository.observeGroupSessionRefs().first()[sessionId]?.groupId
         val resolved = explicitGroupId?.trim()?.takeIf { it.isNotEmpty() } ?: fromSession
             ?: groupRepository.observeGroupsForBot(caller.id).first().firstOrNull()?.id
-            ?: throw IllegalArgumentException("未找到所属群聊，请传入 group_id")
+            ?: throw IllegalArgumentException("Owning group chat not found, please pass group_id")
         val members = groupRepository.getMembers(resolved)
-        require(members.any { it.id == caller.id }) { "你不是群聊 $resolved 的成员，无权访问该群记忆" }
+        require(members.any { it.id == caller.id }) { "You are not a member of group chat $resolved and cannot access its memory" }
         return resolved
     }
 
@@ -204,7 +204,7 @@ class ScopedBotMemoryCoordinator(
 
         fun rejectLikelySecrets(content: String) {
             require(SECRET_PATTERNS.none { it.containsMatchIn(content) }) {
-                "安全拦截：禁止将疑似 API Key / Token 明文写入记忆库，请改用 request-secret 安全凭据"
+                "Security block: writing suspected API Key / Token plaintext to memory is forbidden; use request-secret secure credentials instead"
             }
         }
 
@@ -212,7 +212,7 @@ class ScopedBotMemoryCoordinator(
             null, "", "own", "bot", "self" -> MemoryScopeKind.BOT
             "group" -> MemoryScopeKind.GROUP
             "team" -> MemoryScopeKind.TEAM
-            else -> throw IllegalArgumentException("未知记忆作用域「$raw」，可选：own / group / team")
+            else -> throw IllegalArgumentException("Unknown memory scope \"$raw\"; options: own / group / team")
         }
     }
 }

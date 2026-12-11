@@ -19,7 +19,7 @@ import top.wkbin.taixu.ui.components.RuntimeOutlinedButton
 
 internal fun updatedWorkflowMetadata(definition: WorkflowDefinition, name: String, description: String,
     category: String, maxParallelNodes: Int): WorkflowDefinition {
-    require(maxParallelNodes in 1..8) { "最大执行并发必须在 1–8 之间" }
+    require(maxParallelNodes in 1..8) { "Max execution concurrency must be between 1–8" }
     return definition.copy(name = name, description = description, category = category,
         maxParallelNodes = maxParallelNodes, updatedAt = System.currentTimeMillis())
 }
@@ -36,26 +36,26 @@ internal fun WorkflowMetadataCard(state: WorkflowEditorUiState, onApply: (String
     RuntimeCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically) {
-                Text("工作流信息", style = RuntimeTheme.typography.titleSmall, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                Text(if (expanded) "收起" else "修改", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.primary)
+                Text("Workflow info", style = RuntimeTheme.typography.titleSmall, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                Text(if (expanded) "Collapse" else "Modified", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.primary)
             }
             WorkflowExportButton(state.definition, state.isDirty)
             if (expanded) {
                 RuntimeFilledTextField(name, { name = it },
- labelText = "工作流名称", singleLine = true, modifier = Modifier.fillMaxWidth())
+ labelText = "Workflow name", singleLine = true, modifier = Modifier.fillMaxWidth())
                 RuntimeFilledTextField(category, { category = it },
- labelText = "分类", singleLine = true, modifier = Modifier.fillMaxWidth())
+ labelText = "Category", singleLine = true, modifier = Modifier.fillMaxWidth())
                 RuntimeFilledTextField(description, { description = it },
- labelText = "说明", minLines = 2, maxLines = 3, modifier = Modifier.fillMaxWidth())
+ labelText = "Description", minLines = 2, maxLines = 3, modifier = Modifier.fillMaxWidth())
                 RuntimeFilledTextField(parallel, { parallel = it },
- labelText = "最大执行并发（1–8）",
-                    supportingText = { Text(if (parallelValue == null) "请输入 1–8 的整数" else "人工审批节点不占名额；设为 1 可串行执行普通节点。") },
+ labelText = "Max parallel execution (1–8)",
+                    supportingText = { Text(if (parallelValue == null) "Please enter an integer from 1–8" else "Manual approval nodes don't count toward the limit; set to 1 to run regular nodes serially.") },
                     isError = parallelValue == null, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true, modifier = Modifier.fillMaxWidth())
                 RuntimeOutlinedButton(enabled = parallelValue != null, onClick = { parallelValue?.let { onApply(name, description, category, it) } },
-                    modifier = Modifier.align(Alignment.End)) { Text("应用信息") }
+                    modifier = Modifier.align(Alignment.End)) { Text("Apply info") }
             } else {
-                Text("${state.definition.name} · [${state.definition.category}] · 最大并发 ${state.definition.maxParallelNodes}",
+                Text("${state.definition.name} · [${state.definition.category}] · max parallel ${state.definition.maxParallelNodes}",
                     style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
             }

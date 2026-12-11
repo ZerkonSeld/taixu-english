@@ -105,11 +105,11 @@ internal fun LocalToolCenterContent(
         uri?.let({ arg0 -> viewModel?.importLocalPlugin(arg0) })
     }
     val categories = listOf(
-        "INSTALLED" to "已安装",
-        "ALL" to "全部插件",
-        "BUNDLES" to "开发套件",
-        "CODING_AGENT" to "编程助手",
-        "AI_AGENT" to "智能体生态",
+        "INSTALLED" to "Installed",
+        "ALL" to "All Plugins",
+        "BUNDLES" to "Dev Kits",
+        "CODING_AGENT" to "Coding assistant",
+        "AI_AGENT" to "Agent ecosystem",
     )
     val showBundles = selectedCategory == "ALL" || selectedCategory == "BUNDLES"
     val showTools = selectedCategory != "BUNDLES"
@@ -130,7 +130,7 @@ internal fun LocalToolCenterContent(
                             viewModel?.refreshInstalledStatus()
                         },
                         enabled = !isSyncing,
-                        contentDescription = if (isSyncing) "正在刷新插件目录" else "刷新插件目录",
+                        contentDescription = if (isSyncing) "Refreshing Plugin catalog" else "Refresh Plugin catalog",
                     ) {
                         if (isSyncing) {
                             RuntimeCircularProgressIndicator(
@@ -180,7 +180,7 @@ internal fun LocalToolCenterContent(
                 }
             }
             fullWidthItem("tool_catalog_summary") {
-                Text("已集成 ${tools.count { it.state == ToolState.INSTALLED.name }} 个已就绪工具", style = RuntimeTheme.typography.bodyMedium, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+                Text("${tools.count { it.state == ToolState.INSTALLED.name }} ready Tools integrated", style = RuntimeTheme.typography.bodyMedium, color = RuntimeTheme.colorScheme.onSurfaceVariant)
             }
             if (operationError != null) {
                 fullWidthItem("tool_center_operation_error") { NoticeBanner(operationError.orEmpty(), isError = true, onDismiss = { viewModel?.consumeOperationError() }) }
@@ -230,12 +230,12 @@ internal fun LocalToolCenterContent(
                                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         Text(
                                             text = when (state) {
-                                                is LocalPluginImportState.Reading -> "正在读取本地插件信息"
-                                                is LocalPluginImportState.PendingConfirmation -> "等待确认安装本地插件"
-                                                is LocalPluginImportState.Importing -> "正在安装本地插件"
-                                                is LocalPluginImportState.Succeeded -> "本地插件安装完成"
-                                                is LocalPluginImportState.AlreadyImported -> "插件已导入"
-                                                is LocalPluginImportState.Failed -> "本地插件安装失败"
+                                                is LocalPluginImportState.Reading -> "Reading local Plugin info"
+                                                is LocalPluginImportState.PendingConfirmation -> "Waiting to confirm local Plugin install"
+                                                is LocalPluginImportState.Importing -> "Installing local Plugin"
+                                                is LocalPluginImportState.Succeeded -> "Local Plugin installed"
+                                                is LocalPluginImportState.AlreadyImported -> "Plugin already imported"
+                                                is LocalPluginImportState.Failed -> "Local Plugin install failed"
                                                 LocalPluginImportState.Idle -> ""
                                             },
                                             style = RuntimeTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
@@ -243,14 +243,14 @@ internal fun LocalToolCenterContent(
                                         )
                                         Text(
                                             text = when (state) {
-                                                is LocalPluginImportState.Reading -> "${state.fileName}：正在读取 manifest.json，尚未复制或解压插件资源"
-                                                is LocalPluginImportState.PendingConfirmation -> "${state.fileName} 已读取清单，请在弹窗中确认安装"
+                                                is LocalPluginImportState.Reading -> "${state.fileName}: reading manifest.json; Plugin resources not yet copied or extracted"
+                                                is LocalPluginImportState.PendingConfirmation -> "${state.fileName} manifest read; confirm installation in the dialog"
                                                 is LocalPluginImportState.Importing -> {
                                                     val percent = state.progress?.let { " ${(it * 100).toInt()}%" }.orEmpty()
-                                                    "${state.fileName}$percent · ${state.currentEntry ?: "正在解包插件资源"}，大型 ARM64 插件可能需要几分钟，请保持应用打开"
+                                                    "${state.fileName}$percent · ${state.currentEntry ?: "Unpacking Plugin resources"}; large ARM64 Plugins may take a few minutes, keep the app open"
                                                 }
-                                                is LocalPluginImportState.Succeeded -> "${state.pluginName} v${state.version} 已解压、安装并完成验证"
-                                                is LocalPluginImportState.AlreadyImported -> "${state.pluginName} v${state.version} 已存在，无需重复导入；可在下方插件列表中安装或重试"
+                                                is LocalPluginImportState.Succeeded -> "${state.pluginName} v${state.version} extracted, installed and verified"
+                                                is LocalPluginImportState.AlreadyImported -> "${state.pluginName} v${state.version} already exists, no need to import again; you can install or retry from the Plugin list below"
                                                 is LocalPluginImportState.Failed -> state.message
                                                 LocalPluginImportState.Idle -> ""
                                             },
@@ -262,7 +262,7 @@ internal fun LocalToolCenterContent(
                                     }
                                     if (!isImporting && !isPending) {
                                         TextButton(onClick = { viewModel?.clearLocalPluginImportState() }) {
-                                            Text("关闭", color = contentColor)
+                                            Text("Close", color = contentColor)
                                         }
                                     }
                                 }
@@ -304,12 +304,12 @@ internal fun LocalToolCenterContent(
                                     )
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "后台正在装配开发套件...",
+                                            text = "Assembling dev bundle in the background...",
                                             style = RuntimeTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
                                             color = RuntimeTheme.colorScheme.primary,
                                         )
                                         Text(
-                                            text = componentInstallProgress ?: "正在执行后台批量装配流水线，你可自由切换到其他页面",
+                                            text = componentInstallProgress ?: "Running the background batch assembly pipeline; you can freely switch to other pages",
                                             style = RuntimeTheme.typography.bodySmall,
                                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 2,
@@ -324,7 +324,7 @@ internal fun LocalToolCenterContent(
                                     onClick = { showBundleInstallLog = true },
                                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
                                 ) {
-                                    Text("查看安装日志", style = RuntimeTheme.typography.labelMedium)
+                                    Text("View install log", style = RuntimeTheme.typography.labelMedium)
                                 }
                             }
                         }
@@ -334,7 +334,7 @@ internal fun LocalToolCenterContent(
                 if (showBundles) {
                     fullWidthItem {
                         Text(
-                            text = "开发者全栈套件 (Dev Bundles)",
+                            text = "Developer full-stack bundles (Dev Bundles)",
                             style = RuntimeTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
                             color = RuntimeTheme.colorScheme.primary,
                             modifier = Modifier.padding(bottom = 2.dp),
@@ -400,7 +400,7 @@ internal fun LocalToolCenterContent(
                                                 modifier = Modifier.wrapContentWidth(),
                                             ) {
                                                 Text(
-                                                    text = if (isCoreReady) "已就绪 ($installedCount/${bundle.components.size})" else "未装配 ($installedCount/${bundle.components.size})",
+                                                    text = if (isCoreReady) "Ready ($installedCount/${bundle.components.size})" else "Not assembled ($installedCount/${bundle.components.size})",
                                                     style = RuntimeTheme.typography.labelSmall.copy(fontSize = 11.sp),
                                                     color = if (isCoreReady) RuntimeTheme.colorScheme.primary else RuntimeTheme.colorScheme.onSurfaceVariant,
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -441,7 +441,7 @@ internal fun LocalToolCenterContent(
                                                     RuntimeIcon(RuntimeIconName.Shield, Modifier.size(10.dp), tint = RuntimeTheme.colorScheme.onSurface)
                                                 }
                                                 Text(
-                                                    text = if (comp.isRequired) "${comp.name} (必选)" else comp.name,
+                                                    text = if (comp.isRequired) "${comp.name} (required)" else comp.name,
                                                     style = RuntimeTheme.typography.labelSmall.copy(fontSize = 11.sp),
                                                     color = if (isInstalled) RuntimeTheme.colorScheme.onPrimaryContainer else RuntimeTheme.colorScheme.onSurfaceVariant,
                                                 )
@@ -463,7 +463,7 @@ internal fun LocalToolCenterContent(
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                             RuntimeIcon(RuntimeIconName.Tune, Modifier.size(14.dp))
                                             Text(
-                                                text = if (isCoreReady) "组件管理与配置" else "装配套件",
+                                                text = if (isCoreReady) "Component management and configuration" else "Assemble bundle",
                                                 style = RuntimeTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
                                             )
                                         }
@@ -480,7 +480,7 @@ internal fun LocalToolCenterContent(
                         fullWidthItem {
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                text = "智能体生态与服务 (Agents & Services)",
+                                text = "Agent ecosystem and services (Agents & Services)",
                                 style = RuntimeTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
                                 color = RuntimeTheme.colorScheme.primary,
                                 modifier = Modifier.padding(bottom = 2.dp),
@@ -566,7 +566,7 @@ internal fun LocalToolCenterContent(
 
             RuntimeAlertDialog(
                 onDismissRequest = { viewModel?.viewLogs(null) },
-                title = { Text("工具执行日志 ($toolName)") },
+                title = { Text("Tool Execution Log ($toolName)") },
                 text = {
                     Surface(
                         modifier = Modifier
@@ -584,7 +584,7 @@ internal fun LocalToolCenterContent(
                         ) {
                             if (toolLogs.isEmpty()) {
                                 Text(
-                                    text = "暂无相关事件日志",
+                                    text = "No related event logs",
                                     style = RuntimeTheme.typography.labelSmall,
                                     color = RuntimeTheme.colorScheme.outline,
                                 )
@@ -619,7 +619,7 @@ internal fun LocalToolCenterContent(
                         ) {
                             RuntimeIcon(name = RuntimeIconName.Brain, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("🧠 AI 自愈", fontWeight = FontWeight.Medium)
+                            Text("🧠 AI self-heal", fontWeight = FontWeight.Medium)
                         }
                     } else {
                         TextButton(
@@ -627,19 +627,19 @@ internal fun LocalToolCenterContent(
                                 val fullLogs = toolLogs.joinToString("\n") { "[${it.event}] ${it.message}" }
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                 clipboard?.setPrimaryClip(ClipData.newPlainText("tool_logs", fullLogs))
-                                Toast.makeText(context, "日志已复制到剪贴板", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Logs copied to clipboard", Toast.LENGTH_SHORT).show()
                             },
                             enabled = toolLogs.isNotEmpty(),
-                        ) { Text("复制") }
+                        ) { Text("Copy") }
                     }
                 },
                 dismissButton = {
                     if (toolLogs.isNotEmpty()) {
                         TextButton(onClick = { viewModel?.clearLogs(toolId) }) {
-                            Text("清空", color = RuntimeTheme.colorScheme.error)
+                            Text("Clear", color = RuntimeTheme.colorScheme.error)
                         }
                     }
-                    TextButton(onClick = { viewModel?.viewLogs(null) }) { Text("关闭") }
+                    TextButton(onClick = { viewModel?.viewLogs(null) }) { Text("Close") }
                 },
             )
         }
@@ -648,7 +648,7 @@ internal fun LocalToolCenterContent(
             val context = androidx.compose.ui.platform.LocalContext.current
             RuntimeAlertDialog(
                 onDismissRequest = { showBundleInstallLog = false },
-                title = { Text("开发套件安装日志") },
+                title = { Text("Dev bundle install log") },
                 text = {
                     Surface(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 420.dp),
@@ -660,12 +660,12 @@ internal fun LocalToolCenterContent(
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             if (componentInstallLog.isEmpty()) {
-                                Text("安装日志正在接收...", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.outline)
+                                Text("Receiving install log...", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.outline)
                             } else {
                                 componentInstallLog.forEach { line ->
                                     val isError = line.contains("error", ignoreCase = true) ||
                                         line.contains("failed", ignoreCase = true) ||
-                                        line.contains("失败") ||
+                                        line.contains("Failed") ||
                                         line.contains("returned an error", ignoreCase = true) ||
                                         line.startsWith("E:")
                                     Text(
@@ -683,13 +683,13 @@ internal fun LocalToolCenterContent(
                         onClick = {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                             clipboard?.setPrimaryClip(ClipData.newPlainText("TaiXu Bundle Install Log", componentInstallLog.joinToString("\n")))
-                            Toast.makeText(context, "日志已复制到剪贴板", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Logs copied to clipboard", Toast.LENGTH_SHORT).show()
                         },
                         enabled = componentInstallLog.isNotEmpty(),
-                    ) { Text("复制") }
+                    ) { Text("Copy") }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showBundleInstallLog = false }) { Text("关闭") }
+                    TextButton(onClick = { showBundleInstallLog = false }) { Text("Close") }
                 },
             )
         }

@@ -84,7 +84,7 @@ class ToolCenterViewModel(
                 toolManager.syncRegistry()
             } catch (e: Exception) {
                 logger.w("Failed to sync tool registry: ${e.message}", e)
-                _operationError.value = "刷新插件目录失败，请检查网络后重试"
+                _operationError.value = "Failed to refresh Plugin catalog; check your network and retry"
             } finally {
                 _isSyncing.value = false
             }
@@ -97,7 +97,7 @@ class ToolCenterViewModel(
             ?.substringAfterLast('/')
             ?.substringAfterLast(':')
             ?.takeIf { it.isNotBlank() }
-            ?: "本地插件包"
+            ?: "Local Plugin package"
         toolManager.startLocalPluginImport(uri, fileName)
     }
 
@@ -126,7 +126,7 @@ class ToolCenterViewModel(
      */
     private fun blockedByRemote(): Boolean {
         if (remoteServers.activeId.value == null) return false
-        _operationError.value = "当前主系统为 SSH 远程服务器，插件与底层工具仅安装在本机 PRoot，不会同步到服务器；请先在「Linux 系统管理」切回本地系统。"
+        _operationError.value = "The current main system is an SSH remote server. Plugins and underlying Tools are only installed in the local PRoot and are not synced to the server; switch back to the local system in \"Linux System Management\" first."
         return true
     }
 
@@ -147,7 +147,7 @@ class ToolCenterViewModel(
                 toolManager.uninstall(toolId)
             } catch (e: Exception) {
                 logger.w("Tool uninstall failed: $toolId, ${e.message}", e)
-                _operationError.value = "卸载「$toolId」失败，请稍后重试；可查看日志了解详情"
+                _operationError.value = "Failed to uninstall \"$toolId\", please try again later; check the log for details"
             }
         }
     }
@@ -226,7 +226,7 @@ class ToolCenterViewModel(
                 // 安装状态以组件探针为唯一真相：能力组件就绪后把对应 MCP 服务自动开启一次，
                 // 卸载后回到关闭态（用户显式切换过的行不会被覆盖）。
                 runCatching { mcpServerRepository.syncInstalledCapabilities(installed) }
-                    .onFailure { logger.w("同步 MCP 能力安装状态失败: ${it.message}", it) }
+                    .onFailure { logger.w("Failed to sync MCP capability install status: ${it.message}", it) }
             } catch (e: Exception) {
                 logger.w("Failed to probe installed components: ${e.message}", e)
             }
@@ -285,7 +285,7 @@ class ToolCenterViewModel(
             _installedComponentIds.value,
         )
         if (blockers.isEmpty()) return null
-        val message = "请先卸载依赖「${component.name}」的组件：${blockers.joinToString("、") { it.name }}"
+        val message = "Please first uninstall components that depend on \"${component.name}\": ${blockers.joinToString(", ") { it.name }}"
         _operationError.value = message
         return message
     }

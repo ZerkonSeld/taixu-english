@@ -46,14 +46,14 @@ internal fun RemoteWorkspaceScreen(serverId: String, onNavigate: (MainDestinatio
         loading = true; entries = emptyList(); message = null
         try { entries = if (path.isEmpty()) current.projects(serverId, target) else current.list(serverId, path, target) }
         catch (e: CancellationException) { throw e }
-        catch (e: Exception) { message = "无法读取服务器目录，请检查连接、工作目录和权限" }
+        catch (e: Exception) { message = "Cannot read the server directory; check the connection, working directory and permissions" }
         finally { loading = false }
     }
     BackHandler(path.isNotBlank()) { path = path.substringBeforeLast('/', "") }
     Scaffold(containerColor = RuntimeTheme.colorScheme.background,
-        topBar = { RuntimeTopBar(title = if (path.isBlank()) "工坊" else path.substringAfterLast('/'),
-            statusText = target?.name ?: "当前服务器", onBack = { if (path.isNotBlank()) path = path.substringBeforeLast('/', "") else onBack() },
-            actions = { RuntimeIconButton(onClick = { refresh++ }, contentDescription = "刷新") { RuntimeIcon(RuntimeIconName.Refresh) } }) },
+        topBar = { RuntimeTopBar(title = if (path.isBlank()) "workshop" else path.substringAfterLast('/'),
+            statusText = target?.name ?: "Current server", onBack = { if (path.isNotBlank()) path = path.substringBeforeLast('/', "") else onBack() },
+            actions = { RuntimeIconButton(onClick = { refresh++ }, contentDescription = "Refresh") { RuntimeIcon(RuntimeIconName.Refresh) } }) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().then(runtimeScrollViewport(padding)).runtimeListScrollEffects(), contentPadding = runtimeScrollContentPadding(padding, runtimeContentPadding(top = 12.dp, bottom = 24.dp)), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
@@ -62,19 +62,19 @@ internal fun RemoteWorkspaceScreen(serverId: String, onNavigate: (MainDestinatio
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             IconTile(RuntimeIconName.FolderOpen, size = 40.dp, color = RuntimeTheme.colorScheme.onSurface)
                             Column(Modifier.weight(1f)) {
-                                Text(if (path.isBlank()) "服务器项目" else "项目文件", style = RuntimeTheme.typography.titleMedium)
+                                Text(if (path.isBlank()) "Server projects" else "Project files", style = RuntimeTheme.typography.titleMedium)
                                 Text((target?.workspace.orEmpty().trimEnd('/') + "/" + path).trimEnd('/'), style = RuntimeTheme.typography.bodySmall,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis, color = RuntimeTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                        if (path.isBlank()) RuntimeFilledTonalButton(onClick = { projectName = ""; message = null; createProject = true }) { Text("新建项目") }
+                        if (path.isBlank()) RuntimeFilledTonalButton(onClick = { projectName = ""; message = null; createProject = true }) { Text("New project") }
                     }
                 }
             }
             if (loading) item { RuntimeLinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
             message?.let { item { Text(it, color = RuntimeTheme.colorScheme.error) } }
             if (!loading && entries.isEmpty() && message == null) item {
-                Text(if (path.isBlank()) "工作目录中还没有项目，可在此新建项目或将已有工程放入服务器工作目录。" else "此目录为空。",
+                Text(if (path.isBlank()) "There are no projects in the working directory yet; create one here or put an existing project into the server working directory." else "This directory is empty.",
                     style = RuntimeTheme.typography.bodyMedium, color = RuntimeTheme.colorScheme.onSurfaceVariant)
             }
             items(entries, key = { it.name }) { item ->
@@ -88,7 +88,7 @@ internal fun RemoteWorkspaceScreen(serverId: String, onNavigate: (MainDestinatio
                         loading = true
                         try { val content = current.read(serverId, relative, target); if (path == parent) editor = relative to content }
                         catch (e: CancellationException) { throw e }
-                        catch (e: Exception) { message = "无法打开文件，仅支持 1 MiB 内的 UTF-8 文本文件" }
+                        catch (e: Exception) { message = "Cannot open file; only UTF-8 text files up to 1 MiB are supported" }
                         finally { loading = false }
                     }
                 }) {
@@ -96,7 +96,7 @@ internal fun RemoteWorkspaceScreen(serverId: String, onNavigate: (MainDestinatio
                         IconTile(if (item.directory) RuntimeIconName.Folder else RuntimeIconName.Code, size = 36.dp, color = RuntimeTheme.colorScheme.onSurface)
                         Column(Modifier.weight(1f)) {
                             Text(item.name, style = RuntimeTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(if (item.directory) "浏览目录" else "${item.size / 1024} KB · 点击编辑", style = RuntimeTheme.typography.bodySmall,
+                            Text(if (item.directory) "Browse directory" else "${item.size / 1024} KB · tap to edit", style = RuntimeTheme.typography.bodySmall,
                                 color = RuntimeTheme.colorScheme.onSurfaceVariant)
                         }
                         RuntimeIcon(RuntimeIconName.ChevronRight, modifier = Modifier.size(20.dp), tint = RuntimeTheme.colorScheme.onSurfaceVariant)
@@ -105,11 +105,11 @@ internal fun RemoteWorkspaceScreen(serverId: String, onNavigate: (MainDestinatio
             }
         }
     }
-    if (createProject) RuntimeAlertDialog(onDismissRequest = { if (!creating) createProject = false }, title = { Text("新建服务器项目") },
+    if (createProject) RuntimeAlertDialog(onDismissRequest = { if (!creating) createProject = false }, title = { Text("New server project") },
         text = { Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("将在当前服务器的工作目录下创建项目目录。")
+            Text("A project directory will be created under the current server's working directory.")
             RuntimeFilledTextField(projectName, { projectName = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !creating,
- labelText = "项目名称")
+ labelText = "Project name")
             message?.let { Text(it, color = RuntimeTheme.colorScheme.error) }
         } }, confirmButton = { RuntimeTextButton(enabled = !creating && projectName.isNotBlank(), onClick = {
             val snapshot = projectName.trim()
@@ -118,11 +118,11 @@ internal fun RemoteWorkspaceScreen(serverId: String, onNavigate: (MainDestinatio
                 creating = true
                 try { current.createProject(serverId, snapshot, target); createProject = false; refresh++ }
                 catch (e: CancellationException) { throw e }
-                catch (e: Exception) { message = "创建失败，请检查名称是否有效、是否重复及目录权限" }
+                catch (e: Exception) { message = "Creation failed; check whether the name is valid, not a duplicate, and directory permissions" }
                 finally { creating = false }
             }
-        }) { Text(if (creating) "创建中…" else "创建") } },
-        dismissButton = { RuntimeTextButton(enabled = !creating, onClick = { createProject = false }) { Text("取消") } })
+        }) { Text(if (creating) "Creating…" else "Create") } },
+        dismissButton = { RuntimeTextButton(enabled = !creating, onClick = { createProject = false }) { Text("Cancel") } })
     service?.let { current -> editor?.let { (file, original) -> RemoteFileEditor(serverId, file, original, current, target) { editor = null; refresh++ } } }
 }
 
@@ -144,9 +144,9 @@ private fun RemoteFileEditor(serverId: String, path: String, original: String, s
                 busy = true
                 try { service.save(serverId, path, original, snapshot, target); onDismiss() }
                 catch (e: CancellationException) { throw e }
-                catch (e: Exception) { error = "保存失败，文件可能已被外部修改，请重新打开并检查连接、权限" }
+                catch (e: Exception) { error = "Save failed; the file may have been modified externally. Reopen it and check the connection and permissions" }
                 finally { busy = false }
             }
-        }) { Text(if (busy) "保存中…" else "保存到服务器") } },
-        dismissButton = { RuntimeTextButton(enabled = !busy, onClick = onDismiss) { Text("关闭") } })
+        }) { Text(if (busy) "Saving…" else "Save to server") } },
+        dismissButton = { RuntimeTextButton(enabled = !busy, onClick = onDismiss) { Text("Close") } })
 }

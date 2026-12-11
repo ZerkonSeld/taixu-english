@@ -43,7 +43,7 @@ class DownloadToolBackend(
         val activeFileAccess = environment?.files
             ?: if (request.workspace.isNotBlank()) fileAccess.withBase(request.workspace) else fileAccess
         val downloads = if (environment != null) environment.downloads
-            ?: return false to "当前执行环境未提供下载适配器，请在该环境中用 base 下载。"
+            ?: return false to "The current execution environment provides no download adapter; download with base in that environment."
         else LocalExecutionDownloads(fileDownloader, fileAccess.withBase(request.workspace))
         if (request.args["destination"]?.jsonPrimitive?.content?.trim()?.isNotBlank() == true) {
             mutationSnapshots.before(request.sessionId, activeFileAccess, JsonArgs.requireString(request.args, "destination"), request.workspace)
@@ -54,7 +54,7 @@ class DownloadToolBackend(
             fileRegistrar?.recordArtifact(
                 workspace = request.workspace, path = destination, sessionId = request.sessionId,
                 originTool = "download", category = WorkspaceFileCategory.DOWNLOAD,
-                purpose = "HTTPS 下载：${request.args["url"]?.jsonPrimitive?.content.orEmpty().take(160)}",
+                purpose = "HTTPS download: ${request.args["url"]?.jsonPrimitive?.content.orEmpty().take(160)}",
                 sizeBytes = activeFileAccess.fileSizeOrNull(destination) ?: 0L,
             )
         }
@@ -69,7 +69,7 @@ class DownloadToolBackend(
         workspace: String,
     ): Pair<Boolean, String> {
         val url = JsonArgs.requireString(args, "url")
-        require(url.startsWith("https://", ignoreCase = true)) { "下载地址必须使用 HTTPS" }
+        require(url.startsWith("https://", ignoreCase = true)) { "Download URL must use HTTPS" }
         val destinationPath = JsonArgs.requireString(args, "destination")
         val sha256 = args["sha256"]?.jsonPrimitive?.content?.trim()?.takeIf { it.isNotEmpty() }
         val maxAttempts = JsonArgs.optionalLong(args, "max_attempts", DEFAULT_DOWNLOAD_ATTEMPTS, 1L, MAX_DOWNLOAD_ATTEMPTS).toInt()
@@ -97,23 +97,23 @@ class DownloadToolBackend(
                     }
                 }
                 ExecutionDownloadEvent.Verifying -> {
-                    progressReporter?.invoke("正在校验下载文件 SHA-256…")
+                    progressReporter?.invoke("Verifying downloaded file SHA-256…")
                 }
                 is ExecutionDownloadEvent.Completed -> completed = event
                 ExecutionDownloadEvent.Started -> Unit
             }
         }
-        val result = completed ?: return false to "下载器未确认下载完成。"
-        require(result.sizeBytes in 0L..maxBytes) { "下载文件超过大小限制" }
-        require(sha256 == null || result.checksumVerified) { "下载器未确认 SHA-256 校验成功" }
+        val result = completed ?: return false to "Downloader did not confirm the download completed."
+        require(result.sizeBytes in 0L..maxBytes) { "Downloaded file exceeds the size limit" }
+        require(sha256 == null || result.checksumVerified) { "Downloader did not confirm SHA-256 verification succeeded" }
         val size = result.sizeBytes
         if (!result.validImage) {
             return false to buildString {
-                append("下载失败：目标应为图片，但内容不是有效的图片格式（JPEG/PNG/GIF/WebP/BMP）。")
-                append("\n来源：").append(url)
-                append("\n大小：").append(size).append(" bytes")
-                append("\n常见原因：图床反爬/防盗链返回了占位图或错误页，或链接已过期。")
-                append("\n建议：更换图源（换站点/换域名）或稍后重试，不要用相同 URL 原样重试。")
+                append("Download failed: the target should be an image, but the content is not a valid image format (JPEG/PNG/GIF/WebP/BMP).")
+                append("\nSource: ").append(url)
+                append("\nSize: ").append(size).append(" bytes")
+                append("\nCommon causes: the image host's anti-scraping/hotlink protection returned a placeholder or error page, or the link has expired.")
+                append("\nSuggestion: switch the image source (different site/domain) or retry later; do not retry the same URL unchanged.")
             }
         }
         val duplicateOf = result.duplicateOf
@@ -124,16 +124,16 @@ class DownloadToolBackend(
                 FileArtifactOrigin.AFTER_DOWNLOAD, System.currentTimeMillis())) else emptyList()
         metadata?.set(ToolFileArtifacts.METADATA_KEY, ToolFileArtifacts.encode(artifacts, artifacts.isNotEmpty()))
         val body = buildString {
-            append("下载完成：").append(destinationPath)
-            append("\n大小：").append(size).append(" bytes")
+            append("Download complete: ").append(destinationPath)
+            append("\nSize: ").append(size).append(" bytes")
             latestProgress?.totalBytes?.let { append(" / ").append(it).append(" bytes") }
-            append("\n特性：HTTPS、HTTP Range 断点续传、自动重试（最多 ").append(maxAttempts).append(" 次）")
-            if (result.checksumVerified) append("\nSHA-256：已校验")
-            append("\n说明：当前下载器是单连接续传，不是多线程分片下载。")
+            append("\nFeatures: HTTPS, HTTP Range resume, automatic retry (up to ").append(maxAttempts).append(" times)")
+            if (result.checksumVerified) append("\nSHA-256: verified")
+            append("\nNote: the current downloader resumes over a single connection; it is not a multi-threaded chunked download.")
             if (duplicateOf != null) {
-                append("\n\n警告：本次下载内容与工作区已有文件 ").append(duplicateOf)
-                append(" 完全相同（SHA-256 一致），疑似图床反爬占位图。请立即更换图源（换站点/换域名），")
-                append("不要继续从同一图床高频下载，也不要重复下载相同的 URL。")
+                append("\n\nWarning: this download is identical to the existing workspace file ").append(duplicateOf)
+                append(" (same SHA-256), likely an anti-scraping placeholder from the image host. Switch the image source immediately (different site/domain), ")
+                append("do not keep downloading from the same image host at high frequency, and do not re-download the same URL.")
             }
         }
         return true to body
@@ -146,7 +146,7 @@ class DownloadToolBackend(
         val total = event.totalBytes?.let(::formatBytes)
         val percent = event.totalBytes?.takeIf { it > 0L }?.let { event.downloadedBytes * 100 / it }
         return buildString {
-            append("下载中：").append(downloaded)
+            append("Downloading: ").append(downloaded)
             if (total != null) {
                 append(" / ").append(total)
                 percent?.let { append(" (").append(it.coerceIn(0L, 100L)).append("%)") }

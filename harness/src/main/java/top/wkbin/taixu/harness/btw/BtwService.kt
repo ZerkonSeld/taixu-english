@@ -71,9 +71,9 @@ class BtwService(
         onDelta: (String) -> Unit = {},
     ): BtwQuery {
         val question = rawQuestion.trim()
-        require(question.isNotBlank()) { "请在 /btw 后输入问题" }
+        require(question.isNotBlank()) { "Please enter a question after /btw" }
         val session = sessions.session(sessionId)
-            ?: return failed(sessionId, question, "会话不存在或已删除")
+            ?: return failed(sessionId, question, "Session does not exist or has been deleted")
         var record = BtwQuery(
             id = UUID.randomUUID().toString(),
             sessionId = sessionId,
@@ -86,7 +86,7 @@ class BtwService(
             record = record.copy(modelId = model.model, providerId = model.provider)
             val transcript = transcriptSource.transcript(session, model)
             if (transcript.none { it.role == "assistant" }) {
-                finish(record, BtwStatus.FAILED, error = "会话还没有可参考的进展，先正常对话一次再使用旁路问答")
+                finish(record, BtwStatus.FAILED, error = "The Session has no progress to reference yet; have a normal conversation first before using side Q&A")
             } else {
                 var messages = transcript + btwQuestionMessage(question)
                 var text = StringBuilder()
@@ -97,7 +97,7 @@ class BtwService(
                     text = StringBuilder()
                     messages = messages + ApiMessage(role = "user", content = RETRY_NOTE)
                     result = modelCaller.call(model, messages, sessionId, text)
-                    check(result.toolCalls.isEmpty()) { "模型仍尝试调用工具，旁路问答已终止" }
+                    check(result.toolCalls.isEmpty()) { "The Model still tried to call Tools; side Q&A terminated" }
                 }
                 val raw = text.toString().ifBlank { result.content.orEmpty() }
                 val normalization = TextToolCallCodec.normalize(json, raw)
@@ -116,7 +116,7 @@ class BtwService(
             }
             throw cancelled
         } catch (failure: Throwable) {
-            finish(record, BtwStatus.FAILED, error = failure.message ?: "旁路问答请求失败")
+            finish(record, BtwStatus.FAILED, error = failure.message ?: "Side Q&A request failed")
         }
     }
 
@@ -174,14 +174,14 @@ class BtwService(
 
     private companion object {
         const val OPERATION_ID = "btw"
-        const val RETRY_NOTE = "刚才的请求仍被解读为要调用工具。请直接用文字回答上面的问题，不要调用任何工具。"
+        const val RETRY_NOTE = "The previous request was still interpreted as a Tool call. Answer the question above directly in text, without calling any Tools."
 
         fun btwQuestionMessage(question: String) = ApiMessage(
             role = "user",
-            content = "【旁路问答】用户趁你不打断当前工作顺便问一句（答案只给用户看，不进入你的会话记录，" +
-                "也不会影响你正在进行的工作）：\n$question\n\n" +
-                "请只依据以上对话已有进展直接回答：不要调用任何工具、不要执行操作、不要展开新任务；" +
-                "保持简洁；若答案可能落后于当前实际进展，请说明。",
+            content = "[Side Q&A] The user is asking a quick question without interrupting your current work (the answer is shown only to the user, does not enter your Session history, " +
+                "and will not affect the work in progress):\n$question\n\n" +
+                "Answer directly based only on the progress already in the conversation above: do not call any Tools, do not perform actions, do not start new tasks; " +
+                "keep it concise; if the answer may lag behind the actual current progress, say so.",
         )
     }
 }

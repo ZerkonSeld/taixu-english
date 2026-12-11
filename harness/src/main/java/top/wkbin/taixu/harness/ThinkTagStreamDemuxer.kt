@@ -119,7 +119,7 @@ internal class ThinkTagStreamDemuxer(
 
         if (detectRepetitionLoop(fullReasoning, str)) {
             reasoningMutedDueToLoop = true
-            val notice = "\n[太墟提示：检测到思维链重复自旋死循环，已自动截断冗余思考内容并继续执行]\n"
+            val notice = "\n[TaiXu notice: a repetitive reasoning-loop spin was detected; redundant thinking was truncated automatically and execution continues]\n"
             if (fullReasoning.length + notice.length <= maxReasoningChars) {
                 fullReasoning.append(notice)
             }

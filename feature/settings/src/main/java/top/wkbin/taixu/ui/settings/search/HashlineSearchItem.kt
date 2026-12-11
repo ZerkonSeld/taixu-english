@@ -4,14 +4,14 @@ import top.wkbin.taixu.ui.components.RuntimeIconName
 
 internal val hashlineSearchItem = SettingsSearchItem(
     id = "agent_hashline",
-    title = "Hashline 锚点编辑",
-    subtitle = "read 行锚、edit ops、legacy oldText 闸门与跨启动累计计数",
+    title = "Hashline anchor editing",
+    subtitle = "read line anchors, edit ops, legacy oldText gate and cross-launch cumulative counts",
     category = SettingsSearchCategory.AGENT,
     target = SettingsSearchTarget.AGENT_EXECUTION,
     icon = RuntimeIconName.Code,
     keywords = listOf(
         "hashline", "anchor", "ops", "oldText", "edit", "str_replace", "legacy",
-        "行锚", "锚点", "哈希编辑", "文本替换", "观测", "maodian", "bianji",
+        "line anchor", "anchor", "hash edit", "text replace", "observability", "maodian", "bianji",
     ),
-    breadcrumb = "智能体与 AI 模型 > Agent 执行参数 > Hashline 编辑",
+    breadcrumb = "Agents & AI Models > Agent execution parameters > Hashline editing",
 )

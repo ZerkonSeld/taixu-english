@@ -73,14 +73,14 @@ fun SkillSecurityAuditDialog(
                     modifier = Modifier.size(24.dp),
                 )
                 Text(
-                    text = if (isBlocked) "安全阻断：禁止安装" else "技能安装审查",
+                    text = if (isBlocked) "Security block: installation forbidden" else "Skill Install Review",
                     style = RuntimeTheme.typography.titleMedium,
                     fontWeight = FontWeight.Medium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "端侧静态安全与权限边界",
+                    text = "On-device static security & permission boundaries",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -141,9 +141,9 @@ fun SkillSecurityAuditDialog(
                         }
                         Text(
                             text = buildString {
-                                append("版本 v${pkg.manifest.version}")
+                                append("Version v${pkg.manifest.version}")
                                 if (pkg.manifest.author.isNotBlank()) {
-                                    append(" · 作者 ")
+                                    append(" · Author ")
                                     append(pkg.manifest.author)
                                 }
                             },
@@ -158,14 +158,14 @@ fun SkillSecurityAuditDialog(
                 // 2. 权限边界申请
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "申请权限与操作边界",
+                        text = "Requested permissions & operation boundaries",
                         style = RuntimeTheme.typography.labelMedium,
                         fontWeight = FontWeight.Medium,
                     )
                     val allPerms = (audit.declaredPermissions + audit.detectedPermissions).toList()
                     if (allPerms.isEmpty()) {
                         Text(
-                            text = "纯只读提示词扩展，无需申请外部系统权限",
+                            text = "Read-only prompt extension, requires no external system permissions",
                             style = RuntimeTheme.typography.bodySmall,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                         )
@@ -204,7 +204,7 @@ fun SkillSecurityAuditDialog(
                 // 3. 兼容性评估结果
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "环境兼容性判定",
+                        text = "Environment compatibility",
                         style = RuntimeTheme.typography.labelMedium,
                         fontWeight = FontWeight.Medium,
                     )
@@ -220,7 +220,7 @@ fun SkillSecurityAuditDialog(
                     )
                     if (compat.missingTools.isNotEmpty()) {
                         Text(
-                            text = "缺少依赖工具: ${compat.missingTools.joinToString()}",
+                            text = "Missing required tools: ${compat.missingTools.joinToString()}",
                             style = RuntimeTheme.typography.bodySmall,
                             color = RuntimeTheme.colorScheme.error,
                         )
@@ -230,7 +230,7 @@ fun SkillSecurityAuditDialog(
                 // 4. 静态审计发现项
                 if (audit.findings.isNotEmpty()) {
                     Text(
-                        text = "审计发现项 (${audit.findings.size})",
+                        text = "Audit findings (${audit.findings.size})",
                         style = RuntimeTheme.typography.labelMedium,
                         fontWeight = FontWeight.Medium,
                         color = if (isBlocked) RuntimeTheme.colorScheme.error else RuntimeTheme.colorScheme.onSurface,
@@ -278,7 +278,7 @@ fun SkillSecurityAuditDialog(
                 }
 
                 Text(
-                    text = "静态审计仅为初步防线，无法识别所有混淆与恶意行为；安装后该技能脚本的实际执行仍会逐条申请审批。",
+                    text = "Static audit is only a first line of defense and cannot detect all obfuscation or malicious behavior; after install, each actual execution of this Skill's scripts still requires approval.",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -303,16 +303,16 @@ fun SkillSecurityAuditDialog(
                             strokeWidth = 2.dp,
                             color = RuntimeTheme.colorScheme.onPrimary,
                         )
-                        Text("安装中…")
+                        Text("Installing…")
                     } else {
-                        Text(if (audit.hasWarnings) "确认安装" else "通过并安装")
+                        Text(if (audit.hasWarnings) "Confirm install" else "Approve & Install")
                     }
                 }
             }
         },
         dismissButton = {
             RuntimeTextButton(onClick = onDismiss) {
-                Text(if (isBlocked) "关闭" else "放弃")
+                Text(if (isBlocked) "Close" else "Discard")
             }
         },
     )

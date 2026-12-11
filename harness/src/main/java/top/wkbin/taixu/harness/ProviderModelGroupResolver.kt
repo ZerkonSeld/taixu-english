@@ -18,7 +18,7 @@ internal suspend fun resolveModelGroupConfig(
 ): ModelConfig {
     val enabledMembers = group.members.filter { it.enabled }
     check(enabledMembers.isNotEmpty()) {
-        "模型组“${group.name}”未启用任何成员，请在「设置 → 模型档案 → 故障转移组」中添加并启用模型"
+        "Model group \"${group.name}\" has no enabled members; add and enable models in \"Settings → Model profiles → Failover groups\""
     }
     val resolvedCandidates = buildList {
         for (member in enabledMembers) {
@@ -39,7 +39,7 @@ internal suspend fun resolveModelGroupConfig(
     }.distinctBy { it.routeCandidateKey }
 
     check(resolvedCandidates.isNotEmpty()) {
-        "模型组“${group.name}”关联的模型档案均已被删除，请重新编辑该模型组"
+        "All Model profiles linked to model group \"${group.name}\" have been deleted; please edit the model group again"
     }
     val ordered = failoverTracker.orderCandidates(resolvedCandidates)
     val primary = ordered.first()
@@ -56,7 +56,7 @@ internal suspend fun findRequestedGroup(
     val explicitGroupId = ModelGroupIds.decode(selection)
     if (explicitGroupId != null) {
         return repo.findGroup(explicitGroupId)
-            ?: throw IllegalArgumentException("绑定的模型组“$explicitGroupId”已不存在，请重新选择模型")
+            ?: throw IllegalArgumentException("The bound model group \"$explicitGroupId\" no longer exists; please select a Model again")
     }
     val trimmed = selection.trim()
     return repo.listGroups().firstOrNull {

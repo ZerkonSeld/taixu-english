@@ -103,7 +103,7 @@ class PhoneAgentTrajectoryRecorder(
         }
 
         fun timingSummary(steps: Int): String =
-            "诊断耗时：共 $steps 步 · 感知 ${totalStateMs}ms · 推理 ${totalLlmMs}ms · 注入 ${totalInjectMs}ms"
+            "Diagnostics: $steps steps total · perception ${totalStateMs}ms · reasoning ${totalLlmMs}ms · injection ${totalInjectMs}ms"
 
         private fun appendLine(jsonLine: String) {
             runCatching {

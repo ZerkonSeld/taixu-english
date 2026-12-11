@@ -9,25 +9,25 @@ import top.wkbin.taixu.harness.effects.safePrefixEnd
 
 /** Protocol completion is required before partial text or tool arguments can be accepted. */
 internal fun requireStreamCompletion(completed: Boolean, protocol: String) {
-    if (!completed) throw EOFException("$protocol 流式响应提前结束，未收到完成事件；已生成内容不代表任务完成")
+    if (!completed) throw EOFException("$protocol streaming response ended early without a completion event; generated content does not mean the Task is complete")
 }
 
 /** Never turn an exhausted input window into a nominally valid one-token request. */
 internal fun requireOutputHeadroom(available: Int, requested: Int) {
     if (available < minOf(requested, 256)) {
-        throw LlmContextOverflowException("上下文剩余输出空间不足（剩余 $available tokens，请求输出 $requested tokens），需要压缩历史")
+        throw LlmContextOverflowException("Not enough remaining output space in context ($available tokens left, $requested tokens requested for output); history needs to be compacted")
     }
 }
 
 internal fun requireOutputCompletion(reason: String?, inputTokens: Int = 0, outputChars: Int = Int.MAX_VALUE) {
     if (reason == "refusal") {
-        throw IllegalStateException("模型拒绝生成回复（stop_reason=refusal）")
+        throw IllegalStateException("The model refused to generate a reply (stop_reason=refusal)")
     }
     if (reason in setOf("length", "max_tokens", "max_output_tokens")) {
         if (inputTokens >= 64_000 && outputChars <= 2) {
-            throw LlmContextOverflowException("大上下文请求输出仅 $outputChars 个字符即达到 token 上限（$reason）")
+            throw LlmContextOverflowException("Large-context request hit the token limit after only $outputChars characters of output ($reason)")
         }
-        throw LlmOutputLimitException("模型输出达到 token 上限（$reason），回复尚未完成。请增加输出预算后重试")
+        throw LlmOutputLimitException("Model output hit the token limit ($reason) and the reply is incomplete. Increase the output budget and try again")
     }
 }
 
@@ -49,7 +49,7 @@ internal fun providerStreamError(body: String, allowImmediateKeyRotation: Boolea
     val rawMsg = error?.get("message")?.let {
         it as? JsonPrimitive
     }?.contentOrNull ?: body
-    val message = "上游流内错误：" + rawMsg.substring(0, safePrefixEnd(rawMsg, 300))
+    val message = "Upstream in-stream error: " + rawMsg.substring(0, safePrefixEnd(rawMsg, 300))
     return when (classified) {
         is LlmRateLimitException -> LlmRateLimitException(message, classified.retryAfterSeconds,
             classified.quotaExhausted, allowImmediateKeyRotation = allowImmediateKeyRotation)

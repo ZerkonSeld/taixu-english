@@ -135,7 +135,7 @@ internal fun ProjectCard(
                                     onClick = onOpenTerminal,
                                 ),
                                 DropdownItem(
-                                    text = "运行工作流",
+                                    text = "Run workflow",
                                     icon = { mod -> RuntimeIcon(RuntimeIconName.Hub, mod.size(17.dp)) },
                                     onClick = onOpenWorkflows,
                                 ),

@@ -46,7 +46,7 @@ fun ToolServicePluginScreen(toolId: String, onBack: () -> Unit) {
                 WebPluginServiceCapabilities.stream { lease.get() },
             ) + if (writes) listOf(WebPluginServiceCapabilities.write { lease.get() }) else emptyList(),
             openSource = { _ -> sources.openService(toolId, allowStart = !writes, requireWrites = writes).also { lease.set(it) } },
-            loadAssets = { error("工具服务页面只接受运行时来源") },
+            loadAssets = { error("Tool service pages only accept Runtime sources") },
         )
     }
     WebPluginHost(plugin, onBack)

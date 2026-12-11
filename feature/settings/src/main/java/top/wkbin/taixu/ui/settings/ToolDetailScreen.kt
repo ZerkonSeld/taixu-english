@@ -117,7 +117,7 @@ internal fun LocalToolDetailContent(
     }
 
     RuntimeSettingsScaffold(
-        title = tool?.name ?: toolId, onBack = onBack, statusText = "配置详情",
+        title = tool?.name ?: toolId, onBack = onBack, statusText = "Configuration details",
     ) {
         if (tool == null) {
             item {
@@ -126,10 +126,10 @@ internal fun LocalToolDetailContent(
                         // Wait for the catalog before showing a missing-tool state.
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             CircularProgressIndicator(modifier = Modifier.size(32.dp), strokeWidth = 3.dp)
-                            Text("正在加载工具信息…", color = RuntimeTheme.colorScheme.onSurfaceVariant, style = RuntimeTheme.typography.bodySmall)
+                            Text("Loading Tool info…", color = RuntimeTheme.colorScheme.onSurfaceVariant, style = RuntimeTheme.typography.bodySmall)
                         }
                     } else {
-                        Text("工具未找到", color = RuntimeTheme.colorScheme.onSurfaceVariant)
+                        Text("Tool not found", color = RuntimeTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -160,12 +160,12 @@ internal fun LocalToolDetailContent(
                             )
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
-                                    text = "工具安装/环境自检未通过",
+                                    text = "Tool install / environment self-check failed",
                                     style = RuntimeTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
                                     color = RuntimeTheme.colorScheme.error,
                                 )
                                 Text(
-                                    text = state.error ?: "可呼叫太墟 Agent 在 PRoot 沙箱内自主排查与自愈",
+                                    text = state.error ?: "Call the TaiXu Agent to troubleshoot and self-heal autonomously inside the PRoot Sandbox",
                                     style = RuntimeTheme.typography.bodySmall,
                                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 2,
@@ -184,7 +184,7 @@ internal fun LocalToolDetailContent(
                             },
                             shape = RuntimeTheme.shapes.medium,
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        ) { Text("呼叫自愈", fontWeight = FontWeight.Medium, style = RuntimeTheme.typography.labelMedium) }
+                        ) { Text("Call self-heal", fontWeight = FontWeight.Medium, style = RuntimeTheme.typography.labelMedium) }
                     }
                 }
             }
@@ -215,7 +215,7 @@ internal fun LocalToolDetailContent(
                     onCopy = { text ->
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                         clipboard?.setPrimaryClip(ClipData.newPlainText("service_logs", text))
-                        Toast.makeText(context, "控制台日志已复制", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Console log copied", Toast.LENGTH_SHORT).show()
                     },
                 )
             }
@@ -252,7 +252,7 @@ internal fun LocalToolDetailContent(
                         onCopy = { url ->
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                             clipboard?.setPrimaryClip(ClipData.newPlainText("tool_url", url))
-                            Toast.makeText(context, "链接已复制", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Link copied", Toast.LENGTH_SHORT).show()
                         },
                     )
                 }
@@ -343,9 +343,9 @@ private fun ToolOverviewCard(
                         Text(
                             text = "${tool.publisher} · ${
                                 when (tool.category) {
-                                    "CODING_AGENT" -> "编程智能体"
-                                    "AI_AGENT" -> "AI 智能体"
-                                    "DEVELOPER_TOOL" -> "开发加速包"
+                                    "CODING_AGENT" -> "Coding Agent"
+                                    "AI_AGENT" -> "AI Agent"
+                                    "DEVELOPER_TOOL" -> "Dev Accelerator Pack"
                                     else -> tool.category
                                 }
                             }",
@@ -381,12 +381,12 @@ private fun ToolOverviewCard(
 
             StatusBadge(
                 text = when {
-                    gatewayOperating -> "启动中"
-                    gatewayRunning -> "运行中"
-                    tool.state == ToolState.UPDATE_AVAILABLE.name -> "可更新"
-                    isInstalled -> "已就绪"
-                    tool.state == ToolState.FAILED.name -> "异常"
-                    else -> "未安装"
+                    gatewayOperating -> "Starting"
+                    gatewayRunning -> "Running"
+                    tool.state == ToolState.UPDATE_AVAILABLE.name -> "Update available"
+                    isInstalled -> "Ready"
+                    tool.state == ToolState.FAILED.name -> "Error"
+                    else -> "Not installed"
                 },
                 color = when {
                     gatewayOperating -> warningStatusColor()
@@ -434,7 +434,7 @@ private fun GatewayManagementCard(
                         tint = if (running) successStatusColor() else RuntimeTheme.colorScheme.outline,
                     )
                     Text(
-                        text = "网关服务",
+                        text = "Gateway service",
                         style = RuntimeTheme.typography.titleMedium,
                     )
                 }
@@ -448,9 +448,9 @@ private fun GatewayManagementCard(
                         else -> RuntimeTheme.colorScheme.outline
                     }
                     val statusText = when {
-                        running -> "运行中"
-                        operating -> "启动中…"
-                        else -> "已停止"
+                        running -> "Running"
+                        operating -> "Starting…"
+                        else -> "Stopped"
                     }
                     Box(
                         modifier = Modifier
@@ -469,7 +469,7 @@ private fun GatewayManagementCard(
                     )
                     if (port != null) {
                         Text(
-                            text = "· 端口 $port",
+                            text = "· Port $port",
                             style = RuntimeTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                         )
@@ -487,7 +487,7 @@ private fun GatewayManagementCard(
                 ) {
                     RuntimeIcon(name = RuntimeIconName.Stop, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("停止", style = RuntimeTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+                    Text("Stop", style = RuntimeTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
                 }
             } else {
                 Button(
@@ -497,7 +497,7 @@ private fun GatewayManagementCard(
                 ) {
                     RuntimeIcon(name = RuntimeIconName.Play, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("启动", style = RuntimeTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+                    Text("Start", style = RuntimeTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
                 }
             }
         }
@@ -537,7 +537,7 @@ private fun ServiceLogsCard(
                     tint = if (running) successStatusColor() else RuntimeTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "服务实时控制台日志",
+                    text = "Live service console log",
                     style = RuntimeTheme.typography.titleMedium,
                 )
             }
@@ -552,7 +552,7 @@ private fun ServiceLogsCard(
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .size(30.dp),
-                        contentDescription = "复制服务日志",
+                        contentDescription = "Copy service log",
                     ) {
                         RuntimeIcon(
                             name = RuntimeIconName.Copy,
@@ -565,7 +565,7 @@ private fun ServiceLogsCard(
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .size(30.dp),
-                        contentDescription = "清空服务日志",
+                        contentDescription = "Clear service log",
                     ) {
                         RuntimeIcon(
                             name = RuntimeIconName.Trash,
@@ -593,7 +593,7 @@ private fun ServiceLogsCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = "暂无服务日志。点击【启动】网关后将在此实时输出控制台信息与异常报错。",
+                        text = "No service logs yet. After you tap [Start] on the gateway, console output and errors will stream here in real time.",
                         style = RuntimeTheme.typography.bodySmall.copy(
                             fontFamily = FontFamily.Monospace,
                             fontSize = 11.sp,
@@ -659,7 +659,7 @@ private fun ModelApplyCard(
                     tint = RuntimeTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "模型配置",
+                    text = "Model configuration",
                     style = RuntimeTheme.typography.titleMedium,
                 )
             }
@@ -668,7 +668,7 @@ private fun ModelApplyCard(
                 shape = RuntimeTheme.shapes.extraSmall,
             ) {
                 Text(
-                    text = "AI 插件",
+                    text = "AI Plugin",
                     style = RuntimeTheme.typography.labelSmall.copy(fontSize = 11.sp),
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -677,14 +677,14 @@ private fun ModelApplyCard(
         }
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "一键将已配置的 AI 模型（API Key、Base URL 与 Model）注入至 $toolName，插件重启后生效。",
+            text = "Inject the configured AI Model (API Key, Base URL and Model) into $toolName in one tap; takes effect after the Plugin restarts.",
             style = RuntimeTheme.typography.bodySmall,
             color = RuntimeTheme.colorScheme.onSurfaceVariant,
         )
 
         if (models.isEmpty()) {
             Spacer(Modifier.height(8.dp))
-            NoticeBanner(text = "尚未配置任何模型档案，可前往【设置 → 模型档案管理】添加 Claude、OpenAI 或 DeepSeek 模型")
+            NoticeBanner(text = "No model profiles configured yet; go to [Settings → Model profile management] to add Claude, OpenAI or DeepSeek models")
         } else {
             Spacer(Modifier.height(10.dp))
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -730,7 +730,7 @@ private fun ModelApplyCard(
                                             shape = RuntimeTheme.shapes.tiny,
                                         ) {
                                             Text(
-                                                text = "当前活跃",
+                                                text = "Currently active",
                                                 style = RuntimeTheme.typography.labelSmall.copy(fontSize = 11.sp),
                                                 color = RuntimeTheme.colorScheme.primary,
                                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
@@ -743,7 +743,7 @@ private fun ModelApplyCard(
                                             shape = RuntimeTheme.shapes.tiny,
                                         ) {
                                             Text(
-                                                text = "已应用",
+                                                text = "Applied",
                                                 style = RuntimeTheme.typography.labelSmall.copy(fontSize = 11.sp),
                                                 color = successStatusColor(),
                                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
@@ -752,7 +752,7 @@ private fun ModelApplyCard(
                                     }
                                 }
                                 Text(
-                                    text = "${model.provider} · ${model.model.ifBlank { "默认模型" }}",
+                                    text = "${model.provider} · ${model.model.ifBlank { "Default Model" }}",
                                     style = RuntimeTheme.typography.labelSmall,
                                     color = RuntimeTheme.colorScheme.outline,
                                     maxLines = 1,
@@ -769,7 +769,7 @@ private fun ModelApplyCard(
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                 ) {
                                     Text(
-                                        "应用",
+                                        "Apps",
                                         style = RuntimeTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                                     )
                                 }
@@ -854,7 +854,7 @@ private fun AccessLinkCard(
                     tint = RuntimeTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "访问链接",
+                    text = "Access link",
                     style = RuntimeTheme.typography.titleMedium,
                 )
             }
@@ -864,7 +864,7 @@ private fun AccessLinkCard(
                 shape = RuntimeTheme.shapes.extraSmall,
             ) {
                 Text(
-                    text = if (running) "已绑定 0.0.0.0" else "服务未启动",
+                    text = if (running) "Bound to 0.0.0.0" else "Service not started",
                     style = RuntimeTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium),
                     color = if (running) successStatusColor() else RuntimeTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -875,9 +875,9 @@ private fun AccessLinkCard(
         Spacer(Modifier.height(4.dp))
         Text(
             text = if (running) {
-                "网关服务已绑定全网卡 (0.0.0.0)。同局域网设备打开【局域网 IP 链接】即可直接操作，无需 localhost 映射。"
+                "The gateway service is bound to all interfaces (0.0.0.0). Devices on the same LAN can open the [LAN IP link] to operate directly, no localhost mapping needed."
             } else {
-                "服务尚未启动，请先在【网关服务】卡片中点击启动，启动成功后将在此展示可访问链接。Token 可提前生成，启动时自动注入。"
+                "The service hasn't started yet. Tap Start in the [Gateway service] card first; accessible links will appear here once it starts. The Token can be generated in advance and is injected automatically on start."
             },
             style = RuntimeTheme.typography.bodySmall,
             color = RuntimeTheme.colorScheme.onSurfaceVariant,
@@ -891,7 +891,7 @@ private fun AccessLinkCard(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             listOf(
-                "LAN" to "局域网 IP",
+                "LAN" to "LAN IP",
                 "0.0.0.0" to "0.0.0.0",
                 "127.0.0.1" to "127.0.0.1",
             ).forEach { (modeKey, label) ->
@@ -922,7 +922,7 @@ private fun AccessLinkCard(
         if (selectedMode == "LAN" && !state.deviceLanIp.isNullOrBlank()) {
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "设备局域网 IP：${state.deviceLanIp}",
+                text = "Device LAN IP: ${state.deviceLanIp}",
                 style = RuntimeTheme.typography.labelSmall.copy(
                     fontFamily = FontFamily.Monospace,
                     fontSize = 11.sp,
@@ -961,7 +961,7 @@ private fun AccessLinkCard(
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .size(32.dp),
-                        contentDescription = "复制访问链接",
+                        contentDescription = "Copy access link",
                     ) {
                         RuntimeIcon(
                             name = RuntimeIconName.Copy,
@@ -978,7 +978,7 @@ private fun AccessLinkCard(
                 color = RuntimeTheme.colorScheme.surfaceContainerHighest,
             ) {
                 Text(
-                    text = "启动网关后此处将展示可访问链接",
+                    text = "Accessible links will appear here after the gateway starts",
                     style = RuntimeTheme.typography.bodySmall.copy(
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp,
@@ -997,7 +997,7 @@ private fun AccessLinkCard(
                 shape = RuntimeTheme.shapes.medium,
             ) {
                 Text(
-                    text = if (state.accessToken != null) "重新生成 Token" else "生成安全 Token",
+                    text = if (state.accessToken != null) "Regenerate Token" else "Generate secure Token",
                 )
             }
             if (state.accessToken != null) {
@@ -1005,7 +1005,7 @@ private fun AccessLinkCard(
                     onClick = onClear,
                 ) {
                     Text(
-                        "清除 Token",
+                        "Clear Token",
                         color = RuntimeTheme.colorScheme.error,
                     )
                 }
@@ -1032,7 +1032,7 @@ private fun ToolMetadataCard(
                 tint = RuntimeTheme.colorScheme.onSurface,
             )
             Text(
-                text = "工具信息",
+                text = "Tool info",
                 style = RuntimeTheme.typography.titleMedium,
             )
         }
@@ -1040,33 +1040,33 @@ private fun ToolMetadataCard(
         Spacer(Modifier.height(10.dp))
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            InfoRow(label = "工具 ID", value = tool.id)
+            InfoRow(label = "Tool ID", value = tool.id)
             InfoRow(
-                label = "启动类型",
+                label = "Startup type",
                 value = when (manifest.launchType) {
-                    "web" -> "Web 网关服务"
-                    "pty" -> "交互式终端"
-                    "one_shot" -> "一次性命令"
+                    "web" -> "Web gateway service"
+                    "pty" -> "Interactive Terminal"
+                    "one_shot" -> "One-shot command"
                     else -> manifest.launchType
                 },
                 isCode = false,
             )
-            manifest.servicePort?.let { InfoRow(label = "服务端口", value = it.toString()) }
-            InfoRow(label = "安装方式", value = manifest.installMethod, isCode = false)
+            manifest.servicePort?.let { InfoRow(label = "Service port", value = it.toString()) }
+            InfoRow(label = "Install method", value = manifest.installMethod, isCode = false)
 
             manifest.launchCommand?.let {
-                CodeBlockRow(label = "启动命令", code = it)
+                CodeBlockRow(label = "Start command", code = it)
             }
             manifest.verifyCommand?.let {
-                CodeBlockRow(label = "验证命令", code = it)
+                CodeBlockRow(label = "Verify command", code = it)
             }
 
-            CodeBlockRow(label = "安装路径", code = "/opt/taixu/tools/${tool.id}")
-            CodeBlockRow(label = "数据目录", code = "/opt/taixu/data/${tool.id}")
+            CodeBlockRow(label = "Install path", code = "/opt/taixu/tools/${tool.id}")
+            CodeBlockRow(label = "Data directory", code = "/opt/taixu/data/${tool.id}")
 
             if (manifest.dependencies.isNotEmpty()) {
                 Text(
-                    text = "依赖项",
+                    text = "Dependencies",
                     style = RuntimeTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1095,7 +1095,7 @@ private fun ToolMetadataCard(
 
             if (manifest.environment.isNotEmpty()) {
                 Text(
-                    text = "环境变量",
+                    text = "Environment variables",
                     style = RuntimeTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1135,7 +1135,7 @@ private fun ToolMetadataCard(
 
             if (tool.permissions.isNotBlank()) {
                 Text(
-                    text = "权限清单",
+                    text = "Permission list",
                     style = RuntimeTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1180,7 +1180,7 @@ private fun ToolActionsCard(
                 tint = RuntimeTheme.colorScheme.onSurface,
             )
             Text(
-                text = "操作",
+                text = "Actions",
                 style = RuntimeTheme.typography.titleMedium,
             )
         }
@@ -1196,7 +1196,7 @@ private fun ToolActionsCard(
                 ) {
                     RuntimeIcon(name = RuntimeIconName.Terminal, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("打开终端", fontWeight = FontWeight.Medium)
+                    Text("Open Terminal", fontWeight = FontWeight.Medium)
                 }
 
                 OutlinedButton(
@@ -1210,12 +1210,12 @@ private fun ToolActionsCard(
                 ) {
                     RuntimeIcon(name = RuntimeIconName.Trash, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("卸载工具", fontWeight = FontWeight.Medium)
+                    Text("Uninstall Tool", fontWeight = FontWeight.Medium)
                 }
 
         } else {
                 Text(
-                    text = "工具尚未安装，请先在工具中心完成安装",
+                    text = "Tool not installed yet, please install it in the Tool center first",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1244,19 +1244,19 @@ internal fun UninstallToolConfirmDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "卸载 $toolName？",
+                text = "Uninstall $toolName?",
                 style = RuntimeTheme.typography.titleMedium,
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "• 将移除该工具及其在沙箱内的数据目录",
+                    text = "• Removes this Tool and its data directory in the Sandbox",
                     style = RuntimeTheme.typography.bodyMedium,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = "• 卸载后可随时在工具中心重新安装",
+                    text = "• You can reinstall it from the Tool Center at any time",
                     style = RuntimeTheme.typography.bodyMedium,
                     color = RuntimeTheme.colorScheme.primary,
                 )
@@ -1272,14 +1272,14 @@ internal fun UninstallToolConfirmDialog(
                 ),
             ) {
                 Text(
-                    text = if (countdown > 0) "确认卸载 (${countdown}s)" else "确认卸载",
+                    text = if (countdown > 0) "Confirm uninstall (${countdown}s)" else "Confirm uninstall",
                     color = if (countdown == 0) RuntimeTheme.colorScheme.onError else RuntimeTheme.colorScheme.onError.copy(alpha = 0.6f),
                 )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(text = "取消")
+                Text(text = "Cancel")
             }
         },
     )

@@ -60,14 +60,14 @@ class CompactionSteward(
 
     private fun judgeSystem(): ApiMessage = ApiMessage(
         role = "system",
-        content = "你是上下文管家。只依据给出的近期对话判断：用户当前这轮任务是否已告一段落" +
-            "（已给出最终答复/验收通过/用户已确认），还是仍在进行中。" +
-            "只回一行 JSON：{\"done\": true} 或 {\"done\": false}，不要输出任何其他内容。",
+        content = "You are the context steward. Judge only from the recent conversation given: whether the user's current task this turn has wrapped up " +
+            "(final answer given / acceptance passed / user confirmed), or is still in progress." +
+            "Reply with a single line of JSON only: {\"done\": true} or {\"done\": false}, and output nothing else.",
     )
 
     private fun judgeUser(recentTranscript: String): ApiMessage = ApiMessage(
         role = "user",
-        content = "近期对话（更早内容已省略）：\n$recentTranscript",
+        content = "Recent conversation (earlier content omitted):\n$recentTranscript",
     )
 
     companion object {
@@ -84,11 +84,11 @@ class CompactionSteward(
             for (message in messages.asReversed()) {
                 if (remaining <= 0) break
                 val line = when (message) {
-                    is UserMessage -> "用户: " + message.text
-                    is AssistantText -> "助手: " + message.textContent.toString()
-                    is ToolCall -> "工具调用: ${message.tool.name}"
-                    is ToolResult -> "工具结果: " + message.output.toString().safeTake(200) +
-                        (if (message.success) "" else "（失败）")
+                    is UserMessage -> "User: " + message.text
+                    is AssistantText -> "Assistant: " + message.textContent.toString()
+                    is ToolCall -> "Tool call: ${message.tool.name}"
+                    is ToolResult -> "Tool result: " + message.output.toString().safeTake(200) +
+                        (if (message.success) "" else " (failed)")
                     else -> null
                 } ?: continue
                 val clipped = line.safeTake(1_500)

@@ -65,11 +65,11 @@ internal class PhoneAgentStepExecutor(
         suspend fun focusIndexedFieldIfRequested(index: Int?): Triple<ActionExecOutcome?, Pair<Int, Int>?, GuiNode?> {
             if (index == null) return Triple(null, null, null)
             val node: GuiNode = observation?.nodes?.firstOrNull { it.id == index }
-                ?: return Triple(ActionExecOutcome(false, "当前画面不存在 index=$index 的控件，请重新观察索引列表或改用坐标"), null, null)
+                ?: return Triple(ActionExecOutcome(false, "No control with index=$index on the current screen; re-check the index list or use coordinates instead"), null, null)
             val relX = ((node.centerX.toLong() * 1000L) / (size.first - 1).coerceAtLeast(1)).toInt().coerceIn(0, 1000)
             val relY = ((node.centerY.toLong() * 1000L) / (size.second - 1).coerceAtLeast(1)).toInt().coerceIn(0, 1000)
             val tapRes = executePrimitive(GuiPrimitive.Tap(node.centerX, node.centerY))
-            if (!tapRes.success) return Triple(ActionExecOutcome(false, "聚焦控件 [#$index] 失败：${tapRes.message}"), null, null)
+            if (!tapRes.success) return Triple(ActionExecOutcome(false, "Failed to focus control [#$index]: ${tapRes.message}"), null, null)
             delay(180)
             return Triple(null, relX to relY, node)
         }
@@ -77,19 +77,19 @@ internal class PhoneAgentStepExecutor(
         return when (action) {
             is PhoneAgentAction.Tap -> {
                 val resolved = resolveTargetPixels(action.x, action.y, action.index)
-                    ?: return ActionExecOutcome(false, "找不到 index=${action.index} 的控件，请核对当前索引列表")
+                    ?: return ActionExecOutcome(false, "Can't find control with index=${action.index}; please check the current index list")
                 val res = executePrimitive(GuiPrimitive.Tap(resolved.first.first, resolved.first.second))
                 ActionExecOutcome(res.success, res.message, resolved.second, resolved.third)
             }
             is PhoneAgentAction.DoubleTap -> {
                 val resolved = resolveTargetPixels(action.x, action.y, action.index)
-                    ?: return ActionExecOutcome(false, "找不到 index=${action.index} 的控件，请核对当前索引列表")
+                    ?: return ActionExecOutcome(false, "Can't find control with index=${action.index}; please check the current index list")
                 val res = executePrimitive(GuiPrimitive.DoubleTap(resolved.first.first, resolved.first.second))
                 ActionExecOutcome(res.success, res.message, resolved.second, resolved.third)
             }
             is PhoneAgentAction.LongPress -> {
                 val resolved = resolveTargetPixels(action.x, action.y, action.index)
-                    ?: return ActionExecOutcome(false, "找不到 index=${action.index} 的控件，请核对当前索引列表")
+                    ?: return ActionExecOutcome(false, "Can't find control with index=${action.index}; please check the current index list")
                 val res = executePrimitive(GuiPrimitive.LongPress(resolved.first.first, resolved.first.second))
                 ActionExecOutcome(res.success, res.message, resolved.second, resolved.third)
             }
@@ -112,9 +112,9 @@ internal class PhoneAgentStepExecutor(
             }
             is PhoneAgentAction.TypeSecret -> {
                 val vault = services?.secretVault
-                    ?: return ActionExecOutcome(false, "零明文凭据保险箱未初始化")
+                    ?: return ActionExecOutcome(false, "Zero-plaintext credential vault not initialized")
                 val secret = vault.resolveSecret(action.secretId)
-                    ?: return ActionExecOutcome(false, "未找到凭据 ID「${action.secretId}」，请检查可用凭据列表或改用 Take_over")
+                    ?: return ActionExecOutcome(false, "Credential ID \"${action.secretId}\" not found; check the available credentials list or use Take_over instead")
                 val (focusErr, focusRel, focusNode) = focusIndexedFieldIfRequested(action.index)
                 if (focusErr != null) return focusErr
                 val res = toolkit.typeSecret(session, secret, canInject)
@@ -123,10 +123,10 @@ internal class PhoneAgentStepExecutor(
             is PhoneAgentAction.Launch -> {
                 val requested = action.app.trim()
                 val pkg = resolveLaunchablePackage(requested, coordinator.installedApps())
-                    ?: return ActionExecOutcome(false, "找不到应用「$requested」。请点击桌面上的图标，或改用包名。")
-                if (!canInject()) return ActionExecOutcome(false, "应用启动已中止：任务暂停或画面失效")
+                    ?: return ActionExecOutcome(false, "Can't find app \"$requested\". Tap its icon on the home screen, or use the package name instead.")
+                if (!canInject()) return ActionExecOutcome(false, "App launch aborted: Task paused or screen invalidated")
                 val ok = coordinator.launchApp(session, pkg)
-                ActionExecOutcome(ok, if (ok) "启动 $pkg" else "启动失败 $pkg")
+                ActionExecOutcome(ok, if (ok) "Launch $pkg" else "Launch failed $pkg")
             }
             PhoneAgentAction.Back -> {
                 val res = executePrimitive(GuiPrimitive.Key(GuiKey.BACK))
@@ -136,27 +136,27 @@ internal class PhoneAgentStepExecutor(
                 val res = executePrimitive(GuiPrimitive.Key(GuiKey.HOME))
                 ActionExecOutcome(res.success, res.message)
             }
-            is PhoneAgentAction.Wait -> ActionExecOutcome(true, "等待页面 ${action.durationMs}ms")
-            is PhoneAgentAction.Note -> ActionExecOutcome(true, "记录：${action.message}")
-            is PhoneAgentAction.Finish, is PhoneAgentAction.TakeOver -> ActionExecOutcome(false, "这个动作不能注入")
+            is PhoneAgentAction.Wait -> ActionExecOutcome(true, "Wait for page ${action.durationMs}ms")
+            is PhoneAgentAction.Note -> ActionExecOutcome(true, "Note: ${action.message}")
+            is PhoneAgentAction.Finish, is PhoneAgentAction.TakeOver -> ActionExecOutcome(false, "This action can't be injected")
         }
     }
 }
 
 internal fun phoneActionLabel(action: PhoneAgentAction): String = when (action) {
-    is PhoneAgentAction.Tap -> if (action.index != null) "点击控件 [#${action.index}]" else "点击"
-    is PhoneAgentAction.DoubleTap -> if (action.index != null) "双击控件 [#${action.index}]" else "双击"
-    is PhoneAgentAction.LongPress -> if (action.index != null) "长按控件 [#${action.index}]" else "长按"
-    is PhoneAgentAction.Swipe -> "滑动"
-    is PhoneAgentAction.Type -> "输入「${action.text.take(16)}」"
-    is PhoneAgentAction.TypeSecret -> "填入凭据「${action.secretId}」"
-    is PhoneAgentAction.Launch -> "打开 ${action.app}"
-    PhoneAgentAction.Back -> "返回"
-    PhoneAgentAction.Home -> "回桌面"
-    is PhoneAgentAction.Wait -> "等待页面"
-    is PhoneAgentAction.Note -> "记录"
-    is PhoneAgentAction.Finish -> "完成"
-    is PhoneAgentAction.TakeOver -> "请你接手"
+    is PhoneAgentAction.Tap -> if (action.index != null) "Tap control [#${action.index}]" else "Tap"
+    is PhoneAgentAction.DoubleTap -> if (action.index != null) "Double-tap control [#${action.index}]" else "Double-tap"
+    is PhoneAgentAction.LongPress -> if (action.index != null) "Long-press control [#${action.index}]" else "Long press"
+    is PhoneAgentAction.Swipe -> "Swipe"
+    is PhoneAgentAction.Type -> "Type \"${action.text.take(16)}\""
+    is PhoneAgentAction.TypeSecret -> "Fill credential \"${action.secretId}\""
+    is PhoneAgentAction.Launch -> "Open ${action.app}"
+    PhoneAgentAction.Back -> "Back"
+    PhoneAgentAction.Home -> "Go home"
+    is PhoneAgentAction.Wait -> "Wait for page"
+    is PhoneAgentAction.Note -> "Note"
+    is PhoneAgentAction.Finish -> "Done"
+    is PhoneAgentAction.TakeOver -> "Please take over"
 }
 
 /**

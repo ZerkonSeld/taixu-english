@@ -85,12 +85,12 @@ internal fun WorkflowCatalog(
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
-                                if (backgroundRuns.size == 1) "1 个工作流正在后台运行" else "${backgroundRuns.size} 个工作流正在后台运行",
+                                if (backgroundRuns.size == 1) "1 Workflow running in background" else "${backgroundRuns.size} Workflows running in background",
                                 style = RuntimeTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Medium,
                             )
                             Text(
-                                backgroundRuns.joinToString("、") { it.definition.name },
+                                backgroundRuns.joinToString(", ") { it.definition.name },
                                 style = RuntimeTheme.typography.labelSmall,
                                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 2,
@@ -101,7 +101,7 @@ internal fun WorkflowCatalog(
                             onClick = { onViewBackgroundRun(backgroundRuns.first().executionId) },
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         ) {
-                            Text("查看", maxLines = 1)
+                            Text("View", maxLines = 1)
                         }
                     }
                 }
@@ -115,7 +115,7 @@ internal fun WorkflowCatalog(
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(workflow.name, style = RuntimeTheme.typography.titleMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${workflow.category} · ${workflow.nodes.size} 个节点", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+                            Text("${workflow.category} · ${workflow.nodes.size} nodes", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     Text(workflow.description, style = RuntimeTheme.typography.bodyMedium, color = RuntimeTheme.colorScheme.onSurfaceVariant)
@@ -127,11 +127,11 @@ internal fun WorkflowCatalog(
                         }
                         RuntimeOutlinedButton(onClick = { onEdit(workflow) }) {
                             RuntimeIcon(RuntimeIconName.Edit, Modifier.size(16.dp))
-                            Text(if (workflow.isBuiltin) "创建副本" else "编辑", maxLines = 1)
+                            Text(if (workflow.isBuiltin) "Duplicate" else "Edit", maxLines = 1)
                         }
                         RuntimeButton(onClick = { onRun(workflow) }) {
                             RuntimeIcon(RuntimeIconName.Play, Modifier.size(16.dp))
-                            Text("运行", maxLines = 1)
+                            Text("Run", maxLines = 1)
                         }
                     }
                 }
@@ -143,20 +143,20 @@ internal fun WorkflowCatalog(
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "定时计划",
+                    "Schedules",
                     modifier = Modifier.weight(1f),
                     style = RuntimeTheme.typography.titleMedium,
                 )
                     RuntimeOutlinedButton(onClick = onNewSchedule, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
                         RuntimeIcon(RuntimeIconName.Plus, Modifier.size(16.dp))
-                        Text("新建计划", maxLines = 1)
+                        Text("New schedule", maxLines = 1)
                     }
                 }
             }
             if (schedules.isEmpty()) {
                 item {
                     Text(
-                        "还没有定时计划。把工作流设为每天定时运行、周期巡检或一次性延时触发；到点即使应用未在运行，系统也会拉起执行。",
+                        "No schedules yet. Set a Workflow to run daily, as a periodic check, or as a one-time delayed trigger; when the time comes, the system will launch it even if the app isn't running.",
                         style = RuntimeTheme.typography.bodyMedium,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
@@ -174,7 +174,7 @@ internal fun WorkflowCatalog(
                                 Text(
                                     "$workflowName · ${scheduleRepeatLabel(schedule)}" +
                                         schedule.nextRunAt?.let { next ->
-                                            " · 下次 ${java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(next))}"
+                                            " · Next ${java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(next))}"
                                         }.orEmpty(),
                                     style = RuntimeTheme.typography.labelSmall,
                                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
@@ -184,7 +184,7 @@ internal fun WorkflowCatalog(
                         }
                         schedule.lastExecutionId?.let {
                             Text(
-                                "上次触发：${schedule.lastRunAt?.let { last -> java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(last)) } ?: "—"}",
+                                "Last triggered: ${schedule.lastRunAt?.let { last -> java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(last)) } ?: "—"}",
                                 style = RuntimeTheme.typography.labelSmall,
                                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
                             )
@@ -195,13 +195,13 @@ internal fun WorkflowCatalog(
                             }
                             RuntimeOutlinedButton(onClick = { onEditSchedule(schedule) }) {
                                 RuntimeIcon(RuntimeIconName.Edit, Modifier.size(16.dp))
-                                Text("编辑", maxLines = 1)
+                                Text("Edit", maxLines = 1)
                             }
                         }
                     }
                 }
             }
-        if (history.isNotEmpty()) item { Text("最近运行（最近 ${history.size} 条）", style = RuntimeTheme.typography.titleMedium) }
+        if (history.isNotEmpty()) item { Text("Recent runs (last ${history.size})", style = RuntimeTheme.typography.titleMedium) }
         items(history, key = { "history:${it.state.executionId}" }) { entry ->
             WorkflowHistoryCard(entry, onRerun, onHistory, onResume)
         }
@@ -209,16 +209,16 @@ internal fun WorkflowCatalog(
     deleteRequested?.let { workflow ->
         RuntimeAlertDialog(
             onDismissRequest = { deleteRequested = null },
-            title = { Text("删除工作流？") },
-            text = { Text("“${workflow.name}”及其运行历史将被永久删除，无法撤销。") },
-            dismissButton = { RuntimeTextButton(onClick = { deleteRequested = null }) { Text("取消") } },
+            title = { Text("Delete Workflow?") },
+            text = { Text("\"${workflow.name}\" and its run history will be permanently deleted. This cannot be undone.") },
+            dismissButton = { RuntimeTextButton(onClick = { deleteRequested = null }) { Text("Cancel") } },
             confirmButton = {
                 RuntimeTextButton(
                     onClick = {
                         deleteRequested = null
                         onDelete(workflow)
                     },
-                ) { Text("删除") }
+                ) { Text("Delete") }
             },
         )
     }

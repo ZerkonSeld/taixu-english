@@ -72,7 +72,7 @@ private fun buildPhoneAction(fnName: String, fields: Map<String, PhoneArgument>)
 
     if (fnName == "finish") {
         if (fields.keys.any { it != "message" }) return null
-        return text("message")?.let { PhoneAgentAction.Finish(it.ifBlank { "已完成" }) }
+        return text("message")?.let { PhoneAgentAction.Finish(it.ifBlank { "Completed" }) }
     }
     val action = text("action")?.trim()?.lowercase() ?: return null
     val allowed = when (action) {
@@ -132,7 +132,7 @@ private fun buildPhoneAction(fnName: String, fields: Map<String, PhoneArgument>)
             if (!seconds.isFinite() || seconds !in 0.1..10.0) return null
             PhoneAgentAction.Wait((seconds * 1000).toLong())
         }
-        "take_over", "take over", "interact" -> PhoneAgentAction.TakeOver(text("message").orEmpty().ifBlank { "需要你选择或确认" })
+        "take_over", "take over", "interact" -> PhoneAgentAction.TakeOver(text("message").orEmpty().ifBlank { "Needs your choice or confirmation" })
         "note" -> text("message")?.let { PhoneAgentAction.Note(it) }
         else -> null
     }

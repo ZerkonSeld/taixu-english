@@ -86,7 +86,7 @@ class LinuxMcpStdioChannel(
                             if (!reportedOversizedFrame) {
                                 reportedOversizedFrame = true
                                 lines.send(
-                                    errorFrame(idJson, "MCP STDIO 单行输出超过落盘硬顶 (${maxSpillChars / 1024 / 1024}MB)，已触发移动端熔断保护"),
+                                    errorFrame(idJson, "MCP STDIO single-line output exceeded the spill hard cap (${maxSpillChars / 1024 / 1024}MB); mobile circuit-breaker protection triggered"),
                                 )
                             }
                             if (newline >= 0) {
@@ -115,7 +115,7 @@ class LinuxMcpStdioChannel(
                                 val idJson = ID_REGEX.find(buf)?.groups?.get(1)?.value ?: "null"
                                 reportedOversizedFrame = true
                                 lines.send(
-                                    errorFrame(idJson, "MCP STDIO 单行输出超过安全上限 (${maxFrameChars / 1024 / 1024}MB)，已触发移动端熔断保护"),
+                                    errorFrame(idJson, "MCP STDIO single-line output exceeded the safety limit (${maxFrameChars / 1024 / 1024}MB); mobile circuit-breaker protection triggered"),
                                 )
                             }
                             buf.clear()
@@ -136,7 +136,7 @@ class LinuxMcpStdioChannel(
                             if (!reportedOversizedFrame) {
                                 reportedOversizedFrame = true
                                 lines.send(
-                                    errorFrame(idJson, "MCP STDIO 单行输出超过落盘硬顶 (${maxSpillChars / 1024 / 1024}MB)，已触发移动端熔断保护"),
+                                    errorFrame(idJson, "MCP STDIO single-line output exceeded the spill hard cap (${maxSpillChars / 1024 / 1024}MB); mobile circuit-breaker protection triggered"),
                                 )
                             }
                             if (newline >= 0) {
@@ -172,7 +172,7 @@ class LinuxMcpStdioChannel(
             val detail = SecretRedactor().redact(diagnostics.toString())
                 .let { text -> secretValues.filter { it.isNotBlank() }.fold(text) { value, secret -> value.replace(secret, "[REDACTED]") } }
                 .trim()
-            lines.close(detail.takeIf { it.isNotBlank() }?.let { McpStdioChannelException("MCP 子进程输出已结束：$it") })
+            lines.close(detail.takeIf { it.isNotBlank() }?.let { McpStdioChannelException("MCP subprocess output ended: $it") })
         } catch (cancellation: CancellationException) {
             lines.close(cancellation)
             throw cancellation
@@ -220,12 +220,12 @@ class LinuxMcpStdioChannel(
             val closed = runCatching { writer.finish() }.isSuccess
             if (!closed) {
                 writer.abort()
-                return errorFrame(idJson, "MCP STDIO 大响应落盘失败")
+                return errorFrame(idJson, "Failed to spill large MCP STDIO response to disk")
             }
             val text = buildString {
-                append("[MCP STDIO 单行响应较大（${chars / 1024}KB），已转存至文件: ${McpResponseSizeLimiter.logicalSpillPath(file)}]\n\n[内容预览]：\n")
+                append("[MCP STDIO single-line response is large (${chars / 1024}KB), saved to file: ${McpResponseSizeLimiter.logicalSpillPath(file)}]\n\n[Content preview]:\n")
                 append(preview)
-                append("\n\n【提示】：可用 read(path, offset, limit) 按行窗读取完整内容；也可在后续工具调用中缩小请求范围。")
+                append("\n\n[Tip]: use read(path, offset, limit) to read the full content in line windows; you can also narrow the request scope in later tool calls.")
             }
             val escaped = Json.encodeToString(text)
             return """{"jsonrpc":"2.0","id":$idJson,"result":{"content":[{"type":"text","text":$escaped}],"isError":false}}"""

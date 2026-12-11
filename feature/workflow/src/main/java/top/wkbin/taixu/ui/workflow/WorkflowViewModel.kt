@@ -70,9 +70,9 @@ class WorkflowViewModel(
     val schedules: StateFlow<List<WorkflowScheduleEntity>> = scheduleRepository.observeSchedules()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    fun saveSchedule(entity: WorkflowScheduleEntity) { viewModelScope.launch { runCatching { scheduleRepository.upsert(entity) }.onFailure { _error.value = it.message ?: "保存定时计划失败" } } }
-    fun deleteSchedule(id: String) { viewModelScope.launch { runCatching { scheduleRepository.delete(id) }.onFailure { _error.value = it.message ?: "删除定时计划失败" } } }
-    fun toggleSchedule(id: String, enabled: Boolean) { viewModelScope.launch { runCatching { scheduleRepository.setEnabled(id, enabled) }.onFailure { _error.value = it.message ?: "切换定时计划失败" } } }
+    fun saveSchedule(entity: WorkflowScheduleEntity) { viewModelScope.launch { runCatching { scheduleRepository.upsert(entity) }.onFailure { _error.value = it.message ?: "Failed to save schedule" } } }
+    fun deleteSchedule(id: String) { viewModelScope.launch { runCatching { scheduleRepository.delete(id) }.onFailure { _error.value = it.message ?: "Failed to delete schedule" } } }
+    fun toggleSchedule(id: String, enabled: Boolean) { viewModelScope.launch { runCatching { scheduleRepository.setEnabled(id, enabled) }.onFailure { _error.value = it.message ?: "Failed to toggle schedule" } } }
 
     private val _sentinelState = MutableStateFlow(SentinelState())
     val sentinelState: StateFlow<SentinelState> = _sentinelState.asStateFlow()
@@ -189,7 +189,7 @@ class WorkflowViewModel(
             _viewingRunId.value = result.executionId
             _historySnapshot.value = null
             if (!Settings.canDrawOverlays(appContext)) {
-                _error.value = "未授予悬浮窗权限，工作流进度仅在应用内显示。可在系统设置中开启「显示在其他应用上层」。"
+                _error.value = "Overlay permission not granted; Workflow progress is shown only inside the app. You can enable \"Display over other apps\" in system Settings."
             }
         }
     }
@@ -240,7 +240,7 @@ class WorkflowViewModel(
             openEditor(
                 definition.copy(
                     id = "workflow_$suffix",
-                    name = "${definition.name} 副本",
+                    name = "${definition.name} copy",
                     isBuiltin = false,
                     trigger = WorkflowTrigger.Manual(),
                     createdAt = 0L,
@@ -269,7 +269,7 @@ class WorkflowViewModel(
     }
 
     fun beginConnection(nodeId: String) {
-        _editorState.value = _editorState.value?.copy(connectionSourceId = nodeId, selectedNodeId = nodeId, message = "请选择目标节点")
+        _editorState.value = _editorState.value?.copy(connectionSourceId = nodeId, selectedNodeId = nodeId, message = "Please select a target node")
     }
 
     fun cancelConnection() {
@@ -376,10 +376,10 @@ class WorkflowViewModel(
             runCatching { repository.upsert(history.current.copy(updatedAt = System.currentTimeMillis())) }
                 .onSuccess {
                     history.markSaved()
-                    publishEditor(history, selectedNodeId = _editorState.value?.selectedNodeId, message = "已保存")
+                    publishEditor(history, selectedNodeId = _editorState.value?.selectedNodeId, message = "Saved")
                 }
                 .onFailure { error ->
-                    _editorState.value = _editorState.value?.copy(isSaving = false, message = error.message ?: "保存失败")
+                    _editorState.value = _editorState.value?.copy(isSaving = false, message = error.message ?: "Save failed")
                 }
         }
     }
@@ -397,7 +397,7 @@ class WorkflowViewModel(
                 publishEditor(history, selectedNodeId)
             }
             .onFailure { error ->
-                _editorState.value = _editorState.value?.copy(message = error.message ?: "编辑失败")
+                _editorState.value = _editorState.value?.copy(message = error.message ?: "Edit failed")
             }
     }
 

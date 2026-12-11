@@ -275,9 +275,9 @@ internal fun BuildProgressDialog(
                                 progress.stepDurations.forEach { step ->
                                     val barRatio = (step.durationMs.toFloat() / maxDuration.toFloat()).coerceIn(0.02f, 1f)
                                     val barColor = when {
-                                        step.step.contains("拉取") || step.step.contains("依赖") -> sem.info
-                                        step.step.contains("编译") || step.step.contains("Kotlin") || step.step.contains("Java") || step.step.contains("Dex") -> sem.success
-                                        step.step.contains("打包") || step.step.contains("APK") -> sem.warning
+                                        step.step.contains("Fetch") || step.step.contains("Dependencies") -> sem.info
+                                        step.step.contains("Compile") || step.step.contains("Kotlin") || step.step.contains("Java") || step.step.contains("Dex") -> sem.success
+                                        step.step.contains("Package") || step.step.contains("APK") -> sem.warning
                                         else -> RuntimeTheme.colorScheme.onSurfaceVariant
                                     }
                                     val durationText = if (step.durationMs >= 1000) "${"%.1f".format(step.durationMs / 1000.0)}s" else "${step.durationMs}ms"

@@ -155,7 +155,7 @@ object ReasoningAdapter {
         host.contains("bigmodel.cn") || provider.contains("智谱") || provider.contains("glm") || modelName.contains("glm")
 
     private fun isDoubao(host: String, provider: String, modelName: String = "") =
-        host.contains("volces.com") || provider.contains("豆包") || provider.contains("doubao") || modelName.contains("doubao")
+        host.contains("volces.com") || provider.contains("Doubao") || provider.contains("doubao") || modelName.contains("doubao")
 
     private fun isOpenRouter(host: String, provider: String) =
         host.contains("openrouter.ai") || provider.contains("openrouter")

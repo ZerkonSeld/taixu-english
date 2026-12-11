@@ -69,7 +69,7 @@ class OperationCoordinator(
             val entry = userMessage?.let { messageEntry(sessionId, lane.leafId, it) }
             val acceptedLane = lane.copy(leafId = entry?.id ?: lane.leafId, currentOperationId = operationId, updatedAt = now, faulted = false)
             val result = previous?.let { HarnessLaneResultEntity(sessionId, lane.name, it.id, "aborted", null,
-                "上次运行未完成（进程中断或审批等待失效），已被新请求接管", now) }
+                "Last run did not finish (process interrupted or approval wait expired) and was taken over by a new request", now) }
             repository.acceptRunTakeover(queueItemId, entry, acceptedLane, operation, lane, result, taskId)
             if (result != null) eventBus.emit(HarnessEvent.OperationFinished(sessionId, now, result.operationId,
                 lane.name, result.outcome, result.detailsJson))

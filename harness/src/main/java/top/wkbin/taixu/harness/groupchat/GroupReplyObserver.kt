@@ -190,7 +190,7 @@ internal class GroupReplyObserver(
                     }
                 }
                 if (execution?.expired(now) == true) {
-                    logger.w("[GroupReplyObserver] Bot ${bot.name} 无有效执行进展，停止原轮次并回报负责人")
+                    logger.w("[GroupReplyObserver] Bot ${bot.name} made no valid execution progress; stopping the original turn and reporting to the owner")
                     cancel(sessionId, taskId)
                     return@coroutineScope ReplyOutcome(latestWithText ?: latestCandidate, steps = latestSteps,
                         reasoning = reasoning, noExecutionProgress = true)
@@ -200,12 +200,12 @@ internal class GroupReplyObserver(
                     return@coroutineScope ReplyOutcome(latestWithText ?: latestCandidate, steps = latestSteps, replyTimedOut = true, reasoning = reasoning)
                 }
                 if (!completionOnly && state != SessionRunState.WAITING_APPROVAL && !receivedOutput && now >= firstTokenDeadline) {
-                    logger.w("[GroupReplyObserver] Bot ${bot.name} 等待首 token 超时，已请求取消")
+                    logger.w("[GroupReplyObserver] Bot ${bot.name} timed out waiting for the first token; cancellation requested")
                     cancel(sessionId, taskId)
                     return@coroutineScope ReplyOutcome(null, firstTokenTimedOut = true, steps = latestSteps, reasoning = reasoning)
                 }
                 if (!completionOnly && state != SessionRunState.WAITING_APPROVAL && receivedOutput && !toolRunning && now >= progressDeadline) {
-                    logger.w("[GroupReplyObserver] Bot ${bot.name} 连续 ${FIRST_TOKEN_TIMEOUT_MS / 1000} 秒无新输出，已请求取消")
+                    logger.w("[GroupReplyObserver] Bot ${bot.name} produced no new output for ${FIRST_TOKEN_TIMEOUT_MS / 1000} seconds; cancellation requested")
                     cancel(sessionId, taskId)
                     return@coroutineScope ReplyOutcome(latestWithText ?: latestCandidate, steps = latestSteps,
                         reasoning = reasoning, stalled = true)

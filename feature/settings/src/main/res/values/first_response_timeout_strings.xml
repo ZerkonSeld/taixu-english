@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_first_response_timeout_title">等待模型首个响应</string>
-    <string name="settings_first_response_timeout_summary">开启后默认为 90 秒，可调高。超时只说明本机停止等待，不代表上游报错。</string>
-    <string name="settings_first_response_timeout_value">%1$d 秒</string>
+    <string name="settings_first_response_timeout_title">First model response</string>
+    <string name="settings_first_response_timeout_summary">When on, default is 90 seconds and can be raised. A timeout means this device stopped waiting, not that the provider returned an error.</string>
+    <string name="settings_first_response_timeout_value">%1$d s</string>
 </resources>

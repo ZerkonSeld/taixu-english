@@ -33,11 +33,11 @@ class ExternalAgentRuntimeService(
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     suspend fun issueToken(botId: String, label: String, expiresAt: Long? = null): IssuedExternalAgentToken {
-        val bot = requireNotNull(bots.getBot(botId)) { "成员不存在" }
-        require(!bot.isMainBot) { "主控成员不能切换为外部运行时" }
+        val bot = requireNotNull(bots.getBot(botId)) { "Member does not exist" }
+        require(!bot.isMainBot) { "The main member cannot switch to an external Runtime" }
         val trimmed = label.trim().ifBlank { "external-runtime" }
-        require(trimmed.length <= 64) { "令牌备注过长" }
-        if (expiresAt != null) require(expiresAt > now()) { "过期时间必须在未来" }
+        require(trimmed.length <= 64) { "Token note too long" }
+        if (expiresAt != null) require(expiresAt > now()) { "Expiration time must be in the future" }
         val tokenId = UUID.randomUUID().toString()
         val raw = "tx_rt_${UUID.randomUUID().toString().replace("-", "")}"
         tokens.insert(
@@ -179,11 +179,11 @@ class ExternalAgentRuntimeService(
         val nonce = groups.claimDelivery(receipt.id) ?: return null
         val source = groups.deliverySource(receipt.sourceMessageId)
         if (source == null) {
-            groups.finishDelivery(receipt.id, GroupDelivery.REJECTED, "来源消息已清除", nonce)
+            groups.finishDelivery(receipt.id, GroupDelivery.REJECTED, "Source message cleared", nonce)
             return null
         }
         if (groups.getMembers(receipt.groupId).none { it.id == botId }) {
-            groups.finishDelivery(receipt.id, GroupDelivery.REJECTED, "成员已不在群内", nonce)
+            groups.finishDelivery(receipt.id, GroupDelivery.REJECTED, "Member is no longer in the group", nonce)
             return null
         }
         return ExternalAgentDeliveryLease(receipt.id, nonce, source.id, source.content)
@@ -194,16 +194,16 @@ class ExternalAgentRuntimeService(
         if (leases.size == 1) return lead
         val extras = leases.drop(1)
         val frame = if (extras.size == 1) {
-            "[另有 1 条同群消息在本轮开始前到达，已并入本轮。请与上文一并阅读并答复。]"
+            "[1 more message from the same group arrived before this turn started and has been merged into this turn. Read it together with the above and reply.]"
         } else {
-            "[另有 ${extras.size} 条同群消息在本轮开始前到达，已并入本轮。请与上文一并阅读并答复全部内容。]"
+            "[${extras.size} more messages from the same group arrived before this turn started and have been merged into this turn. Read them together with the above and reply to all of them.]"
         }
         return buildString {
             append(lead)
             append("\n\n")
             append(frame)
             extras.forEachIndexed { index, lease ->
-                append("\n\n[同群续讯 #${index + 1} · ${lease.sourceMessageId}]\n")
+                append("\n\n[Group follow-up #${index + 1} · ${lease.sourceMessageId}]\n")
                 append(lease.content)
             }
         }
@@ -263,9 +263,9 @@ class ExternalAgentRuntimeService(
     suspend fun postMessage(principal: ExternalAgentPrincipal, groupId: String, content: String): String {
         val bot = requireExternalBot(principal.botId)
         val text = content.trim()
-        require(text.isNotEmpty()) { "消息不能为空" }
-        require(text.length <= 32_000) { "消息过长" }
-        require(groups.getMembers(groupId).any { it.id == bot.id }) { "成员不在该群" }
+        require(text.isNotEmpty()) { "Message cannot be empty" }
+        require(text.length <= 32_000) { "Message too long" }
+        require(groups.getMembers(groupId).any { it.id == bot.id }) { "Member is not in this group" }
         val id = UUID.randomUUID().toString()
         groups.postMessage(
             GroupMessage(
@@ -297,7 +297,7 @@ class ExternalAgentRuntimeService(
         limit: Int = DEFAULT_CONTEXT_LIMIT,
     ): List<ExternalAgentGroupMessage> {
         val bot = requireExternalBot(principal.botId)
-        require(groups.getMembers(groupId).any { it.id == bot.id }) { "成员不在该群" }
+        require(groups.getMembers(groupId).any { it.id == bot.id }) { "Member is not in this group" }
         val cap = limit.coerceIn(1, MAX_CONTEXT_LIMIT)
         return groups.observeMessages(groupId).first()
             .asReversed()
@@ -318,7 +318,7 @@ class ExternalAgentRuntimeService(
 
     private suspend fun requireExternalBot(botId: String) =
         requireNotNull(bots.getBot(botId)?.takeIf { it.runtimeMode == BotRuntimeMode.EXTERNAL }) {
-            "成员未处于外部运行模式"
+            "Member is not in external run mode"
         }
 
     companion object {

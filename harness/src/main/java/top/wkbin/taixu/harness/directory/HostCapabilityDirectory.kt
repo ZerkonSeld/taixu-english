@@ -56,62 +56,62 @@ object HostCapabilityDirectory {
 
     val DEFERRED_ACTIONS: List<DeferredAction> = listOf(
         DeferredAction(
-            "settings_put", "修改真实 Android 系统设置（需 Shizuku 或 Root，需审批）。", listOf("namespace", "key", "value"), listOf("key", "value"),
+            "settings_put", "Modify real Android system settings (requires Shizuku or Root, needs approval).", listOf("namespace", "key", "value"), listOf("key", "value"),
         ),
-        DeferredAction("package_disable", "停用真实 Android 应用（需 Shizuku 或 Root）。", listOf("package"), listOf("package")),
-        DeferredAction("package_enable", "重新启用已停用的真实 Android 应用（需 Shizuku 或 Root）。", listOf("package"), listOf("package")),
+        DeferredAction("package_disable", "Disable a real Android app (requires Shizuku or Root).", listOf("package"), listOf("package")),
+        DeferredAction("package_enable", "Re-enable a disabled real Android app (requires Shizuku or Root).", listOf("package"), listOf("package")),
         DeferredAction(
-            "package_uninstall_user", "为指定 Android 用户卸载应用；系统应用通常可用 install-existing 恢复，但其数据可能丢失（critical）。", listOf("package", "user"), listOf("package"),
+            "package_uninstall_user", "Uninstall an app for a specific Android user; system apps can usually be restored with install-existing, but their data may be lost (critical).", listOf("package", "user"), listOf("package"),
         ),
-        DeferredAction("app_freeze", "冻结真实 Android 应用（需 Shizuku 或 Root）。", listOf("package"), listOf("package")),
-        DeferredAction("app_unfreeze", "解冻真实 Android 应用（需 Shizuku 或 Root）。", listOf("package"), listOf("package")),
-        DeferredAction("app_grant_permission", "为真实 Android 应用授予运行时权限（需 Shizuku 或 Root）。", listOf("package", "permission"), listOf("package", "permission")),
+        DeferredAction("app_freeze", "Freeze a real Android app (requires Shizuku or Root).", listOf("package"), listOf("package")),
+        DeferredAction("app_unfreeze", "Unfreeze a real Android app (requires Shizuku or Root).", listOf("package"), listOf("package")),
+        DeferredAction("app_grant_permission", "Grant a runtime permission to a real Android app (requires Shizuku or Root).", listOf("package", "permission"), listOf("package", "permission")),
         DeferredAction(
             "reminder_manage",
-            "创建或取消离线精确定时闹钟提醒（create 需传 text + delay_minutes 或 local_date/local_time；cancel 需传 id）。",
+            "Create or cancel an offline exact alarm reminder (create needs text + delay_minutes or local_date/local_time; cancel needs id).",
             listOf("op", "text", "local_date", "local_time", "delay_minutes", "zone_id", "id"),
             listOf("op"),
         ),
         DeferredAction(
-            "screen_capture", "把真实主屏截图写入指定 path（需 Shizuku 或 Root）。", listOf("path"), listOf("path"),
+            "screen_capture", "Write a real home-screen screenshot to the given path (requires Shizuku or Root).", listOf("path"), listOf("path"),
         ),
         DeferredAction(
             "virtual_screen_ensure",
-            "在一块独立的 Shower 虚拟屏上建立会话（需 Shizuku 或 Root，完全不影响主屏）。" +
-                "会打开聊天「分身」页看画面，进度走系统通知；不依赖「显示在其他应用上层」。",
+            "Set up a session on a separate Shower virtual screen (requires Shizuku or Root, does not affect the main screen at all)." +
+                "Opens the chat \"Clone\" page to show the screen, with progress via system notifications; does not rely on \"Display over other apps\".",
             listOf("session"),
         ),
-        DeferredAction("virtual_screen_launch", "在虚拟屏启动目标应用（先 virtual_screen_ensure 建屏）。", listOf("package", "session"), listOf("package")),
+        DeferredAction("virtual_screen_launch", "Launch the target app on the virtual screen (create the screen with virtual_screen_ensure first).", listOf("package", "session"), listOf("package")),
         DeferredAction(
             "virtual_screen_screenshot",
-            "抓取虚拟屏画面。不填 path 时图片直接附在工具结果上，不必再 read；只在主模型需要亲自看画面时使用。",
+            "Capture the virtual screen. Without path, the image is attached directly to the tool result, no need to read it; use only when the main model needs to see the screen itself.",
             listOf("path", "session"),
         ),
         DeferredAction(
-            "virtual_screen_click", "点击虚拟屏。坐标是 0–1000 相对位置（左上角 0,0），不是像素，不要按截图缩放换算。", listOf("x", "y", "session"), listOf("x", "y"),
+            "virtual_screen_click", "Tap the virtual screen. Coordinates are 0–1000 relative positions (top-left 0,0), not pixels; do not rescale from the screenshot.", listOf("x", "y", "session"), listOf("x", "y"),
         ),
         DeferredAction(
-            "virtual_screen_double_click", "双击虚拟屏。坐标是 0–1000 相对位置，不是像素。", listOf("x", "y", "session"), listOf("x", "y"),
+            "virtual_screen_double_click", "Double-tap the virtual screen. Coordinates are 0–1000 relative positions, not pixels.", listOf("x", "y", "session"), listOf("x", "y"),
         ),
         DeferredAction(
-            "virtual_screen_long_press", "长按虚拟屏。坐标是 0–1000 相对位置，不是像素。", listOf("x", "y", "duration_ms", "session"), listOf("x", "y"),
+            "virtual_screen_long_press", "Long-press the virtual screen. Coordinates are 0–1000 relative positions, not pixels.", listOf("x", "y", "duration_ms", "session"), listOf("x", "y"),
         ),
         DeferredAction(
-            "virtual_screen_swipe", "在虚拟屏滑动。起终点是 0–1000 相对坐标，不是像素。", listOf("x1", "y1", "x2", "y2", "duration_ms", "session"), listOf("x1", "y1", "x2", "y2"),
+            "virtual_screen_swipe", "Swipe on the virtual screen. Start and end points are 0–1000 relative coordinates, not pixels.", listOf("x1", "y1", "x2", "y2", "duration_ms", "session"), listOf("x1", "y1", "x2", "y2"),
         ),
-        DeferredAction("virtual_screen_scroll", "在虚拟屏滚动。", listOf("direction", "distance_ratio", "duration_ms", "session"), listOf("direction")),
-        DeferredAction("virtual_screen_key", "向虚拟屏发送按键（back/home/recents/enter/delete/paste/power）。", listOf("key", "session"), listOf("key")),
-        DeferredAction("virtual_screen_back", "向虚拟屏注入返回键（等价 virtual_screen_key key=back）。", listOf("session")),
+        DeferredAction("virtual_screen_scroll", "Scroll on the virtual screen.", listOf("direction", "distance_ratio", "duration_ms", "session"), listOf("direction")),
+        DeferredAction("virtual_screen_key", "Send a key to the virtual screen (back/home/recents/enter/delete/paste/power).", listOf("key", "session"), listOf("key")),
+        DeferredAction("virtual_screen_back", "Inject the back key into the virtual screen (equivalent to virtual_screen_key key=back).", listOf("session")),
         DeferredAction(
             "virtual_screen_input_text",
-            "向虚拟屏输入文本（中文走剪贴板粘贴）。虚拟屏打字必须用本动作；paste_text 和 screen_input_text 打到主屏焦点，会把虚拟屏里的应用切走。",
+            "Type text into the virtual screen (Chinese goes via clipboard paste). Typing on the virtual screen must use this action; paste_text and screen_input_text type into the main screen's focus and will switch away the app on the virtual screen.",
             listOf("text", "session"), listOf("text"),
         ),
-        DeferredAction("virtual_screen_set_text", "替换虚拟屏输入框文本（空文本清空）。", listOf("text", "session"), listOf("text")),
-        DeferredAction("virtual_screen_wait", "等待虚拟屏界面稳定；duration_ms 可为 0。", listOf("duration_ms", "session"), listOf("duration_ms")),
-        DeferredAction("virtual_screen_close", "释放虚拟屏；一轮虚拟屏操作完成后调用。", listOf("session")),
-        DeferredAction("virtual_screen_show", "打开聊天「分身」页以查看虚拟屏画面。", listOf("session")),
-        DeferredAction("virtual_screen_hide", "收起分身任务进度通知。不要调用本动作，除非用户明确要求。", listOf("session")),
+        DeferredAction("virtual_screen_set_text", "Replace the virtual screen input field text (empty text clears it).", listOf("text", "session"), listOf("text")),
+        DeferredAction("virtual_screen_wait", "Wait for the virtual screen UI to settle; duration_ms may be 0.", listOf("duration_ms", "session"), listOf("duration_ms")),
+        DeferredAction("virtual_screen_close", "Release the virtual screen; call after a round of virtual screen operations is done.", listOf("session")),
+        DeferredAction("virtual_screen_show", "Open the chat \"Clone\" page to view the virtual screen.", listOf("session")),
+        DeferredAction("virtual_screen_hide", "Dismiss the Clone task progress notification. Do not call this action unless the user explicitly asks.", listOf("session")),
     )
 
     /** 目录级隐藏：inspect 不列出，调用入口拒绝。当前为空，作为 hidden 暴露级别的执行位。 */
@@ -190,7 +190,7 @@ object HostCapabilityDirectory {
         val count = DEFERRED_ACTIONS.count {
             it.name !in HIDDEN_ACTIONS && (includeVirtualScreen || !isVirtualScreenAction(it.name))
         }
-        return "- $SERVER_ID · 宿主低频能力域（内置） · $count 个工具 · 常驻可用"
+        return "- $SERVER_ID · Host low-frequency capability domain (built-in) · $count tools · always available"
     }
 
     /** use_capability inspect 清单（HIDDEN 与已关闭的虚拟屏动作不出现在清单中）。 */
@@ -202,12 +202,12 @@ object HostCapabilityDirectory {
             buildString {
                 appendLine("### ${action.name}")
                 appendLine(action.description)
-                appendLine("参数：${schemaFor(action.name).toString().take(1200)}")
+                appendLine("Parameters: ${schemaFor(action.name).toString().take(1200)}")
             }
         }
-        return "宿主低频能力域（server=\"$SERVER_ID\"）工具清单（${visible.size} 个）：\n" +
-            "调用方式：use_capability(action=\"call\", server=\"$SERVER_ID\", tool=\"<工具名>\", arguments={...})。" +
-            "审批与特权要求与直接 host 调用一致；只读查询类动作在 host 工具上直接可用，无需经本域。\n$rendered"
+        return "Host low-frequency capability domain (server=\"$SERVER_ID\") tool list (${visible.size}):\n" +
+            "Usage: use_capability(action=\"call\", server=\"$SERVER_ID\", tool=\"<tool name>\", arguments={...})." +
+            "Approval and privilege requirements are the same as direct host calls; read-only query actions are available directly on the host tool without going through this domain.\n$rendered"
     }
 
     /** 单个 deferred 动作的参数 schema（从共享参数池按动作选择）。 */
@@ -243,88 +243,88 @@ object HostCapabilityDirectory {
     private fun buildDirectHostSchemaJson(includeVirtualScreen: Boolean): String {
         val baseProps =
             """"action":{"type":"string","enum":[${directActionsJson(includeVirtualScreen)}]},""" +
-                """"command":{"type":"string","description":"仅 exec 使用的原始宿主命令"},""" +
-                """"namespace":{"type":"string","enum":["system","secure","global"],"description":"settings_get/settings_put 的设置命名空间"},""" +
-                """"key":{"type":"string","description":"系统设置键名，或 screen_key 的按键名(back/home/recents/enter/delete/paste/power)"},""" +
-                """"value":{"type":"string","description":"settings_put 的值"},""" +
-                """"text":{"type":"string","description":"screen_input_text/paste_text 打到主屏焦点的文本"},""" +
-                """"x":{"type":"integer","description":"主屏点击/双击/长按的物理像素 X"},""" +
-                """"y":{"type":"integer","description":"主屏点击/双击/长按的物理像素 Y"},""" +
-                """"x1":{"type":"integer","description":"swipe 起点物理像素 X"},""" +
-                """"y1":{"type":"integer","description":"swipe 起点物理像素 Y"},""" +
-                """"x2":{"type":"integer","description":"swipe 终点物理像素 X"},""" +
-                """"y2":{"type":"integer","description":"swipe 终点物理像素 Y"},""" +
-                """"duration_ms":{"type":"integer","description":"swipe/long_press/scroll 持续时间毫秒"},""" +
-                """"direction":{"type":"string","enum":["up","down","left","right"],"description":"screen_scroll 方向"},""" +
-                """"distance_ratio":{"type":"number","description":"screen_scroll 幅度 0.15-0.8"},""" +
-                """"package":{"type":"string","description":"应用操作或 logcat PID 过滤的 Android 包名（如 com.tencent.mm）"},""" +
-                """"query":{"type":"string","description":"app_list 的包名或应用名搜索词"},""" +
-                """"include_system":{"type":"boolean","description":"app_list 是否显示系统应用，默认 false"},""" +
-                """"limit":{"type":"integer","minimum":1,"maximum":200,"description":"app_list 返回数量，默认 50"},""" +
-                """"filter":{"type":"string","description":"package_list 的可选字面量过滤词"},""" +
-                """"tail_lines":{"type":"integer","minimum":1,"maximum":2000,"description":"logcat 返回行数，默认 200"},""" +
-                """"tag":{"type":"string","description":"logcat 的可选 tag"},""" +
-                """"priority":{"type":"string","enum":["V","D","I","W","E","F"],"description":"logcat 最低优先级，默认 V"},""" +
-                """"keyword":{"type":"string","description":"logcat 可选关键词（忽略大小写）"},""" +
-                """"port":{"type":"integer","minimum":1,"maximum":65535,"description":"无线 ADB 端口（如 12345），logcat 时可选显式指定"}"""
+                """"command":{"type":"string","description":"Raw Host command, used only by exec"},""" +
+                """"namespace":{"type":"string","enum":["system","secure","global"],"description":"Settings namespace for settings_get/settings_put"},""" +
+                """"key":{"type":"string","description":"System settings key name, or the key name for screen_key (back/home/recents/enter/delete/paste/power)"},""" +
+                """"value":{"type":"string","description":"Value for settings_put"},""" +
+                """"text":{"type":"string","description":"Text that screen_input_text/paste_text types into the main screen focus"},""" +
+                """"x":{"type":"integer","description":"Physical pixel X for main-screen tap/double-tap/long-press"},""" +
+                """"y":{"type":"integer","description":"Physical pixel Y for main-screen tap/double-tap/long-press"},""" +
+                """"x1":{"type":"integer","description":"swipe start physical pixel X"},""" +
+                """"y1":{"type":"integer","description":"swipe start physical pixel Y"},""" +
+                """"x2":{"type":"integer","description":"swipe end physical pixel X"},""" +
+                """"y2":{"type":"integer","description":"swipe end physical pixel Y"},""" +
+                """"duration_ms":{"type":"integer","description":"swipe/long_press/scroll duration in milliseconds"},""" +
+                """"direction":{"type":"string","enum":["up","down","left","right"],"description":"screen_scroll direction"},""" +
+                """"distance_ratio":{"type":"number","description":"screen_scroll amount 0.15-0.8"},""" +
+                """"package":{"type":"string","description":"Android package name for app operations or logcat PID filtering (e.g. com.tencent.mm)"},""" +
+                """"query":{"type":"string","description":"Package or app name search term for app_list"},""" +
+                """"include_system":{"type":"boolean","description":"Whether app_list shows system apps, default false"},""" +
+                """"limit":{"type":"integer","minimum":1,"maximum":200,"description":"Number of app_list results, default 50"},""" +
+                """"filter":{"type":"string","description":"Optional literal filter term for package_list"},""" +
+                """"tail_lines":{"type":"integer","minimum":1,"maximum":2000,"description":"Number of logcat lines returned, default 200"},""" +
+                """"tag":{"type":"string","description":"Optional logcat tag"},""" +
+                """"priority":{"type":"string","enum":["V","D","I","W","E","F"],"description":"Minimum logcat priority, default V"},""" +
+                """"keyword":{"type":"string","description":"Optional logcat keyword (case-insensitive)"},""" +
+                """"port":{"type":"integer","minimum":1,"maximum":65535,"description":"Wireless ADB port (e.g. 12345), optionally specified explicitly for logcat"}"""
         val vsProps = if (!includeVirtualScreen) "" else {
-            ""","goal":{"type":"string","description":"virtual_screen_task：一句清晰完整、可直接执行的任务目标"},""" +
-                """"ack":{"type":"string","description":"virtual_screen_task：一句自然的话，告诉用户你这就去做"},""" +
-                """"allow":{"type":"array","items":{"type":"string","enum":["send","delete"]},"description":"用户这句话明确要求、可在 App 内不再确认的动作：发消息/回复/评论/发帖填 send，删除/清理填 delete；用户没明确要求则省略或空数组"},""" +
-                """"workflow_name":{"type":"string","description":"virtual_screen_task：成功且无人工介入时保存的工作流名"},""" +
-                """"max_steps":{"type":"integer","minimum":1,"maximum":30,"description":"virtual_screen_task 最多步数，默认 20"},""" +
-                """"session":{"type":"string","description":"虚拟屏会话 ID，默认 default"},""" +
-                """"main_screen":{"type":"boolean","description":"仅当用户明确要求操作真机当前界面时，对 app_launch/screen_* 传 true；默认禁止主屏抢前台"}"""
+            ""","goal":{"type":"string","description":"virtual_screen_task: one clear, complete, directly actionable task goal"},""" +
+                """"ack":{"type":"string","description":"virtual_screen_task: one natural sentence telling the user you are on it"},""" +
+                """"allow":{"type":"array","items":{"type":"string","enum":["send","delete"]},"description":"Actions the user explicitly requested in this message that may run in the App without further confirmation: send for sending messages/replies/comments/posts, delete for deleting/cleaning up; omit or use an empty array if the user did not explicitly ask"},""" +
+                """"workflow_name":{"type":"string","description":"virtual_screen_task: Workflow name to save when it succeeds without manual intervention"},""" +
+                """"max_steps":{"type":"integer","minimum":1,"maximum":30,"description":"Maximum steps for virtual_screen_task, default 20"},""" +
+                """"session":{"type":"string","description":"Virtual screen session ID, default default"},""" +
+                """"main_screen":{"type":"boolean","description":"Pass true for app_launch/screen_* only when the user explicitly asks to operate the current screen of the real device; by default taking over the main screen foreground is forbidden"}"""
         }
         return """{"type":"object","properties":{$baseProps$vsProps},"required":["action"]}"""
     }
 
     /** 共享参数池：与原 host 工具 schema 同源，按动作在 [schemaFor] 中选取。 */
     private val PARAM_POOL: Map<String, JsonObject> = mapOf(
-        "namespace" to jsonObj("""{"type":"string","enum":["system","secure","global"],"description":"设置命名空间"}"""),
-        "key" to jsonObj("""{"type":"string","description":"screen_key 的按键名(back/home/recents/enter/delete/paste/power)"}"""),
-        "value" to jsonObj("""{"type":"string","description":"settings_put 的值"}"""),
-        "op" to jsonObj("""{"type":"string","enum":["create","cancel"],"description":"reminder_manage 操作类型"}"""),
-        "local_date" to jsonObj("""{"type":"string","description":"本地日期 YYYY-MM-DD（如 2026-12-10）"}"""),
-        "local_time" to jsonObj("""{"type":"string","description":"本地时间 HH:MM（如 08:30）"}"""),
-        "delay_minutes" to jsonObj("""{"type":"integer","minimum":1,"maximum":43200,"description":"从现在起延迟多少分钟触发"}"""),
-        "zone_id" to jsonObj("""{"type":"string","description":"可选 IANA 时区名（如 Asia/Shanghai）"}"""),
-        "id" to jsonObj("""{"type":"string","description":"要取消的提醒 ID"}"""),
-        "text" to jsonObj("""{"type":"string","description":"要输入/替换的文本"}"""),
-        "x" to jsonObj("""{"type":"integer","description":"虚拟屏点击 X（0-1000 相对位置，左上角 0,0）"}"""),
-        "y" to jsonObj("""{"type":"integer","description":"虚拟屏点击 Y（0-1000 相对位置）"}"""),
-        "x1" to jsonObj("""{"type":"integer","description":"虚拟屏 swipe 起点 X（0-1000 相对坐标）"}"""),
-        "y1" to jsonObj("""{"type":"integer","description":"虚拟屏 swipe 起点 Y（0-1000 相对坐标）"}"""),
-        "x2" to jsonObj("""{"type":"integer","description":"虚拟屏 swipe 终点 X（0-1000 相对坐标）"}"""),
-        "y2" to jsonObj("""{"type":"integer","description":"虚拟屏 swipe 终点 Y（0-1000 相对坐标）"}"""),
-        "duration_ms" to jsonObj("""{"type":"integer","description":"持续毫秒"}"""),
-        "direction" to jsonObj("""{"type":"string","enum":["up","down","left","right"],"description":"滚动方向"}"""),
-        "distance_ratio" to jsonObj("""{"type":"number","description":"滚动幅度 0.15-0.8"}"""),
-        "package" to jsonObj("""{"type":"string","description":"Android 包名（如 com.tencent.mm）"}"""),
-        "path" to jsonObj("""{"type":"string","description":"保存路径"}"""),
-        "permission" to jsonObj("""{"type":"string","description":"Android 权限名"}"""),
-        "query" to jsonObj("""{"type":"string","description":"搜索词"}"""),
-        "include_system" to jsonObj("""{"type":"boolean","description":"是否显示系统应用"}"""),
-        "limit" to jsonObj("""{"type":"integer","minimum":1,"maximum":200,"description":"返回数量"}"""),
-        "user" to jsonObj("""{"type":"integer","minimum":0,"maximum":999,"description":"Android 用户 ID，默认 0"}"""),
-        "filter" to jsonObj("""{"type":"string","description":"可选字面量过滤词"}"""),
-        "tail_lines" to jsonObj("""{"type":"integer","minimum":1,"maximum":2000,"description":"返回行数"}"""),
-        "tag" to jsonObj("""{"type":"string","description":"可选 tag"}"""),
-        "priority" to jsonObj("""{"type":"string","enum":["V","D","I","W","E","F"],"description":"最低优先级"}"""),
-        "keyword" to jsonObj("""{"type":"string","description":"可选关键词（忽略大小写）"}"""),
-        "port" to jsonObj("""{"type":"integer","minimum":1,"maximum":65535,"description":"无线 ADB 端口"}"""),
-        "goal" to jsonObj("""{"type":"string","description":"一句清晰完整、可直接执行的任务目标"}"""),
-        "ack" to jsonObj("""{"type":"string","description":"一句自然的话，告诉用户你这就去做"}"""),
+        "namespace" to jsonObj("""{"type":"string","enum":["system","secure","global"],"description":"Settings namespace"}"""),
+        "key" to jsonObj("""{"type":"string","description":"Key name for screen_key (back/home/recents/enter/delete/paste/power)"}"""),
+        "value" to jsonObj("""{"type":"string","description":"Value for settings_put"}"""),
+        "op" to jsonObj("""{"type":"string","enum":["create","cancel"],"description":"reminder_manage operation type"}"""),
+        "local_date" to jsonObj("""{"type":"string","description":"Local date YYYY-MM-DD (e.g. 2026-12-10)"}"""),
+        "local_time" to jsonObj("""{"type":"string","description":"Local time HH:MM (e.g. 08:30)"}"""),
+        "delay_minutes" to jsonObj("""{"type":"integer","minimum":1,"maximum":43200,"description":"Delay in minutes from now before triggering"}"""),
+        "zone_id" to jsonObj("""{"type":"string","description":"Optional IANA time zone name (e.g. Asia/Shanghai)"}"""),
+        "id" to jsonObj("""{"type":"string","description":"ID of the reminder to cancel"}"""),
+        "text" to jsonObj("""{"type":"string","description":"Text to type/replace"}"""),
+        "x" to jsonObj("""{"type":"integer","description":"Virtual screen tap X (0-1000 relative position, top-left 0,0)"}"""),
+        "y" to jsonObj("""{"type":"integer","description":"Virtual screen tap Y (0-1000 relative position)"}"""),
+        "x1" to jsonObj("""{"type":"integer","description":"Virtual screen swipe start X (0-1000 relative coordinate)"}"""),
+        "y1" to jsonObj("""{"type":"integer","description":"Virtual screen swipe start Y (0-1000 relative coordinate)"}"""),
+        "x2" to jsonObj("""{"type":"integer","description":"Virtual screen swipe end X (0-1000 relative coordinate)"}"""),
+        "y2" to jsonObj("""{"type":"integer","description":"Virtual screen swipe end Y (0-1000 relative coordinate)"}"""),
+        "duration_ms" to jsonObj("""{"type":"integer","description":"Duration in milliseconds"}"""),
+        "direction" to jsonObj("""{"type":"string","enum":["up","down","left","right"],"description":"Scroll direction"}"""),
+        "distance_ratio" to jsonObj("""{"type":"number","description":"Scroll amount 0.15-0.8"}"""),
+        "package" to jsonObj("""{"type":"string","description":"Android package name (e.g. com.tencent.mm)"}"""),
+        "path" to jsonObj("""{"type":"string","description":"Save path"}"""),
+        "permission" to jsonObj("""{"type":"string","description":"Android permission name"}"""),
+        "query" to jsonObj("""{"type":"string","description":"Search term"}"""),
+        "include_system" to jsonObj("""{"type":"boolean","description":"Whether to show system apps"}"""),
+        "limit" to jsonObj("""{"type":"integer","minimum":1,"maximum":200,"description":"Number of results"}"""),
+        "user" to jsonObj("""{"type":"integer","minimum":0,"maximum":999,"description":"Android user ID, default 0"}"""),
+        "filter" to jsonObj("""{"type":"string","description":"Optional literal filter term"}"""),
+        "tail_lines" to jsonObj("""{"type":"integer","minimum":1,"maximum":2000,"description":"Number of lines to return"}"""),
+        "tag" to jsonObj("""{"type":"string","description":"Optional tag"}"""),
+        "priority" to jsonObj("""{"type":"string","enum":["V","D","I","W","E","F"],"description":"Minimum priority"}"""),
+        "keyword" to jsonObj("""{"type":"string","description":"Optional keyword (case-insensitive)"}"""),
+        "port" to jsonObj("""{"type":"integer","minimum":1,"maximum":65535,"description":"Wireless ADB port"}"""),
+        "goal" to jsonObj("""{"type":"string","description":"One clear, complete, directly actionable Task goal"}"""),
+        "ack" to jsonObj("""{"type":"string","description":"One natural sentence telling the user you're on it"}"""),
         "allow" to jsonObj(
-            """{"type":"array","items":{"type":"string","enum":["send","delete"]},"description":"用户明确要求可直接做的动作：send/delete"}""",
+            """{"type":"array","items":{"type":"string","enum":["send","delete"]},"description":"Actions the user explicitly asked to be done directly: send/delete"}""",
         ),
-        "workflow_name" to jsonObj("""{"type":"string","description":"成功且无人工介入时保存为此名称的可编辑工作流"}"""),
-        "max_steps" to jsonObj("""{"type":"integer","minimum":1,"maximum":30,"description":"最多操作步数，默认 20"}"""),
+        "workflow_name" to jsonObj("""{"type":"string","description":"On success with no manual intervention, save as an editable Workflow with this name"}"""),
+        "max_steps" to jsonObj("""{"type":"integer","minimum":1,"maximum":30,"description":"Maximum number of steps, default 20"}"""),
         "session" to jsonObj(
-            """{"type":"string","description":"虚拟屏会话 ID，默认 default；不同会话对应相互独立的虚拟屏，可并行操控多个应用"}""",
+            """{"type":"string","description":"Virtual display Session ID, default default; different Sessions map to independent virtual displays, allowing multiple apps to be controlled in parallel"}""",
         ),
         "main_screen" to jsonObj(
-            """{"type":"boolean","description":"仅当用户明确要求操作真机当前界面时，对 app_launch/screen_* 传 true"}""",
+            """{"type":"boolean","description":"Pass true for app_launch/screen_* only when the user explicitly asks to operate the real device's current screen"}""",
         ),
     )
 

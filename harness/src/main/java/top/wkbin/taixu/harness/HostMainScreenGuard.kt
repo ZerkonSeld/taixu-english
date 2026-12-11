@@ -17,10 +17,10 @@ internal fun refuseMainScreenSteal(
         ?.equals("true", ignoreCase = true) == true
     if (allow) return null
     return false to (
-        "已拦截主屏 $action：它会抢走用户前台，打断太墟。" +
-            "多步手机操作请改用 host(action=\"virtual_screen_task\", goal=\"一句可执行目标\", " +
-            "ack=\"这就去做\", allow=[\"send\"|\"delete\"] 按需, package=\"…可选\")；" +
-            "只有调用它分身才会动，不要描述点击步骤。" +
-            "仅当用户明确要求操作真机当前界面时，再传 main_screen=true 重试。"
+        "Blocked main-screen $action: it would steal the user's foreground and interrupt TaiXu." +
+            "For multi-step phone operations use host(action=\\\"virtual_screen_task\\\", goal=\\\"one actionable goal sentence\\\", " +
+            "ack=\\\"On it\\\", allow=[\\\"send\\\"|\\\"delete\\\"] as needed, package=\\\"…optional\\\");" +
+            "The clone only acts when you call it; don't describe tap steps." +
+            "Only retry with main_screen=true when the user explicitly asks to operate the real device's current screen."
         )
 }

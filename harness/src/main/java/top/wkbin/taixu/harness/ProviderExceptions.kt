@@ -44,9 +44,9 @@ class FirstResponseTimeoutException(val waitedMs: Long) : IOException(fallbackMe
     companion object {
         fun fallbackMessage(waitedMs: Long): String {
             val seconds = (waitedMs / 1_000L).coerceAtLeast(1)
-            return "$FIRST_RESPONSE_TIMEOUT_MARK 等待模型首个响应已超过 $seconds 秒。" +
-                "这是本机等待上限，上游没有返回错误。" +
-                "可在「Agent 执行与上下文」中调高或关闭「等待模型首个响应」后重试。"
+            return "$FIRST_RESPONSE_TIMEOUT_MARK Waiting for the model's first response has exceeded $seconds seconds." +
+                "This is the local wait limit; the upstream did not return an error." +
+                "You can raise or disable \"Wait for model first response\" in \"Agent execution & context\" and try again."
         }
     }
 }

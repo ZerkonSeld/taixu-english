@@ -224,15 +224,15 @@ class ToolExecutor(
                             toolCallId = toolCall.id,
                             success = false,
                             output = buildString {
-                                append("该工具需要用户审批（${decision.summary}），子智能体后台 Lane 不支持暂停审批，本次调用未执行。")
-                                append("\n原因：").append(decision.reason)
-                                append("\n请不要重试同一调用，也不要声称已完成：把该操作作为待办写进结论，")
-                                append("由主智能体在主会话重新发起并等待用户批准。")
+                                append("This tool requires user approval (${decision.summary}); subagent background Lanes do not support pausing for approval, so this call was not executed.")
+                                append("\nReason: ").append(decision.reason)
+                                append("\nDo not retry the same call and do not claim it is done: write this operation as a to-do in your conclusion, ")
+                                append("to be re-initiated by the main Agent in the main Session pending user approval.")
                             },
                             approvalDeferred = true,
                         )
                     }
-                    checkNotNull(repository) { "审批仓库未初始化" }
+                    checkNotNull(repository) { "Approval repository not initialized" }
                     val request = approvalPolicyEngine.createRequest(sessionId, toolCall, workspace, decision, operationId)
                     repository.create(request)
                     eventBus?.emit(
@@ -250,7 +250,7 @@ class ToolExecutor(
                         createdAt = now,
                         toolCallId = toolCall.id,
                         success = false,
-                        output = "等待用户批准：${decision.summary}\n${decision.reason}",
+                        output = "Awaiting user approval: ${decision.summary}\n${decision.reason}",
                         awaitingApproval = true,
                         approvalRequestId = request.id,
                     )
@@ -261,7 +261,7 @@ class ToolExecutor(
                     if (ApprovalAuditRecorder.shouldDualAudit(toolCall.tool, decision.riskLevel, unattended)) {
                         approvalAuditor?.decisionForwarded(
                             sessionId, toolCall.id, toolName, decision.riskLevel,
-                            decision.summary.ifBlank { decision.reason }.ifBlank { "策略放行" },
+                            decision.summary.ifBlank { decision.reason }.ifBlank { "Allowed by policy" },
                         )
                     }
                 }
@@ -275,7 +275,7 @@ class ToolExecutor(
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (throwable: Throwable) {
-            formatExecutionResult(toolCall, sessionId, workspace, now, toolName, auditedRisk, toolMetadata, false to "工具执行异常：${throwable.message ?: throwable::class.simpleName}")
+            formatExecutionResult(toolCall, sessionId, workspace, now, toolName, auditedRisk, toolMetadata, false to "Tool execution error: ${throwable.message ?: throwable::class.simpleName}")
         }
     }
 
@@ -288,8 +288,8 @@ class ToolExecutor(
                 approvalAuditor?.actionFailed(sessionId, toolCall.id, toolName, auditedRisk, rawOutput)
             }
         }
-        val finalOutput = if (!success && !rawOutput.contains("【太墟") && !rawOutput.contains("【已强制拦截")) {
-            rawOutput + "\n\n【太墟 Harness 调试提示】：本次工具调用未成功。请仔细阅读上方错误信息，分析具体原因并在下一步中调整策略，严禁使用相同参数盲目重试。"
+        val finalOutput = if (!success && !rawOutput.contains("[TaiXu") && !rawOutput.contains("[Forcibly blocked")) {
+            rawOutput + "\n\n[TaiXu Harness debug hint]: This tool call did not succeed. Read the error message above carefully, analyze the specific cause and adjust your strategy in the next step. Never blindly retry with the same arguments."
         } else {
             rawOutput
         }
@@ -380,7 +380,7 @@ internal fun capHostOutput(output: String): String =
         output
     } else {
         output.take(ToolExecutor.MAX_HOST_OUTPUT_CHARS) +
-            "\n[host 输出超限已截断：原文 ${output.length} 字符，仅保留前 ${ToolExecutor.MAX_HOST_OUTPUT_CHARS}。" +
-            "需要完整内容请缩小范围重取：logcat 用更精确的 tag/keyword 与更少 tail_lines，" +
-            "dumpsys 指定子服务（如 dumpsys activity），避免全量输出]"
+            "\n[host output exceeded the limit and was truncated: original ${output.length} chars, only the first ${ToolExecutor.MAX_HOST_OUTPUT_CHARS} kept. " +
+            "For the full content, narrow the scope and fetch again: for logcat use a more precise tag/keyword and fewer tail_lines, " +
+            "for dumpsys specify a sub-service (e.g. dumpsys activity), avoid full output]"
     }

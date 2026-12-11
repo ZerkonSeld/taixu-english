@@ -167,7 +167,7 @@ internal suspend fun <T> executeWithRotatedApiKey(
                 delay(selection.waitMillis.milliseconds)
                 continue
             }
-            throw lastRateLimit ?: IllegalStateException("当前模型没有可用的 API Key")
+            throw lastRateLimit ?: IllegalStateException("No API Key available for the current Model")
         }
         try {
             return request(model.copy(apiKey = selectedKey))

@@ -55,14 +55,14 @@ object McpResponseSizeLimiter {
             val previewText: String,
         ) : Payload {
             fun formatForToolResult(): String = buildString {
-                append("[MCP 响应数据量较大（")
+                append("[MCP response is large (")
                 append(totalBytes / 1024)
-                append(" KB），为保护移动端内存已自动流式转存至文件: ")
+                append(" KB); to protect mobile memory it was automatically streamed to file: ")
                 append(logicalSpillPath(file))
-                append("]\n\n[内容预览]：\n")
+                append("]\n\n[Content preview]:\n")
                 append(previewText)
-                append("\n\n【提示】：可用 read(path, offset, limit) 按行窗读取该文件；")
-                append("或直接在后续工具调用中增加过滤条件/缩小请求范围。")
+                append("\n\n[Tip]: use read(path, offset, limit) to read this file in line windows; ")
+                append("or add filters / narrow the request scope in later tool calls.")
             }
         }
 
@@ -72,7 +72,7 @@ object McpResponseSizeLimiter {
             val bytesObserved: Long,
         ) : Payload {
             fun formatErrorMessage(): String =
-                "[MCP 响应熔断拦截：$reason（已观测 $bytesObserved 字节），已强制中断流式传输以保护应用内存]"
+                "[MCP response blocked by circuit breaker: $reason ($bytesObserved bytes observed); streaming was forcibly aborted to protect app memory]"
         }
 
         /**
@@ -85,7 +85,7 @@ object McpResponseSizeLimiter {
             val bytesObserved: Long,
         ) : Payload {
             fun formatErrorMessage(): String =
-                "[MCP 响应转存失败：$reason（已观测 $bytesObserved 字节）。这是本机落盘环境问题而非响应过大，重试无法恢复，请检查 MCP 传输的落盘目录配置]"
+                "[MCP response spill failed: $reason ($bytesObserved bytes observed). This is a local disk environment problem, not an oversized response; retrying won't help. Check the MCP transport's spill directory configuration]"
         }
     }
 
@@ -138,12 +138,12 @@ object McpResponseSizeLimiter {
 
         val targetDir = resolveSpillDirectory(spillDirectory)
             ?: return Payload.SpillUnavailable(
-                reason = "无可用的落盘转存目录（未注入 spillDirectory 且系统临时目录不可写）",
+                reason = "No usable spill directory (spillDirectory not injected and the system temp directory is not writable)",
                 bytesObserved = totalBytesRead,
             )
         if (!targetDir.isDirectory && !targetDir.mkdirs()) {
             return Payload.SpillUnavailable(
-                reason = "落盘转存目录创建失败: ${targetDir.absolutePath}",
+                reason = "Failed to create spill directory: ${targetDir.absolutePath}",
                 bytesObserved = totalBytesRead,
             )
         }
@@ -152,7 +152,7 @@ object McpResponseSizeLimiter {
             File.createTempFile(spillFilePrefix, ".txt", targetDir)
         } catch (_: Throwable) {
             return Payload.SpillUnavailable(
-                reason = "落盘转存文件创建失败: ${targetDir.absolutePath}",
+                reason = "Failed to create spill file: ${targetDir.absolutePath}",
                 bytesObserved = totalBytesRead,
             )
         }
@@ -163,7 +163,7 @@ object McpResponseSizeLimiter {
         } catch (_: Throwable) {
             runCatching { spillFile.delete() }
             return Payload.SpillUnavailable(
-                reason = "落盘转存文件打开失败: ${spillFile.absolutePath}",
+                reason = "Failed to open spill file: ${spillFile.absolutePath}",
                 bytesObserved = totalBytesRead,
             )
         }
@@ -180,7 +180,7 @@ object McpResponseSizeLimiter {
                 if (totalBytesRead > maxSpillBytes) {
                     // 超过最大允许上限：触发硬熔断，清理不完整的残余文件
                     return Payload.CircuitBroken(
-                        reason = "输出超过单次安全上限 ${maxSpillBytes / 1024}KB",
+                        reason = "Output exceeded the per-call safety limit of ${maxSpillBytes / 1024}KB",
                         bytesObserved = totalBytesRead,
                     )
                 }
@@ -275,7 +275,7 @@ object McpResponseSizeLimiter {
         val contentLength = response.body.contentLength()
         if (contentLength > maxSpillBytes) {
             return Payload.CircuitBroken(
-                reason = "Content-Length ($contentLength 字节) 超过单次安全上限 ${maxSpillBytes / 1024}KB",
+                reason = "Content-Length ($contentLength bytes) exceeds the per-call safety limit of ${maxSpillBytes / 1024}KB",
                 bytesObserved = contentLength,
             )
         }

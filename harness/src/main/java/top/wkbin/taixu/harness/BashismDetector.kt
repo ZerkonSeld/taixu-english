@@ -17,23 +17,23 @@ internal object BashismDetector {
     private data class Rule(val syntax: String, val pattern: Regex, val hint: String)
 
     private val RULES = listOf(
-        Rule("[[ ... ]]", Regex("""\[\[(?!:)"""), "改用 `[ ... ]`，操作数记得加引号"),
-        Rule("$'...'", Regex("""\$'"""), "ANSI-C 转义不是 POSIX；改用普通引号或 printf"),
-        Rule("<<<", Regex("""<<<"""), "here-string 不是 POSIX；改用 `echo ... |` 或 heredoc"),
-        Rule("(( ... ))", Regex("""(?<![$])\(\([^)]"""), "改用 `\$(( ... ))` 或 `test`/`[ ]`"),
-        Rule("\${var//...}", Regex("""\$\{[A-Za-z_][A-Za-z0-9_]*/"""), "改用 sed/tr 做替换"),
-        Rule("\${var^^}/\${var,,}", Regex("""\$\{[A-Za-z_][A-Za-z0-9_]*(\^\^|,,)\}"""), "改用 tr 转换大小写"),
-        Rule("function", Regex("""\bfunction\s+[A-Za-z_]"""), "改用 `name() { ... }` 形式"),
-        Rule("set -o pipefail", Regex("""set\s+-o\s+pipefail"""), "dash/ash 不支持 pipefail；改用显式检查退出码"),
-        Rule("&>", Regex("""&>"""), "改用 `>file 2>&1`"),
-        Rule("shopt", Regex("""\bshopt\b"""), "shopt 是 bash 内建；改用 set 或直接判断"),
-        Rule("declare", Regex("""\bdeclare\s+-"""), "改用普通变量赋值"),
-        Rule("read -p", Regex("""\bread\s+-[a-z]*p"""), "改用 `printf` 提示后再 read"),
-        Rule("source", Regex("""(^|[;&|]\s*)source\s"""), "POSIX 写法是 `. file`"),
-        Rule("数组", Regex("""\b[A-Za-z_][A-Za-z0-9_]*=\("""), "dash/ash 没有数组；改用空格分隔的字符串"),
-        Rule("==", Regex("""\[\s[^\]]*=="""), "POSIX `[ ]` 用单个 `=` 比较字符串"),
-        Rule("let", Regex("""\blet\s+[A-Za-z_]"""), "改用 `\$(( ))` 算术展开"),
-        Rule("\$RANDOM", Regex("\\\$RANDOM\\b"), "改用 `od -An -N2 -tu2 /dev/urandom`"),
+        Rule("[[ ... ]]", Regex("""\[\[(?!:)"""), "Use `[ ... ]` instead, and remember to quote operands"),
+        Rule("$'...'", Regex("""\$'"""), "ANSI-C escapes are not POSIX; use normal quotes or printf"),
+        Rule("<<<", Regex("""<<<"""), "here-string is not POSIX; use `echo ... |` or heredoc"),
+        Rule("(( ... ))", Regex("""(?<![$])\(\([^)]"""), "Use `\$(( ... ))` or `test`/`[ ]` instead"),
+        Rule("\${var//...}", Regex("""\$\{[A-Za-z_][A-Za-z0-9_]*/"""), "Use sed/tr for substitution instead"),
+        Rule("\${var^^}/\${var,,}", Regex("""\$\{[A-Za-z_][A-Za-z0-9_]*(\^\^|,,)\}"""), "Use tr to convert case instead"),
+        Rule("function", Regex("""\bfunction\s+[A-Za-z_]"""), "Use the `name() { ... }` form instead"),
+        Rule("set -o pipefail", Regex("""set\s+-o\s+pipefail"""), "dash/ash don't support pipefail; check exit codes explicitly instead"),
+        Rule("&>", Regex("""&>"""), "Use `>file 2>&1` instead"),
+        Rule("shopt", Regex("""\bshopt\b"""), "shopt is a bash builtin; use set or test directly instead"),
+        Rule("declare", Regex("""\bdeclare\s+-"""), "Use plain variable assignment instead"),
+        Rule("read -p", Regex("""\bread\s+-[a-z]*p"""), "Use `printf` for the prompt, then read"),
+        Rule("source", Regex("""(^|[;&|]\s*)source\s"""), "The POSIX form is `. file`"),
+        Rule("array", Regex("""\b[A-Za-z_][A-Za-z0-9_]*=\("""), "dash/ash have no arrays; use space-separated strings instead"),
+        Rule("==", Regex("""\[\s[^\]]*=="""), "POSIX `[ ]` compares strings with a single `=`"),
+        Rule("let", Regex("""\blet\s+[A-Za-z_]"""), "Use `\$(( ))` arithmetic expansion instead"),
+        Rule("\$RANDOM", Regex("\\\$RANDOM\\b"), "Use `od -An -N2 -tu2 /dev/urandom` instead"),
     )
 
     private const val MAX_FINDINGS = 4
@@ -43,9 +43,9 @@ internal object BashismDetector {
         val findings = detect(command)
         if (findings.isEmpty()) return null
         return buildString {
-            append("【Shell 方言提示】当前 /bin/sh 不是 bash（dash / busybox ash），命令里出现了 bash 专有语法：")
-            findings.forEach { append("\n- `").append(it.syntax).append("`：").append(it.hint) }
-            append("\n确实需要 bash 时显式 `bash -c '<命令>'`（沙箱需已安装 bash），否则请改成 POSIX 写法。")
+            append("[Shell dialect hint] The current /bin/sh is not bash (dash / busybox ash), and the command uses bash-only syntax:")
+            findings.forEach { append("\n- `").append(it.syntax).append("`: ").append(it.hint) }
+            append("\nIf you really need bash, use `bash -c '<command>'` explicitly (bash must be installed in the Sandbox); otherwise rewrite it in POSIX form.")
         }
     }
 

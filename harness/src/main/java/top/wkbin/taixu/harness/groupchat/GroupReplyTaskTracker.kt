@@ -42,20 +42,20 @@ internal class GroupReplyTaskTracker(
 
     private suspend fun project(sessionId: String, task: AgentTaskEntity?): Snapshot? {
         if (task == null) return null
-        check(task.sessionId == sessionId) { "群回复任务不属于当前会话" }
+        check(task.sessionId == sessionId) { "Group reply task does not belong to the current session" }
         val operation = task.operationId?.let { runtime.findOperation(it) }
-        check(operation == null || operation.sessionId == sessionId) { "群回复运行归属不匹配" }
+        check(operation == null || operation.sessionId == sessionId) { "Group reply run ownership mismatch" }
         return Snapshot(task.status, operation?.startedAt ?: task.startedAt, operation?.startLeafId, task.operationId)
     }
 
     suspend fun completed(sessionId: String, taskId: String): GroupReplyObserver.ReplyOutcome {
         val messages = control.persistedMessages(sessionId)
         val report = messages.filterIsInstance<TaskDelivery>().lastOrNull { it.report.taskId == taskId }?.report
-            ?: error("群回复任务已完成，但缺少持久化交付记录；结果待核对")
+            ?: error("Group reply task completed but is missing a persisted delivery record; result to be verified")
         check(report.sessionId == sessionId)
         val candidate = report.assistantClaimEntryId?.let { id ->
             messages.filterIsInstance<AssistantText>().firstOrNull { it.id == id }
-                ?: error("群回复交付正文缺失；结果待核对")
+                ?: error("Group reply delivery body missing; result to be verified")
         }
         val calls = report.observations.map { it.callEntryId }.toSet()
         val results = report.observations.mapNotNull { it.resultEntryId }.toSet()

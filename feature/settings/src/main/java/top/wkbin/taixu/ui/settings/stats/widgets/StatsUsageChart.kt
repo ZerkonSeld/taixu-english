@@ -45,7 +45,7 @@ fun StatsUsageChart(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = "暂无用量数据",
+                text = "No usage data yet",
                 style = RuntimeTheme.typography.bodySmall.copy(
                     color = RuntimeTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                 ),
@@ -97,7 +97,7 @@ fun StatsUsageChart(
                             ),
                         )
                         Text(
-                            text = "总计: ${formatTokens(totalTokens)}",
+                            text = "Total: ${formatTokens(totalTokens)}",
                             style = RuntimeTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Medium,
                                 color = RuntimeTheme.colorScheme.primary,

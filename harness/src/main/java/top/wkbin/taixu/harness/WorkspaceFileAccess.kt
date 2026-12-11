@@ -46,16 +46,16 @@ class WorkspaceFileAccess(
 
     override suspend fun listArtifactEntries(path: String): AppResult<List<ExecutionFileEntry>> = withContext(Dispatchers.IO) {
         try {
-            val directory = resolve(path) ?: error("目录越界")
+            val directory = resolve(path) ?: error("Directory out of bounds")
             if (!directory.exists()) return@withContext AppResult.Success(emptyList())
-            check(directory.isDirectory) { "不是目录" }
+            check(directory.isDirectory) { "Not a directory" }
             val entries = Files.newDirectoryStream(directory.toPath()).use { stream ->
                 stream.asSequence().map { file ->
-                    check(isInside(rootCanonical, file.toFile().canonicalFile)) { "产物目录存在越界链接" }
+                    check(isInside(rootCanonical, file.toFile().canonicalFile)) { "Artifact directory contains out-of-bounds links" }
                     ExecutionFileEntry(file.fileName.toString(), Files.isDirectory(file), Files.size(file), Files.getLastModifiedTime(file).toMillis())
                 }.take(MAX_LIST_ENTRIES + 1).toList()
             }
-            check(entries.size <= MAX_LIST_ENTRIES) { "产物目录枚举不完整" }
+            check(entries.size <= MAX_LIST_ENTRIES) { "Artifact directory listing incomplete" }
             AppResult.Success(entries.sortedBy { it.name })
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (throwable: Exception) { failure(path, throwable) }
@@ -66,7 +66,7 @@ class WorkspaceFileAccess(
     suspend fun list(path: String): AppResult<List<WorkspaceEntry>> = withContext(Dispatchers.IO) {
         try {
             val directory = resolveRequired(path)
-            check(directory.isDirectory) { "不是目录：${display(path)}" }
+            check(directory.isDirectory) { "Not a directory: ${display(path)}" }
             val entries = Files.newDirectoryStream(directory.toPath()).use { stream ->
                 val iterator = stream.iterator()
                 buildList {
@@ -92,12 +92,12 @@ class WorkspaceFileAccess(
         withContext(Dispatchers.IO) {
             try {
                 val file = resolveRequired(path)
-                check(file.isFile) { "不是文件：${display(path)}" }
+                check(file.isFile) { "Not a file: ${display(path)}" }
                 val pagedSpillRead = isPagedSpillRead(file, offset, limit)
                 val readLimit = if (pagedSpillRead) MAX_HARNESS_ARTIFACT_BYTES.toLong() else MAX_READ_BYTES
                 check(file.length() <= readLimit) {
-                    "文件过大（${file.length()} 字节，上限 ${if (pagedSpillRead) MAX_HARNESS_ARTIFACT_BYTES else MAX_READ_BYTES}）。" +
-                        "请用 base 执行 grep -n 定位关键行号，再用 read(path, offset, limit) 分段精读。"
+                    "File too large (${file.length()} bytes, limit ${if (pagedSpillRead) MAX_HARNESS_ARTIFACT_BYTES else MAX_READ_BYTES})." +
+                        "Use base to run grep -n to locate key line numbers, then read(path, offset, limit) to read in segments."
                 }
                 if (pagedSpillRead) {
                     AppResult.Success(readWorkspacePagedLines(file, display(path), offset ?: 1, limit ?: DEFAULT_READ_LINES, DEFAULT_READ_LINES, anchors))
@@ -124,9 +124,9 @@ class WorkspaceFileAccess(
     override suspend fun readTextForEdit(path: String): AppResult<String> = withContext(Dispatchers.IO) {
         try {
             val file = resolveRequired(path)
-            check(file.isFile) { "不是文件：${display(path)}" }
+            check(file.isFile) { "Not a file: ${display(path)}" }
             check(file.length() <= MAX_EDIT_BYTES) {
-                "文件过大（${file.length()} 字节，上限 $MAX_EDIT_BYTES），请使用 base 的流式文本工具进行定点修改"
+                "File too large (${file.length()} bytes, limit $MAX_EDIT_BYTES); use base's streaming text tools for targeted edits"
             }
             AppResult.Success(file.readText(Charsets.UTF_8))
         } catch (throwable: Throwable) {
@@ -141,9 +141,9 @@ class WorkspaceFileAccess(
     override suspend fun readRawBytes(path: String): AppResult<ByteArray> = withContext(Dispatchers.IO) {
         try {
             val file = resolveRequired(path)
-            check(file.isFile) { "不是文件：${display(path)}" }
+            check(file.isFile) { "Not a file: ${display(path)}" }
             check(file.length() <= MAX_IMAGE_BYTES) {
-                "图片过大（${file.length()} 字节，上限 $MAX_IMAGE_BYTES），请先压缩或改用文字/图表描述"
+                "Image too large (${file.length()} bytes, limit $MAX_IMAGE_BYTES); compress it first or describe it with text/charts instead"
             }
             AppResult.Success(file.readBytes())
         } catch (throwable: Throwable) {
@@ -154,7 +154,7 @@ class WorkspaceFileAccess(
     override suspend fun write(path: String, content: String): AppResult<Unit> = withContext(Dispatchers.IO) {
         try {
             val contentBytes = content.toByteArray(Charsets.UTF_8).size
-            require(contentBytes <= MAX_WRITE_BYTES) { "内容过长（$contentBytes 字节，上限 $MAX_WRITE_BYTES）" }
+            require(contentBytes <= MAX_WRITE_BYTES) { "Content too long ($contentBytes bytes, limit $MAX_WRITE_BYTES)" }
             val file = resolveWritable(path)
             file.parentFile?.mkdirs()
             val temporary = File(file.parentFile, ".${file.name}.tmp-${System.nanoTime()}")
@@ -181,7 +181,7 @@ class WorkspaceFileAccess(
         try {
             val bytes = content.toByteArray(Charsets.UTF_8)
             require(bytes.size <= MAX_HARNESS_ARTIFACT_BYTES) {
-                "Harness 产物过大（${bytes.size} 字节，上限 $MAX_HARNESS_ARTIFACT_BYTES）"
+                "Harness artifact too large (${bytes.size} bytes, limit $MAX_HARNESS_ARTIFACT_BYTES)"
             }
             val file = resolveWritable(path)
             file.parentFile?.mkdirs()
@@ -214,11 +214,11 @@ class WorkspaceFileAccess(
     override suspend fun editDetailed(path: String, oldText: String, newText: String): AppResult<WorkspaceEditOutcome> =
         withContext(Dispatchers.IO) {
             try {
-                require(oldText.isNotEmpty()) { "oldText 不能为空" }
+                require(oldText.isNotEmpty()) { "oldText cannot be empty" }
                 val file = resolveWritable(path)
-                check(file.isFile) { "不是文件：${display(path)}" }
+                check(file.isFile) { "Not a file: ${display(path)}" }
                 check(file.length() <= MAX_EDIT_BYTES) {
-                    "文件过大（${file.length()} 字节，上限 $MAX_EDIT_BYTES），请使用 base 的流式文本工具进行定点修改"
+                    "File too large (${file.length()} bytes, limit $MAX_EDIT_BYTES); use base's streaming text tools for targeted edits"
                 }
                 val content = file.readText(Charsets.UTF_8)
                 val result = TextReplacerEngine.replace(content, oldText, newText)
@@ -239,9 +239,9 @@ class WorkspaceFileAccess(
     /** 解析路径并强制其位于工作区内；目录可以不存在（用于写入）。 */
     private fun resolveWritable(path: String): File {
         val resolved = resolve(path)
-            ?: throw IllegalArgumentException("路径越界：${display(path)}")
+            ?: throw IllegalArgumentException("Path out of bounds: ${display(path)}")
         if (resolved.exists() && resolved.isDirectory) {
-            throw IllegalArgumentException("是目录：${display(path)}")
+            throw IllegalArgumentException("Is a directory: ${display(path)}")
         }
         return resolved
     }
@@ -249,8 +249,8 @@ class WorkspaceFileAccess(
     /** 解析路径，且要求目标存在。 */
     private fun resolveRequired(path: String): File {
         val resolved = resolve(path)
-            ?: throw IllegalArgumentException("路径越界：${display(path)}")
-        check(resolved.exists()) { "不存在：${display(path)}" }
+            ?: throw IllegalArgumentException("Path out of bounds: ${display(path)}")
+        check(resolved.exists()) { "Does not exist: ${display(path)}" }
         return resolved
     }
 
@@ -368,7 +368,7 @@ class WorkspaceFileAccess(
         if (path.trim().startsWith("/")) path.trim() else "/workspace/${path.trim().trimStart('/')}"
 
     private fun failure(path: String, throwable: Throwable): AppResult<Nothing> =
-        AppResult.Failure(AppError(ErrorCode.IO, "${display(path)}：${throwable.message}", throwable))
+        AppResult.Failure(AppError(ErrorCode.IO, "${display(path)}: ${throwable.message}", throwable))
 
     companion object {
         const val MAX_READ_BYTES = 1 * 1024 * 1024L

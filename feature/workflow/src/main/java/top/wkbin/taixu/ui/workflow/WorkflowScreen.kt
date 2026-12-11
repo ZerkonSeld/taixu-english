@@ -106,10 +106,10 @@ fun WorkflowScreen(
         containerColor = RuntimeTheme.colorScheme.surface,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            if (catalogVisible) RuntimeTopBar(title = "太墟工作流", onBack = onBack, scrollBehavior = scrollBehavior)
+            if (catalogVisible) RuntimeTopBar(title = "TaiXu Workflow", onBack = onBack, scrollBehavior = scrollBehavior)
             else RuntimeTopBar(
-                title = activeState?.definition?.name ?: editorState?.definition?.name ?: "太墟工作流",
-                statusText = projectName.takeIf(String::isNotBlank)?.let { "工作区 · $it" },
+                title = activeState?.definition?.name ?: editorState?.definition?.name ?: "TaiXu Workflow",
+                statusText = projectName.takeIf(String::isNotBlank)?.let { "Workspace · $it" },
                 onBack = {
                     when {
                         activeState != null -> viewModel?.closeRun()
@@ -222,11 +222,11 @@ fun WorkflowScreen(
     if (discardRequested) {
         RuntimeAlertDialog(
             onDismissRequest = { discardRequested = false },
-            title = { Text("放弃未保存更改？") },
-            text = { Text("当前工作流还有未保存的编辑。") },
-            dismissButton = { RuntimeTextButton(onClick = { discardRequested = false }) { Text("继续编辑") } },
+            title = { Text("Discard unsaved changes?") },
+            text = { Text("The current Workflow has unsaved edits.") },
+            dismissButton = { RuntimeTextButton(onClick = { discardRequested = false }) { Text("Keep editing") } },
             confirmButton = {
-                RuntimeTextButton(onClick = { discardRequested = false; viewModel?.closeEditor() }) { Text("放弃更改") }
+                RuntimeTextButton(onClick = { discardRequested = false; viewModel?.closeEditor() }) { Text("Discard changes") }
             },
         )
     }
@@ -263,7 +263,7 @@ private fun WorkflowRunView(
                 Column(Modifier.width(320.dp).verticalScroll(rememberScrollState()).padding(12.dp).padding(bottom = bottomPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     RunSummary(state)
                     val node = state.definition.nodes.firstOrNull { it.id == selectedNode }
-                    if (node == null) Text("点选节点查看日志、错误与产物")
+                    if (node == null) Text("Tap a node to view logs, errors and artifacts")
                     else {
                         Text(node.title, style = RuntimeTheme.typography.titleMedium)
                         WorkflowNodeDetails(state.nodeStates[node.id])
@@ -278,7 +278,7 @@ private fun WorkflowRunView(
                 onClick = onCancel,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).padding(bottom = bottomPadding),
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-            ) { Text("取消", maxLines = 1) }
+            ) { Text("Cancel", maxLines = 1) }
         }
     }
 }

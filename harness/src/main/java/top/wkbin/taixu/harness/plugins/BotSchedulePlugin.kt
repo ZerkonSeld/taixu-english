@@ -29,59 +29,59 @@ fun botSchedulePlugin(
     val scheduleSchema = pluginObjectSchema(
         required = listOf("cron", "instruction"),
         properties = mapOf(
-            "cron" to pluginStringProperty("5 段 Cron：分 时 日 月 周，如 0 9 * * 1-5"),
-            "instruction" to pluginStringProperty("到点后要执行的完整指令"),
-            "bot_name" to pluginStringProperty("目标 Bot 名称；省略时为当前 Bot"),
-            "group_id" to pluginStringProperty("可选群聊 ID；省略时回传到目标 Bot 所在群"),
+            "cron" to pluginStringProperty("5-field Cron: minute hour day month weekday, e.g. 0 9 * * 1-5"),
+            "instruction" to pluginStringProperty("Full instruction to execute when the time comes"),
+            "bot_name" to pluginStringProperty("Target Bot name; defaults to the current Bot if omitted"),
+            "group_id" to pluginStringProperty("Optional group chat ID; defaults to the group the target Bot is in if omitted"),
         ),
     )
     val listSchema = pluginObjectSchema(
         emptyList(),
         properties = mapOf(
-            "all" to pluginBooleanProperty("主控 Bot 设为 true 可查看所有 Bot 的排期"),
+            "all" to pluginBooleanProperty("The main Bot can set this to true to view schedules of all Bots"),
         ),
     )
     val cancelSchema = pluginObjectSchema(
         required = listOf("schedule_id"),
-        properties = mapOf("schedule_id" to pluginStringProperty("排期 ID，可从 list-schedules 获取")),
+        properties = mapOf("schedule_id" to pluginStringProperty("Schedule ID, obtainable from list-schedules")),
     )
     return HarnessPlugin(
         descriptor = descriptor,
         tools = listOf(
             PluginTool(
                 id = "schedule-task",
-                description = "为 Bot 创建周期任务（标准 5 段 Cron）。到点后 Bot 会在群聊中主动执行并汇报。",
+                description = "Create a recurring Task for a Bot (standard 5-field Cron). When the time comes, the Bot proactively executes it in the group chat and reports back.",
                 schema = scheduleSchema,
             ) { request ->
                 val caller = botRepository.getBotBySessionId(request.sessionId)
-                    ?: return@PluginTool PluginToolOutput(false, "仅 Bot 会话可以创建定时任务")
+                    ?: return@PluginTool PluginToolOutput(false, "Only Bot Sessions can create scheduled Tasks")
                 val cron = request.arguments["cron"]?.jsonPrimitive?.content.orEmpty().trim()
                 val instruction = request.arguments["instruction"]?.jsonPrimitive?.content.orEmpty().trim()
-                if (instruction.isBlank()) return@PluginTool PluginToolOutput(false, "定时指令不能为空")
+                if (instruction.isBlank()) return@PluginTool PluginToolOutput(false, "Scheduled instruction cannot be empty")
                 val cronError = CronSchedule.validate(cron)
-                if (cronError != null) return@PluginTool PluginToolOutput(false, "Cron 无效：$cronError")
+                if (cronError != null) return@PluginTool PluginToolOutput(false, "Invalid Cron: $cronError")
                 val targetName = request.arguments["bot_name"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
                 val target = if (targetName == null || targetName.equals(caller.name, ignoreCase = true)) {
                     caller
                 } else {
-                    if (!caller.isMainBot) return@PluginTool PluginToolOutput(false, "只有主控 Bot 可以为其他 Bot 排期")
+                    if (!caller.isMainBot) return@PluginTool PluginToolOutput(false, "Only the main Bot can schedule for other Bots")
                     botRepository.findBotByName(targetName)
-                        ?: return@PluginTool PluginToolOutput(false, "找不到名为「$targetName」的 Bot")
+                        ?: return@PluginTool PluginToolOutput(false, "No Bot named \"$targetName\" found")
                 }
                 val requestedGroupId = request.arguments["group_id"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
                 val groupId = if (requestedGroupId == null) {
                     null
                 } else {
                     val group = groupRepository.getGroup(requestedGroupId)
-                        ?: return@PluginTool PluginToolOutput(false, "找不到群聊「$requestedGroupId」")
+                        ?: return@PluginTool PluginToolOutput(false, "Group chat \"$requestedGroupId\" not found")
                     if (groupRepository.getMembers(group.id).none { it.id == target.id }) {
-                        return@PluginTool PluginToolOutput(false, "${target.name} 不在群聊「${group.name}」中")
+                        return@PluginTool PluginToolOutput(false, "${target.name} is not in group chat \"${group.name}\"")
                     }
                     group.id
                 }
                 val now = System.currentTimeMillis()
                 val nextRunAt = CronSchedule.parse(cron).nextAfter(now)
-                    ?: return@PluginTool PluginToolOutput(false, "该 Cron 在两年内没有可触发时间")
+                    ?: return@PluginTool PluginToolOutput(false, "This Cron has no trigger time within two years")
                 val schedule = BotSchedule(
                     id = UUID.randomUUID().toString(),
                     botId = target.id,
@@ -94,19 +94,19 @@ fun botSchedulePlugin(
                 )
                 scheduleRepository.saveSchedule(schedule)
                 runCatching { wakeup()?.request() }
-                    .onFailure { logger.w("[BotSchedulePlugin] 重新规划唤醒失败: ${it.message}", it) }
+                    .onFailure { logger.w("[BotSchedulePlugin] Failed to reschedule wake-up: ${it.message}", it) }
                 PluginToolOutput(
                     true,
-                    "⏰ 已为 ${target.name} 排期（${schedule.id.take(8)}）：$cron\n下次触发：${formatTime(nextRunAt)}",
+                    "⏰ Scheduled for ${target.name} (${schedule.id.take(8)}): $cron\nNext trigger: ${formatTime(nextRunAt)}",
                 )
             },
             PluginTool(
                 id = "list-schedules",
-                description = "查看 Bot 的周期任务及下次触发时间。",
+                description = "View a Bot's recurring Tasks and their next trigger times.",
                 schema = listSchema,
             ) { request ->
                 val caller = botRepository.getBotBySessionId(request.sessionId)
-                    ?: return@PluginTool PluginToolOutput(false, "仅 Bot 会话可以查看排期")
+                    ?: return@PluginTool PluginToolOutput(false, "Only Bot Sessions can view schedules")
                 val all = request.arguments["all"]?.jsonPrimitive?.booleanOrNull == true && caller.isMainBot
                 val bots = if (all) botRepository.listBots() else listOf(caller)
                 val lines = buildList {
@@ -115,29 +115,29 @@ fun botSchedulePlugin(
                         schedules.forEach { schedule ->
                             add(
                                 "- ${schedule.id.take(8)} · ${bot.name} · ${schedule.cron} · " +
-                                    "下次 ${formatTime(schedule.nextRunAt)} · ${schedule.instruction.take(60)}",
+                                    "Next ${formatTime(schedule.nextRunAt)} · ${schedule.instruction.take(60)}",
                             )
                         }
                     }
                 }
-                PluginToolOutput(true, lines.joinToString("\n").ifBlank { "（暂无定时任务）" }.take(MAX_TOOL_CHARS))
+                PluginToolOutput(true, lines.joinToString("\n").ifBlank { "(no scheduled Tasks)" }.take(MAX_TOOL_CHARS))
             },
             PluginTool(
                 id = "cancel-schedule",
-                description = "取消一条定时任务。",
+                description = "Cancel a scheduled Task.",
                 schema = cancelSchema,
             ) { request ->
                 val caller = botRepository.getBotBySessionId(request.sessionId)
-                    ?: return@PluginTool PluginToolOutput(false, "仅 Bot 会话可以取消排期")
+                    ?: return@PluginTool PluginToolOutput(false, "Only Bot Sessions can cancel schedules")
                 val rawId = request.arguments["schedule_id"]?.jsonPrimitive?.content.orEmpty().trim()
                 val schedule = findSchedule(rawId, caller, botRepository, scheduleRepository)
-                    ?: return@PluginTool PluginToolOutput(false, "找不到排期「$rawId」")
+                    ?: return@PluginTool PluginToolOutput(false, "Schedule \"$rawId\" not found")
                 if (schedule.botId != caller.id && !caller.isMainBot) {
-                    return@PluginTool PluginToolOutput(false, "只有主控 Bot 可以取消其他 Bot 的排期")
+                    return@PluginTool PluginToolOutput(false, "Only the main Bot can cancel other Bots' schedules")
                 }
                 scheduleRepository.deleteSchedule(schedule.id)
                 runCatching { wakeup()?.request() }
-                PluginToolOutput(true, "🗑️ 已取消排期 ${schedule.id.take(8)}")
+                PluginToolOutput(true, "🗑️ Cancelled schedule ${schedule.id.take(8)}")
             },
         ),
     )

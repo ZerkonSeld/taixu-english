@@ -240,7 +240,7 @@ internal class ChatApi(
             messages.map { msg ->
                 if (!injected && msg.role == "system" && !msg.content.isNullOrBlank()) {
                     injected = true
-                    msg.copy(content = msg.content + "\n\n## 可用工具 JSON 定义（必须严格按此 name 与参数输出）\n" + desc)
+                    msg.copy(content = msg.content + "\n\n## Available tool JSON definitions (output must strictly follow these names and parameters)\n" + desc)
                 } else {
                     msg
                 }
@@ -397,7 +397,7 @@ internal fun sanitizeApiTranscript(messages: List<ApiMessage>): List<ApiMessage>
             out.add(
                 ApiMessage(
                     role = "tool",
-                    content = "（工具结果缺失：历史中断或被裁剪，如仍需要请重新发起该工具调用）",
+                    content = "(Tool result missing: history was interrupted or trimmed; re-issue the Tool call if still needed)",
                     tool_call_id = id,
                 ),
             )
@@ -422,7 +422,7 @@ internal fun sanitizeApiTranscript(messages: List<ApiMessage>): List<ApiMessage>
                     out.add(
                         ApiMessage(
                             role = "user",
-                            content = "【工具执行结果（历史顺序异常，已转写为文本）】\n${message.content.orEmpty()}",
+                            content = "[Tool execution result (history order anomaly, converted to text)]\n${message.content.orEmpty()}",
                         ),
                     )
                 }
@@ -573,9 +573,9 @@ class ProviderClient internal constructor(
          * 只描述可观察现象与可执行动作，不猜测具体厂商原因。
          */
         internal const val EMPTY_RESPONSE_MESSAGE =
-            "模型返回了空响应（HTTP 200，正文与工具调用均为空，或思考字段只剩无意义的截断残渣）。" +
-                "常见原因是该模型名在服务端不可用、被网关/风控拦截、长上下文被中转截断，或上游临时异常。" +
-                "请检查模型配置，必要时压缩上下文或切换其他模型后重试。"
+            "The Model returned an empty response (HTTP 200, both body and Tool calls empty, or the thinking field contains only meaningless truncated fragments)." +
+                "Common causes: the Model name is unavailable on the server, blocked by a gateway/risk control, long context truncated by a relay, or a temporary upstream error." +
+                "Please check the Model configuration; if needed, compact the context or switch to another Model and retry."
 
         /** 空响应诊断时缓冲的原始响应首部上限（字符）：只用于报错与兜底判定，不参与正文累积。 */
         internal const val RESPONSE_HEAD_CAPTURE_CHARS = 2_000
@@ -595,7 +595,7 @@ class ProviderClient internal constructor(
             } else {
                 compact
             }
-            return " 原始响应首部：$clipped"
+            return " Raw response head: $clipped"
         }
 
         /** 解析多行自定义请求头（格式为 Key: Value，支持忽略空行与 # 注释） */
@@ -651,13 +651,13 @@ class ProviderClient internal constructor(
             // 避免直接把 <html>... 拼到错误提示里刷屏。
             if (!looksLikeJsonResponse(trimmedBody)) {
                 if (code == 413) {
-                    return "请求体过大 (HTTP 413)：反向代理或网关拒绝了本次请求（常见于 Nginx client_max_body_size）。引擎将尝试压缩历史后重试。"
+                    return "Request body too large (HTTP 413): a reverse proxy or gateway rejected this request (common with Nginx client_max_body_size). The engine will try compacting history and retrying."
                 }
                 val kind = when {
-                    trimmedBody.trimStart().startsWith("<", ignoreCase = true) -> "网页"
-                    else -> "非 JSON 文本"
+                    trimmedBody.trimStart().startsWith("<", ignoreCase = true) -> "Web page"
+                    else -> "non-JSON text"
                 }
-                return "LLM 请求失败 (HTTP $code)：远端返回了$kind，可能为反向代理登录页、CDN 拦截或 Base URL 路由错误。请检查 Base URL 与网络。"
+                return "LLM request failed (HTTP $code): the remote returned $kind, possibly a reverse proxy login page, CDN block or wrong Base URL routing. Please check the Base URL and network."
             }
             val errorMsg = runCatching {
                 val obj = Json.parseToJsonElement(trimmedBody) as? JsonObject
@@ -668,25 +668,25 @@ class ProviderClient internal constructor(
             val lowerMsg = errorMsg.lowercase()
             return when {
                 code == 413 ->
-                    "请求体过大 (HTTP 413)：反向代理或网关拒绝了本次请求（常见于 Nginx client_max_body_size）。引擎将尝试压缩历史后重试。"
+                    "Request body too large (HTTP 413): a reverse proxy or gateway rejected this request (common with Nginx client_max_body_size). The engine will try compacting history and retrying."
                 code == 403 && (lowerMsg.contains("free quota") || lowerMsg.contains("quota exhausted") || lowerMsg.contains("free tier")) ->
-                    "API 免费额度已耗尽 (HTTP 403)：请前往模型服务商控制台充值、关闭免费层限制，或在太墟中切换其他可用模型。"
+                    "API free quota exhausted (HTTP 403): top up in the Model Provider console, remove the free tier limit, or switch to another available Model in TaiXu."
                 code == 401 || lowerMsg.contains("invalid api key") || lowerMsg.contains("unauthorized") ->
-                    "API Key 无效或未授权 (HTTP 401)：请在模型设置中检查并更新该服务商的 API Key。"
+                    "API Key invalid or unauthorized (HTTP 401): check and update this Provider's API Key in Model settings."
                 // 402 与直述"余额/额度"的文案：不少厂商（DeepSeek、多数中转站）用 402 而非 429
                 // 回报余额耗尽。原实现会把它并入泛化 4xx（IllegalStateException），既不重试也不给
                 // 充值引导，用户侧表现为"每次发送都瞬间失败、且不知道原因"。
                 code == 402 || lowerMsg.contains("insufficient balance") ||
                     lowerMsg.contains("余额") || lowerMsg.contains("额度已用尽") ->
-                    "API 余额/额度已耗尽 (HTTP $code)：请前往模型服务商控制台充值，或在太墟中切换其他可用模型。$errorMsg"
+                    "API balance/quota exhausted (HTTP $code): top up in the Model Provider console, or switch to another available Model in TaiXu.$errorMsg"
                 code == 429 || lowerMsg.contains("rate limit") || lowerMsg.contains("insufficient_quota") || lowerMsg.contains("quota") ->
-                    "API 额度已用尽或请求频率超限 (HTTP $code)：$errorMsg"
+                    "API quota exhausted or rate limit exceeded (HTTP $code): $errorMsg"
                 code == 404 ->
-                    "模型名称或 API 地址不存在 (HTTP 404)：请检查模型名称是否拼写正确。"
+                    "Model name or API URL not found (HTTP 404): check that the Model name is spelled correctly."
                 errorMsg.isNotBlank() ->
-                    "LLM 请求失败 (HTTP $code)：$errorMsg"
+                    "LLM request failed (HTTP $code): $errorMsg"
                 else ->
-                    "LLM 请求失败 (HTTP $code)"
+                    "LLM request failed (HTTP $code)"
             }
         }
 
@@ -781,72 +781,72 @@ class ProviderClient internal constructor(
             ApiToolDefinition(
                 function = ApiFunctionDefinition(
                     name = "build_script",
-                    description = "管理工坊构建脚本并挂载到项目。新旧依赖不兼容时，先检查项目 Gradle/Flutter 配置，再 create 脚本并 bind 当前项目。脚本接口：第 1 个参数是项目目录；Android 第 2 个参数是 Gradle task；Flutter 第 2 个参数是完整 build 参数。支持 list/get/create/update/delete/bind/unbind。",
+                    description = "Manage Workshop Build scripts and attach them to projects. When old and new dependencies are incompatible, first inspect the project's Gradle/Flutter configuration, then create a script and bind it to the current project. Script interface: argument 1 is the project directory; for Android argument 2 is the Gradle task; for Flutter argument 2 is the full build arguments. Supports list/get/create/update/delete/bind/unbind.",
                     parameters = Json.parseToJsonElement(
-                        """{"type":"object","properties":{"action":{"type":"string","enum":["list","get","create","update","delete","bind","unbind"]},"id":{"type":"string","description":"脚本 ID；get/update/delete/bind 必需"},"name":{"type":"string","description":"脚本名称"},"description":{"type":"string","description":"适用依赖版本与用途"},"project_type":{"type":"string","enum":["android","flutter"]},"content":{"type":"string","description":"完整 POSIX shell 脚本，最大 200 KB"},"project":{"type":"string","description":"项目名称；省略时使用当前工作区"}},"required":["action"]}""",
+                        """{"type":"object","properties":{"action":{"type":"string","enum":["list","get","create","update","delete","bind","unbind"]},"id":{"type":"string","description":"Script ID; required for get/update/delete/bind"},"name":{"type":"string","description":"Script name"},"description":{"type":"string","description":"Applicable dependency versions and purpose"},"project_type":{"type":"string","enum":["android","flutter"]},"content":{"type":"string","description":"Full POSIX shell script, max 200 KB"},"project":{"type":"string","description":"Project name; defaults to the current Workspace if omitted"}},"required":["action"]}""",
                     ).jsonObject,
                 ),
             ),
             ApiToolDefinition(
                 function = ApiFunctionDefinition(
                     name = "history_search",
-                    description = "在当前会话的完整历史中按关键词或结构化条件（工具名、角色、报错状态、时间窗）检索旧消息；query 与结构化过滤条件至少提供一个。结果中的 index 是活动分支的 0 起始消息索引，包含工具消息，可直接传给 history_read；message_id 更稳定。只读，不修改历史。",
+                    description = "Search old messages in the current Session's full history by keyword or structured filters (tool name, role, error status, time window); provide at least one of query or a structured filter. The index in results is the 0-based message index of the active branch, includes tool messages, and can be passed directly to history_read; message_id is more stable. Read-only; does not modify history.",
                     parameters = Json.parseToJsonElement(
-                        """{"type":"object","properties":{"query":{"type":"string","description":"可选关键词、文件名、错误信息或约束；与结构化过滤条件至少提供一个"},"tool_name":{"type":"string","description":"按工具名/服务名/动作名过滤，如 base、read、browser、show-view"},"role":{"type":"string","enum":["user","assistant","tool","tool_call","tool_result","event"],"description":"按消息角色类型过滤"},"only_errors":{"type":"boolean","description":"仅返回执行失败的工具调用或工具结果"},"since_ms":{"type":"integer","minimum":0,"description":"起始时间戳（毫秒，含）"},"until_ms":{"type":"integer","minimum":0,"description":"截止时间戳（毫秒，含）"},"limit":{"type":"integer","minimum":1,"maximum":20,"description":"最多返回命中条数，默认 8"}}}""",
+                        """{"type":"object","properties":{"query":{"type":"string","description":"Optional keyword, file name, error message or constraint; provide at least one of this or a structured filter"},"tool_name":{"type":"string","description":"Filter by tool/service/action name, e.g. base, read, browser, show-view"},"role":{"type":"string","enum":["user","assistant","tool","tool_call","tool_result","event"],"description":"Filter by message role type"},"only_errors":{"type":"boolean","description":"Return only failed tool calls or tool results"},"since_ms":{"type":"integer","minimum":0,"description":"Start timestamp (ms, inclusive)"},"until_ms":{"type":"integer","minimum":0,"description":"End timestamp (ms, inclusive)"},"limit":{"type":"integer","minimum":1,"maximum":20,"description":"Max number of hits to return, default 8"}}}""",
                     ).jsonObject,
                 ),
             ),
             ApiToolDefinition(
                 function = ApiFunctionDefinition(
                     name = "history_read",
-                    description = "分页读取当前会话活动分支的历史原文及关联工具调用/结果。message_id 或 0 起始 index 至少提供一个，同时提供时优先 message_id。offset/limit 是包含 id/标签的关联文本的 UTF-16 字符数（非行号）；默认 offset=0、limit=8000，上限16000。用返回的 message_id 和 next_offset 续读至 truncated=false。仅供参考，不重放操作。只读。",
+                    description = "Read, page by page, the original history of the current Session's active branch along with linked tool calls/results. Provide at least one of message_id or 0-based index; if both are given, message_id takes precedence. offset/limit are UTF-16 character counts (not line numbers) of the linked text including id/tags; default offset=0, limit=8000, max 16000. Use the returned message_id and next_offset to keep reading until truncated=false. For reference only; does not replay operations. Read-only.",
                     parameters = Json.parseToJsonElement(
-                        """{"type":"object","properties":{"message_id":{"type":"string","description":"history_search 或上一页返回的消息 ID；与 index 至少提供一个"},"index":{"type":"integer","minimum":0,"description":"活动分支的 0 起始消息索引；与 message_id 至少提供一个"},"offset":{"type":"integer","minimum":0,"description":"UTF-16 字符偏移，默认0；续读使用 next_offset"},"limit":{"type":"integer","minimum":1,"maximum":16000,"description":"UTF-16 字符页大小，默认8000"}}}""",
+                        """{"type":"object","properties":{"message_id":{"type":"string","description":"Message ID returned by history_search or the previous page; provide at least one of this or index"},"index":{"type":"integer","minimum":0,"description":"0-based message index of the active branch; provide at least one of this or message_id"},"offset":{"type":"integer","minimum":0,"description":"UTF-16 character offset, default 0; use next_offset to continue reading"},"limit":{"type":"integer","minimum":1,"maximum":16000,"description":"UTF-16 character page size, default 8000"}}}""",
                     ).jsonObject,
                 ),
             ),
             ApiToolDefinition(
                 function = ApiFunctionDefinition(
                     name = "read",
-                    description = "读取 UTF-8 文件（上限 1MB），路径为相对路径或 /workspace/ 路径；offset（1 起始）和 limit 用于分页，或用 selector（conflicts 提取 Git 合并冲突块、raw 原文、或多区间如 10-25,180-210 / 50+30）。默认每行带 Hashline 锚点 n:h|正文（hash=fnv1a16），供 edit 的 ops 引用；anchors=false 可关闭。历史产物可携带 expected_sha256 核验版本；缺失/变更/无法核验明确失败，不自动重放原操作。可选 query 对文件或目录进行区分大小写的字面文本检索，返回相对路径和行号；max_results 默认50、上限100。检索有深度/文件/字节/时间限制，跳过符号链接、二进制及常见构建/依赖目录；不能与 offset/limit/selector/expected_sha256 混用。远程未支持时改用当前环境 base/grep。",
+                    description = "Read a UTF-8 file (max 1MB); the path is relative or a /workspace/ path. Use offset (1-based) and limit for paging, or selector (conflicts extracts Git merge conflict blocks, raw gives the original text, or multiple ranges like 10-25,180-210 / 50+30). By default each line carries a Hashline anchor n:h|text (hash=fnv1a16) for edit ops to reference; anchors=false turns it off. Historical artifacts can carry expected_sha256 to verify the version; missing/changed/unverifiable fails explicitly and the original operation is not replayed automatically. Optional query performs a case-sensitive literal text search over a file or directory, returning relative paths and line numbers; max_results defaults to 50, max 100. Search has depth/file/byte/time limits and skips symlinks, binaries and common build/dependency directories; it cannot be combined with offset/limit/selector/expected_sha256. If unsupported remotely, use base/grep in the current environment instead.",
                     parameters = Json.parseToJsonElement(
-                        """{"type":"object","properties":{"path":{"type":"string","description":"文件路径；检索时也可为目录"},"offset":{"type":"integer","description":"起始行号（1 起始），可选"},"limit":{"type":"integer","description":"读取的最大行数，可选"},"selector":{"type":"string","description":"可选行选择器：conflicts（提取全部 Git 冲突块含锚点）、raw（无前缀原文）、或多区间如 10-25,180-210 / 50+30；勿与 offset/limit/query 混用"},"anchors":{"type":"boolean","description":"是否输出 Hashline 行锚，默认 true"},"expected_sha256":{"type":"string","description":"历史产物的64位小写SHA-256；核验读取前后版本，仅限当前执行环境"},"query":{"type":"string","description":"可选，1–256 字符单行字面文本；不解释正则或 Shell"},"max_results":{"type":"integer","minimum":1,"maximum":100,"description":"仅检索使用，默认 50"}},"required":["path"]}""",
+                        """{"type":"object","properties":{"path":{"type":"string","description":"File path; can also be a directory when searching"},"offset":{"type":"integer","description":"Starting line number (1-based), optional"},"limit":{"type":"integer","description":"Max number of lines to read, optional"},"selector":{"type":"string","description":"Optional line selector: conflicts (extract all Git conflict blocks with anchors), raw (original text without prefix), or multiple ranges like 10-25,180-210 / 50+30; do not combine with offset/limit/query"},"anchors":{"type":"boolean","description":"Whether to output Hashline line anchors, default true"},"expected_sha256":{"type":"string","description":"64-char lowercase SHA-256 of a historical artifact; verifies the version before and after reading, current execution environment only"},"query":{"type":"string","description":"Optional, 1–256 character single-line literal text; regex or shell is not interpreted"},"max_results":{"type":"integer","minimum":1,"maximum":100,"description":"Search only, default 50"}},"required":["path"]}""",
                     ).jsonObject,
                 ),
             ),
             ApiToolDefinition(
                 function = ApiFunctionDefinition(
                     name = "write",
-                    description = "创建或完全覆盖文件内容，自动创建父目录。只用于新文件或完整重写；若只想修改局部内容，请改用 edit。",
+                    description = "Create a file or completely overwrite its content; parent directories are created automatically. Use only for new files or full rewrites; to change part of a file, use edit instead.",
                     parameters = Json.parseToJsonElement(
-                        """{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"},"lifecycle":{"type":"string","enum":["permanent","temp","cache"],"description":"可选生命周期标签；临时脚本/中间产物填 temp，可重建缓存填 cache，省略则自动推断"},"purpose":{"type":"string","description":"可选简短用途说明，供后续工作区清理参考"}},"required":["path","content"]}""",
+                        """{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"},"lifecycle":{"type":"string","enum":["permanent","temp","cache"],"description":"Optional lifecycle tag; use temp for temporary scripts/intermediate artifacts, cache for rebuildable caches; inferred automatically if omitted"},"purpose":{"type":"string","description":"Optional short purpose note, used as a reference for later Workspace cleanup"}},"required":["path","content"]}""",
                     ).jsonObject,
                 ),
             ),
             ApiToolDefinition(
                 function = ApiFunctionDefinition(
                     name = "edit",
-                    description = "修改文件。先 read 拿到 n:h| 行锚，再用 ops（replace/insert_after/delete）按锚点修改，不必复述旧文本；锚点过期会失败，须重新 read。legacy oldText/newText 默认关闭（设置可开），开启时须唯一匹配。ops 与 oldText/newText 互斥。",
+                    description = "Modify a file. First read to get n:h| line anchors, then use ops (replace/insert_after/delete) to edit by anchor, without restating old text; stale anchors fail and require a fresh read. legacy oldText/newText is off by default (can be enabled in Settings) and must match uniquely when enabled. ops and oldText/newText are mutually exclusive.",
                     parameters = Json.parseToJsonElement(
-                        """{"type":"object","properties":{"path":{"type":"string"},"oldText":{"type":"string","description":"legacy：须与原文唯一匹配的旧文本"},"newText":{"type":"string","description":"legacy：替换后的新文本"},"ops":{"type":"array","description":"hashline 操作列表，与 oldText/newText 互斥","minItems":1,"maxItems":64,"items":{"type":"object","properties":{"op":{"type":"string","enum":["replace","insert_after","delete"]},"start":{"type":"string","description":"起始锚点 n:h"},"end":{"type":"string","description":"结束锚点（含），默认=start"},"after":{"type":"string","description":"insert_after 锚点；文件开头用 0:00"},"content":{"type":"string","description":"replace/insert_after 的新文本，勿带 n:h| 前缀"}},"required":["op"]}}},"required":["path"]}""",
+                        """{"type":"object","properties":{"path":{"type":"string"},"oldText":{"type":"string","description":"legacy: old text that must match the original uniquely"},"newText":{"type":"string","description":"legacy: new replacement text"},"ops":{"type":"array","description":"List of hashline operations, mutually exclusive with oldText/newText","minItems":1,"maxItems":64,"items":{"type":"object","properties":{"op":{"type":"string","enum":["replace","insert_after","delete"]},"start":{"type":"string","description":"Start anchor n:h"},"end":{"type":"string","description":"End anchor (inclusive), default=start"},"after":{"type":"string","description":"insert_after anchor; use 0:00 for the start of the file"},"content":{"type":"string","description":"New text for replace/insert_after, without the n:h| prefix"}},"required":["op"]}}},"required":["path"]}""",
                     ).jsonObject,
                 ),
             ),
             ApiToolDefinition(
                 function = ApiFunctionDefinition(
                     name = "base",
-                    description = "在当前 Linux 执行环境（本地沙箱或远程 SSH）中执行前台 shell 命令，返回退出码/stdout/stderr。用于安装软件、运行脚本、检查状态和执行构建。默认超时由用户在 Agent 设置中配置；可用 timeout_seconds 为单次调用指定 1-900 秒。常驻服务不要使用 nohup 或 &，应改用 process 工具。",
+                    description = "Run a foreground shell command in the current Linux execution environment (local Sandbox or remote SSH) and return exit code/stdout/stderr. Use it to install software, run scripts, check status and run Builds. The default timeout is configured by the user in Agent Settings; use timeout_seconds to set 1-900 seconds for a single call. Do not use nohup or & for long-running services; use the process Tool instead.",
                     parameters = Json.parseToJsonElement(
-                        """{"type":"object","properties":{"command":{"type":"string","description":"要执行的 shell 命令"},"cwd":{"type":"string","description":"工作目录；关联工作区时默认使用工作区，否则为 /root"},"timeout_seconds":{"type":"integer","minimum":1,"maximum":900,"description":"可选的单次超时秒数；省略时使用用户设置的默认值"}},"required":["command"]}""",
+                        """{"type":"object","properties":{"command":{"type":"string","description":"Shell command to run"},"cwd":{"type":"string","description":"Working directory; defaults to the Workspace when one is linked, otherwise /root"},"timeout_seconds":{"type":"integer","minimum":1,"maximum":900,"description":"Optional per-call timeout in seconds; the user's default is used if omitted"}},"required":["command"]}""",
                     ).jsonObject,
                 ),
             ),
             ApiToolDefinition(
                 function = ApiFunctionDefinition(
                     name = "process",
-                    description = "管理需要跨工具调用持续运行的 PRoot 后台进程。start 的命令必须以前台模式运行，由 TaiXu 托管生命周期；不要使用 nohup、& 或自行 daemonize。使用 status/logs/list/stop 查询和停止。",
+                    description = "Manage PRoot background processes that must keep running across Tool calls. The start command must run in foreground mode, with its lifecycle managed by TaiXu; do not use nohup, & or daemonize it yourself. Use status/logs/list/stop to query and stop.",
                     parameters = Json.parseToJsonElement(
-                        """{"type":"object","properties":{"action":{"type":"string","enum":["start","status","logs","list","stop"]},"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9._-]{0,63}$","description":"稳定的进程标识；list 不需要"},"command":{"type":"string","description":"start 时必需，需以前台模式持续运行"},"cwd":{"type":"string","description":"start 的工作目录"},"tail_lines":{"type":"integer","minimum":1,"maximum":500,"description":"logs 返回的末尾行数，默认 120"}},"required":["action"]}""",
+                        """{"type":"object","properties":{"action":{"type":"string","enum":["start","status","logs","list","stop"]},"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9._-]{0,63}$","description":"Stable process identifier; not needed for list"},"command":{"type":"string","description":"Required for start; must keep running in foreground mode"},"cwd":{"type":"string","description":"Working directory for start"},"tail_lines":{"type":"integer","minimum":1,"maximum":500,"description":"Number of trailing lines returned by logs, default 120"}},"required":["action"]}""",
                     ).jsonObject,
                 ),
             ),
@@ -856,45 +856,45 @@ class ProviderClient internal constructor(
             ApiToolDefinition(
                 function = ApiFunctionDefinition(
                     name = "memory",
-                    description = "长期语义与事实记忆管理：持久化用户长期偏好（user/preference）、反馈纠正（feedback/rule）、项目非代码背景（project/project_info）与外部索引（reference/fact）。严禁存入大段代码片段、原始报错堆栈或易变行号（临时草稿请用 scratchpad）。支持 action: save, query, list, delete, verify。scope: global, project, session。同 subjectKey 会去重升级 revision；expiresAt 过期不召回；save 时在 value 开头标明来源（如 [用户] 或 [推断]）。",
+                    description = "Long-term semantic and factual memory management: persist the user's long-term preferences (user/preference), feedback corrections (feedback/rule), non-code project background (project/project_info) and external references (reference/fact). Never store large code snippets, raw error stack traces or volatile line numbers (use scratchpad for temporary drafts). Supported action: save, query, list, delete, verify. scope: global, project, session. The same subjectKey is deduplicated and its revision upgraded; entries past expiresAt are not recalled; on save, mark the source at the start of value (e.g. [User] or [Inferred]).",
                     parameters = Json.parseToJsonElement(
-                        """{"type":"object","properties":{"action":{"type":"string","enum":["save","query","list","delete","verify"],"description":"操作动作；verify 刷新新鲜度"},"key":{"type":"string","description":"记忆键名"},"value":{"type":"string","description":"记忆内容（save 必需）；精炼单主题，勿含长代码块或堆栈；开头注明来源如 [用户] 或 [推断]"},"query":{"type":"string","description":"query 动作的检索关键词"},"id":{"type":"string","description":"delete/verify 可选记忆 ID"},"include_expired":{"type":"boolean","description":"query/list 是否包含已过期记忆"},"kind":{"type":"string","enum":["user","feedback","project","reference","preference","rule","fact","project_info"],"description":"记忆分类：user(用户角色偏好)/feedback(纠正与工作方式)/project(项目上下文)/reference(外部线索)"},"scope":{"type":"string","enum":["global","project","session"],"description":"记忆作用域"},"subjectKey":{"type":"string","description":"主题去重键（如 project.package_manager）；省略则等于 key"},"pinned":{"type":"boolean","description":"是否钉选到 system 前缀（默认 false）"},"expiresAt":{"type":"integer","description":"过期时间戳毫秒；省略表示永不过期"},"volatility":{"type":"string","enum":["reference","project","user"],"description":"新鲜度分级，省略时按 kind 自动推断"}},"required":["action"]}""",
+                        """{"type":"object","properties":{"action":{"type":"string","enum":["save","query","list","delete","verify"],"description":"Action; verify refreshes freshness"},"key":{"type":"string","description":"Memory key name"},"value":{"type":"string","description":"Memory content (required for save); concise, single topic, no long code blocks or stack traces; start with the source, e.g. [User] or [Inferred]"},"query":{"type":"string","description":"Search keywords for the query action"},"id":{"type":"string","description":"Optional memory ID for delete/verify"},"include_expired":{"type":"boolean","description":"Whether query/list include expired memories"},"kind":{"type":"string","enum":["user","feedback","project","reference","preference","rule","fact","project_info"],"description":"Memory category: user (user role/preferences)/feedback (corrections and working style)/project (project context)/reference (external pointers)"},"scope":{"type":"string","enum":["global","project","session"],"description":"Memory scope"},"subjectKey":{"type":"string","description":"Topic dedup key (e.g. project.package_manager); equals key if omitted"},"pinned":{"type":"boolean","description":"Whether to pin to the system prefix (default false)"},"expiresAt":{"type":"integer","description":"Expiry timestamp in milliseconds; omit for never expires"},"volatility":{"type":"string","enum":["reference","project","user"],"description":"Freshness tier; inferred from kind if omitted"}},"required":["action"]}""",
                     ).jsonObject,
                 ),
             ),
             ApiToolDefinition(
                 function = ApiFunctionDefinition(
                     name = "plan",
-                    description = "结构化多步骤任务规划管理：拆解长任务子步骤并持续跟踪推进进度。当任务预计需要 3 次以上工具调用、存在多个相互依赖的执行阶段、失败后需要分支排查，或会修改多个文件/系统状态时，第一轮工具调用先 replace_active 建立规划，每步完成后 advance；简单单步或双步任务不要建 plan。详细规则见 workflow 规则块（未注入时可用 load_rule 获取）。支持 action: replace_active, get_active, advance, clear_active。",
+                    description = "Structured multi-step Task planning: break long Tasks into sub-steps and keep tracking progress. When a Task is expected to need 3+ Tool calls, has several interdependent stages, needs branching investigation after failures, or will modify multiple files/system state, call replace_active in the first round of Tool calls to create the plan, and advance after each step; do not create a plan for simple one- or two-step Tasks. See the workflow rule block for detailed rules (use load_rule to fetch it if not injected). Supported action: replace_active, get_active, advance, clear_active.",
                     parameters = Json.parseToJsonElement(
-                        """{"type":"object","properties":{"action":{"type":"string","enum":["replace_active","get_active","advance","clear_active"],"description":"规划操作动作"},"goal":{"type":"string","description":"任务总体目标"},"steps":{"type":"array","description":"规划步骤列表（每个步骤包含 id, title, status: pending|in_progress|completed|failed）","items":{"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"status":{"type":"string"}},"required":["id","title","status"]}},"status":{"type":"string","enum":["active","completed","cancelled"],"description":"可选：计划整体生命周期状态（仅限 active/completed/cancelled，步骤进度请写在 steps[].status）"}},"required":["action"]}""",
+                        """{"type":"object","properties":{"action":{"type":"string","enum":["replace_active","get_active","advance","clear_active"],"description":"Plan action"},"goal":{"type":"string","description":"Overall Task goal"},"steps":{"type":"array","description":"List of plan steps (each step has id, title, status: pending|in_progress|completed|failed)","items":{"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"status":{"type":"string"}},"required":["id","title","status"]}},"status":{"type":"string","enum":["active","completed","cancelled"],"description":"Optional: overall plan lifecycle status (active/completed/cancelled only; write step progress in steps[].status)"}},"required":["action"]}""",
                     ).jsonObject,
                 ),
             ),
             ApiToolDefinition(
                 function = ApiFunctionDefinition(
                     name = "scratchpad",
-                    description = "任务/会话局部工作草稿便签：临时记录排查假说、分析草稿、当前子目标与阻塞点（Blockers）。支持 action: save, get, list, delete, clear。",
+                    description = "Task/Session-local working scratchpad: temporarily record debugging hypotheses, analysis drafts, current sub-goals and Blockers. Supported action: save, get, list, delete, clear.",
                     parameters = Json.parseToJsonElement(
-                        """{"type":"object","properties":{"action":{"type":"string","enum":["save","get","list","delete","clear"],"description":"草稿操作动作"},"key":{"type":"string","description":"草稿键名"},"value":{"type":"string","description":"草稿内容（save 必需）"}},"required":["action"]}""",
+                        """{"type":"object","properties":{"action":{"type":"string","enum":["save","get","list","delete","clear"],"description":"Scratchpad action"},"key":{"type":"string","description":"Scratchpad key name"},"value":{"type":"string","description":"Scratchpad content (required for save)"}},"required":["action"]}""",
                     ).jsonObject,
                 ),
             ),
             ApiToolDefinition(
                 function = ApiFunctionDefinition(
                     name = "invoke_subagent",
-                    description = "按研发部门和简短专业关键词从本地索引解析角色，并发派发隔离子智能体。用户枚举多个独立子任务时，必须在同一次调用的 subagents 数组中完整提交，禁止逐个派发；结果保持数组顺序。writePaths=[] 表示只读并行，精确路径表示局部写租约，[\"*\"] 表示整工作区独占写入。写租约对 write/edit/download 是强制闸门：writePaths=[] 的子任务调用这些工具会被直接拦截，越界路径同样拦截；只读任务里疑似 shell 写（重定向/sed -i/mv/rm 等）也会拦截。局部写租约下 base/process 的 shell 写仍无法静态核验路径，只做事后提示，写租约也只在同一次调用内协调。子任务需要审批类操作（后台 Lane 无法暂停审批）时会作为待办上交，必须由你在主会话重新发起。候选目录不会进入主对话。summary 中每个子任务都带有 task_id，把未完结子任务的 task_id 连同新指令再次提交（task_id 字段）可在同一子会话上续跑，而不是从零开始。",
+                    description = "Resolve roles from the local index by engineering department and short professional keywords, and dispatch isolated sub-Agents in parallel. When the user enumerates multiple independent subtasks, submit them all in the subagents array of a single call; dispatching one by one is forbidden; results keep array order. writePaths=[] means read-only parallel, exact paths mean a local write lease, and [\\\"*\\\"] means exclusive write to the whole Workspace. Write leases are a hard gate for write/edit/download: subtasks with writePaths=[] calling these Tools are blocked outright, and out-of-bounds paths are blocked too; suspected shell writes (redirection/sed -i/mv/rm, etc.) in read-only tasks are also blocked. Under a local write lease, shell writes via base/process still cannot have their paths verified statically and only get an after-the-fact warning; write leases are also coordinated only within a single call. When a subtask needs an approval-type action (background Lanes cannot pause for approval), it is handed back as a to-do and you must re-initiate it in the main Session. The candidate catalog never enters the main conversation. Every subtask in the summary carries a task_id; resubmitting an unfinished subtask's task_id together with new instructions (task_id field) continues it in the same sub-Session instead of starting from scratch.",
                     parameters = Json.parseToJsonElement(
-                        """{"type":"object","properties":{"background":{"type":"boolean"},"subagents":{"type":"array","description":"一次性提交的完整独立子任务列表；用户枚举 N 项时必须包含全部 N 项","minItems":1,"maxItems":6,"items":{"type":"object","properties":{"taskName":{"type":"string","description":"简短子任务名称"},"department":{"type":"string","enum":["engineering","design","product","project-management","testing","security","game-development","spatial-computing","specialized"],"description":"先选研发部门，匹配严格限制在该部门"},"agentQuery":{"type":"string","minLength":2,"maxLength":80,"description":"2-5 个简短英文专业关键词，如 frontend react、mobile android、test automation；不要复制完整任务"},"role":{"type":"string","description":"可选：仅兼容已知 profile id/name 的精确覆盖；存在时优先于索引匹配"},"prompt":{"type":"string","description":"详细任务指令与交付要求；填写 task_id 时为本轮续跑指令"},"writePaths":{"type":"array","description":"必须声明。纯调研/分析填空数组 []；修改文件时列出精确相对路径；只有整工作区独占写入才填 [\"*\"]","items":{"type":"string"}},"model":{"type":"string","description":"可选：已保存模型档案的 ID/名称，或档案中已配置的具体模型名；优先于角色默认模型。传 inherit 强制继承父会话模型；不填则使用角色默认模型，角色未配置时继承父会话"},"task_id":{"type":"string","description":"可选：续跑已有子任务时填入上次汇总中的 task_id（原样复制），本次在该子会话已有上下文上继续；此时 role/department/agentQuery 会被忽略"}},"required":["prompt","writePaths"],"anyOf":[{"required":["department","agentQuery"]},{"required":["role"]},{"required":["task_id"]}]}}},"required":["subagents"]}""",
+                        """{"type":"object","properties":{"background":{"type":"boolean"},"subagents":{"type":"array","description":"Complete list of independent subtasks submitted at once; when the user enumerates N items, all N must be included","minItems":1,"maxItems":6,"items":{"type":"object","properties":{"taskName":{"type":"string","description":"Short subtask name"},"department":{"type":"string","enum":["engineering","design","product","project-management","testing","security","game-development","spatial-computing","specialized"],"description":"Choose the engineering department first; matching is strictly limited to that department"},"agentQuery":{"type":"string","minLength":2,"maxLength":80,"description":"2-5 short English professional keywords, e.g. frontend react, mobile android, test automation; do not copy the whole task"},"role":{"type":"string","description":"Optional: exact override for known profile id/name only (compatibility); takes priority over index matching when present"},"prompt":{"type":"string","description":"Detailed task instructions and deliverable requirements; when task_id is set, these are the continuation instructions for this round"},"writePaths":{"type":"array","description":"Required. Use an empty array [] for pure research/analysis; list exact relative paths when modifying files; use [\"*\"] only for exclusive write to the whole Workspace","items":{"type":"string"}},"model":{"type":"string","description":"Optional: ID/name of a saved Model profile, or a specific model name configured in a profile; takes priority over the role's default Model. Pass inherit to force inheriting the parent Session's Model; if omitted, the role's default Model is used, or the parent Session's if the role has none"},"task_id":{"type":"string","description":"Optional: when continuing an existing subtask, enter the task_id from the last summary (copied verbatim); this run continues on that sub-Session's existing context, and role/department/agentQuery are ignored"}},"required":["prompt","writePaths"],"anyOf":[{"required":["department","agentQuery"]},{"required":["role"]},{"required":["task_id"]}]}}},"required":["subagents"]}""",
                     ).jsonObject,
                 ),
             ),
             ApiToolDefinition(
                 function = ApiFunctionDefinition(
                     name = "invoke_dual_agent",
-                    description = "用物理隔离的 Planner/Executor 双智能体执行复杂多步骤任务。Planner 只规划验收，Executor 按 DAG 依赖并行使用工具；适合需要多阶段实施与验证的任务。",
+                    description = "Runs complex multi-step Tasks with physically isolated Planner/Executor dual Agents. The Planner only plans and verifies; the Executor uses Tools in parallel following DAG dependencies. Suited to Tasks that need multi-stage implementation and verification.",
                     parameters = Json.parseToJsonElement(
-                        """{"type":"object","properties":{"prompt":{"type":"string","description":"需要双智能体完成的完整任务与验收标准"},"planner_model":{"type":"string","description":"可选：Planner 使用的已保存模型档案 ID/名称，或档案中已配置的具体模型名；省略则继承当前会话"},"executor_model":{"type":"string","description":"可选：Executor 使用的已保存模型档案 ID/名称，或档案中已配置的具体模型名；省略则继承当前会话"},"max_steps":{"type":"integer","minimum":1,"maximum":30,"description":"最大规划轮数，默认 10"}},"required":["prompt"]}""",
+                        """{"type":"object","properties":{"prompt":{"type":"string","description":"The complete Task and acceptance criteria for the dual Agents"},"planner_model":{"type":"string","description":"Optional: saved Model profile ID/name for the Planner, or a specific model name configured in a profile; inherits the current Session if omitted"},"executor_model":{"type":"string","description":"Optional: saved Model profile ID/name for the Executor, or a specific model name configured in a profile; inherits the current Session if omitted"},"max_steps":{"type":"integer","minimum":1,"maximum":30,"description":"Max planning rounds, default 10"}},"required":["prompt"]}""",
                     ).jsonObject,
                 ),
             ),
@@ -902,48 +902,48 @@ class ProviderClient internal constructor(
             ApiToolDefinition(
                 function = ApiFunctionDefinition(
                     name = "load_skill",
-                    description = "按需加载技能（Skill）的完整说明或子资源。系统提示末尾的「可用技能」目录只列出名称与适用场景；" +
-                        "当用户请求与某个技能的描述匹配时，先用本工具加载其完整指导规则与资源路径，再按说明执行。" +
-                        "传入 path 时按技能目录内相对路径读取附属文件（如 references/spec.md、scripts/run.sh）；" +
-                        "省略 path 时读取根 SKILL.md 正文（已剔除 YAML frontmatter）。用户已 @提及 的技能会自动生效，无需重复加载。只读。",
+                    description = "Loads a Skill's full instructions or sub-resources on demand. The \"Available Skills\" catalog at the end of the system prompt lists only names and use cases; " +
+                        "when the user's request matches a Skill's description, first use this Tool to load its full guidance and resource paths, then follow the instructions." +
+                        "When path is given, reads an attached file by its relative path inside the Skill directory (e.g. references/spec.md, scripts/run.sh); " +
+                        "when path is omitted, reads the root SKILL.md body (YAML frontmatter stripped). Skills the user has already @mentioned take effect automatically and need not be loaded again. Read-only.",
                     parameters = Json.parseToJsonElement(
-                        """{"type":"object","properties":{"name":{"type":"string","description":"技能名称或触发命令（不含 / 前缀），须与目录中列出的一致"},"path":{"type":"string","description":"可选：技能目录内相对资源路径（如 references/foo.md 或 scripts/bar.sh）；省略时读取根 SKILL.md 正文"}},"required":["name"]}""",
+                        """{"type":"object","properties":{"name":{"type":"string","description":"Skill name or trigger command (without the / prefix); must match the catalog listing"},"path":{"type":"string","description":"Optional: relative resource path inside the Skill directory (e.g. references/foo.md or scripts/bar.sh); reads the root SKILL.md body if omitted"}},"required":["name"]}""",
                     ).jsonObject,
                 ),
             ),
             ApiToolDefinition(
                 function = ApiFunctionDefinition(
                     name = "load_rule",
-                    description = "按需加载系统提示词的详细规则块（含 image-delivery / browser-reverse）。当当前任务需要某块规则但系统提示词中未注入时调用；只读，无副作用。",
+                    description = "Loads a detailed rule block of the system prompt on demand (including image-delivery / browser-reverse). Call it when the current Task needs a rule block that was not injected into the system prompt; read-only, no side effects.",
                     parameters = Json.parseToJsonElement(
-                        """{"type":"object","properties":{"rule":{"type":"string","enum":[${top.wkbin.taixu.harness.prompt.PromptRouter.RuleBlock.entries.joinToString(",") { "\"${it.loadName}\"" }}],"description":"要加载的规则块名称"}},"required":["rule"]}""",
+                        """{"type":"object","properties":{"rule":{"type":"string","enum":[${top.wkbin.taixu.harness.prompt.PromptRouter.RuleBlock.entries.joinToString(",") { "\"${it.loadName}\"" }}],"description":"Name of the rule block to load"}},"required":["rule"]}""",
                     ).jsonObject,
                 ),
             ),
             ApiToolDefinition(
                 function = ApiFunctionDefinition(
                     name = "ask_user",
-                    description = "在关键决策点向用户提出结构化问题（选择题或自由输入）。当多个合理方案难以自行取舍、或缺失会显著影响结果的关键信息时使用；不要用它确认显而易见的步骤，也不要频繁调用打断用户。最多等待60秒，未回复自动采用推荐答案继续；将推荐选项放第一项并标记 recommended=true，自由输入问题提供 default_answer。",
+                    description = "Asks the user structured questions (multiple choice or free input) at key decision points. Use it when several reasonable approaches are hard to choose between on your own, or when missing key information would significantly affect the result; do not use it to confirm obvious steps, and do not call it so often that it interrupts the user. Waits at most 60 seconds; if there is no reply, the recommended answer is used automatically. Put the recommended option first and mark it recommended=true; give free-input questions a default_answer.",
                     parameters = Json.parseToJsonElement(
-                        """{"type":"object","properties":{"questions":{"type":"array","minItems":1,"maxItems":4,"items":{"type":"object","properties":{"question":{"type":"string","description":"问题正文，具体、可直接回答"},"default_answer":{"type":"string","description":"自由输入问题的推荐答案，60秒未回复时采用"},"header":{"type":"string","description":"短标签（≤12 字），用于卡片分组"},"options":{"type":"array","minItems":0,"maxItems":6,"items":{"type":"object","properties":{"label":{"type":"string","description":"选项短文本"},"description":{"type":"string","description":"选项补充说明，可省略"},"recommended":{"type":"boolean","description":"是否为推荐答案；超时优先采用"}},"required":["label"]},"description":"候选项；省略或为空表示自由文本问题"},"allow_custom":{"type":"boolean","description":"除候选项外是否允许用户自定义输入；有 options 时默认 true"}},"required":["question"]}}},"required":["questions"]}""",
+                        """{"type":"object","properties":{"questions":{"type":"array","minItems":1,"maxItems":4,"items":{"type":"object","properties":{"question":{"type":"string","description":"Question text, specific and directly answerable"},"default_answer":{"type":"string","description":"Recommended answer for a free-input question, used if there is no reply within 60 seconds"},"header":{"type":"string","description":"Short label (≤12 chars), used for card grouping"},"options":{"type":"array","minItems":0,"maxItems":6,"items":{"type":"object","properties":{"label":{"type":"string","description":"Short option text"},"description":{"type":"string","description":"Extra option description, optional"},"recommended":{"type":"boolean","description":"Whether this is the recommended answer; preferred on timeout"}},"required":["label"]},"description":"Candidate options; omitted or empty means a free-text question"},"allow_custom":{"type":"boolean","description":"Whether to allow custom user input besides the options; defaults to true when options are given"}},"required":["question"]}}},"required":["questions"]}""",
                     ).jsonObject,
                 ),
             ),
             ApiToolDefinition(
                 function = ApiFunctionDefinition(
                     name = "compress",
-                    description = "把较早的会话历史压缩为结构化摘要以释放上下文空间；被折叠的原文仍可通过 history_read 按需回读。仅在用户明确要求压缩上下文/节省空间时调用，不要自行决定使用。",
+                    description = "Compresses older Session history into a structured summary to free context space; the folded original text can still be read back on demand via history_read. Only call this when the user explicitly asks to compress context / save space; do not decide to use it on your own.",
                     parameters = Json.parseToJsonElement(
-                        """{"type":"object","properties":{"mode":{"type":"string","enum":["before","after"],"description":"before=压缩锚点轮之前的全部历史，保留锚点轮及之后；after=压缩除当前进行中轮次外的全部已完成历史"},"anchor":{"type":"string","description":"某条用户消息中一段原样、唯一的文字摘录（至少 8 字符），用于定位压缩边界；匹配到多条时会被拒绝"}},"required":["mode","anchor"]}""",
+                        """{"type":"object","properties":{"mode":{"type":"string","enum":["before","after"],"description":"before=compress all history before the anchor turn, keeping the anchor turn and after; after=compress all completed history except the turn currently in progress"},"anchor":{"type":"string","description":"A verbatim, unique text excerpt from a user message (at least 8 characters) used to locate the compression boundary; rejected if it matches multiple messages"}},"required":["mode","anchor"]}""",
                     ).jsonObject,
                 ),
             ),
             ApiToolDefinition(
                 function = ApiFunctionDefinition(
                     name = "use_capability",
-                    description = "MCP 服务与内置宿主能力域（server=\"host\"，含设置与包/应用管理等低频能力）的统一代理入口。action=list 列出能力域（不启动进程；可传 query 跨已缓存能力域做关键词/+必选词/select: 检索）；action=inspect + server 查看工具清单与参数（可传 query 按关键词过滤大服务）；action=call + server + tool + arguments 执行（未连接的 MCP 服务自动启动）；action=decline + server + tool 表示放弃该能力；action=script + code 写 JS 批量/循环/条件调用能力（每条内层调用照常校验、审批与留痕）。遇到待审批调用时脚本停止；批准后仅执行该条调用，请根据结果继续剩余任务，不要重放此前完成的操作。",
+                    description = "Unified proxy entry for MCP services and built-in Host capability domains (server=\"host\", including low-frequency capabilities such as settings and package/app management). action=list lists capability domains (does not start processes; pass query to search across cached capability domains by keyword/+required term/select:); action=inspect + server shows the Tool list and parameters (pass query to filter large services by keyword); action=call + server + tool + arguments executes (unconnected MCP services are started automatically); action=decline + server + tool means giving up that capability; action=script + code writes JS to call capabilities in batches/loops/conditionals (each inner call is validated, approved and logged as usual). The script stops when it hits a call pending approval; after approval only that call is executed, so continue the remaining work based on the result and do not replay operations already completed.",
                     parameters = Json.parseToJsonElement(
-                        """{"type":"object","properties":{"action":{"type":"string","enum":["list","inspect","call","decline","script"],"description":"list=列出或检索能力域；inspect=查看某能力域的工具清单；call=调用工具；decline=放弃某能力；script=执行 JS 脚本批量/循环调用能力"},"server":{"type":"string","description":"能力域 id（list 时省略；inspect/call/decline 必填）"},"tool":{"type":"string","description":"目标工具名（call/decline 必填；inspect 省略则列出该能力域工具）"},"query":{"type":"string","description":"list 或 inspect 时的可选检索词（支持 +必选词 与 select:toolA,toolB）"},"max_results":{"type":"integer","minimum":1,"maximum":50,"description":"query 检索最多返回条数，默认 12"},"arguments":{"type":"object","description":"call 时传给目标工具的参数对象，结构与 inspect 输出的参数 schema 一致"},"code":{"type":"string","description":"script 时必填的 JS 脚本；全局对象 capability.call(server, tool, args) 返回 {ok, output}；注意不支持顶层 return（程序模式下是语法错误），最后一条表达式的完成值即脚本返回值（字符串或对象）"},"timeout_seconds":{"type":"integer","minimum":1,"maximum":300,"description":"script 的整体超时，默认 60 秒"}},"required":["action"]}""",
+                        """{"type":"object","properties":{"action":{"type":"string","enum":["list","inspect","call","decline","script"],"description":"list=list or search capability domains; inspect=view a capability domain's Tool list; call=call a Tool; decline=give up a capability; script=run a JS script to call capabilities in batches/loops"},"server":{"type":"string","description":"Capability domain id (omit for list; required for inspect/call/decline)"},"tool":{"type":"string","description":"Target Tool name (required for call/decline; omit for inspect to list the domain's Tools)"},"query":{"type":"string","description":"Optional search terms for list or inspect (supports +required terms and select:toolA,toolB)"},"max_results":{"type":"integer","minimum":1,"maximum":50,"description":"Max results returned by query search, default 12"},"arguments":{"type":"object","description":"Arguments object passed to the target Tool for call, matching the parameter schema from inspect"},"code":{"type":"string","description":"JS script, required for script; the global capability.call(server, tool, args) returns {ok, output}; note top-level return is not supported (syntax error in program mode); the completion value of the last expression is the script's return value (string or object)"},"timeout_seconds":{"type":"integer","minimum":1,"maximum":300,"description":"Overall timeout for script, default 60 seconds"}},"required":["action"]}""",
                     ).jsonObject,
                 ),
             ),
@@ -959,12 +959,12 @@ class ProviderClient internal constructor(
          * 每个工具一行 JSON，格式与 OpenAI function calling 一致，模型按 name/parameters 输出调用。
          */
         fun buildToolsTextDescription(tools: List<ApiToolDefinition>): String {
-            if (tools.isEmpty()) return "（无可用工具）"
+            if (tools.isEmpty()) return "(no Tools available)"
             return tools.joinToString("\n") { tool ->
                 val fn = tool.function
                 buildString {
                     append("- ").append(fn.name).append(": ").append(fn.description)
-                    append("\n  参数 JSON Schema: ").append(fn.parameters.toString())
+                    append("\n  Parameters JSON Schema: ").append(fn.parameters.toString())
                 }
             }
         }

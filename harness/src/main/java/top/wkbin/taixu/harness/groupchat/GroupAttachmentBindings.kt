@@ -14,17 +14,17 @@ internal suspend fun bindGroupAttachments(global: File, session: File, prompt: S
     folders.forEach { folder ->
         val source = File(global, folder)
         if (!source.isDirectory) return@forEach
-        check(source.canonicalFile == File(global.canonicalFile, folder)) { "群聊附件目录不可为链接" }
+        check(source.canonicalFile == File(global.canonicalFile, folder)) { "Group chat attachment directory cannot be a link" }
         val destination = File(session, folder)
-        check(destination.canonicalFile == File(session.canonicalFile, folder)) { "会话附件目录不可为链接" }
+        check(destination.canonicalFile == File(session.canonicalFile, folder)) { "Session attachment directory cannot be a link" }
         check(destination.mkdirs() || destination.isDirectory)
         source.listFiles().orEmpty().forEach { file ->
             currentCoroutineContext().ensureActive()
-            check(file.isFile && !Files.isSymbolicLink(file.toPath())) { "群聊附件不是普通文件" }
+            check(file.isFile && !Files.isSymbolicLink(file.toPath())) { "Group chat attachment is not a regular file" }
             val target = File(destination, file.name)
             if (target.exists()) {
                 check(!Files.isSymbolicLink(target.toPath()) && target.isFile) {
-                    "会话附件不是普通文件"
+                    "Session attachment is not a regular file"
                 }
             } else {
                 val staged = File.createTempFile("import-", ".tmp", destination)

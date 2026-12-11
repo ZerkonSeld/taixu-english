@@ -49,7 +49,7 @@ internal class GroupDeliveryPump(
                 repository.pendingDeliveries().first()
             }).retryWhen { failure, _ ->
                 if (failure is CancellationException) throw failure
-                logger.e("[GroupDelivery] 收件读取失败，稍后重试", failure)
+                logger.e("[GroupDelivery] Failed to read inbox, will retry later", failure)
                 delay(5_000)
                 true
             }.collect { receipts ->
@@ -65,7 +65,7 @@ internal class GroupDeliveryPump(
     private suspend fun enqueue(receipt: GroupDelivery) {
         val job = replies.launch(receipt.groupId, "${receipt.botId}:${receipt.groupId}") {
             val nonce = repository.claimDelivery(receipt.id) ?: return@launch
-            inbox?.admit(receipt.botId, BotInboxSource.GROUP_MESSAGE, receipt.sourceMessageId, "群消息")
+            inbox?.admit(receipt.botId, BotInboxSource.GROUP_MESSAGE, receipt.sourceMessageId, "Group message")
             val claimed = receipt.copy(claimNonce = nonce, status = GroupDelivery.SUBMITTING)
             try {
                 val result = deliver(claimed)
@@ -78,18 +78,18 @@ internal class GroupDeliveryPump(
             } catch (cancelled: CancellationException) {
                 withContext(NonCancellable) {
                     inbox?.defer(claimed.botId, BotInboxSource.GROUP_MESSAGE, claimed.sourceMessageId)
-                    markUnknown(claimed.id, "群消息处理被中断，请核对会话记录", nonce)
+                    markUnknown(claimed.id, "Group message processing was interrupted, please check the Session log", nonce)
                 }
                 throw cancelled
             } catch (failure: Exception) {
                 inbox?.defer(claimed.botId, BotInboxSource.GROUP_MESSAGE, claimed.sourceMessageId)
-                logger.e("[GroupDelivery] 群消息处理失败", failure)
-                markUnknown(claimed.id, "群消息处理结果待核对，请检查会话记录", nonce)
+                logger.e("[GroupDelivery] Group message processing failed", failure)
+                markUnknown(claimed.id, "Group message processing result pending verification, please check the Session log", nonce)
             }
         }
         if (job == null) {
             runCatching { repository.finishDelivery(receipt.id, GroupDelivery.CANCELLED) }
-                .onFailure { logger.e("[GroupDelivery] 取消收件记录失败", it) }
+                .onFailure { logger.e("[GroupDelivery] Failed to cancel inbox record", it) }
             unschedule(receipt)
         } else job.invokeOnCompletion { unschedule(receipt) }
     }
@@ -117,6 +117,6 @@ internal class GroupDeliveryPump(
     private suspend fun markUnknown(id: String, reason: String, claimNonce: String) {
         // A storage outage must not crash the process or trigger a second native submission.
         runCatching { repository.finishDelivery(id, GroupDelivery.UNKNOWN, reason, claimNonce) }
-            .onFailure { logger.e("[GroupDelivery] 保存待核对状态失败，保留收件供重启核对", it) }
+            .onFailure { logger.e("[GroupDelivery] Failed to save pending-verification state; keeping inbox for verification after restart", it) }
     }
 }

@@ -65,7 +65,7 @@ class GroupChatDispatcher(
     private val scope: CoroutineScope = CoroutineScope(
         SupervisorJob() + Dispatchers.Default +
             CoroutineExceptionHandler { _, failure ->
-                logger.e("[GroupChatDispatcher] 未捕获的协程异常", failure)
+                logger.e("[GroupChatDispatcher] Uncaught coroutine exception", failure)
             },
     ),
     private val freshness: GroupReplyFreshness? = null,
@@ -109,7 +109,7 @@ class GroupChatDispatcher(
     )
     private val userAdmission = GroupRoundAdmission(
         groupRepository, roundCoordinator,
-        prepare = { requireNotNull(attachmentPreparer) { "附件读取服务尚未就绪" }.prepare(it) },
+        prepare = { requireNotNull(attachmentPreparer) { "Attachment reading service not ready yet" }.prepare(it) },
         notify = { id, text -> postSystemNotification(id, text) },
     )
     private val deliveryPump = GroupDeliveryPump(
@@ -131,7 +131,7 @@ class GroupChatDispatcher(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            logger.w("[GroupChatDispatcher] 轮次恢复失败: ${failure.message}")
+            logger.w("[GroupChatDispatcher] Round recovery failed: ${failure.message}")
         }
         responder.recoverLateReplies { reply, text ->
             roundCoordinator.lateReplyRecovered(
@@ -148,14 +148,14 @@ class GroupChatDispatcher(
         val members = groupRepository.getMembers(delivery.groupId)
         if (source == null || group == null || bot == null || members.none { it.id == bot.id }) {
             groupRepository.finishDelivery(delivery.id,
-                GroupDelivery.REJECTED, "来源、群聊或成员已不可用，未执行", delivery.claimNonce)
-            return GroupTurnOutcome("来源或成员已不可用", true)
+                GroupDelivery.REJECTED, "Source, group chat or member is no longer available; not executed", delivery.claimNonce)
+            return GroupTurnOutcome("Source or member is no longer available", true)
         }
         val prepared = if (source.attachments.isEmpty()) PreparedGroupAttachments() else
-            requireNotNull(attachmentPreparer) { "附件读取服务尚未就绪" }.prepare(source.attachments)
+            requireNotNull(attachmentPreparer) { "Attachment reading service not ready yet" }.prepare(source.attachments)
         val trigger = buildString {
-            appendLine(source.content.ifBlank { "（用户发送了附件，请查看并处理）" })
-            if (prepared.description.isNotBlank()) appendLine("【附件】\n${prepared.description}")
+            appendLine(source.content.ifBlank { "(The user sent attachments, please review and handle them)" })
+            if (prepared.description.isNotBlank()) appendLine("[Attachments]\n${prepared.description}")
         }
         // Read after acquiring the recipient lock so queued work sees recently committed peer replies.
         val history = formatGroupHistory(group, groupRepository.observeMessages(group.id).first())
@@ -190,7 +190,7 @@ class GroupChatDispatcher(
      * 定时任务入口：有群聊时按普通群消息回复（含流式占位），没有群聊则直接投递到 Bot 会话。
      */
     suspend fun triggerScheduled(bot: Bot, instruction: String, groupId: String?): Boolean {
-        val trigger = "【定时任务】$instruction"
+        val trigger = "[Scheduled Task]$instruction"
         val group = if (groupId != null) {
             groupRepository.getGroup(groupId) ?: return false
         } else groupRepository.observeGroupsForBot(bot.id).first().firstOrNull()
@@ -203,7 +203,7 @@ class GroupChatDispatcher(
                     id = UUID.randomUUID().toString(),
                     groupId = group.id,
                     senderId = SYSTEM_SENDER_ID,
-                    senderName = "系统通知",
+                    senderName = "System notice",
                     senderType = GroupSenderType.SYSTEM,
                     content = trigger,
                     timestamp = System.currentTimeMillis(),
@@ -233,7 +233,7 @@ class GroupChatDispatcher(
                 id = UUID.randomUUID().toString(),
                 groupId = groupId,
                 senderId = SYSTEM_SENDER_ID,
-                senderName = "系统通知",
+                senderName = "System notice",
                 senderType = GroupSenderType.SYSTEM,
                 content = text,
                 timestamp = System.currentTimeMillis(),
@@ -260,11 +260,11 @@ class GroupChatDispatcher(
             .getOrDefault(emptyList())
         val members = groupRepository.getMembers(group.id)
         val trigger = buildString {
-            appendLine("【主控 ${requester.name} 委派】")
-            appendLine("请以你在本群的身份直接执行并实时回复进度与结果，不要只给计划；")
-            appendLine("需要时可以调用你的工具，完成后给出可验收的结论。")
+            appendLine("[Delegated by lead ${requester.name}]")
+            appendLine("Execute directly in your role in this group and report progress and results in real time; do not just give a plan; ")
+            appendLine("call your Tools when needed, and give a verifiable conclusion when done.")
             if (writePaths.isNotEmpty()) {
-                appendLine("建议写入范围：${writePaths.joinToString("、")}")
+                appendLine("Suggested write scope: ${writePaths.joinToString(", ")}")
             }
             appendLine()
             appendLine(task)
@@ -290,7 +290,7 @@ class GroupChatDispatcher(
             )
         }
         if (job == null) {
-            return GroupTurnOutcome("❌ 群聊正在停止，任务未开始", failed = true)
+            return GroupTurnOutcome("❌ Group chat is stopping; Task not started", failed = true)
         }
         job.invokeOnCompletion { cause ->
             if (cause != null && !result.isCompleted) result.completeExceptionally(cause)
@@ -365,7 +365,7 @@ class GroupChatDispatcher(
     private companion object {
         const val USER_SENDER_ID = "user_me"
         const val SYSTEM_SENDER_ID = "system"
-        const val STOPPED_MARKER = "⏹ 已停止"
+        const val STOPPED_MARKER = "⏹ Stopped"
     }
 }
 

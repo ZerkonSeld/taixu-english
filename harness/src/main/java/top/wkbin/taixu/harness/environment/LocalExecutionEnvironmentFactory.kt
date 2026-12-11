@@ -24,16 +24,16 @@ class LocalExecutionEnvironmentFactory(
     override suspend fun open(owner: String, workspace: String, distribution: String?): ExecutionEnvironment {
         val cwd = workspace.ifBlank { "/workspace" }
         require(cwd == "/workspace" || cwd.startsWith("/workspace/") || !cwd.startsWith('/')) {
-            "文件工作区必须位于 /workspace"
+            "File Workspace must be under /workspace"
         }
-        require(cwd.split('/').none { it == ".." } && '\u0000' !in cwd) { "非法工作区路径" }
+        require(cwd.split('/').none { it == ".." } && '\u0000' !in cwd) { "Invalid Workspace path" }
         val distro = (distribution?.takeIf { it.isNotBlank() } ?: runtime.activeDistroId.value).trim().lowercase()
         val root = runtime.workspacePath().canonicalFile
-        require(files.workspaceLockKey() == root.absolutePath) { "文件系统与命令运行时的工作区根不一致" }
+        require(files.workspaceLockKey() == root.absolutePath) { "Workspace root differs between the file system and command Runtime" }
         val operations = files.withBase(cwd)
         val guestCwd = paths.resolveWorkingDirectory(null, cwd)
         val expected = java.io.File(root, guestCwd.removePrefix("/workspace").trimStart('/')).canonicalFile
-        require(operations.workspaceLockKey() == expected.absolutePath) { "工作区映射越界或不可用" }
+        require(operations.workspaceLockKey() == expected.absolutePath) { "Workspace mapping out of bounds or unavailable" }
         val commands = BoundLinuxCommands(runtime, distro, "agent-process:${UUID.randomUUID()}:")
         return LocalEnvironment(
             ExecutionEnvironmentId("local-proot", distro, guestCwd, owner),

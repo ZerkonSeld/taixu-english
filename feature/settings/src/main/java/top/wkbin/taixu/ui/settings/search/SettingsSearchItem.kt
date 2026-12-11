@@ -10,13 +10,13 @@ import top.wkbin.taixu.ui.theme.semanticColors
  * 太墟设置与全局功能大类划分
  */
 enum class SettingsSearchCategory(val label: String) {
-    AGENT("智能体与 AI 模型"),
-    LINUX_ENV("Linux 容器与存储"),
-    APPEARANCE("外观、字号与终端"),
-    SYSTEM_DEV("系统保活与开发者诊断"),
-    WORKSHOP("工坊与离线构建"),
-    CORE_FEATURE("太墟核心直达"),
-    ABOUT("关于与官方社区"),
+    AGENT("Agents and AI Models"),
+    LINUX_ENV("Linux containers and storage"),
+    APPEARANCE("Appearance, font size & Terminal"),
+    SYSTEM_DEV("System keep-alive and developer diagnostics"),
+    WORKSHOP("Workshop & offline Build"),
+    CORE_FEATURE("TaiXu core shortcuts"),
+    ABOUT("About & Official Community"),
 }
 
 @Composable

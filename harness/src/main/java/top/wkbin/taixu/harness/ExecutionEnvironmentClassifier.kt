@@ -31,18 +31,18 @@ object ExecutionEnvironmentClassifier {
             when {
                 message.contains("Linux runtime is not ready") ->
                     return EnvironmentFailure(
-                        summary = "Linux 运行时尚未初始化完成",
-                        advice = "等待几秒后重试一次；若仍失败，说明运行时初始化异常，请告知用户重启应用或查看初始化状态",
+                        summary = "Linux runtime has not finished initializing",
+                        advice = "Wait a few seconds and retry once; if it still fails, runtime initialization is broken, tell the user to restart the app or check the initialization status",
                     )
                 message.contains("QEMU") ->
                     return EnvironmentFailure(
-                        summary = "QEMU 兼容环境不可用（未开启兼容开关或 qemu 兼容插件未安装）",
-                        advice = "不要重试该命令；告知用户需要在设置中开启 QEMU 兼容模式并安装 qemu-x86-64-compat 插件",
+                        summary = "QEMU compatibility environment unavailable (compatibility switch off or qemu compatibility plugin not installed)",
+                        advice = "Do not retry this command; tell the user to enable QEMU compatibility mode in Settings and install the qemu-x86-64-compat plugin",
                     )
                 current is java.io.IOException && isProcessLaunchFailure(message) ->
                     return EnvironmentFailure(
-                        summary = "沙箱执行器（PRoot）无法启动",
-                        advice = "不要重试该命令；告知用户检查发行版安装状态与存储空间",
+                        summary = "Sandbox executor (PRoot) failed to start",
+                        advice = "Do not retry this command; tell the user to check the distro installation status and storage space",
                     )
             }
             current = current.cause
@@ -61,15 +61,15 @@ object ExecutionEnvironmentClassifier {
         val stderr = result.stderr.trim()
         if (!stderr.startsWith("proot ") && !stderr.contains("\nproot ")) return null
         return EnvironmentFailure(
-            summary = "沙箱（PRoot）拒绝了本次执行：${stderr.lineSequence().firstOrNull()?.safeTake(120).orEmpty()}",
-            advice = "不要重试该命令；这通常是发行版文件系统缺失或挂载异常，请告知用户重新安装或修复当前发行版",
+            summary = "Sandbox (PRoot) refused this execution: ${stderr.lineSequence().firstOrNull()?.safeTake(120).orEmpty()}",
+            advice = "Do not retry this command; this usually means the distro filesystem is missing or a mount failed, tell the user to reinstall or repair the current distro",
         )
     }
 
     /** 环境失败的标准结果文案：与命令失败的反思文案明确区分，引导模型上报而非重试。 */
     fun resultText(failure: EnvironmentFailure): String = buildString {
-        append("【环境故障】").append(failure.summary).append("。本次失败与命令内容无关。\n")
-        append(failure.advice).append("。")
+        append("[Environment fault] ").append(failure.summary).append(". This failure is unrelated to the command content.\n")
+        append(failure.advice).append(".")
     }
 
     private fun isProcessLaunchFailure(message: String): Boolean =

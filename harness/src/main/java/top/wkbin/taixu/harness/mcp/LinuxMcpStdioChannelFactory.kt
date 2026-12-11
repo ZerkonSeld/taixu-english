@@ -36,9 +36,9 @@ class LinuxMcpStdioChannelFactory(
         commandBuilder.commandLine(server) // Validate before acquiring resources.
         val binding = currentCoroutineContext()[ExecutionEnvironmentContext]
         if (server.pluginIdentity != null) {
-            require(!server.pluginDistribution.isNullOrBlank()) { "插件 MCP 缺少安装系统绑定" }
+            require(!server.pluginDistribution.isNullOrBlank()) { "Plugin MCP is missing its install system binding" }
             require(binding == null || (binding.environment.id.backend == "local-proot" &&
-                binding.environment.id.distribution == server.pluginDistribution)) { "插件 MCP 执行环境不匹配" }
+                binding.environment.id.distribution == server.pluginDistribution)) { "Plugin MCP execution environment mismatch" }
         }
         val key = Key(server.id, binding?.environment?.id)
         val slot = synchronized(locks) { locks.getOrPut(key) { LockSlot() }.also { it.users++ } }
@@ -69,7 +69,7 @@ class LinuxMcpStdioChannelFactory(
                             val entry = checkNotNull(McpCatalog.find(server.id.mcpServerKey()))
                             val probe = ShellCommand(entry.probeCommand, timeoutMs = 5_000L)
                             val result = environment?.execute(probe) ?: linuxRuntime.execute(probe)
-                            check(result.isSuccess) { "MCP ${server.name} 在当前环境未安装或安装已损坏" }
+                            check(result.isSuccess) { "MCP ${server.name} is not installed in the current environment or the installation is corrupted" }
                         }
                         checkCreation(owned)
                         owned.session = environment?.openSession(config) ?: linuxRuntime.startSession(config, server.pluginDistribution)
@@ -103,8 +103,8 @@ class LinuxMcpStdioChannelFactory(
         )
         if (probe.exitCode != 0) {
             error(
-                "该 MCP 的可执行文件 `${server.command}` 在远程 ${environment.label} 上不存在，" +
-                    "请在服务器安装后重试，或为该连接改用本地环境。",
+                "The executable `${server.command}` for this MCP does not exist on remote ${environment.label}, " +
+                    "install it on the server and retry, or switch this connection to the local environment.",
             )
         }
     }

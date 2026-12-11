@@ -73,7 +73,7 @@ data class NormalizedProviderResponse(
         get() = when {
             isBlankResponse -> ProviderClient.EMPTY_RESPONSE_MESSAGE
             toolCalls.isEmpty() && hasUnresolvedMarkers ->
-                "模型返回了无法解析的文本工具调用；已停止，避免把未执行的工具请求误判为完成"
+                "The model returned a text Tool call that cannot be parsed; stopped to avoid mistaking an unexecuted Tool request for completion"
             else -> null
         }
 

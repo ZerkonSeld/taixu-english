@@ -98,13 +98,13 @@ object ContextWindowPolicy {
      * parts of each tool family instead of applying one blind head/tail truncation.
      */
     fun compactToolOutput(toolName: String?, args: JsonObject?, output: String, success: Boolean): String {
-        val statusLabel = if (success) "成功" else "失败"
-        val header = "【历史执行结果·状态:$statusLabel】"
+        val statusLabel = if (success) "Success" else "Failed"
+        val header = "[Historical execution result · status:$statusLabel]"
         val name = toolName?.trim()?.lowercase().orEmpty()
         val body = when (name) {
             "read" -> compactRead(args, output)
-            "write", "edit" -> output.safeTake(160) + "…[文件操作结果已压缩]"
-            "process" -> compactList(output, 4, 2, "列表")
+            "write", "edit" -> output.safeTake(160) + "…[file operation result compacted]"
+            "process" -> compactList(output, 4, 2, "list")
             "base", "download" -> compactCommand(output)
             else -> compactGeneric(output)
         }
@@ -113,11 +113,11 @@ object ContextWindowPolicy {
 
     private fun compactRead(args: JsonObject?, output: String): String {
         val path = runCatching { args?.get("path")?.jsonPrimitive?.contentOrNull }.getOrNull()
-        val pathHint = path?.let { "（文件: $it）" }.orEmpty()
+        val pathHint = path?.let { " (file: $it)" }.orEmpty()
         val lines = output.lines()
         return if (lines.size > 12) {
             lines.take(6).joinToString("\n") +
-                "\n... [历史 read 输出已压缩，省略 ${lines.size - 10} 行]$pathHint ...\n" +
+                "\n... [historical read output compacted, ${lines.size - 10} lines omitted]$pathHint ...\n" +
                 lines.takeLast(4).joinToString("\n")
         } else {
             output.safeTake(600)
@@ -128,7 +128,7 @@ object ContextWindowPolicy {
         val lines = output.lines()
         return if (lines.size > 10) {
             lines.take(4).joinToString("\n") +
-                "\n... [历史命令输出已压缩，省略 ${lines.size - 8} 行] ...\n" +
+                "\n... [historical command output compacted, ${lines.size - 8} lines omitted] ...\n" +
                 lines.takeLast(4).joinToString("\n")
         } else {
             output.safeTake(500)
@@ -139,7 +139,7 @@ object ContextWindowPolicy {
         val lines = output.lines()
         return if (lines.size > head + tail + 2) {
             lines.take(head).joinToString("\n") +
-                "\n... [$label 已压缩，省略 ${lines.size - head - tail} 项] ...\n" +
+                "\n... [$label compacted, ${lines.size - head - tail} items omitted] ...\n" +
                 lines.takeLast(tail).joinToString("\n")
         } else {
             output.safeTake(300)
@@ -150,10 +150,10 @@ object ContextWindowPolicy {
         val lines = output.lines()
         return if (lines.size > 6) {
             lines.take(3).joinToString("\n") +
-                "\n... [历史工具输出已压缩，已略去 ${lines.size - 5} 行日志] ...\n" +
+                "\n... [historical tool output compacted, ${lines.size - 5} log lines omitted] ...\n" +
                 lines.takeLast(2).joinToString("\n")
         } else {
-            output.safeTake(180) + "... [已自动压缩]"
+            output.safeTake(180) + "... [auto-compacted]"
         }
     }
 
@@ -206,7 +206,7 @@ object ContextWindowPolicy {
             changed = true
             message.copy(
                 output = compactToolOutput(name, args, message.output, message.success) +
-                    "\n[老轮次工具输出已压缩；全文在会话记录中，需要细节时调用 history_read(message_id=\"${message.id}\") 回读]",
+                    "\n[Older-turn tool output compacted; full text is in the session record. Call history_read(message_id=\"${message.id}\") to read it back when details are needed]",
             )
         }
         return if (changed) transformed else messages
@@ -584,7 +584,7 @@ object ContextWindowPolicy {
         if (prompt.isBlank() || budget <= 0) return prompt
         val maxTokens = (budget * MAX_SYSTEM_PROMPT_FRACTION).toInt().coerceAtLeast(MIN_SYSTEM_PROMPT_TOKENS)
         if (estimateTokens(prompt) <= maxTokens) return prompt
-        val suffix = "\n\n[系统提示因上下文预算受限已截断；请优先遵守以上核心规则]"
+        val suffix = "\n\n[System prompt truncated due to context budget limits; prioritize the core rules above]"
         // 截断长度必须按 estimateTokens 二分校准：CJK ≈1.8 字/token、ASCII ≈2.5 字/token，
         // 与固定 4 字符/token 的换算差近 2 倍——中文系统提示按固定比截断后仍会超限 2 倍以上。
         var low = 0
@@ -643,7 +643,7 @@ object ContextWindowPolicy {
                 out[index] = message.copy(
                     imageUrls = emptyList(),
                     text = message.text +
-                        "\n\n[…… 本消息携带的 ${message.imageUrls.size} 张图片因上下文预算已从模型上下文省略 ……]",
+                        "\n\n[…… ${message.imageUrls.size} images attached to this message were omitted from the model context due to context budget ……]",
                 )
                 overage -= savedTokens
             }
@@ -677,7 +677,7 @@ object ContextWindowPolicy {
             val result = out[idx] as ToolResult
             val (name, args) = toolCallDetails[result.toolCallId] ?: (null to null)
             val compacted = compactActiveToolOutput(name, args, result.output, result.success) +
-                "\n[工具输出因请求体体积限制已压缩；全文在会话记录中，需要细节时调用 history_read(message_id=\"${result.id}\") 回读]"
+                "\n[Tool output compacted due to request body size limits; full text is in the session record. Call history_read(message_id=\"${result.id}\") to read it back when details are needed]"
             if (compacted.length >= result.output.length) break
             val updated = result.copy(output = compacted)
             bytes += harnessMessagePayloadBytes(updated) - harnessMessagePayloadBytes(result)
@@ -692,7 +692,7 @@ object ContextWindowPolicy {
                 val updated = message.copy(
                     imageUrls = emptyList(),
                     text = message.text +
-                        "\n\n[…… 本消息携带的 ${message.imageUrls.size} 张图片因请求体体积限制已从模型上下文省略 ……]",
+                        "\n\n[…… ${message.imageUrls.size} images attached to this message were omitted from the model context due to request body size limits ……]",
                 )
                 bytes += harnessMessagePayloadBytes(updated) - harnessMessagePayloadBytes(message)
                 out[index] = updated
@@ -737,7 +737,7 @@ object ContextWindowPolicy {
                 val updated = message.copy(
                     imageUrls = emptyList(),
                     content = message.content.orEmpty() +
-                        "\n\n[…… ${message.imageUrls.size} 张图片因请求体体积限制已从模型上下文省略 ……]",
+                        "\n\n[…… ${message.imageUrls.size} images omitted from the model context due to request body size limits ……]",
                 )
                 bytes += apiMessagePayloadBytes(updated) - apiMessagePayloadBytes(message)
                 out[index] = updated
@@ -796,14 +796,14 @@ object ContextWindowPolicy {
         output: String,
         success: Boolean,
     ): String {
-        val status = if (success) "成功" else "失败"
+        val status = if (success) "Success" else "Failed"
         val path = runCatching { args?.get("path")?.jsonPrimitive?.contentOrNull }.getOrNull()
             ?: runCatching { args?.get("command")?.jsonPrimitive?.contentOrNull }.getOrNull()
         val hint = buildString {
-            if (!toolName.isNullOrBlank()) append("工具:$toolName ")
-            if (!path.isNullOrBlank()) append("对象:${path.safeTake(180)} ")
+            if (!toolName.isNullOrBlank()) append("Tool:$toolName ")
+            if (!path.isNullOrBlank()) append("Target:${path.safeTake(180)} ")
         }.trim()
-        return "【当前轮执行结果·状态:$status】$hint\n${compactActiveText(output)}"
+        return "[Current turn execution result · status:$status]$hint\n${compactActiveText(output)}"
     }
 
     private fun compactActiveText(output: String): String {
@@ -811,7 +811,7 @@ object ContextWindowPolicy {
         if (output.length <= keep + 80) return output
         val omitted = output.length - ACTIVE_TOOL_KEEP_HEAD_CHARS - ACTIVE_TOOL_KEEP_TAIL_CHARS
         return output.safeTake(ACTIVE_TOOL_KEEP_HEAD_CHARS) +
-            "\n... [请求体体积限制，已省略 $omitted 字符] ...\n" +
+            "\n... [request body size limit, $omitted characters omitted] ...\n" +
             output.safeTakeLast(ACTIVE_TOOL_KEEP_TAIL_CHARS)
     }
 
@@ -825,7 +825,7 @@ object ContextWindowPolicy {
     }
 
     private fun fitUserText(text: String, targetTokens: Int): String? {
-        val marker = "\n\n[…… 消息过长已截断：完整原文保留在会话记录中，需要时可用 history_read 读取 ……]\n\n"
+        val marker = "\n\n[…… Message too long, truncated: the full original text is kept in the session record; use history_read to read it when needed ……]\n\n"
         var keptChars = (targetTokens * 1.5f).toInt().coerceAtLeast(marker.length + 2)
         repeat(6) {
             if (text.length <= keptChars) return null
@@ -893,12 +893,12 @@ object ContextWindowPolicy {
                 val htmlStart = text.lastIndexOf("<img", dataStart, ignoreCase = true).takeIf { it >= cursor }
                 val mediaStart = listOfNotNull(markdownStart, htmlStart).maxOrNull() ?: dataStart
                 out.append(text, cursor, mediaStart)
-                out.append("[助手生成了一张图片；图片二进制已从模型上下文中省略]")
+                out.append("[The assistant generated an image; image binary omitted from the model context]")
                 val end = text.indexOfAny(charArrayOf(')', '"', '\'', '>', ' ', '\n', '\r', '\t'), dataStart)
                 cursor = if (end >= 0) end + 1 else text.length
             } else {
                 out.append(text, cursor, jsonKeyStart)
-                out.append("\"b64_json\":\"[图片二进制已省略]\"")
+                out.append("\"b64_json\":\"[image binary omitted]\"")
                 val colon = text.indexOf(':', jsonKeyStart + 10)
                 val valueStart = if (colon >= 0) text.indexOf('"', colon + 1) else -1
                 val valueEnd = if (valueStart >= 0) text.indexOf('"', valueStart + 1) else -1
@@ -929,7 +929,7 @@ object ContextWindowPolicy {
             }
             val command = args?.get("command")?.jsonPrimitive?.contentOrNull
                 ?: args?.get("path")?.jsonPrimitive?.contentOrNull
-            "$name:${if (result.success) "成功" else "失败"} " +
+            "$name:${if (result.success) "success" else "failed"} " +
                 command.orEmpty().safeTake(480) + " " + output.replace('\n', ' ').safeTake(720)
         }
         val lastAssistant = messages.filterIsInstance<AssistantText>().lastOrNull()?.text
@@ -968,16 +968,16 @@ object ContextWindowPolicy {
             .map { it.output.replace('\n', ' ').safeTake(480) }
         val unresolved = recentRequests.takeLast(4)
         return buildString {
-            appendLine("[早期历史摘要，共折叠 ${messages.size} 条消息]")
-            firstRequest?.takeIf { it.isNotBlank() }?.let { appendLine("初始目标：$it") }
-            if (toolStates.isNotEmpty()) appendLine("关键工具状态（新→旧）：${toolStates.asReversed().joinToString(" | ")}")
-            if (failures.isNotEmpty()) appendLine("失败根因线索（新→旧）：${failures.asReversed().joinToString(" | ")}")
-            if (constraints.isNotEmpty()) appendLine("用户硬约束：${constraints.joinToString(" | ")}")
-            if (decisions.isNotEmpty()) appendLine("关键决定：${decisions.joinToString(" | ")}")
-            if (files.isNotEmpty()) appendLine("涉及文件：${files.joinToString(" | ")}")
-            if (recentRequests.isNotEmpty()) appendLine("近期用户要求（新→旧）：${recentRequests.asReversed().joinToString(" | ")}")
-            if (unresolved.isNotEmpty()) appendLine("未解决事项：${unresolved.joinToString(" | ")}")
-            lastAssistant?.takeIf { it.isNotBlank() }?.let { append("最近阶段结论：$it") }
+            appendLine("[Early history summary, ${messages.size} messages folded]")
+            firstRequest?.takeIf { it.isNotBlank() }?.let { appendLine("Initial goal: $it") }
+            if (toolStates.isNotEmpty()) appendLine("Key tool states (newest→oldest): ${toolStates.asReversed().joinToString(" | ")}")
+            if (failures.isNotEmpty()) appendLine("Failure root-cause clues (newest→oldest): ${failures.asReversed().joinToString(" | ")}")
+            if (constraints.isNotEmpty()) appendLine("User hard constraints: ${constraints.joinToString(" | ")}")
+            if (decisions.isNotEmpty()) appendLine("Key decisions: ${decisions.joinToString(" | ")}")
+            if (files.isNotEmpty()) appendLine("Files involved: ${files.joinToString(" | ")}")
+            if (recentRequests.isNotEmpty()) appendLine("Recent user requests (newest→oldest): ${recentRequests.asReversed().joinToString(" | ")}")
+            if (unresolved.isNotEmpty()) appendLine("Unresolved items: ${unresolved.joinToString(" | ")}")
+            lastAssistant?.takeIf { it.isNotBlank() }?.let { append("Latest stage conclusion: $it") }
         }.safeTake(MAX_INCREMENTAL_SUMMARY_CHARS)
     }
 
@@ -1002,23 +1002,23 @@ object ContextWindowPolicy {
         val issues = mutableListOf<String>()
         // ISO 8601 date: 2026-09-05 or 2026/09/05
         if (ISO_DATE_REGEX.containsMatchIn(prompt)) {
-            issues += "ISO 日期（YYYY-MM-DD）"
+            issues += "ISO date (YYYY-MM-DD)"
         }
         // Time of day: 14:30 or 14:30:05
         if (CLOCK_TIME_REGEX.containsMatchIn(prompt)) {
-            issues += "时间（HH:MM）"
+            issues += "Time (HH:MM)"
         }
         // Unix timestamp (10-13 digit integer, typically used as currentTimeMillis or epochSeconds)
         if (UNIX_TIMESTAMP_REGEX.containsMatchIn(prompt)) {
-            issues += "UNIX 时间戳"
+            issues += "UNIX timestamp"
         }
         // Chinese date patterns like "2026年9月5日"
         if (CHINESE_DATE_REGEX.containsMatchIn(prompt)) {
-            issues += "中文日期（YYYY年M月D日）"
+            issues += "Chinese-style date (YYYY/M/D)"
         }
         // Battery/charge level patterns: "电量: 83%" or "battery: 83%"
         if (BATTERY_PERCENT_REGEX.containsMatchIn(prompt)) {
-            issues += "实时电量百分比"
+            issues += "Live battery percentage"
         }
         return issues
     }

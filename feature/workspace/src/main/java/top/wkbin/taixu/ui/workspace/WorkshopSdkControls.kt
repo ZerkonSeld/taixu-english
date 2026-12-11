@@ -30,19 +30,19 @@ internal fun LazyListScope.workshopSdkItems(
     onChoose: (InstalledAndroidSdk) -> Unit,
 ) {
     item(key = "sdk-heading") {
-        SectionHeader("Android SDK 版本", "Linux ARM64 · ${state.distroId} · HomuHomu833/android-sdk-custom")
+        SectionHeader("Android SDK version", "Linux ARM64 · ${state.distroId} · HomuHomu833/android-sdk-custom")
     }
     item(key = "sdk-installed") {
         val selected = state.installed.indexOfFirst { it.path == sdkPath && it.aapt2Path == aapt2Path }
-        val options = listOf("请选择已安装版本") + state.installed.map { it.version }
+        val options = listOf("Please select an installed version") + state.installed.map { it.version }
         RuntimeDropdownField(
-            title = "已安装版本",
+            title = "Installed versions",
             items = options,
             selectedIndex = selected + 1,
             onSelectedIndexChange = { index ->
                 if (!state.busy) state.installed.getOrNull(index - 1)?.let { viewModel?.choose(it, onChoose) }
             },
-            summary = "选择后点击保存环境生效；同时设置 SDK 和 AAPT2 路径",
+            summary = "After selecting, tap Save environment to apply; this also sets the SDK and AAPT2 paths",
         )
     }
     item(key = "sdk-download") { SdkDownloadControls(state, viewModel) }
@@ -57,28 +57,28 @@ private fun SdkDownloadControls(state: WorkshopSdkState, viewModel: WorkshopSdkV
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (release != null) {
             RuntimeDropdownField(
-                title = "在线版本",
+                title = "Online versions",
                 items = state.releases.map { it.version },
                 selectedIndex = index,
                 onSelectedIndexChange = { version = state.releases[it].version },
-                summary = "${if (release.size > 0) "约 ${release.size / (1024 * 1024)} MiB" else "大小未知"} · ${if (release.sha256 != null) "SHA-256 校验" else "缺少 SHA-256，不可安装"}",
+                summary = "${if (release.size > 0) "about ${release.size / (1024 * 1024)} MiB" else "size unknown"} · ${if (release.sha256 != null) "SHA-256 verified" else "missing SHA-256, cannot install"}",
             )
         }
         Text(
-            "在线包提供 SDK 工具。Android API 平台与基础 Build-Tools 35 复用本地套件，支持下载多个版本并随时切换。",
+            "Online packages provide the SDK tools. The Android API platform and base Build-Tools 35 reuse the local suite; multiple versions can be downloaded and switched anytime.",
             style = RuntimeTheme.typography.bodySmall,
             color = RuntimeTheme.colorScheme.onSurfaceVariant,
         )
         RuntimeActionRow(modifier = Modifier.fillMaxWidth()) {
             RuntimeOutlinedButton(onClick = { viewModel?.refresh() }, enabled = !state.busy) {
-                Text(if (state.fetched) "刷新版本" else "获取在线版本")
+                Text(if (state.fetched) "Refresh versions" else "Fetch online versions")
             }
             if (release != null) {
                 RuntimeButton(onClick = { viewModel?.download(release) }, enabled = !state.busy && !installed && release.sha256 != null) {
-                    Text(if (installed) "已安装" else "下载所选版本")
+                    Text(if (installed) "Installed" else "Download selected version")
                 }
             }
-            if (state.busy) RuntimeOutlinedButton(onClick = { viewModel?.cancel() }) { Text("取消") }
+            if (state.busy) RuntimeOutlinedButton(onClick = { viewModel?.cancel() }) { Text("Cancel") }
         }
         if (state.busy) {
             val progress = state.progress

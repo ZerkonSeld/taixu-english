@@ -7,7 +7,7 @@ import top.wkbin.taixu.core.model.bot.Bot
 import top.wkbin.taixu.core.model.bot.BotAssignment
 import top.wkbin.taixu.core.model.bot.GroupChat
 
-internal const val DIRECT_REPORT_ONLY = "只能向本群直属下级派发新任务；已有任务仅原派发负责人可续办或取消"
+internal const val DIRECT_REPORT_ONLY = "You can only dispatch new Tasks to direct subordinates in this group; existing Tasks can only be continued or cancelled by the original dispatcher"
 
 internal suspend fun assignmentInSessionGroup(sessionId: String, task: BotAssignment, bots: PersonaBotRepository): Boolean {
     val groupId = bots.observeGroupSessionRefs().first()[sessionId]?.groupId

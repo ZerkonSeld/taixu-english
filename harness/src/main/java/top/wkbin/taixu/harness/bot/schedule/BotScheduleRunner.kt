@@ -42,7 +42,7 @@ class BotScheduleRunner(
         scheduleRepository.listDue(now).take(MAX_DUE_PER_RUN).forEach { schedule ->
             val parsed = runCatching { CronSchedule.parse(schedule.cron).nextAfter(now) }
             if (parsed.isFailure) {
-                logger.e("[BotScheduleRunner] 排期 ${schedule.id} 的 cron 表达式无效（${schedule.cron}），已禁用该排期以停止无效重复触发", parsed.exceptionOrNull())
+                logger.e("[BotScheduleRunner] Schedule ${schedule.id} has an invalid cron expression (${schedule.cron}); the schedule was disabled to stop invalid repeated triggers", parsed.exceptionOrNull())
                 scheduleRepository.setScheduleEnabled(schedule.id, false)
                 return@forEach
             }
@@ -50,7 +50,7 @@ class BotScheduleRunner(
             if (next == null) {
                 // 解析成功但两年窗口内没有下一拍（如闰日 cron）。当前 occurrence 仍要投递，
                 // nextRunAt 必须用 MAX 离开 listDue；禁用要等 claim 之后，pending/claim 都要求 enabled = 1。
-                logger.e("[BotScheduleRunner] 排期 ${schedule.id} 的 cron（${schedule.cron}）在扫描窗口内没有下一次触发，已投递当前 occurrence 并禁用后续调度")
+                logger.e("[BotScheduleRunner] Schedule ${schedule.id} cron (${schedule.cron}) has no next trigger within the scan window; delivered the current occurrence and disabled further scheduling")
                 scheduleRepository.stageDelivery(schedule, now, Long.MAX_VALUE)
                 return@forEach
             }
@@ -59,7 +59,7 @@ class BotScheduleRunner(
         var admitted = 0
         scheduleRepository.pendingDeliveries(MAX_DUE_PER_RUN).forEach { delivery ->
             if (!scheduleRepository.claimDelivery(delivery.id)) return@forEach
-            inbox?.admit(delivery.botId, BotInboxSource.SCHEDULE, delivery.id, "排期触发")
+            inbox?.admit(delivery.botId, BotInboxSource.SCHEDULE, delivery.id, "Scheduled trigger")
             try {
                 val bot = botRepository.getBot(delivery.botId)
                 val accepted = bot != null &&
@@ -67,7 +67,7 @@ class BotScheduleRunner(
                 scheduleRepository.finishDelivery(
                     delivery.id,
                     if (accepted) BotScheduleDelivery.ADMITTED else BotScheduleDelivery.REJECTED,
-                    if (accepted) null else "会话未受理，请检查 Bot、群成员和目标会话",
+                    if (accepted) null else "Session not accepted; check the Bot, group members and target Session",
                 )
                 disableWhenNoNextOccurrence(delivery.scheduleId)
                 if (accepted) {
@@ -78,17 +78,17 @@ class BotScheduleRunner(
                 }
             } catch (cancelled: CancellationException) {
                 withContext(NonCancellable) {
-                    scheduleRepository.finishDelivery(delivery.id, BotScheduleDelivery.UNKNOWN, "投递被中断，请核对会话记录")
+                    scheduleRepository.finishDelivery(delivery.id, BotScheduleDelivery.UNKNOWN, "Delivery interrupted; please verify the Session log")
                     inbox?.defer(delivery.botId, BotInboxSource.SCHEDULE, delivery.id)
                     disableWhenNoNextOccurrence(delivery.scheduleId)
                 }
                 throw cancelled
             } catch (failure: Exception) {
                 // Submission can throw after committing admission. Retrying would risk duplicate effects.
-                scheduleRepository.finishDelivery(delivery.id, BotScheduleDelivery.UNKNOWN, "投递结果待核对")
+                scheduleRepository.finishDelivery(delivery.id, BotScheduleDelivery.UNKNOWN, "Delivery result needs verification")
                 inbox?.defer(delivery.botId, BotInboxSource.SCHEDULE, delivery.id)
                 disableWhenNoNextOccurrence(delivery.scheduleId)
-                logger.e("[BotScheduleRunner] 排期 ${delivery.scheduleId} 投递结果未知", failure)
+                logger.e("[BotScheduleRunner] Delivery result unknown for schedule ${delivery.scheduleId}", failure)
             }
         }
         admitted

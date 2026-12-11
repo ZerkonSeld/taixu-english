@@ -71,9 +71,9 @@ internal fun ToolCallStreamProgress.statusText(): String {
     val target = displayTarget()?.let { " · $it" }.orEmpty()
     val safeName = name.substring(0, safePrefixEnd(name, 80))
     return when (name) {
-        "write" -> "正在生成 write$target · +$addedLines"
-        "edit" -> "正在生成 edit$target · +$addedLines -$deletedLines"
-        else -> "正在生成工具调用 $safeName · $argumentChars 字符"
+        "write" -> "Generating write$target · +$addedLines"
+        "edit" -> "Generating edit$target · +$addedLines -$deletedLines"
+        else -> "Generating tool call $safeName · $argumentChars chars"
     }
 }
 

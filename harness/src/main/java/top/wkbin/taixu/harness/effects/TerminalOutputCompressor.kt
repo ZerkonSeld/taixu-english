@@ -18,7 +18,7 @@ internal object TerminalOutputCompressor {
         val head = keepHeadWholeLines(lines.take(headCount).joinToString("\n"), MAX_INLINE_CHARS / 4)
         val tail = keepTailWholeLines(lines.drop(headCount).takeLast(TAIL_LINES).joinToString("\n"), MAX_INLINE_CHARS * 3 / 4)
         val omitted = (lines.size - head.lines().size - tail.lines().size).coerceAtLeast(0)
-        return "$head\n\n[终端输出已折叠：整理后共 ${lines.size} 行，省略中间 $omitted 行；保留首尾上下文。]\n\n$tail"
+        return "$head\n\n[Terminal output collapsed: ${lines.size} lines after cleanup, $omitted middle lines omitted; head and tail context kept.]\n\n$tail"
     }
 
     /** Strip CSI/OSC controls; fold CR refreshes without changing the real PTY stream. */

@@ -33,12 +33,12 @@ fun OAuthEndpointPolicy.requireSecureEndpoint(url: String): String {
     val trimmed = url.trim()
     requireSecure(trimmed)
     val uri = URI(trimmed)
-    require(uri.userInfo == null) { "OAuth endpoint 不允许包含用户信息" }
+    require(uri.userInfo == null) { "OAuth endpoint must not contain user info" }
     val rawHost = uri.host?.trim()?.lowercase().orEmpty()
     val host = rawHost.removeSurrounding("[", "]")
-    require(host.isNotBlank()) { "OAuth endpoint 缺少 host" }
+    require(host.isNotBlank()) { "OAuth endpoint is missing host" }
     require(!isBlockedCloudMetadataHost(host)) {
-        "OAuth endpoint 禁止访问云元数据或链路本地地址: $host"
+        "OAuth endpoint must not access cloud metadata or link-local addresses: $host"
     }
     return trimmed
 }
@@ -76,7 +76,7 @@ internal suspend fun Call.awaitOAuthResponse(): Response = suspendCancellableCor
 /** 有界读取响应体（默认上限 256 KiB），同时覆盖固定 Content-Length 与 chunked 传输，防止巨型响应打爆堆内存。 */
 internal fun readBoundedOAuthBody(response: Response, maxBytes: Long = MAX_OAUTH_RESPONSE_BYTES): String {
     val declared = response.body.contentLength()
-    check(declared <= maxBytes) { "OAuth 响应体过大（$declared 字节，上限 $maxBytes）" }
+    check(declared <= maxBytes) { "OAuth response body too large ($declared bytes, limit $maxBytes)" }
     return response.body.byteStream().use { input ->
         val out = ByteArrayOutputStream(if (declared > 0) declared.toInt() else 4096)
         val buffer = ByteArray(8192)
@@ -85,7 +85,7 @@ internal fun readBoundedOAuthBody(response: Response, maxBytes: Long = MAX_OAUTH
             val read = input.read(buffer)
             if (read < 0) break
             total += read
-            check(total <= maxBytes) { "OAuth 响应体超过安全上限（已读 $total 字节，上限 $maxBytes）" }
+            check(total <= maxBytes) { "OAuth response body exceeds the safety limit (read $total bytes, limit $maxBytes)" }
             out.write(buffer, 0, read)
         }
         out.toByteArray().toString(Charsets.UTF_8)

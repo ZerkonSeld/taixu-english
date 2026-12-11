@@ -4,11 +4,11 @@ import top.wkbin.taixu.ui.components.RuntimeIconName
 
 internal val firstResponseTimeoutSearchItem = SettingsSearchItem(
     id = "agent_first_response_timeout",
-    title = "等待模型首个响应",
-    subtitle = "开启后默认为 90 秒，可调高。超时不代表上游报错",
+    title = "Wait for Model's first response",
+    subtitle = "Defaults to 90 seconds when enabled, can be increased. A timeout does not mean an upstream error",
     category = SettingsSearchCategory.AGENT,
     target = SettingsSearchTarget.AGENT_EXECUTION,
     icon = RuntimeIconName.Alarm,
-    keywords = listOf("timeout", "first response", "90", "首个响应", "超时", "xiangying"),
-    breadcrumb = "智能体与 AI 模型 > Agent 执行参数 > 首个响应超时",
+    keywords = listOf("timeout", "first response", "90", "first response", "timeout", "xiangying"),
+    breadcrumb = "Agents & AI Models > Agent execution parameters > First response timeout",
 )

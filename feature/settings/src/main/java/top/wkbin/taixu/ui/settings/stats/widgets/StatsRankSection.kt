@@ -101,7 +101,7 @@ fun StatsRankSection(
             },
             confirmButton = {
                 TextButton(onClick = { showAllDialog = false }) {
-                    Text("关闭")
+                    Text("Close")
                 }
             },
         )
@@ -123,7 +123,7 @@ private fun RankBody(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = "暂无统计数据",
+                text = "No statistics yet",
                 style = RuntimeTheme.typography.bodySmall.copy(
                     color = RuntimeTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
                 ),

@@ -47,13 +47,13 @@ fun LedgerUsagePanel(
     modifier: Modifier = Modifier,
 ) {
     StatsSectionCard(
-        title = "用量",
+        title = "usage",
         modifier = modifier,
         trailing = {
             IconButton(
                 onClick = onOpenDetail,
                 modifier = Modifier.size(32.dp),
-                contentDescription = "查看用量明细",
+                contentDescription = "View usage details",
             ) {
                 RuntimeIcon(
                     name = RuntimeIconName.OpenInNew,
@@ -65,18 +65,18 @@ fun LedgerUsagePanel(
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             Column(modifier = Modifier.weight(1f)) {
-                LedgerMetricRow("Token 合计", ledgerCompact(ledger.totalTokens))
-                LedgerMetricRow("输入", ledgerCompact(ledger.inputTokens))
-                LedgerMetricRow("推理", ledgerCompact(ledger.reasoningTokens))
-                LedgerMetricRow("缓存读取", ledgerCompact(ledger.cacheReadTokens))
-                LedgerMetricRow("平均单次", ledgerCompact(ledger.averageTokensPerCall()))
+                LedgerMetricRow("Total Tokens", ledgerCompact(ledger.totalTokens))
+                LedgerMetricRow("Input", ledgerCompact(ledger.inputTokens))
+                LedgerMetricRow("Reasoning", ledgerCompact(ledger.reasoningTokens))
+                LedgerMetricRow("Cache read", ledgerCompact(ledger.cacheReadTokens))
+                LedgerMetricRow("Avg per call", ledgerCompact(ledger.averageTokensPerCall()))
             }
             Column(modifier = Modifier.weight(1f)) {
-                LedgerMetricRow("LLM 调用", "${ledger.calls}")
-                LedgerMetricRow("输出", ledgerCompact(ledger.outputTokens))
-                LedgerMetricRow("缓存命中率", ledgerPercent(ledger.cacheHitRate))
-                LedgerMetricRow("缓存写入", ledgerCompact(ledger.cacheWriteTokens))
-                LedgerMetricRow("成本", "未计算")
+                LedgerMetricRow("LLM calls", "${ledger.calls}")
+                LedgerMetricRow("Output", ledgerCompact(ledger.outputTokens))
+                LedgerMetricRow("Cache hit rate", ledgerPercent(ledger.cacheHitRate))
+                LedgerMetricRow("Cache write", ledgerCompact(ledger.cacheWriteTokens))
+                LedgerMetricRow("Cost", "Not calculated")
             }
         }
 
@@ -88,13 +88,13 @@ fun LedgerUsagePanel(
                 .padding(top = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            LedgerCounter("对话", "$conversations", Modifier.weight(1f))
-            LedgerCounter("消息", ledgerCompact(messages.toLong()), Modifier.weight(1f))
-            LedgerCounter("启动", "$launches", Modifier.weight(1f))
+            LedgerCounter("Chat", "$conversations", Modifier.weight(1f))
+            LedgerCounter("Messages", ledgerCompact(messages.toLong()), Modifier.weight(1f))
+            LedgerCounter("Start", "$launches", Modifier.weight(1f))
         }
 
         Text(
-            text = "以上均为用量账本记录的真实计量值；底部三项是与 token 无关的行为指标。成本暂未计算——目前还没有定价表可用。",
+            text = "All of the above are real measured values from the usage ledger; the bottom three are behavioral metrics unrelated to tokens. Cost is not calculated yet; no pricing table is available.",
             style = RuntimeTheme.typography.bodySmall.copy(
                 fontSize = 11.sp,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
@@ -173,10 +173,10 @@ fun LedgerTrendPanel(
     days: List<StatsTrendDay>,
     modifier: Modifier = Modifier,
 ) {
-    StatsSectionCard(title = "用量趋势", modifier = modifier) {
+    StatsSectionCard(title = "Usage Trend", modifier = modifier) {
         if (days.isEmpty()) {
             Text(
-                text = "所选范围内没有账本记录",
+                text = "No ledger records in the selected range",
                 style = RuntimeTheme.typography.bodySmall.copy(
                     fontSize = 11.sp,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
@@ -186,7 +186,7 @@ fun LedgerTrendPanel(
         } else {
             StatsUsageChart(days = days, modifier = Modifier.fillMaxWidth())
             Text(
-                text = "点立柱看当日各模型用量，左右滑动可看更早区间。",
+                text = "Tap a bar to see that day's usage per model; swipe left/right for earlier ranges.",
                 style = RuntimeTheme.typography.bodySmall.copy(
                     fontSize = 11.sp,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
@@ -210,13 +210,13 @@ fun LedgerBreakdownPanel(
     onGroupChange: (StatsLedgerGroupDim) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    StatsSectionCard(title = "分解", modifier = modifier) {
+    StatsSectionCard(title = "Breakdown", modifier = modifier) {
         LedgerGroupControls(groupDim = groupDim, onGroupChange = onGroupChange)
         Spacer(modifier = Modifier.height(12.dp))
 
         if (rows.isEmpty()) {
             Text(
-                text = "该作用域下没有可分解的数据",
+                text = "No data to break down in this scope",
                 style = RuntimeTheme.typography.bodySmall.copy(
                     fontSize = 11.sp,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
@@ -245,7 +245,7 @@ fun LedgerBreakdownPanel(
                         modifier = Modifier.weight(1f, fill = false),
                     )
                     Text(
-                        text = "${ledgerCompact(row.totalTokens)} · ${ledgerPercent(row.totalTokens.toDouble() / sumTokens)} · ${row.calls} 次",
+                        text = "${ledgerCompact(row.totalTokens)} · ${ledgerPercent(row.totalTokens.toDouble() / sumTokens)} · ${row.calls} calls",
                         style = RuntimeTheme.typography.bodySmall.copy(
                             fontSize = 11.sp,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
@@ -269,7 +269,7 @@ fun LedgerBreakdownPanel(
                     )
                 }
                 Text(
-                    text = "入 ${ledgerCompact(row.inputTokens)} · 出 ${ledgerCompact(row.outputTokens)} · 推 ${ledgerCompact(row.reasoningTokens)}",
+                    text = "In ${ledgerCompact(row.inputTokens)} · Out ${ledgerCompact(row.outputTokens)} · Reason ${ledgerCompact(row.reasoningTokens)}",
                     style = RuntimeTheme.typography.bodySmall.copy(
                         fontSize = 11.sp,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
@@ -292,16 +292,16 @@ fun LedgerCompositionPanel(
     modifier: Modifier = Modifier,
 ) {
     val segments = listOf(
-        Triple("输入", ledger.inputTokens, RuntimeTheme.colorScheme.primary),
-        Triple("输出", ledger.outputTokens, RuntimeTheme.colorScheme.secondary),
-        Triple("推理", ledger.reasoningTokens, RuntimeTheme.colorScheme.tertiary),
-        Triple("缓存写入", ledger.cacheWriteTokens, RuntimeTheme.colorScheme.primary.copy(alpha = 0.35f)),
+        Triple("Input", ledger.inputTokens, RuntimeTheme.colorScheme.primary),
+        Triple("Output", ledger.outputTokens, RuntimeTheme.colorScheme.secondary),
+        Triple("Reasoning", ledger.reasoningTokens, RuntimeTheme.colorScheme.tertiary),
+        Triple("Cache write", ledger.cacheWriteTokens, RuntimeTheme.colorScheme.primary.copy(alpha = 0.35f)),
     ).filter { (_, value, _) -> value > 0L }
 
-    StatsSectionCard(title = "构成", modifier = modifier) {
+    StatsSectionCard(title = "Composition", modifier = modifier) {
         if (segments.isEmpty()) {
             Text(
-                text = "所选范围内没有账本记录",
+                text = "No ledger records in the selected range",
                 style = RuntimeTheme.typography.bodySmall.copy(
                     fontSize = 11.sp,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
@@ -354,7 +354,7 @@ fun LedgerCompositionPanel(
         }
 
         Text(
-            text = "缓存命中读取 ${ledgerCompact(ledger.cacheReadTokens)} 不计入合计：它是输入前缀的复用部分，计入会与输入双重计算。",
+            text = "Cache-hit reads ${ledgerCompact(ledger.cacheReadTokens)} are not counted in the total: they are the reused part of the input prefix, and counting them would double-count input.",
             style = RuntimeTheme.typography.bodySmall.copy(
                 fontSize = 11.sp,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),

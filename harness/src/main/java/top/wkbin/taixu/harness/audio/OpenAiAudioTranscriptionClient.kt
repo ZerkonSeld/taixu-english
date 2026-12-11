@@ -43,13 +43,13 @@ class OpenAiAudioTranscriptionClient(
         config: SttEndpointConfig,
     ): TranscriptionOutcome {
         val url = resolveTranscriptionsUrl(config.baseUrl)
-            ?: return TranscriptionOutcome.Failure("语音接口地址需以 http:// 或 https:// 开头")
+            ?: return TranscriptionOutcome.Failure("Speech API URL must start with http:// or https://")
         val model = config.model.trim()
         if (model.isEmpty()) {
-            return TranscriptionOutcome.Failure("请填写语音识别模型名")
+            return TranscriptionOutcome.Failure("Please enter the speech recognition model name")
         }
         if (wavBytes.size <= 44) {
-            return TranscriptionOutcome.Failure("说话时间太短")
+            return TranscriptionOutcome.Failure("Speech too short")
         }
 
         val lang = if (Locale.getDefault().language == "en") "en" else "zh"
@@ -78,9 +78,9 @@ class OpenAiAudioTranscriptionClient(
                     val raw = resp.body.string()
                     if (!resp.isSuccessful) {
                         val hint = when (resp.code) {
-                            401, 403 -> "语音接口认证失败（HTTP ${resp.code}）"
-                            404 -> "语音接口路径无效（HTTP 404）"
-                            else -> "语音服务返回 HTTP ${resp.code}"
+                            401, 403 -> "Speech API authentication failed (HTTP ${resp.code})"
+                            404 -> "Invalid speech API path (HTTP 404)"
+                            else -> "Speech service returned HTTP ${resp.code}"
                         }
                         return@withContext TranscriptionOutcome.Failure(hint)
                     }
@@ -88,13 +88,13 @@ class OpenAiAudioTranscriptionClient(
                         json.decodeFromString(TranscriptionResponse.serializer(), raw).text
                     }.getOrNull()?.trim().orEmpty()
                     if (text.isEmpty()) {
-                        TranscriptionOutcome.Failure("没听清，再说一次？")
+                        TranscriptionOutcome.Failure("Didn't catch that, say it again?")
                     } else {
                         TranscriptionOutcome.Success(text)
                     }
                 }
             } catch (t: Throwable) {
-                TranscriptionOutcome.Failure("语音转写失败：${t.message ?: t::class.simpleName}")
+                TranscriptionOutcome.Failure("Speech transcription failed: ${t.message ?: t::class.simpleName}")
             }
         }
     }

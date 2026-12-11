@@ -71,12 +71,12 @@ class BranchSummarizer(
         return try {
             repository.appendToLane(sessionId, laneName, entry)
             logger.i(
-                "分支摘要已注入会话 $sessionId：折叠被放弃分支 ${abandoned.size} 条消息" +
-                    "（${if (model != null && summarizer != null) "LLM 结构化" else "机械回退"}）",
+                "Branch summary injected into Session $sessionId: collapsed ${abandoned.size} messages from the abandoned branch" +
+                    " (${if (model != null && summarizer != null) "LLM structured" else "mechanical fallback"})",
             )
             true
         } catch (throwable: Throwable) {
-            logger.e("写入分支摘要失败：${throwable.message}", throwable)
+            logger.e("Failed to write branch summary: ${throwable.message}", throwable)
             false
         }
     }
@@ -103,14 +103,14 @@ class BranchSummarizer(
     }
 
     private suspend fun generateSummaryText(abandoned: List<HarnessMessage>, model: ModelConfig?): String {
-        val header = "[分支摘要] 切换分支时保留的上一条分支上下文：\n"
+        val header = "[Branch summary] Context of the previous branch kept when switching branches:\n"
         if (model != null && summarizer != null) {
             val llm = try {
                 summarizer.generateSummary(model, abandoned)
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (throwable: Throwable) {
-                logger.w("LLM 分支摘要失败，回退机械摘要：${throwable.message}")
+                logger.w("LLM branch summary failed, falling back to mechanical summary: ${throwable.message}")
                 null
             }
             if (llm != null) return header + llm

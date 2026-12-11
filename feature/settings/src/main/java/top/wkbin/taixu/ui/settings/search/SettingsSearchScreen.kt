@@ -78,8 +78,8 @@ fun SettingsSearchScreen(
         containerColor = RuntimeTheme.colorScheme.background,
         topBar = {
             RuntimeTopBar(
-                title = "搜索功能与设置",
-                statusText = "全局核心能力一键直达",
+                title = "Search Features & Settings",
+                statusText = "One-tap access to all core features",
                 onBack = onBack,
             )
         },
@@ -102,11 +102,11 @@ fun SettingsSearchScreen(
                     .fillMaxWidth()
                     .padding(runtimeContentPadding(horizontal = 8.dp))
                     .focusRequester(focusRequester),
-                placeholder = "搜索功能名称、设置项、拼音或关键词...",
+                placeholder = "Search feature names, settings, pinyin or keywords...",
                 outsideEndAction = {
                     RuntimeTextButton(
                         onClick = { searchExpanded = false; searchQuery = "" },
-                    ) { Text("取消") }
+                    ) { Text("Cancel") }
                 },
             ) {
             LazyVerticalGrid(
@@ -122,7 +122,7 @@ fun SettingsSearchScreen(
                 if (searchQuery.isBlank()) {
                     fullWidthItem {
                         Column(modifier = Modifier.padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            RuntimeSectionTitle("热门快捷检索")
+                            RuntimeSectionTitle("Popular quick searches")
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -143,7 +143,7 @@ fun SettingsSearchScreen(
                     }
 
                     fullWidthItem {
-                        RuntimeSectionTitle("全局所有功能选项 (${SettingsSearchRegistry.allItems.size})")
+                        RuntimeSectionTitle("All features (${SettingsSearchRegistry.allItems.size})")
                     }
 
                     // 展示全部功能条目
@@ -182,7 +182,7 @@ fun SettingsSearchScreen(
                                     )
                                 }
                                 Text(
-                                    text = "未找到包含「$searchQuery」的功能选项",
+                                    text = "No features found containing \"$searchQuery\"",
                                     style = RuntimeTheme.typography.bodyMedium,
                                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -190,7 +190,7 @@ fun SettingsSearchScreen(
                                     onClick = { searchQuery = "" },
                                     modifier = Modifier.padding(top = 4.dp),
                                 ) {
-                                    Text("清空关键词")
+                                    Text("Clear keywords")
                                 }
                             }
                         }
@@ -198,7 +198,7 @@ fun SettingsSearchScreen(
                 } else {
                     fullWidthItem {
                         Text(
-                            text = "找到 ${searchResults.size} 个相关功能选项",
+                            text = "Found ${searchResults.size} related features",
                             style = RuntimeTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
                             color = RuntimeTheme.colorScheme.primary,
                             modifier = Modifier.padding(bottom = 2.dp, start = 2.dp),

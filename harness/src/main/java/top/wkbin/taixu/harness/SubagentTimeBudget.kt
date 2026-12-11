@@ -23,7 +23,7 @@ internal object SubagentTimeBudget {
 
     /** 预算被用尽时的交接正文：父智能体至少拿到子任务最后阶段的输出。 */
     fun exhaustedSummary(finalText: String): String = buildString {
-        append("⚠️ 子任务时间预算已用尽，未产出最终结论。")
-        if (finalText.isNotBlank()) append("\n\n最后阶段输出：\n").append(finalText)
+        append("⚠️ Subtask time budget exhausted; no final conclusion produced.")
+        if (finalText.isNotBlank()) append("\n\nFinal stage output:\n").append(finalText)
     }
 }

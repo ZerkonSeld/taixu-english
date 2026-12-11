@@ -23,10 +23,10 @@ internal class ApprovalToolRunner(
 ) {
     suspend fun run(request: AgentApprovalRequestEntity): ToolResult {
         val args = json.parseToJsonElement(request.argumentsJson) as? JsonObject
-            ?: error("审批参数不是 JSON 对象")
+            ?: error("Approval arguments are not a JSON object")
         val tool = HarnessApiMapper.toolByName(request.toolName)
         val call = ToolCall(request.toolCallId, request.createdAt, tool, args, rawToolName = request.toolName)
-        val operation = operations.active(request.sessionId) ?: error("审批恢复缺少活动运行")
+        val operation = operations.active(request.sessionId) ?: error("Approval resume is missing an active run")
         return dispatcher.withToolLock(tool, request.workspace) {
             DurableToolRunner.run(
                 commitIntent = {

@@ -46,7 +46,7 @@ class TaskBudgetGuard(private val budgets: TaskBudgetRepository) {
             result
         } catch (failure: Throwable) {
             val accounting = withContext(NonCancellable) { runCatching { scope.finish(null) }.exceptionOrNull() }
-            if (accounting != null || responseReceived) throw IllegalStateException("模型结果或预算结算需核对，禁止自动重发", failure)
+            if (accounting != null || responseReceived) throw IllegalStateException("Model result or budget settlement needs review; automatic resend is forbidden", failure)
             val limit = generateSequence(failure) { it.cause }.filterIsInstance<TaskBudgetExceededException>().firstOrNull()
             if (limit != null) {
                 withContext(NonCancellable) { budgets.block(session, limit.message.orEmpty()) }
@@ -64,8 +64,8 @@ class TaskBudgetGuard(private val budgets: TaskBudgetRepository) {
         private var finished = false
         override fun intercept(chain: Interceptor.Chain): Response {
             val request = chain.request()
-            val body = request.body ?: throw TaskBudgetExceededException("预算模式无法核对无请求体的模型调用")
-            check(!body.isDuplex() && !body.isOneShot()) { "无法核对一次性模型请求体的预算" }
+            val body = request.body ?: throw TaskBudgetExceededException("Budget mode cannot verify model calls without a request body")
+            check(!body.isDuplex() && !body.isOneShot()) { "Cannot verify the budget for a one-off model request body" }
             val buffer = Buffer()
             body.writeTo(buffer)
             val size = buffer.size
@@ -83,12 +83,12 @@ class TaskBudgetGuard(private val budgets: TaskBudgetRepository) {
         }
 
         fun reservePayload(payloadBytes: Long, outputCap: Long?): String {
-            val state = runBlocking(Dispatchers.IO) { budgets.forSession(session) } ?: error("任务预算归属已删除")
-            if (state.limitTokens > 0 && outputCap == null) throw TaskBudgetExceededException("预算模式要求模型请求包含明确的输出上限")
+            val state = runBlocking(Dispatchers.IO) { budgets.forSession(session) } ?: error("Task budget owner has been deleted")
+            if (state.limitTokens > 0 && outputCap == null) throw TaskBudgetExceededException("Budget mode requires model requests to include an explicit output limit")
             // Reserve serialized UTF-8 bytes plus output cap, rather than an optimistic text-token estimate.
             val tokens = Math.addExact(payloadBytes + 256, outputCap ?: model.maxTokens?.toLong() ?: DEFAULT_OUTPUT.toLong())
             val id = UUID.randomUUID().toString()
-            check(runBlocking(Dispatchers.IO) { budgets.reserve(session, id, tokens) }) { "原任务预算归属已失效" }
+            check(runBlocking(Dispatchers.IO) { budgets.reserve(session, id, tokens) }) { "Original task budget owner is no longer valid" }
             synchronized(reservations) { reservations += id to tokens }
             return id
         }

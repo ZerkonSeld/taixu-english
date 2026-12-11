@@ -52,7 +52,7 @@ class HarnessToolProvider(
 
     override suspend fun callTool(name: String, args: JsonObject): JsonObject {
         if (name !in exposedNames()) {
-            return textResult("工具「$name」未对 MCP 被控端开放。", isError = true)
+            return textResult("Tool \"$name\" is not exposed to the MCP controlled side.", isError = true)
         }
         val tool = HarnessApiMapper.toolByName(name)
         // 门控与执行看同一份归一化视图：否则 `{"arguments":{"action":"save"}}` 会让 memory 的
@@ -76,7 +76,7 @@ class HarnessToolProvider(
         } catch (c: CancellationException) {
             throw c
         } catch (t: Throwable) {
-            return textResult("工具执行失败：${t.message ?: t::class.simpleName}", isError = true)
+            return textResult("Tool execution failed: ${t.message ?: t::class.simpleName}", isError = true)
         }
         return textResult(result.output, isError = !result.success)
     }
@@ -92,10 +92,10 @@ class HarnessToolProvider(
         HarnessTool.HOST -> {
             val action = args.stringArg("action").lowercase()
             when {
-                action.isBlank() -> "host 调用缺少 action 参数。"
+                action.isBlank() -> "host call is missing the action parameter."
                 action in READ_ONLY_HOST_ACTIONS -> null
                 allowWriteTools -> null
-                else -> writeDenied("host action「$action」")
+                else -> writeDenied("host action \"$action\"")
             }
         }
         HarnessTool.MEMORY -> {
@@ -103,16 +103,16 @@ class HarnessToolProvider(
             when {
                 action in READ_ONLY_MEMORY_ACTIONS -> null
                 allowWriteTools -> null
-                else -> writeDenied("memory action「$action」")
+                else -> writeDenied("memory action \"$action\"")
             }
         }
         HarnessTool.WRITE, HarnessTool.EDIT, HarnessTool.BASE, HarnessTool.PROCESS, HarnessTool.DOWNLOAD ->
-            if (allowWriteTools) null else writeDenied("工具「$name」")
-        else -> "工具「$name」未对 MCP 被控端开放。"
+            if (allowWriteTools) null else writeDenied("Tool \"$name\"")
+        else -> "Tool \"$name\" is not exposed to the MCP controlled side."
     }
 
     private fun writeDenied(what: String): String =
-        "$what 属于写入/执行层，当前未开启。请在「设置 → MCP → 服务端（被控方）」中开启「允许写入与执行」后重试。"
+        "$what belongs to the write/execute tier, which is currently disabled. Enable \"Allow write and execute\" in \"Settings → MCP → Server (controlled side)\" and retry."
 
     private fun JsonObject.stringArg(key: String): String =
         JsonArgs.optionalString(this, key)?.trim().orEmpty()

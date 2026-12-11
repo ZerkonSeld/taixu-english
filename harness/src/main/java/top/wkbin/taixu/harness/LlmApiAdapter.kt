@@ -34,7 +34,7 @@ internal class LlmApiRegistry(adapters: List<LlmApiAdapter>, providerOverrides: 
     fun forModel(model: ModelConfig): LlmApiAdapter {
         val overrides = liveOverrides?.invoke() ?: providerOverrides
         if (model.provider.startsWith("plugin.")) return overrides.entries.singleOrNull { it.key.second == model.provider }?.value
-            ?: error("外部 Provider 未安装或版本已改变")
+            ?: error("External Provider not installed or its version has changed")
         overrides[model.api to model.provider]?.let { return it }
         return byApi.getValue(model.api)
     }

@@ -27,7 +27,7 @@ sealed interface ReadLineSelector {
          */
         fun parse(rawSelector: String): ReadLineSelector {
             val cleaned = rawSelector.trim().removePrefix(":").trim()
-            require(cleaned.isNotEmpty()) { "selector 不能为空（支持 conflicts、raw、或行区间如 10-30,120-140 / 50+20）" }
+            require(cleaned.isNotEmpty()) { "selector cannot be empty (supports conflicts, raw, or line ranges like 10-30,120-140 / 50+20)" }
             return when (cleaned.lowercase()) {
                 "raw" -> Raw
                 "conflicts" -> Conflicts()
@@ -83,7 +83,7 @@ sealed interface ReadLineSelector {
                 val part = token.trim()
                 if (part.isEmpty()) null else parseSingleRange(part)
             }
-            require(parsed.isNotEmpty()) { "selector 未包含有效行区间：$spec" }
+            require(parsed.isNotEmpty()) { "selector contains no valid line range: $spec" }
             return Ranges(mergeRanges(parsed.sortedBy { it.startLine }))
         }
 
@@ -91,26 +91,26 @@ sealed interface ReadLineSelector {
             val plusIdx = token.indexOf('+')
             if (plusIdx >= 0) {
                 val start = token.substring(0, plusIdx).toIntOrNull()
-                    ?: throw IllegalArgumentException("selector 行号格式非法：$token")
+                    ?: throw IllegalArgumentException("Invalid selector line number format: $token")
                 val count = token.substring(plusIdx + 1).toIntOrNull()
-                    ?: throw IllegalArgumentException("selector 行数格式非法：$token")
-                require(start >= 1 && count >= 1) { "selector 行号与行数必须 >= 1：$token" }
+                    ?: throw IllegalArgumentException("Invalid selector line count format: $token")
+                require(start >= 1 && count >= 1) { "selector line number and line count must be >= 1: $token" }
                 val end = (start.toLong() + count.toLong() - 1L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
                 return IntLineRange(start, end)
             }
             val dashIdx = token.indexOf('-')
             if (dashIdx >= 0) {
-                require(dashIdx > 0) { "selector 行号不能为负数：$token" }
+                require(dashIdx > 0) { "selector line number cannot be negative: $token" }
                 val start = token.substring(0, dashIdx).toIntOrNull()
-                    ?: throw IllegalArgumentException("selector 起始行格式非法：$token")
+                    ?: throw IllegalArgumentException("Invalid selector start line format: $token")
                 val end = token.substring(dashIdx + 1).toIntOrNull()
-                    ?: throw IllegalArgumentException("selector 结束行格式非法：$token")
-                require(start >= 1 && end >= start) { "selector 区间需满足 1 <= start <= end：$token" }
+                    ?: throw IllegalArgumentException("Invalid selector end line format: $token")
+                require(start >= 1 && end >= start) { "selector range must satisfy 1 <= start <= end: $token" }
                 return IntLineRange(start, end)
             }
             val single = token.toIntOrNull()
-                ?: throw IllegalArgumentException("未知的 selector：$token（支持 conflicts、raw、或如 10-30 / 50+20）")
-            require(single >= 1) { "selector 行号必须 >= 1：$token" }
+                ?: throw IllegalArgumentException("Unknown selector: $token (supports conflicts, raw, or e.g. 10-30 / 50+20)")
+            require(single >= 1) { "selector line number must be >= 1: $token" }
             return IntLineRange(single, single)
         }
 

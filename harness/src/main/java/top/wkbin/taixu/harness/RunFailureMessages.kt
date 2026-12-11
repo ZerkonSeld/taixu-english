@@ -4,7 +4,7 @@ package top.wkbin.taixu.harness
 internal const val FIRST_RESPONSE_TIMEOUT_MARK = "⏱"
 
 internal fun presentRunFailure(message: String): String =
-    if (message.startsWith(FIRST_RESPONSE_TIMEOUT_MARK)) message else "❌ 执行失败：$message"
+    if (message.startsWith(FIRST_RESPONSE_TIMEOUT_MARK)) message else "❌ Execution failed: $message"
 
 internal fun presentExecutionFault(message: String): String =
-    if (message.startsWith(FIRST_RESPONSE_TIMEOUT_MARK)) message else "❌ 执行异常：$message"
+    if (message.startsWith(FIRST_RESPONSE_TIMEOUT_MARK)) message else "❌ Execution error: $message"

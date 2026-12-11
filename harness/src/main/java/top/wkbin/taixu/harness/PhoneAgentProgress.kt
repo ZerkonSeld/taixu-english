@@ -10,18 +10,18 @@ internal class PhoneAgentProgress {
 
     fun beforeAction(action: PhoneAgentAction, frame: String): String? {
         if (action is PhoneAgentAction.TakeOver) return null
-        if (action is PhoneAgentAction.Finish && failures > 0) return "上一步执行失败，不能将任务报告为完成。"
+        if (action is PhoneAgentAction.Finish && failures > 0) return "The previous step failed; the task cannot be reported as complete."
         waits = if (action is PhoneAgentAction.Wait) waits + 1 else 0
-        if (waits > 3) return "连续等待三次仍未恢复，请人工检查页面或网络。"
+        if (waits > 3) return "Still not recovered after waiting three times in a row; please check the page or network manually."
         repeated = if (action == previousAction && frame == previousFrame) repeated + 1 else 0
         previousAction = action
         previousFrame = frame
-        if (action !is PhoneAgentAction.Wait && repeated >= 2) return "连续重复相同操作且画面没有变化，已停止以避免误操作。"
+        if (action !is PhoneAgentAction.Wait && repeated >= 2) return "Repeated the same action consecutively with no screen change; stopped to avoid mis-operation."
         return null
     }
 
     fun afterAction(success: Boolean): String? {
         failures = if (success) 0 else failures + 1
-        return if (failures >= 2) "连续两次输入或启动失败，已停止，请检查虚拟屏服务。" else null
+        return if (failures >= 2) "Input or launch failed twice in a row; stopped. Please check the virtual screen service." else null
     }
 }

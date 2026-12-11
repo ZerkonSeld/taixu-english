@@ -93,14 +93,14 @@ internal class McpStdioConnection(
         timeoutMs: Long,
         dropConnectionOnTimeout: Boolean,
     ): JsonRpcResponse {
-        dead?.let { throw McpStdioChannelException("MCP 通道已失效：" + it) }
+        dead?.let { throw McpStdioChannelException("MCP channel is no longer valid: " + it) }
         markActive()
         val id = UUID.randomUUID().toString()
         val waiter = CompletableDeferred<JsonRpcResponse>()
         pending[id] = waiter
         dead?.let { reason ->
             pending.remove(id, waiter)
-            throw McpStdioChannelException("MCP 通道已失效：" + reason)
+            throw McpStdioChannelException("MCP channel is no longer valid: " + reason)
         }
         try {
             writeLine(json.encodeToString(JsonRpcRequest.serializer(), JsonRpcRequest(id = id, method = method, params = params)))
@@ -110,7 +110,7 @@ internal class McpStdioConnection(
             throw cancellation
         } catch (t: Throwable) {
             pending.remove(id)
-            throw McpStdioChannelException("MCP 请求 " + method + " 写入失败：" + (t.message ?: t::class.simpleName))
+            throw McpStdioChannelException("MCP request " + method + " write failed: " + (t.message ?: t::class.simpleName))
         }
         // 超时必须以普通异常而非 TimeoutCancellationException 暴露；是否销毁连接取决于请求是否可能已产生副作用。
         val response = try {
@@ -122,7 +122,7 @@ internal class McpStdioConnection(
         } finally {
             pending.remove(id)
         } ?: run {
-            val message = "MCP 请求 $method 响应超时（${timeoutMs / 1000}s）"
+            val message = "MCP request $method response timed out (${timeoutMs / 1000}s)"
             if (dropConnectionOnTimeout) {
                 // tools/call 可能已产生副作用，不能重放：丢弃整条连接，下次从干净会话重建。
                 failPending(McpStdioChannelException(message))
@@ -141,7 +141,7 @@ internal class McpStdioConnection(
     fun route(rawLine: String) {
         val element = runCatching { json.parseToJsonElement(rawLine) }.getOrNull()
         if (element == null) {
-            countIgnored("MCP 输出了过多无效 JSON 行")
+            countIgnored("MCP output too many invalid JSON lines")
             return
         }
         if (element is JsonObject && element.containsKey("method")) {
@@ -153,12 +153,12 @@ internal class McpStdioConnection(
                 }
                 return
             }
-            countIgnored("MCP 输出了过多请求回显")
+            countIgnored("MCP output too many request echoes")
             return
         }
         val parsed = runCatching { json.decodeFromJsonElement(JsonRpcResponse.serializer(), element) }.getOrNull()
             ?: run {
-                countIgnored("MCP 输出了过多无效响应帧")
+                countIgnored("MCP output too many invalid response frames")
                 return
             }
         val waiter = parsed.id?.let { pending.remove(it) }
@@ -187,7 +187,7 @@ internal class McpStdioConnection(
             return
         }
         // 无等待者的响应 = 超时后的迟到响应或 id 错乱的 server：计入连续不可路由帧—— 迟到响应每次超时至多一条且随后必有成功路由清零；持续错乱说明 server 坏了
-        countIgnored("MCP 输出了过多无主响应帧")
+        countIgnored("MCP output too many orphan response frames")
     }
 
     private fun countIgnored(reason: String) {
@@ -230,7 +230,7 @@ internal class McpStdioConnection(
     suspend fun close() = cleanup.close {
         if (dead == null) dead = "connection closed"
         readerJob?.cancelAndJoin()
-        failPending(McpStdioChannelException("MCP 通道已关闭"))
+        failPending(McpStdioChannelException("MCP channel closed"))
         channel.close()
         ownership?.close()
     }

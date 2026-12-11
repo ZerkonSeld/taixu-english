@@ -36,7 +36,7 @@ class McpOAuthCoordinator(
     val states: StateFlow<Map<String, McpAuthState>> = _states
 
     suspend fun begin(server: McpServerConfig, now: Long = System.currentTimeMillis()): String {
-        require(server.authMode == McpAuthMode.OAUTH) { "MCP 服务未配置 OAuth" }
+        require(server.authMode == McpAuthMode.OAUTH) { "MCP server has no OAuth configured" }
         // RFC 9728/8414 发现 + RFC 7591 DCR：只填空白字段，手动配置优先；不可预配时给出可行动错误。
         val provisioned = provision(server)
         val effective = provisioned.config
@@ -120,14 +120,14 @@ class McpOAuthCoordinator(
             effective = effective.copy(oauthScope = metadata?.scopesSupported.orEmpty().joinToString(" "))
         }
         check(effective.oauthAuthorizationEndpoint.isNotBlank() && effective.oauthTokenEndpoint.isNotBlank()) {
-            "该服务未暴露 OAuth 发现端点，请手动填写 client_id 与 authorization/token endpoint"
+            "This server doesn't expose an OAuth discovery endpoint; enter client_id and the authorization/token endpoint manually"
         }
         OAuthEndpointPolicy.requireSecureEndpoint(effective.oauthAuthorizationEndpoint)
         OAuthEndpointPolicy.requireSecureEndpoint(effective.oauthTokenEndpoint)
         var clientSecret: String? = null
         if (effective.oauthClientId.isBlank()) {
             val registrationEndpoint = metadata?.registrationEndpoint?.takeIf { it.isNotBlank() }
-                ?: throw IllegalStateException("服务器未开放动态客户端注册（RFC 7591），请手动配置 client_id")
+                ?: throw IllegalStateException("The server doesn't allow dynamic client registration (RFC 7591); configure client_id manually")
             OAuthEndpointPolicy.requireSecureEndpoint(registrationEndpoint)
             val registered = try {
                 discovery.registerClient(registrationEndpoint, effective.oauthRedirectUri, CLIENT_NAME, effective.oauthScope.takeIf { it.isNotBlank() })
@@ -135,7 +135,7 @@ class McpOAuthCoordinator(
                 throw c
             } catch (_: Throwable) {
                 null
-            } ?: throw IllegalStateException("动态客户端注册失败，请手动配置 client_id")
+            } ?: throw IllegalStateException("Dynamic client registration failed; configure client_id manually")
             effective = effective.copy(oauthClientId = registered.clientId)
             clientSecret = registered.clientSecret
         }
@@ -143,19 +143,19 @@ class McpOAuthCoordinator(
     }
 
     suspend fun callback(uri: Uri, now: Long = System.currentTimeMillis()): CallbackResult {
-        val state = uri.oauthState() ?: return CallbackResult.Invalid("OAuth 回调缺少 state")
+        val state = uri.oauthState() ?: return CallbackResult.Invalid("OAuth callback is missing state")
         val transaction = credentials.transaction(state, now)
-            ?: return CallbackResult.Invalid("OAuth state 无效、已过期或已被消费")
+            ?: return CallbackResult.Invalid("OAuth state is invalid, expired or already consumed")
         val redirect = Uri.parse(transaction.redirectUri)
         if (uri.scheme != redirect.scheme || uri.host != redirect.host || uri.path != redirect.path) {
-            return CallbackResult.Invalid("OAuth 回调地址不匹配")
+            return CallbackResult.Invalid("OAuth callback URL mismatch")
         }
         val error = uri.oauthError()
         val code = uri.oauthCode()
-        if (error == null && code.isNullOrBlank()) return CallbackResult.Invalid("OAuth 回调缺少授权 code")
+        if (error == null && code.isNullOrBlank()) return CallbackResult.Invalid("OAuth callback is missing the authorization code")
         // URI/state/code/error 均验证完毕后才原子消费，畸形回调不能烧掉真实事务。
         if (!credentials.claimTransaction(state, now)) {
-            return CallbackResult.Invalid("OAuth state 已被消费")
+            return CallbackResult.Invalid("OAuth state already consumed")
         }
         if (error != null) {
             _states.update { it + (transaction.serverId to McpAuthState.Error(error)) }
@@ -303,7 +303,7 @@ class McpOAuthCoordinator(
     companion object {
         const val TRANSACTION_TTL_MS = 10 * 60 * 1000L
         const val REFRESH_SKEW_MS = 30_000L
-        const val CLIENT_NAME = "太墟 (TaiXu)"
+        const val CLIENT_NAME = "TaiXu"
         private const val MAX_TOKEN_RESPONSE_BYTES = 256L * 1024
     }
 }

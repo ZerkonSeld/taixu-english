@@ -55,14 +55,14 @@ class ContextMemoryToolBackend(
             untilMs = untilMs,
         )
         require(!filter.isEmpty) {
-            "history_search 至少需要提供 query 或任一结构化过滤条件（tool_name / role / only_errors / since_ms / until_ms）"
+            "history_search needs at least a query or one structured filter (tool_name / role / only_errors / since_ms / until_ms)"
         }
         if (sinceMs != null && untilMs != null) {
-            require(sinceMs <= untilMs) { "history_search 的 since_ms 不能大于 until_ms" }
+            require(sinceMs <= untilMs) { "history_search since_ms must not be greater than until_ms" }
         }
         val limit = JsonArgs.optionalLong(args, "limit", 8L, 1L, 20L).toInt()
         val matches = messageStore?.searchIndexed(sessionId, filter, limit).orEmpty()
-        if (matches.isEmpty()) return true to "未找到匹配历史：${filter.summaryLabel()}"
+        if (matches.isEmpty()) return true to "No matching history found: ${filter.summaryLabel()}"
         return true to matches.map { (message, index) ->
             // Preview through the hit's whole call/result group: the label of an echoed secret can
             // live in a sibling message, which a per-message redaction pass would never learn.
@@ -76,11 +76,11 @@ class ContextMemoryToolBackend(
         val messageId = args["message_id"]?.jsonPrimitive?.content?.trim()?.takeIf { it.isNotBlank() }
         val index = if (messageId != null || "index" !in args) null else
             JsonArgs.optionalLong(args, "index", 0, 0, Int.MAX_VALUE.toLong()).toInt()
-        require(messageId != null || index != null) { "history.read 需要 message_id 或 index" }
+        require(messageId != null || index != null) { "history.read requires message_id or index" }
         val offset = JsonArgs.optionalLong(args, "offset", 0, 0, Int.MAX_VALUE.toLong()).toInt()
         val limit = JsonArgs.optionalLong(args, "limit", HistoryReadPage.DEFAULT_LIMIT.toLong(), 1, HistoryReadPage.MAX_LIMIT.toLong()).toInt()
         val messages = messageStore?.readWithRelated(sessionId, messageId, index).orEmpty()
-        if (messages.isEmpty()) return false to "未找到指定历史消息"
+        if (messages.isEmpty()) return false to "Specified history message not found"
         return true to HistoryReadPage.render(messages, offset, limit, redact)
     }
 
@@ -94,10 +94,10 @@ class ContextMemoryToolBackend(
         // compress 只会在用户明确要求时由模型调用，属于显式会话操作。
         // 不受「命令输出压缩」或「自动上下文压缩」开关约束：前者仅控制 RTK 命令输出，
         // 后者仅控制 ApiContextAssembler 的自动折叠策略。
-        val manager = compactionManager ?: return false to "未初始化压缩管理器"
+        val manager = compactionManager ?: return false to "Compaction manager not initialized"
         val mode = JsonArgs.optionalString(args, "mode").orEmpty().trim().lowercase()
         val anchor = JsonArgs.optionalString(args, "anchor").orEmpty()
-        if (sessionId.isBlank()) return false to "当前没有活动会话，无法压缩"
+        if (sessionId.isBlank()) return false to "No active session; cannot compact"
 
         val context = manager.project(sessionId)
         val keepFromIndex = when (val resolved = CompactionManager.resolveCompressAnchor(
@@ -120,12 +120,12 @@ class ContextMemoryToolBackend(
      * 走与 compress 工具相同的 LLM 摘要路径（模型解析失败退回机械摘要）；原文不丢，可 history_read 回读。
      */
     suspend fun manualCompact(sessionId: String, keepRecent: Int = 4): Pair<Boolean, String> {
-        val manager = compactionManager ?: return false to "未初始化压缩管理器"
-        if (sessionId.isBlank()) return false to "当前没有活动会话，无法压缩"
+        val manager = compactionManager ?: return false to "Compaction manager not initialized"
+        if (sessionId.isBlank()) return false to "No active session; cannot compact"
         val context = manager.project(sessionId)
         val boundary = manualCompactionBoundary(context.messages, keepRecent)
-        if (boundary <= 0) return false to "可折叠的完整历史轮次不足，无需压缩"
-        return compactAtIndex(sessionId, context, boundary, modeLabel = "手动")
+        if (boundary <= 0) return false to "Not enough complete history turns to fold; no compaction needed"
+        return compactAtIndex(sessionId, context, boundary, modeLabel = "manual")
     }
 
     private suspend fun compactAtIndex(
@@ -134,7 +134,7 @@ class ContextMemoryToolBackend(
         keepFromIndex: Int,
         modeLabel: String,
     ): Pair<Boolean, String> {
-        val manager = compactionManager ?: return false to "未初始化压缩管理器"
+        val manager = compactionManager ?: return false to "Compaction manager not initialized"
         // 手动压缩也走 LLM 摘要：按会话绑定的模型解析；解析失败退回机械摘要路径
         val model = runCatching {
             sessionDao?.findById(sessionId)?.let { session ->
@@ -161,11 +161,11 @@ class ContextMemoryToolBackend(
         )
         val foldedCount = context.messages.size - compacted.messages.size
         return true to buildString {
-            append("已按 ")
+            append("Compacted in ")
             append(modeLabel)
-            append("模式压缩：折叠 $foldedCount 条消息为结构化摘要")
-            append("（保留后 ${compacted.messages.size} 条）。")
-            append("被折叠的原文仍在会话记录中，需要细节时可用 history_read(message_id) 按需回读。")
+            append(" mode: folded $foldedCount messages into a structured summary")
+            append(" (${compacted.messages.size} remaining).")
+            append("The folded original text is still in the session record; use history_read(message_id) to read it back when details are needed.")
         }
     }
 

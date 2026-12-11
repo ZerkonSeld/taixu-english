@@ -71,7 +71,7 @@ class CapabilityScriptRunner(
 
     suspend fun execute(code: String, timeoutMs: Long): Pair<Boolean, String> {
         if (code.length > MAX_CODE_CHARS) {
-            return false to "脚本过长（${code.length} 字符，上限 $MAX_CODE_CHARS）。请精简逻辑或拆分为多次 script 调用。"
+            return false to "Script too long (${code.length} chars, limit $MAX_CODE_CHARS). Simplify the logic or split it into multiple script calls."
         }
         // 引擎探针放在最前：R8 裁剪/改名导致的求值器缺失必须在编译脚本前就变成可读错误。
         engineUnavailableReason()?.let { return false to it }
@@ -89,9 +89,9 @@ class CapabilityScriptRunner(
             t.findCause<CancellationException>()?.let { throw it }
             t.findCause<ScriptCallInterrupted>()?.let { throw it }
             if (t.findCause<ScriptDeadlineExceeded>() != null) {
-                false to "脚本超时（上限 ${timeoutMs / 1000} 秒）已中止；已执行的内层调用与结果见本工具调用的审计记录，可先用部分结果继续任务。"
+                false to "Script timed out (limit ${timeoutMs / 1000} seconds) and was aborted; inner calls already executed and their results are in this Tool call's audit record, and you can continue the task with partial results."
             } else {
-                false to "脚本执行失败：${diagnose(t)}"
+                false to "Script execution failed: ${diagnose(t)}"
             }
         }.let { (ok, output) ->
             ok to capOutput(output, startedAt)
@@ -121,7 +121,7 @@ class CapabilityScriptRunner(
             val result = cx.evaluateString(scope, code, "codemode", 1, null)
             checkExecution()
             val output = when {
-                result == null || result is Undefined -> "(脚本无返回值)"
+                result == null || result is Undefined -> "(script returned no value)"
                 result is CharSequence -> result.toString()
                 else -> CapabilityJsonText.stringify(result)
             }
@@ -180,7 +180,7 @@ class CapabilityScriptRunner(
                 val count = if (countNum.isNaN()) 0.0 else kotlin.math.floor(countNum)
                 if (self.isEmpty()) return@wrapPrototypeMethod ""
                 if (count > MAX_AMPLIFIED_CHARS || count.toLong() > MAX_AMPLIFIED_CHARS / self.length) {
-                    throw Context.reportRuntimeError("String.repeat 结果长度超过沙箱上限（$MAX_AMPLIFIED_CHARS 字符）")
+                    throw Context.reportRuntimeError("String.repeat result length exceeds the Sandbox limit ($MAX_AMPLIFIED_CHARS chars)")
                 }
                 original.call(cx, s, thisObj, args)
             }
@@ -189,7 +189,7 @@ class CapabilityScriptRunner(
                     val self = requireStringTarget(thisObj, padName)
                     val targetLen = if (args.isEmpty() || args[0] is Undefined) 0.0 else Context.toNumber(args[0])
                     if (!targetLen.isNaN() && targetLen > MAX_AMPLIFIED_CHARS && self.length <= MAX_AMPLIFIED_CHARS) {
-                        throw Context.reportRuntimeError("String.$padName 目标长度超过沙箱上限（$MAX_AMPLIFIED_CHARS 字符）")
+                        throw Context.reportRuntimeError("String.$padName target length exceeds the Sandbox limit ($MAX_AMPLIFIED_CHARS chars)")
                     }
                     original.call(cx, s, thisObj, args)
                 }
@@ -201,7 +201,7 @@ class CapabilityScriptRunner(
                     val len = thisObj.length
                     val sepLen = if (args.isEmpty() || args[0] is Undefined) 1L else Context.toString(args[0]).length.toLong()
                     if (len > MAX_AMPLIFIED_CHARS || (len > 1 && sepLen > 0 && (len - 1) > MAX_AMPLIFIED_CHARS / sepLen)) {
-                        throw Context.reportRuntimeError("Array.join 元素数或结果超过沙箱上限（$MAX_AMPLIFIED_CHARS 字符）")
+                        throw Context.reportRuntimeError("Array.join element count or result exceeds the Sandbox limit ($MAX_AMPLIFIED_CHARS chars)")
                     }
                 }
                 original.call(cx, s, thisObj, args)
@@ -211,7 +211,7 @@ class CapabilityScriptRunner(
 
     private fun requireStringTarget(thisObj: Scriptable?, methodName: String): String {
         if (thisObj == null || thisObj is Undefined) {
-            throw Context.reportRuntimeError("String.prototype.$methodName 不能在 null 或 undefined 上调用")
+            throw Context.reportRuntimeError("String.prototype.$methodName cannot be called on null or undefined")
         }
         return Context.toString(thisObj)
     }
@@ -242,12 +242,12 @@ class CapabilityScriptRunner(
     private fun engineUnavailableReason(): String? {
         val evaluator = runCatching { Class.forName(INTERPRETER_CLASS, false, javaClass.classLoader) }
             .getOrNull()
-            ?: return "脚本引擎不可用：Rhino 求值器类 $INTERPRETER_CLASS 未随本构建保留（R8 keep 规则缺失）。" +
-                "请在 harness/consumer-rules.pro 保留该类后重新构建；当前可改用 use_capability(action=\"call\") 逐条调用。"
+            ?: return "Script engine unavailable: Rhino interpreter class $INTERPRETER_CLASS was not kept in this build (missing R8 keep rule). " +
+                "Keep the class in harness/consumer-rules.pro and rebuild; for now use use_capability(action=\"call\") to call one by one."
         return if (runCatching { evaluator.getDeclaredConstructor() }.isSuccess) {
             null
         } else {
-            "脚本引擎不可用：Rhino 求值器 $INTERPRETER_CLASS 缺少无参构造器（R8 成员裁剪）。请检查 consumer-rules.pro 的 keep 规则。"
+            "Script engine unavailable: Rhino interpreter $INTERPRETER_CLASS lacks a no-arg constructor (R8 member stripping). Check the keep rules in consumer-rules.pro."
         }
     }
 
@@ -261,17 +261,17 @@ class CapabilityScriptRunner(
         while (cursor != null && depth < limit) {
             if (depth > 0) append(" ← ")
             append(cursor::class.simpleName ?: cursor::class.java.name)
-            cursor.message?.takeIf { it.isNotBlank() }?.let { append("：").append(it) }
+            cursor.message?.takeIf { it.isNotBlank() }?.let { append(": ").append(it) }
             cursor = cursor.cause
             depth++
         }
         if (t.findCause<LinkageError>() != null) {
-            append("\n提示：这是类初始化/类缺失错误（LinkageError）；Rhino 所依赖的 java.beans 在 Android 上不可用，脚本后端可能无法启动。")
+            append("\nTip: this is a class initialization/missing class error (LinkageError); java.beans, which Rhino depends on, is unavailable on Android, so the script backend may fail to start.")
         }
         if (contains("getDeclaredConstructor")) {
             append(
-                "\n提示：Rhino 求值器实例化拿到 null Class（Class.forName 失败）。" +
-                    "release 构建必须在 harness/consumer-rules.pro keep $INTERPRETER_CLASS。",
+                "\nTip: Rhino interpreter instantiation got a null Class (Class.forName failed). " +
+                    "release builds must keep $INTERPRETER_CLASS in harness/consumer-rules.pro.",
             )
         }
     }.take(1_000)
@@ -279,7 +279,7 @@ class CapabilityScriptRunner(
     private fun capabilityListJson(): String = buildString {
         append("{\"domains\":[{\"id\":\"")
         append(HostCapabilityDirectory.SERVER_ID)
-        append("\",\"name\":\"宿主低频能力域\",\"tools\":")
+        append("\",\"name\":\"Host low-frequency capability domain\",\"tools\":")
         append(HostCapabilityDirectory.DEFERRED_ACTIONS.size)
         append("}]}")
     }
@@ -302,7 +302,7 @@ class CapabilityScriptRunner(
                 append("]}")
             }
         } else {
-            "{\"note\":\"MCP 能力域脚本内暂不支持自动发现，请先用 use_capability(action=\\\"inspect\\\", server=…) 获取清单后按名调用\"}"
+            "{\"note\":\"Auto-discovery of MCP capability domains is not supported inside scripts yet; first use use_capability(action=\\\"inspect\\\", server=…) to get the list, then call by name\"}"
         }
 
     private fun jsonString(raw: String): String =
@@ -319,7 +319,7 @@ class CapabilityScriptRunner(
     private fun capOutput(output: String, startedAt: Long): String =
         if (output.length > MAX_OUTPUT_CHARS) {
             output.take(MAX_OUTPUT_CHARS) +
-                "\n…[脚本结果过长已截断；内层调用明细见审计记录，耗时 ${System.currentTimeMillis() - startedAt}ms]"
+                "\n…[script result too long, truncated; see audit record for inner call details, took ${System.currentTimeMillis() - startedAt}ms]"
         } else {
             output
         }

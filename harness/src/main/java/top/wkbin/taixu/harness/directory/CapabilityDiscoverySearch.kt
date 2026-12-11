@@ -34,7 +34,7 @@ internal object CapabilityDiscoverySearch {
                     serverId = HostCapabilityDirectory.SERVER_ID,
                     name = action.name,
                     description = action.description,
-                    payload = "参数: ${action.params.joinToString(", ").ifEmpty { "无" }}",
+                    payload = "Params: ${action.params.joinToString(", ").ifEmpty { "none" }}",
                 )
             }
 
@@ -44,7 +44,7 @@ internal object CapabilityDiscoverySearch {
                 serverId = server,
                 name = name,
                 description = description,
-                payload = "用 inspect(server=\"$server\") 查看详细参数",
+                payload = "Use inspect(server=\"$server\") to see detailed parameters",
             )
         }
 
@@ -60,9 +60,9 @@ internal object CapabilityDiscoverySearch {
                     name = tool.name,
                     description = tool.description,
                     payload = if (tool.parametersJson.isNotBlank() && tool.parametersJson != "{}") {
-                        "参数 Schema: ${tool.parametersJson.take(360)}"
+                        "Params Schema: ${tool.parametersJson.take(360)}"
                     } else {
-                        "无必填参数或用 inspect 查看"
+                        "No required params, or use inspect to view"
                     },
                 )
             }
@@ -72,21 +72,21 @@ internal object CapabilityDiscoverySearch {
         val uncachedServers = summaries.filter { it.cachedToolCount == 0 }.map { it.id }
         if (hits.isEmpty()) {
             return buildString {
-                append("未在已缓存能力目录中检索到匹配「$query」的工具。")
+                append("No Tool matching \"$query\" was found in the cached capability directory.")
                 if (uncachedServers.isNotEmpty()) {
-                    append("\n提示：以下已启用 MCP 服务尚未缓存工具目录：${uncachedServers.joinToString(", ")}，可对其执行 inspect 按需发现。")
+                    append("\nTip: these enabled MCP services have no cached Tool directory yet: ${uncachedServers.joinToString(", ")}; run inspect on them to discover on demand.")
                 }
             }
         }
         return buildString {
-            appendLine("能力检索「$query」命中 ${hits.size} 项（可直接 inspect 或 call）：")
+            appendLine("Capability search \"$query\" matched ${hits.size} items (inspect or call directly):")
             for (hit in hits) {
-                append("- server=\"").append(hit.serverId).append("\" tool=\"").append(hit.name).append("\"：")
+                append("- server=\"").append(hit.serverId).append("\" tool=\"").append(hit.name).append("\": ")
                 appendLine(hit.description.trim().take(200))
                 append("  ").appendLine(hit.payload)
             }
             if (uncachedServers.isNotEmpty()) {
-                append("注：未连接缓存的 MCP 服务（${uncachedServers.joinToString(", ")}）未参与本地检索，需要时可直接 inspect。")
+                append("Note: MCP services without a connected cache (${uncachedServers.joinToString(", ")}) were not included in the local search; inspect them directly if needed.")
             }
         }.trimEnd()
     }

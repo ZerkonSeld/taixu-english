@@ -7,8 +7,8 @@ import top.wkbin.taixu.ui.components.FoldablePreviews
 import top.wkbin.taixu.ui.components.RuntimePreview
 
 @FoldablePreviews
-@Preview(name = "窄屏 · 大字体", widthDp = 360, heightDp = 800, fontScale = 1.3f, locale = "zh")
-@Preview(name = "深色 · English", widthDp = 412, heightDp = 892, uiMode = Configuration.UI_MODE_NIGHT_YES, locale = "en")
+@Preview(name = "Narrow screen · Large font", widthDp = 360, heightDp = 800, fontScale = 1.3f, locale = "zh")
+@Preview(name = "Dark · English", widthDp = 412, heightDp = 892, uiMode = Configuration.UI_MODE_NIGHT_YES, locale = "en")
 @Composable
 private fun ToolCenterContentPreview() {
     RuntimePreview {

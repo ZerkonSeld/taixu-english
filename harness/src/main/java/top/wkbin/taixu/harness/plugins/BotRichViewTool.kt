@@ -33,9 +33,9 @@ internal fun botRichViewTools(): List<PluginTool> {
         put(
             "properties",
             buildJsonObject {
-                put("label", pluginStringProperty("指标名称，如「测试通过率」"))
-                put("value", pluginStringProperty("指标数值，如「99.6%」或「142 ms」"))
-                put("trend", pluginStringProperty("可选趋势或状态标记，如「+4.2%」「正常」「告警」"))
+                put("label", pluginStringProperty("Metric name, e.g. \"Test pass rate\""))
+                put("value", pluginStringProperty("Metric value, e.g. \"99.6%\" or \"142 ms\""))
+                put("trend", pluginStringProperty("Optional trend or status marker, e.g. \"+4.2%\", \"Normal\", \"Alert\""))
             },
         )
     }
@@ -46,8 +46,8 @@ internal fun botRichViewTools(): List<PluginTool> {
         put(
             "properties",
             buildJsonObject {
-                put("key", pluginStringProperty("字段名称"))
-                put("value", pluginStringProperty("字段内容"))
+                put("key", pluginStringProperty("Field name"))
+                put("value", pluginStringProperty("Field content"))
             },
         )
     }
@@ -62,7 +62,7 @@ internal fun botRichViewTools(): List<PluginTool> {
                     "title",
                     buildJsonObject {
                         put("type", "string")
-                        put("description", "卡片主标题")
+                        put("description", "Card main title")
                         put("minLength", 1)
                         put("maxLength", 120)
                     },
@@ -71,7 +71,7 @@ internal fun botRichViewTools(): List<PluginTool> {
                     "subtitle",
                     buildJsonObject {
                         put("type", "string")
-                        put("description", "可选副标题或口径说明")
+                        put("description", "Optional subtitle or scope note")
                         put("maxLength", 240)
                     },
                 )
@@ -79,7 +79,7 @@ internal fun botRichViewTools(): List<PluginTool> {
                     "kind",
                     buildJsonObject {
                         put("type", "string")
-                        put("description", "卡片类型：metrics（指标看板）、table（对比表格）、kv（键值规格卡）、actions（快捷决策卡）")
+                        put("description", "Card type: metrics (metrics dashboard), table (comparison table), kv (key-value spec card), actions (quick decision card)")
                         put(
                             "enum",
                             buildJsonArray {
@@ -92,7 +92,7 @@ internal fun botRichViewTools(): List<PluginTool> {
                     "metrics",
                     buildJsonObject {
                         put("type", "array")
-                        put("description", "kind=metrics 时的指标项列表（最多 8 项）")
+                        put("description", "List of metric items when kind=metrics (max 8 items)")
                         put("maxItems", 8)
                         put("items", metricItemSchema)
                     },
@@ -101,24 +101,24 @@ internal fun botRichViewTools(): List<PluginTool> {
                     "columns",
                     buildJsonObject {
                         put("type", "array")
-                        put("description", "kind=table 时的表头列名列表（最多 6 列）")
+                        put("description", "List of table header column names when kind=table (max 6 columns)")
                         put("maxItems", 6)
-                        put("items", pluginStringProperty("列名"))
+                        put("items", pluginStringProperty("Column name"))
                     },
                 )
                 put(
                     "rows",
                     buildJsonObject {
                         put("type", "array")
-                        put("description", "kind=table 时的二维行数据（最多 20 行）")
+                        put("description", "2D row data when kind=table (max 20 rows)")
                         put("maxItems", 20)
                         put(
                             "items",
                             buildJsonObject {
                                 put("type", "array")
-                                put("description", "单行单元格文本数组")
+                                put("description", "Array of cell texts for a single row")
                                 put("maxItems", 6)
-                                put("items", pluginStringProperty("单元格文本"))
+                                put("items", pluginStringProperty("Cell text"))
                             },
                         )
                     },
@@ -127,7 +127,7 @@ internal fun botRichViewTools(): List<PluginTool> {
                     "items",
                     buildJsonObject {
                         put("type", "array")
-                        put("description", "kind=kv 时的键值对列表（最多 16 项）")
+                        put("description", "List of key-value pairs when kind=kv (max 16 items)")
                         put("maxItems", 16)
                         put("items", kvItemSchema)
                     },
@@ -136,13 +136,13 @@ internal fun botRichViewTools(): List<PluginTool> {
                     "actions",
                     buildJsonObject {
                         put("type", "array")
-                        put("description", "可选快捷交互回复按钮文案列表（点击后直接作为用户消息发出，最多 6 个）")
+                        put("description", "Optional list of quick reply button labels (tapping one sends it directly as a user message, max 6)")
                         put("maxItems", 6)
                         put(
                             "items",
                             buildJsonObject {
                                 put("type", "string")
-                                put("description", "按钮文案，不超过 40 字")
+                                put("description", "Button label, max 40 characters")
                                 put("maxLength", 40)
                             },
                         )
@@ -155,15 +155,15 @@ internal fun botRichViewTools(): List<PluginTool> {
     return listOf(
         PluginTool(
             id = "show-view",
-            description = "在当前私聊或群聊气泡中内联渲染富视图交互卡片（支持 metrics 指标看板、table 方案对比表、kv 键值规格卡、actions 快捷点选按钮）。调用后界面自动展示卡片，正文中无需重复粘贴 JSON。",
+            description = "Render a rich interactive view card inline in the current private or group chat bubble (supports metrics dashboard, table comparison, kv key-value spec card, actions quick-pick buttons). The card is shown automatically after the call; no need to paste the JSON again in the message body.",
             schema = schema,
         ) { request ->
             val args = request.arguments
             val title = args["title"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
             val kind = args["kind"]?.jsonPrimitive?.contentOrNull?.trim()?.lowercase().orEmpty()
-            if (title.isEmpty()) return@PluginTool PluginToolOutput(false, "title 不能为空")
+            if (title.isEmpty()) return@PluginTool PluginToolOutput(false, "title cannot be empty")
             if (kind !in setOf("metrics", "table", "kv", "actions")) {
-                return@PluginTool PluginToolOutput(false, "kind 必须是 metrics / table / kv / actions 之一")
+                return@PluginTool PluginToolOutput(false, "kind must be one of metrics / table / kv / actions")
             }
             val subtitle = args["subtitle"]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
             val metrics = (args["metrics"] as? JsonArray).orEmpty().mapNotNull { el ->
@@ -212,7 +212,7 @@ internal fun botRichViewTools(): List<PluginTool> {
                 else -> false
             }
             if (!hasPrimaryBody && actions.isEmpty()) {
-                return@PluginTool PluginToolOutput(false, "show-view($kind) 缺少对应的数据项或快捷操作列表")
+                return@PluginTool PluginToolOutput(false, "show-view($kind) is missing the corresponding data items or quick action list")
             }
 
             val normalized = buildJsonObject {
@@ -232,7 +232,7 @@ internal fun botRichViewTools(): List<PluginTool> {
             val block = "$TAIXU_VIEW_FENCE_OPEN\n$normalized\n```"
             PluginToolOutput(
                 true,
-                "✅ 已在当前消息中挂载富视图卡片「$title」（界面会自动渲染，正文中请直接给出简明结论，无需重复粘贴 JSON）：\n$block",
+                "✅ Rich view card \"$title\" attached to the current message (the UI renders it automatically; give a concise conclusion directly in the message body, no need to paste the JSON again):\n$block",
             )
         },
     )

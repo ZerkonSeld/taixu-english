@@ -26,7 +26,7 @@ object PlannerProtocolParser {
     /** 决策协议的已知顶层字段；裸 JSON 兜底提取需命中其一才被接受为决策对象。 */
     private val KNOWN_DECISION_KEYS = setOf("thought", "action", "plan", "steps", "step", "finalReport")
     private val FENCE_START = Regex("""```(?:json)?\s*\{""", RegexOption.IGNORE_CASE)
-    private val ZH_NEGATIONS = listOf("未完成", "尚未", "没有完成", "还未", "未能", "无法完成", "没完成", "并未", "并非")
+    private val ZH_NEGATIONS = listOf("Incomplete", "尚未", "没有完成", "还未", "未能", "无法完成", "没完成", "并未", "并非")
     private val EN_NEGATION_PATTERN = Regex(
         """\b(not\s+(?:yet\s+)?(?:all\s+)?(?:tasks\s+are\s+)?(?:completed|finished|done)|never\s+(?:completed|finished)|incomplete|unfinished|unable\s+to\s+complete|could\s+not\s+complete)\b""",
         RegexOption.IGNORE_CASE,
@@ -53,7 +53,7 @@ object PlannerProtocolParser {
                 // 兜底 id 避开既有步骤 id：撞 id 时协调器会按旧状态保留而静默丢弃新指令
                 val step = PlanStep(
                     id = nextFallbackStepId(currentSteps),
-                    title = "执行下一步",
+                    title = "Execute next step",
                     instruction = text.take(500),
                 )
                 ParsedPlannerDecision(
@@ -74,7 +74,7 @@ object PlannerProtocolParser {
                 PlannerDecision.Finish(finalReport = report, completedSteps = currentSteps)
             }
             "REPLAN" -> {
-                val reason = if (thought.isNotBlank()) thought else "规划方案微调"
+                val reason = if (thought.isNotBlank()) thought else "Plan adjustment"
                 val planList = parsePlanArray(parsed) ?: currentSteps
                 PlannerDecision.Replan(reason = reason, newSteps = planList)
             }
@@ -104,7 +104,7 @@ object PlannerProtocolParser {
                     } else {
                         PlanStep(
                             id = fallbackId,
-                            title = "工序 $fallbackId",
+                            title = "Step $fallbackId",
                             instruction = thought.ifBlank { text },
                         )
                     }
@@ -165,7 +165,7 @@ object PlannerProtocolParser {
 
     private fun isNaturalLanguageCompleted(text: String): Boolean {
         if (ZH_NEGATIONS.any { it in text } || EN_NEGATION_PATTERN.containsMatchIn(text)) return false
-        val zhMatched = listOf("已完成", "全部完成", "实现完毕", "任务完成").any { token ->
+        val zhMatched = listOf("Completed", "全部完成", "实现完毕", "Task complete").any { token ->
             var pos = text.indexOf(token)
             var positive = false
             while (pos >= 0) {
@@ -202,7 +202,7 @@ object PlannerProtocolParser {
 
     private fun parseStepObject(stepObj: JsonObject, defaultId: String, defaultInstruction: String): PlanStep {
         val stepId = stepObj["id"]?.jsonPrimitive?.contentOrNull ?: defaultId
-        val title = stepObj["title"]?.jsonPrimitive?.contentOrNull ?: "工序 $stepId"
+        val title = stepObj["title"]?.jsonPrimitive?.contentOrNull ?: "Step $stepId"
         val instruction = stepObj["instruction"]?.jsonPrimitive?.contentOrNull ?: defaultInstruction
         val expected = stepObj["expectedOutcome"]?.jsonPrimitive?.contentOrNull.orEmpty()
         val dependencies = runCatching {

@@ -22,19 +22,19 @@ object A2uiSurfaceContract {
     const val LEGACY_CATALOG_ID = "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"
 
     private const val TOOL_DESCRIPTION =
-        "把结构化数据渲染为设备上的原生交互界面。内容适合可视化（对比/排行/" +
-            "表单/看板）时用本工具提交，然后一两句话总结，不要在正文重复数据。" +
-            "messages 是 A2UI 消息数组的 JSON 字符串：首条 createSurface（新界面用全新 surfaceId），" +
-            "其后 updateComponents（扁平 components，容器用 children/child 引用子组件 id，恰一个 root），" +
-            "deleteSurface 移除界面。version 固定 v0.9；catalogId 固定为太墟目录；禁止对 messages 二次转义；" +
-            "文本写明文常量不用表达式，不得杜撰组件类型。" +
-            "对比和排行用 Table：columns 是表头字符串数组（最多 6 列），rows 是 {cells: 字符串数组}（最多 12 行），cells 与 columns 等长。" +
-            "其余用 Basic Catalog：Text/Row/Column/List/Card/Tabs/Modal/Divider/Button/" +
-            "TextField/CheckBox/ChoicePicker/Slider/DateTimeInput/Image/Video/AudioPlayer。" +
-            "用户点击界面等交互会以 [A2UI 界面事件] 消息回传，据此处理或用相同 surfaceId 更新界面。"
+        "Render structured data as a native interactive surface on the device. When the content suits visualization (comparison/ranking/" +
+            "forms/dashboards), submit it with this Tool, then summarize in one or two sentences without repeating the data in the body." +
+            "messages is a JSON string of an A2UI message array: first createSurface (use a brand-new surfaceId for a new surface), " +
+            "then updateComponents (flat components, containers reference child component ids via children/child, exactly one root), " +
+            "deleteSurface removes a surface. version is fixed at v0.9; catalogId is fixed to the TaiXu catalog; do not double-escape messages; " +
+            "write text as plain constants rather than expressions, and do not invent component types." +
+            "Use Table for comparisons and rankings: columns is an array of header strings (max 6 columns), rows are {cells: string array} (max 12 rows), cells the same length as columns." +
+            "For everything else use the Basic Catalog: Text/Row/Column/List/Card/Tabs/Modal/Divider/Button/" +
+            "TextField/CheckBox/ChoicePicker/Slider/DateTimeInput/Image/Video/AudioPlayer." +
+            "User interactions such as clicks on the surface are sent back as [A2UI surface event] messages; handle them or update the surface with the same surfaceId."
 
     private const val TOOL_SCHEMA_JSON =
-        """{"type":"object","properties":{"surfaceId":{"type":"string","description":"界面唯一 id（字母数字与 _ . : -，≤64 字符）；更新已有界面时必须复用原 id"},"title":{"type":"string","description":"界面短标题（≤80 字符）"},"messages":{"type":"string","description":"A2UI 协议消息数组的 JSON 字符串；不要二次转义，version 固定为 v0.9，catalogId 固定为 $CATALOG_ID。示例：[{\"version\":\"v0.9\",\"createSurface\":{\"surfaceId\":\"s1\",\"catalogId\":\"$CATALOG_ID\"}},{\"version\":\"v0.9\",\"updateComponents\":{\"surfaceId\":\"s1\",\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"t\"]},{\"id\":\"t\",\"component\":\"Text\",\"text\":\"你好\"}]}}]"}},"required":["surfaceId","messages"]}"""
+        """{"type":"object","properties":{"surfaceId":{"type":"string","description":"Unique surface id (alphanumerics and _ . : -, ≤64 chars); must reuse the original id when updating an existing surface"},"title":{"type":"string","description":"Short surface title (≤80 chars)"},"messages":{"type":"string","description":"JSON string of an A2UI protocol message array; do not double-escape, version is fixed at v0.9, catalogId is fixed to $CATALOG_ID. Example: [{\"version\":\"v0.9\",\"createSurface\":{\"surfaceId\":\"s1\",\"catalogId\":\"$CATALOG_ID\"}},{\"version\":\"v0.9\",\"updateComponents\":{\"surfaceId\":\"s1\",\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"t\"]},{\"id\":\"t\",\"component\":\"Text\",\"text\":\"Hello\"}]}}]"}},"required":["surfaceId","messages"]}"""
 
     /** ProviderClient.TOOLS 直接引用，避免在棘轮基线文件里展开多行定义。 */
     val TOOL_DEFINITION: ApiToolDefinition = ApiToolDefinition(

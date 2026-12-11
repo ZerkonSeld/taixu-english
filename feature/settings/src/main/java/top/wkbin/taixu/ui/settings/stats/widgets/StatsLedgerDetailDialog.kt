@@ -47,7 +47,7 @@ internal fun LedgerDetailDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "用量明细",
+                text = "Usage Details",
                 style = RuntimeTheme.typography.titleMedium,
             )
         },
@@ -64,10 +64,10 @@ internal fun LedgerDetailDialog(
                 ) {
                     LedgerDetailHeader(ledger = ledger)
 
-                    DetailBlock(title = "按" + ledgerGroupDimLabel(groupDim) + "拆分") {
+                    DetailBlock(title = "By " + ledgerGroupDimLabel(groupDim) + " breakdown") {
                         val rows = ledger.groupsOf(groupDim)
                         if (rows.isEmpty()) {
-                            DetailEmpty(text = "所选范围内没有账本记录")
+                            DetailEmpty(text = "No ledger records in the selected range")
                         } else {
                             for (row in rows) {
                                 LedgerGroupRowItem(row = row)
@@ -75,9 +75,9 @@ internal fun LedgerDetailDialog(
                         }
                     }
 
-                    DetailBlock(title = "最近调用") {
+                    DetailBlock(title = "Recent calls") {
                         if (ledger.recentCalls.isEmpty()) {
-                            DetailEmpty(text = "所选范围内没有账本记录")
+                            DetailEmpty(text = "No ledger records in the selected range")
                         } else {
                             for (call in ledger.recentCalls) {
                                 LedgerCallRowItem(call = call)
@@ -89,7 +89,7 @@ internal fun LedgerDetailDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("关闭")
+                Text("Close")
             }
         },
     )
@@ -99,23 +99,23 @@ internal fun LedgerDetailDialog(
 private fun LedgerDetailHeader(ledger: StatsLedger) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            text = "合计 ${ledgerCompact(ledger.totalTokens)} Token，共 ${ledger.calls} 次调用",
+            text = "Total ${ledgerCompact(ledger.totalTokens)} Tokens, ${ledger.calls} calls",
             style = RuntimeTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.Medium,
                 color = RuntimeTheme.colorScheme.onSurface,
             ),
         )
         Text(
-            text = "输入 ${ledgerCompact(ledger.inputTokens)} · 输出 ${ledgerCompact(ledger.outputTokens)} · " +
-                "推理 ${ledgerCompact(ledger.reasoningTokens)} · 缓存读 ${ledgerCompact(ledger.cacheReadTokens)} · " +
-                "缓存写 ${ledgerCompact(ledger.cacheWriteTokens)}",
+            text = "Input ${ledgerCompact(ledger.inputTokens)} · Output ${ledgerCompact(ledger.outputTokens)} · " +
+                "Reasoning ${ledgerCompact(ledger.reasoningTokens)} · Cache read ${ledgerCompact(ledger.cacheReadTokens)} · " +
+                "Cache write ${ledgerCompact(ledger.cacheWriteTokens)}",
             style = RuntimeTheme.typography.bodySmall.copy(
                 fontSize = 11.sp,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
             ),
         )
         Text(
-            text = "成本暂未计算：目前还没有定价表可用，因此这里显式留空，而不是给一个看起来像真的估算值。",
+            text = "Cost not calculated yet: no pricing table is available, so this is explicitly left blank rather than showing an estimate that looks real.",
             style = RuntimeTheme.typography.bodySmall.copy(
                 fontSize = 11.sp,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
@@ -157,9 +157,9 @@ private fun DetailEmpty(text: String) {
 private fun LedgerGroupRowItem(row: StatsLedgerGroupRow) {
     DetailRow(
         primary = row.label,
-        secondary = row.provider + " · " + row.calls + " 次调用",
-        trailing = "入 ${ledgerCompact(row.inputTokens)} 出 ${ledgerCompact(row.outputTokens)} " +
-            "推 ${ledgerCompact(row.reasoningTokens)}",
+        secondary = row.provider + " · " + row.calls + " calls",
+        trailing = "In ${ledgerCompact(row.inputTokens)} Out ${ledgerCompact(row.outputTokens)} " +
+            "Reason ${ledgerCompact(row.reasoningTokens)}",
     )
 }
 
@@ -168,8 +168,8 @@ private fun LedgerCallRowItem(call: StatsLedgerCallRow) {
     DetailRow(
         primary = call.label,
         secondary = formatLedgerTime(call.createdAt) + " · " + call.provider,
-        trailing = "入 ${ledgerCompact(call.inputTokens)} 出 ${ledgerCompact(call.outputTokens)} " +
-            "推 ${ledgerCompact(call.reasoningTokens)}",
+        trailing = "In ${ledgerCompact(call.inputTokens)} Out ${ledgerCompact(call.outputTokens)} " +
+            "Reason ${ledgerCompact(call.reasoningTokens)}",
     )
 }
 

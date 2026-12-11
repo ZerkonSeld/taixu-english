@@ -108,7 +108,7 @@ internal object CapabilityJsonText {
         define(json, "stringify") { _, _, args -> stringify(args.getOrNull(0)) }
         define(json, "parse") { cx1, scope1, args ->
             val text = args.getOrNull(0)?.toString()
-                ?: throw Context.reportRuntimeError("JSON.parse 需要字符串参数")
+                ?: throw Context.reportRuntimeError("JSON.parse requires a string argument")
             parse(cx1, scope1, text)
         }
         ScriptableObject.putProperty(scope, "JSON", json)
@@ -137,14 +137,14 @@ internal object CapabilityJsonText {
         fun readDocument(): Any? {
             val value = readValue(0)
             skipWhitespace()
-            if (pos != text.length) fail("文本结尾存在多余字符")
+            if (pos != text.length) fail("Extra characters at end of text")
             return value
         }
 
         private fun readValue(depth: Int): Any? {
-            if (depth > MAX_JSON_DEPTH) fail("嵌套层数超过 $MAX_JSON_DEPTH")
+            if (depth > MAX_JSON_DEPTH) fail("Nesting depth exceeds $MAX_JSON_DEPTH")
             skipWhitespace()
-            if (pos >= text.length) fail("文本意外结束")
+            if (pos >= text.length) fail("Unexpected end of text")
             return when (val ch = text[pos]) {
                 '{' -> readObject(depth)
                 '[' -> readArray(depth)
@@ -152,7 +152,7 @@ internal object CapabilityJsonText {
                 't' -> readKeyword("true", true)
                 'f' -> readKeyword("false", false)
                 'n' -> readKeyword("null", null)
-                else -> if (ch == '-' || ch in '0'..'9') readNumber() else fail("无法识别的字符 '$ch'")
+                else -> if (ch == '-' || ch in '0'..'9') readNumber() else fail("Unrecognized character '$ch'")
             }
         }
 
@@ -166,10 +166,10 @@ internal object CapabilityJsonText {
             }
             while (true) {
                 skipWhitespace()
-                if (peek() != '"') fail("对象的键必须是字符串")
+                if (peek() != '"') fail("Object keys must be strings")
                 val key = readString()
                 skipWhitespace()
-                if (peek() != ':') fail("对象的键后缺少 ':'")
+                if (peek() != ':') fail("Missing ':' after object key")
                 pos++
                 ScriptableObject.putProperty(result, key, readValue(depth + 1))
                 skipWhitespace()
@@ -179,7 +179,7 @@ internal object CapabilityJsonText {
                         pos++
                         return result
                     }
-                    else -> fail("对象成员之间缺少 ',' 或 '}'")
+                    else -> fail("Missing ',' or '}' between object members")
                 }
             }
         }
@@ -201,7 +201,7 @@ internal object CapabilityJsonText {
                         pos++
                         return cx.newArray(scope, items.toTypedArray())
                     }
-                    else -> fail("数组元素之间缺少 ',' 或 ']'")
+                    else -> fail("Missing ',' or ']' between array elements")
                 }
             }
         }
@@ -213,7 +213,7 @@ internal object CapabilityJsonText {
                 when (val ch = text[pos++]) {
                     '"' -> return builder.toString()
                     '\\' -> {
-                        if (pos >= text.length) fail("转义序列不完整")
+                        if (pos >= text.length) fail("Incomplete escape sequence")
                         when (val escape = text[pos++]) {
                             '"' -> builder.append('"')
                             '\\' -> builder.append('\\')
@@ -224,19 +224,19 @@ internal object CapabilityJsonText {
                             'r' -> builder.append('\r')
                             't' -> builder.append('\t')
                             'u' -> {
-                                if (pos + 4 > text.length) fail("\\u 转义不完整")
+                                if (pos + 4 > text.length) fail("Incomplete \\u escape")
                                 val hex = text.substring(pos, pos + 4)
-                                val code = hex.toIntOrNull(16) ?: fail("非法的 \\u 转义 '$hex'")
+                                val code = hex.toIntOrNull(16) ?: fail("Invalid \\u escape '$hex'")
                                 builder.append(code.toChar())
                                 pos += 4
                             }
-                            else -> fail("非法的转义 '\\$escape'")
+                            else -> fail("Invalid escape '\\$escape'")
                         }
                     }
                     else -> builder.append(ch)
                 }
             }
-            fail("字符串未闭合")
+            fail("Unterminated string")
         }
 
         private fun readNumber(): Double {
@@ -253,11 +253,11 @@ internal object CapabilityJsonText {
                 while (pos < text.length && text[pos] in '0'..'9') pos++
             }
             val raw = text.substring(start, pos)
-            return raw.toDoubleOrNull() ?: fail("非法的数字 '$raw'")
+            return raw.toDoubleOrNull() ?: fail("Invalid number '$raw'")
         }
 
         private fun readKeyword(keyword: String, value: Any?): Any? {
-            if (!text.startsWith(keyword, pos)) fail("非法字面量")
+            if (!text.startsWith(keyword, pos)) fail("Invalid literal")
             pos += keyword.length
             return value
         }
@@ -269,6 +269,6 @@ internal object CapabilityJsonText {
         private fun peek(): Char? = text.getOrNull(pos)
 
         private fun fail(message: String): Nothing =
-            throw Context.reportRuntimeError("JSON 解析失败（位置 $pos）：$message")
+            throw Context.reportRuntimeError("JSON parse failed (position $pos): $message")
     }
 }

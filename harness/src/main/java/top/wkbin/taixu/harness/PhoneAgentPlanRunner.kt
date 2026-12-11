@@ -165,8 +165,8 @@ internal object PhoneAgentPlanRunner {
         }
 
         override suspend fun typeSecret(secretId: String): Pair<Boolean, String> {
-            val vault = services?.secretVault ?: return false to "零明文凭据保险箱未初始化"
-            val secret = vault.resolveSecret(secretId) ?: return false to "未找到凭据 ID「$secretId」"
+            val vault = services?.secretVault ?: return false to "Zero-plaintext credential vault not initialized"
+            val secret = vault.resolveSecret(secretId) ?: return false to "Credential ID \"$secretId\" not found"
             val res = toolkit.typeSecret(session, secret, ::isSafeToContinue)
             return res.success to res.message
         }
@@ -179,10 +179,10 @@ internal object PhoneAgentPlanRunner {
 
         override suspend fun launchApp(app: String): Pair<Boolean, String> {
             val pkg = resolveLaunchablePackage(app.trim(), coordinator.installedApps())
-                ?: return false to "找不到应用「$app」"
-            if (!isSafeToContinue()) return false to "应用启动已中止"
+                ?: return false to "App \"$app\" not found"
+            if (!isSafeToContinue()) return false to "App launch aborted"
             val ok = coordinator.launchApp(session, pkg)
-            return ok to if (ok) "启动 $pkg" else "启动失败 $pkg"
+            return ok to if (ok) "Launch $pkg" else "Launch failed $pkg"
         }
 
         override suspend fun dismissPopup(observation: ScreenObservation?, displayHeight: Int): GuiNode? {
@@ -199,22 +199,22 @@ internal object PhoneAgentPlanRunner {
         override fun isProtectedPage(observation: ScreenObservation, displayHeight: Int): String? {
             val pkg = observation.packageName.trim()
             if (pkg.isNotEmpty() && pkg.equals(ownPackageName, ignoreCase = true)) {
-                return "多步计划不可操作太墟自身界面（$pkg）"
+                return "Multi-step plans cannot operate TaiXu's own UI ($pkg)"
             }
             val titles = GuiSafetyRules.extractTopTitles(observation.nodes, displayHeight)
             if (GuiSafetyRules.isProtectedPage(pkg, titles)) {
-                return "触发安全围栏：多步计划禁止自动操作受保护页面（$pkg）"
+                return "Safety fence triggered: multi-step plans may not automatically operate protected pages ($pkg)"
             }
             return null
         }
     }
 
     fun formatOutcomeSummary(step: Int, thought: String?, result: PhonePlanResult): String {
-        val header = thought?.takeIf { it.isNotBlank() } ?: "执行多步条件计划"
+        val header = thought?.takeIf { it.isNotBlank() } ?: "Run multi-step conditional plan"
         val details = result.receipts.joinToString(" → ")
         return when (result.status) {
-            PhonePlanStatus.COMPLETED -> "$step. $header（${result.completedSteps}/${result.totalSteps} 步完成）：$details"
-            else -> "$step. $header（在 ${result.completedSteps}/${result.totalSteps} 步中断，${result.status}）：$details"
+            PhonePlanStatus.COMPLETED -> "$step. $header (${result.completedSteps}/${result.totalSteps} steps done): $details"
+            else -> "$step. $header (interrupted at ${result.completedSteps}/${result.totalSteps} steps, ${result.status}): $details"
         }
     }
 
@@ -247,7 +247,7 @@ internal object PhoneAgentPlanRunner {
                     after = afterDismiss,
                     localPopupDismissed = true,
                 )
-                notes += "自动关闭弹窗「${dismissed.text.ifBlank { dismissed.contentDesc }}」"
+                notes += "Auto-dismissed popup \"${dismissed.text.ifBlank { dismissed.contentDesc }}\""
                 return true to null
             }
         }
@@ -274,7 +274,7 @@ internal object PhoneAgentPlanRunner {
         notes: MutableList<String>,
     ): Boolean {
         val plan = turn.plan ?: return false
-        val planTitle = turn.thought?.takeIf { it.isNotBlank() } ?: "执行多步条件计划"
+        val planTitle = turn.thought?.takeIf { it.isNotBlank() } ?: "Run multi-step conditional plan"
         coordinator.publishPhoneTaskProgress(planTitle, step)
         val started = System.nanoTime()
         val result = executePlanTurn(

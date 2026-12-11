@@ -21,6 +21,6 @@ internal fun applyMcpRiskOverride(
     val risk = AnnotationEscalation.escalatedRisk(normalized, annotations)
     return decision.copy(
         riskLevel = risk,
-        reason = decision.reason + "（已应用用户为该工具设置的风险覆盖：$risk。）",
+        reason = decision.reason + " (Applied the user's risk override for this Tool: $risk.)",
     )
 }

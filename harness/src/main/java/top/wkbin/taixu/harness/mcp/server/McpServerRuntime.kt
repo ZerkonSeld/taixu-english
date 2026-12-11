@@ -156,7 +156,7 @@ class McpServerRuntime(
                 val bindOk = runCatching {
                     runBlocking { withTimeout(bindConfirmTimeoutMs) { srv.engine.resolvedConnectors() } }
                 }.onFailure { t ->
-                    Log.w(TAG, "bind $bindHost:$candidate 失败: ${t.message}")
+                    Log.w(TAG, "bind $bindHost:$candidate failed: ${t.message}")
                     runCatching { srv.stop(100, 300) }
                 }.isSuccess
                 if (bindOk) {
@@ -166,12 +166,12 @@ class McpServerRuntime(
                     // 运行时类不再直接写自环访问点：同进程可能并存多个实例（浏览器 8787 / 被控 8890），
                     // 在此处写死会互相覆盖。
                     if (attempt > 0) {
-                        Log.w(TAG, "端口 $port 被占用，已顺延使用 $candidate")
+                        Log.w(TAG, "Port $port is in use, falling back to $candidate")
                     }
                     return true
                 }
             } catch (t: Throwable) {
-                Log.w(TAG, "start(port=$candidate) 失败: ${t.message}")
+                Log.w(TAG, "start(port=$candidate) failed: ${t.message}")
                 runCatching { srv.stop(100, 300) }
             }
         }

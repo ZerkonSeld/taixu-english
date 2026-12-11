@@ -51,7 +51,7 @@ internal fun TerminalSnapshotBanner(viewModel: TerminalViewModel?) {
             inspecting = snapshots.firstOrNull()
             showDialog = true
         }) {
-            Text("上次终端输出快照 (${snapshots.size}) · 回顾/恢复现场")
+            Text("Last Terminal output snapshots (${snapshots.size}) · Review/restore")
         }
     }
 
@@ -59,7 +59,7 @@ internal fun TerminalSnapshotBanner(viewModel: TerminalViewModel?) {
         val current = inspecting ?: snapshots.firstOrNull()
         RuntimeAlertDialog(
             onDismissRequest = { showDialog = false },
-            title = { Text("上次终端工作现场 (${snapshots.size})") },
+            title = { Text("Last Terminal workspace (${snapshots.size})") },
             text = {
                 Column(
                     modifier = Modifier
@@ -80,7 +80,7 @@ internal fun TerminalSnapshotBanner(viewModel: TerminalViewModel?) {
                     if (current != null) {
                         val ts = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(current.savedAtMs))
                         Text(
-                            "${current.label} · ${current.distroId} · 目录 ${current.workingDirectory} · $ts",
+                            "${current.label} · ${current.distroId} · Dir ${current.workingDirectory} · $ts",
                             style = RuntimeTheme.typography.labelSmall,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                         )
@@ -100,14 +100,14 @@ internal fun TerminalSnapshotBanner(viewModel: TerminalViewModel?) {
                                     viewModel.reopenFromSnapshot(current)
                                     showDialog = false
                                 },
-                            ) { Text("在原目录新建会话") }
+                            ) { Text("New Session in original dir") }
                             RuntimeTextButton(
                                 onClick = {
                                     viewModel.dismissSnapshot(current.sessionId)
                                     if (snapshots.size <= 1) showDialog = false
                                     else inspecting = snapshots.firstOrNull { it.sessionId != current.sessionId }
                                 },
-                            ) { Text("忽略该条") }
+                            ) { Text("Ignore this one") }
                         }
                     }
                 }
@@ -116,10 +116,10 @@ internal fun TerminalSnapshotBanner(viewModel: TerminalViewModel?) {
                 RuntimeTextButton(onClick = {
                     viewModel.clearAllSnapshots()
                     showDialog = false
-                }) { Text("清空全部") }
+                }) { Text("Clear all") }
             },
             dismissButton = {
-                RuntimeTextButton(onClick = { showDialog = false }) { Text("关闭") }
+                RuntimeTextButton(onClick = { showDialog = false }) { Text("Close") }
             },
         )
     }

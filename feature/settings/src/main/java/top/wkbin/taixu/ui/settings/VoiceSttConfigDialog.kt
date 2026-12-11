@@ -48,11 +48,11 @@ internal fun VoiceSttConfigDialog(
 
     RuntimeAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("配置长按语音转文字") },
+        title = { Text("Configure long-press speech-to-text") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "多数国行手机未预装系统 RecognitionService，填写 OpenAI 兼容 /v1/audio/transcriptions 接口即可直接按住小猫语音输入。",
+                    "Most China-market phones do not ship a system RecognitionService; enter an OpenAI-compatible /v1/audio/transcriptions endpoint to use press-and-hold kitty voice input directly.",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -60,7 +60,7 @@ internal fun VoiceSttConfigDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    SttPresetChip("硅基流动 SenseVoice") {
+                    SttPresetChip("SiliconFlow SenseVoice") {
                         baseUrl = "https://api.siliconflow.cn/v1"
                         model = "FunAudioLLM/SenseVoiceSmall"
                     }
@@ -82,7 +82,7 @@ internal fun VoiceSttConfigDialog(
                     value = model,
                     onValueChange = { model = it },
                     modifier = Modifier.fillMaxWidth(),
-                    labelText = resolveLegacyString("语音模型名"),
+                    labelText = resolveLegacyString("Speech model name"),
                     placeholder = { Text("FunAudioLLM/SenseVoiceSmall") },
                     singleLine = true,
                 )
@@ -90,28 +90,28 @@ internal fun VoiceSttConfigDialog(
                     value = apiKey,
                     onValueChange = { apiKey = it },
                     modifier = Modifier.fillMaxWidth(),
-                    labelText = resolveLegacyString("API Key（AES-GCM 加密保存）"),
+                    labelText = resolveLegacyString("API Key (stored with AES-GCM encryption)"),
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     singleLine = true,
                 )
                 RuntimeActionRow(modifier = Modifier.fillMaxWidth()) {
                     RuntimeOutlinedButton(onClick = { openVoiceInputSettings(context) }) {
-                        Text("系统语音输入设置")
+                        Text("System voice input settings")
                     }
                     if (initial.hasRemoteStt || baseUrl.isNotBlank() || model.isNotBlank()) {
                         RuntimeTextButton(onClick = onClear) {
-                            Text("改回系统默认")
+                            Text("Revert to system default")
                         }
                     }
                 }
             }
         },
         dismissButton = {
-            RuntimeTextButton(onClick = onDismiss) { Text("取消") }
+            RuntimeTextButton(onClick = onDismiss) { Text("Cancel") }
         },
         confirmButton = {
-            RuntimeButton(onClick = { onSave(baseUrl, model, apiKey) }) { Text("保存") }
+            RuntimeButton(onClick = { onSave(baseUrl, model, apiKey) }) { Text("Save") }
         },
     )
 }
@@ -145,5 +145,5 @@ private fun openVoiceInputSettings(context: Context) {
         }.isSuccess
         if (launched) return
     }
-    Toast.makeText(context, "请在系统设置中搜索“语音输入”", Toast.LENGTH_LONG).show()
+    Toast.makeText(context, "Search for \"Voice input\" in system Settings", Toast.LENGTH_LONG).show()
 }

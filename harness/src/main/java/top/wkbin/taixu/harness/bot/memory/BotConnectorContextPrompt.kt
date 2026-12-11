@@ -15,10 +15,10 @@ private val KNOWN_WEB_DOMAINS = listOf(
     "Slack" to "https://app.slack.com",
     "X" to "https://x.com",
     "GitHub" to "https://github.com",
-    "飞书" to "https://www.feishu.cn",
-    "小红书" to "https://www.xiaohongshu.com",
-    "知乎" to "https://www.zhihu.com",
-    "哔哩哔哩" to "https://www.bilibili.com",
+    "Feishu" to "https://www.feishu.cn",
+    "Xiaohongshu" to "https://www.xiaohongshu.com",
+    "Zhihu" to "https://www.zhihu.com",
+    "Bilibili" to "https://www.bilibili.com",
 )
 
 internal suspend fun buildConnectorAwarenessSection(
@@ -37,7 +37,7 @@ internal suspend fun buildConnectorAwarenessSection(
                     meta.requestedByBotId == bot.id ||
                     (meta.scopeBotId == null && !bot.isPrivate)
             }
-            .map { meta -> "\$${BotSecretRepository.ENV_PREFIX}${meta.name}（${meta.purpose.ifBlank { "已加密凭据" }}）" }
+            .map { meta -> "\$${BotSecretRepository.ENV_PREFIX}${meta.name} (${meta.purpose.ifBlank { "encrypted credential" }})" }
     }.getOrDefault(emptyList())
 
     val activeMcp = runCatching {
@@ -65,16 +65,16 @@ internal suspend fun buildConnectorAwarenessSection(
 
     return buildString {
         if (activeMcp.isNotEmpty()) {
-            appendLine("- 已连接应用 MCP：${activeMcp.joinToString("、")}")
+            appendLine("- Connected app MCP: ${activeMcp.joinToString(", ")}")
         }
         if (secretVars.isNotEmpty()) {
-            appendLine("- Shell/脚本可直接读取的已授权凭据环境变量（严禁打印明文）：${secretVars.joinToString("；")}")
+            appendLine("- Authorized credential environment variables readable directly by shell/scripts (never print plaintext): ${secretVars.joinToString("; ")}")
         }
         if (webLoggedSites.isNotEmpty()) {
-            appendLine("- 内置浏览器已保持登录态的站点（可直接用 browser.* 工具访问，无需向用户索要账号密码）：${webLoggedSites.joinToString("、")}")
+            appendLine("- Sites with a kept login session in the built-in browser (access directly with browser.* Tools, no need to ask the user for account/password): ${webLoggedSites.joinToString(", ")}")
         }
         if (browserAllowed) {
-            appendLine("- 浏览器人机协作准则：操作网页遇到扫码登录、短信验证码、人机校验或支付确认页时，请立即调用 `browser.request_takeover`（传入清晰 `reason`）召唤用户人工接手，切勿盲目重复点击。")
+            appendLine("- Browser human-collaboration rule: when a web page shows QR-code login, SMS verification code, human verification or a payment confirmation page, immediately call `browser.request_takeover` (with a clear `reason`) to summon the user to take over manually; never click repeatedly and blindly.")
         }
     }.trim()
 }

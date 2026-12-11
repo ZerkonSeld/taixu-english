@@ -75,7 +75,7 @@ class CheckpointStore() {
         val state = stateOf(sessionId)
         val closed = closeTurn(sessionId, state)
         state.activeTurn = state.lastTurn + 1
-        state.activePrompt = prompt.ifBlank { "（空白输入）" }
+        state.activePrompt = prompt.ifBlank { "(blank input)" }
         state.activeAnchorMessageId = anchorMessageId
         state.active = LinkedHashMap()
         state.open = true

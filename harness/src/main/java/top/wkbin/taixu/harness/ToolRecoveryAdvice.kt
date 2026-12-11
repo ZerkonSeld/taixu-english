@@ -20,20 +20,20 @@ internal fun ToolResult.withRecoveryAdvice(tool: HarnessTool? = null): ToolResul
     if (success || recovery != null) return this
     val hashlineCode = errorCode ?: metadata["hashline_error"]
     val actions = when {
-        errorCode == "PLAN_BLOCKED" -> listOf(ToolRecoveryAction("respect_plan", "当前仅允许规划；把变更列入待办，由用户决定是否切换执行模式。"))
-        errorCode == "TOOL_CHECKPOINT_BLOCKED" -> listOf(ToolRecoveryAction("respect_checkpoint", "本次调用被受信任检查点阻止；按原因调整任务，不绕过检查点。"))
+        errorCode == "PLAN_BLOCKED" -> listOf(ToolRecoveryAction("respect_plan", "Only planning is allowed right now; list changes as to-dos and let the user decide whether to switch to execution mode."))
+        errorCode == "TOOL_CHECKPOINT_BLOCKED" -> listOf(ToolRecoveryAction("respect_checkpoint", "This call was blocked by a trusted checkpoint; adjust the task according to the reason and do not bypass the checkpoint."))
         errorCode == ToolRecoveryNotice.OUTCOME_UNKNOWN -> listOf(
-            ToolRecoveryAction("verify_state", "先用只读查询核验实际副作用；无法核验时说明不确定性并取得用户确认。禁止直接重放。"),
+            ToolRecoveryAction("verify_state", "First verify actual side effects with read-only queries; if they cannot be verified, explain the uncertainty and get user confirmation. Do not replay directly."),
         )
-        awaitingApproval -> listOf(ToolRecoveryAction("wait_approval", "等待当前审批或提问结果，不创建重复请求。"))
-        approvalDeferred -> listOf(ToolRecoveryAction("return_to_parent", "把未执行的操作交给主会话发起并等待批准。"))
+        awaitingApproval -> listOf(ToolRecoveryAction("wait_approval", "Wait for the current approval or question result; do not create duplicate requests."))
+        approvalDeferred -> listOf(ToolRecoveryAction("return_to_parent", "Hand the unexecuted operation to the main Session to initiate and wait for approval."))
         errorCode == ToolRecoveryNotice.INTERRUPTED -> listOf(
-            ToolRecoveryAction("resume_read", "只读查询已中断；仅在任务仍需继续且未被用户停止时重新查询。"),
+            ToolRecoveryAction("resume_read", "Read-only query interrupted; query again only if the task still needs to continue and has not been stopped by the user."),
         )
         hashlineCode == "HASHLINE_STALE" || hashlineCode == "stale" -> listOf(
             ToolRecoveryAction(
                 "reread_anchors",
-                "锚点已过期：立刻 read 同一 path（可带合适 offset/limit）获取最新 n:h 锚点，再用新锚点构造 ops；禁止改用猜测的 oldText 盲试同一处。",
+                "Anchors are stale: immediately read the same path (with a suitable offset/limit) to get the latest n:h anchors, then build ops with the new anchors; do not blindly retry the same spot with a guessed oldText.",
                 "read",
             ),
         )
@@ -43,36 +43,36 @@ internal fun ToolResult.withRecoveryAdvice(tool: HarnessTool? = null): ToolResul
             hashlineCode == "HASHLINE_FAILURE" -> listOf(
             ToolRecoveryAction(
                 "fix_hashline_args",
-                "按 HASHLINE_* 错误修正 ops（锚点格式、区间不重叠、与 oldText 互斥、ops 非空）；需要时先 read 再 edit。",
+                "Fix ops according to the HASHLINE_* error (anchor format, non-overlapping ranges, mutually exclusive with oldText, non-empty ops); read first and then edit if needed.",
                 "read",
             ),
         )
         hashlineCode == "HASHLINE_OPS_DISABLED" || hashlineCode == "ops_disabled" -> listOf(
             ToolRecoveryAction(
                 "use_legacy_or_enable_ops",
-                "Hashline ops 已关闭：改用 oldText/newText，或在设置中开启「允许 Hashline ops 编辑」。",
+                "Hashline ops are disabled: use oldText/newText instead, or enable \"Allow Hashline ops editing\" in Settings.",
             ),
         )
         hashlineCode == "HASHLINE_LEGACY_DISABLED" || hashlineCode == "legacy_disabled" -> listOf(
             ToolRecoveryAction(
                 "use_hashline_ops",
-                "legacy oldText 已关闭：先 read 获取 n:h 锚点，再用 ops 编辑；文件开头或空文件用 insert_after after=0:00。",
+                "Legacy oldText is disabled: first read to get n:h anchors, then edit with ops; for the start of a file or an empty file use insert_after after=0:00.",
                 "read",
             ),
         )
         tool == HarnessTool.EDIT || tool == HarnessTool.WRITE -> listOf(
-            ToolRecoveryAction("inspect_current_file", "先读取目标文件的当前内容，核对路径、匹配文本及是否已有部分修改。", "read"),
-            ToolRecoveryAction("correct_arguments", "根据观察修正参数；不要把失败解释为没有发生修改。"),
+            ToolRecoveryAction("inspect_current_file", "First read the current content of the target file and check the path, the matched text, and whether some changes were already applied.", "read"),
+            ToolRecoveryAction("correct_arguments", "Correct the arguments based on observations; do not interpret a failure as meaning no change occurred."),
         )
         tool == HarnessTool.BASE -> listOf(
-            ToolRecoveryAction("inspect_failure", "读取日志并核验命令可能产生的部分副作用，区分路径、依赖、语法和超时问题。"),
-            ToolRecoveryAction("change_strategy", "修正原因后再决定下一步；命令退出失败不证明此前操作均未生效。"),
+            ToolRecoveryAction("inspect_failure", "Read the logs and verify any partial side effects the command may have produced; distinguish path, dependency, syntax and timeout issues."),
+            ToolRecoveryAction("change_strategy", "Fix the cause before deciding the next step; a failed command exit does not prove that earlier operations had no effect."),
         )
         tool == HarnessTool.MCP -> {
             val diagnosis = top.wkbin.taixu.harness.core.McpLifecycleDiagnostics.diagnoseError(output)
             listOf(ToolRecoveryAction(diagnosis.actionKind, "[phase=${diagnosis.phase.wireName}] ${diagnosis.guidance}"))
         }
-        else -> listOf(ToolRecoveryAction("inspect_failure", "按错误信息核对参数、能力和当前状态，调整策略后再继续。"))
+        else -> listOf(ToolRecoveryAction("inspect_failure", "Check arguments, capabilities and current state against the error message, adjust strategy and then continue."))
     }
     val mcpNonRecoverable = tool == HarnessTool.MCP &&
         !top.wkbin.taixu.harness.core.McpLifecycleDiagnostics.diagnoseError(output).recoverable
@@ -82,5 +82,5 @@ internal fun ToolResult.withRecoveryAdvice(tool: HarnessTool? = null): ToolResul
 
 /** Append only at model projection: UI output stays concise and the durable advice survives truncation. */
 internal fun ToolResult.modelOutput(): String = recovery?.let {
-    output + "\n\n[工具恢复建议]\n" + Json.encodeToString(ToolRecoveryAdvice.serializer(), it)
+    output + "\n\n[Tool recovery advice]\n" + Json.encodeToString(ToolRecoveryAdvice.serializer(), it)
 } ?: output

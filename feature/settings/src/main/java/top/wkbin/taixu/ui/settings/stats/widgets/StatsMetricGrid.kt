@@ -31,33 +31,33 @@ fun StatsMetricGrid(
     val items = listOf(
         MetricItem(
             icon = RuntimeIconName.Chat,
-            label = "对话总数",
+            label = "Total chats",
             value = formatCompact(summary.totalConversations.toLong()),
         ),
         MetricItem(
             icon = RuntimeIconName.NavMessage,
-            label = "消息总数",
+            label = "Total messages",
             value = formatCompact(summary.totalMessages.toLong()),
         ),
         MetricItem(
             icon = RuntimeIconName.Sparkles,
-            label = "输入 Token",
+            label = "Input Tokens",
             value = formatCompact(summary.inputTokens),
         ),
         MetricItem(
             icon = RuntimeIconName.Sparkles,
-            label = "输出 Token",
+            label = "Output Tokens",
             value = formatCompact(summary.outputTokens),
         ),
         MetricItem(
             icon = RuntimeIconName.Brain,
-            label = "缓存 Token",
+            label = "Cache Tokens",
             value = formatCompact(summary.cachedTokens),
         ),
         MetricItem(
             icon = RuntimeIconName.Play,
-            label = "启动次数",
-            value = "${summary.launchCount} 次",
+            label = "Launches",
+            value = "${summary.launchCount} times",
         ),
     )
 

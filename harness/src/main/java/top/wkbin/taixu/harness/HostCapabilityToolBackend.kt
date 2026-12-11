@@ -91,20 +91,20 @@ class HostCapabilityToolBackend(
                 return true to "mode wireless-adb · exit ${adbResult.exitCode ?: 0}\n${adbResult.output.trim()}"
             }
             val fallbackManager = privilegeManager ?: return false to adbResult.output.ifBlank {
-                "无线 ADB 未连接；请在开发者控制台开启无线调试并完成一次配对。"
+                "Wireless ADB not connected; enable wireless debugging in the developer console and complete pairing once."
             }
             val info = fallbackManager.getPrivilegeInfo()
             if (info.mode == ExecutionMode.PROOT || !info.modeActive) {
                 return false to adbResult.output.ifBlank {
-                    "无线 ADB 未连接；请在开发者控制台开启无线调试并完成一次配对。"
+                    "Wireless ADB not connected; enable wireless debugging in the developer console and complete pairing once."
                 }
             }
         }
-        val manager = privilegeManager ?: return false to "未初始化宿主权限执行器"
+        val manager = privilegeManager ?: return false to "Host permission executor not initialized"
         val virtualScreenEnabled = twinPhonePreferences?.isVirtualDisplayEnabled() ?: true
         if (VirtualScreenHostActions.handles(action)) {
             if (!virtualScreenEnabled) {
-                return false to "虚拟屏分身已在设置中禁用；请前往设置 → 手机操作模型启用，或直接操作主屏。"
+                return false to "Virtual display clone is disabled in Settings; go to Settings → Phone operation model to enable it, or operate the main screen directly."
             }
             return virtualScreenHostActions { metadata["image_payload"] = it }.execute(action, args)
         }
@@ -131,7 +131,7 @@ class HostCapabilityToolBackend(
                         sessionId = sessionId.ifBlank { "unknown" },
                         timestamp = System.currentTimeMillis(),
                         permission = "WRITE_SETTINGS",
-                        reason = "修改系统设置（如亮度）需要授权「修改系统设置」权限",
+                        reason = "Changing system settings (such as brightness) requires granting the \"Modify system settings\" permission",
                     )
                 )
             }
@@ -141,10 +141,10 @@ class HostCapabilityToolBackend(
             "status" -> {
                 val info = manager.getPrivilegeInfo()
                 true to buildString {
-                    append("当前生效模式：").append(info.mode.title)
-                    append("\n权限状态：").append(if (info.modeActive) "已授权" else "未授权")
-                    append("\nShizuku：").append(if (info.shizukuAvailable) "可用 (shell UID 2000)" else "不可用")
-                    append("\nRoot：").append(if (info.rootAvailable) "可用 (UID 0)" else "不可用或未选择")
+                    append("Currently active mode: ").append(info.mode.title)
+                    append("\nPermission status: ").append(if (info.modeActive) "Authorized" else "Not authorized")
+                    append("\nShizuku: ").append(if (info.shizukuAvailable) "Available (shell UID 2000)" else "Unavailable")
+                    append("\nRoot: ").append(if (info.rootAvailable) "Available (UID 0)" else "Unavailable or not selected")
                 }
             }
             "app_list" -> executeCachedApps(args)
@@ -155,17 +155,17 @@ class HostCapabilityToolBackend(
             "reminder_list" -> HostReminderActionExecutor.list(args)
             "reminder_manage" -> HostReminderActionExecutor.manage(args)
             "screen_observe" -> {
-                val gui = hostGuiController ?: return false to "未初始化 GUI 控制器"
+                val gui = hostGuiController ?: return false to "GUI controller not initialized"
                 val onlyInteractive = args["only_interactive"]?.jsonPrimitive?.content?.toBooleanStrictOrNull() ?: true
                 val res = gui.observeScreen(onlyInteractive)
                 res.fold(
                     onSuccess = { obs -> true to obs.toAgentSummary() },
-                    onFailure = { err -> false to "感知屏幕失败：${err.message}" }
+                    onFailure = { err -> false to "Failed to perceive screen: ${err.message}" }
                 )
             }
             "screen_click" -> {
                 refuseMainScreenSteal(args, "screen_click", virtualScreenEnabled)?.let { return it }
-                val gui = hostGuiController ?: return false to "未初始化 GUI 控制器"
+                val gui = hostGuiController ?: return false to "GUI controller not initialized"
                 val x = JsonArgs.requireInt(args, "x")
                 val y = JsonArgs.requireInt(args, "y")
                 val res = gui.click(x, y)
@@ -176,7 +176,7 @@ class HostCapabilityToolBackend(
             }
             "screen_double_click" -> {
                 refuseMainScreenSteal(args, "screen_double_click", virtualScreenEnabled)?.let { return it }
-                val gui = hostGuiController ?: return false to "未初始化 GUI 控制器"
+                val gui = hostGuiController ?: return false to "GUI controller not initialized"
                 gui.doubleClick(JsonArgs.requireInt(args, "x"), JsonArgs.requireInt(args, "y")).fold(
                     onSuccess = { true to it },
                     onFailure = { guiError(it) },
@@ -184,7 +184,7 @@ class HostCapabilityToolBackend(
             }
             "screen_long_press" -> {
                 refuseMainScreenSteal(args, "screen_long_press", virtualScreenEnabled)?.let { return it }
-                val gui = hostGuiController ?: return false to "未初始化 GUI 控制器"
+                val gui = hostGuiController ?: return false to "GUI controller not initialized"
                 val duration = JsonArgs.optionalLong(args, "duration_ms", 800L, 200L, 5_000L)
                 gui.longPress(JsonArgs.requireInt(args, "x"), JsonArgs.requireInt(args, "y"), duration).fold(
                     onSuccess = { true to it },
@@ -193,7 +193,7 @@ class HostCapabilityToolBackend(
             }
             "screen_swipe" -> {
                 refuseMainScreenSteal(args, "screen_swipe", virtualScreenEnabled)?.let { return it }
-                val gui = hostGuiController ?: return false to "未初始化 GUI 控制器"
+                val gui = hostGuiController ?: return false to "GUI controller not initialized"
                 val x1 = JsonArgs.requireInt(args, "x1")
                 val y1 = JsonArgs.requireInt(args, "y1")
                 val x2 = JsonArgs.requireInt(args, "x2")
@@ -207,13 +207,13 @@ class HostCapabilityToolBackend(
             }
             "screen_scroll" -> {
                 refuseMainScreenSteal(args, "screen_scroll", virtualScreenEnabled)?.let { return it }
-                val gui = hostGuiController ?: return false to "未初始化 GUI 控制器"
+                val gui = hostGuiController ?: return false to "GUI controller not initialized"
                 val direction = when (JsonArgs.requireString(args, "direction").lowercase()) {
                     "up" -> ScrollDirection.UP
                     "down" -> ScrollDirection.DOWN
                     "left" -> ScrollDirection.LEFT
                     "right" -> ScrollDirection.RIGHT
-                    else -> return false to "direction 仅支持 up/down/left/right"
+                    else -> return false to "direction only supports up/down/left/right"
                 }
                 val ratio = args["distance_ratio"]?.jsonPrimitive?.content?.toFloatOrNull()?.coerceIn(0.15f, 0.8f) ?: 0.45f
                 val durationMs = JsonArgs.optionalLong(args, "duration_ms", 350L, 50L, 5_000L)
@@ -224,29 +224,29 @@ class HostCapabilityToolBackend(
             }
             "screen_input_text", "paste_text" -> {
                 refuseMainScreenSteal(args, action, virtualScreenEnabled)?.let { return it }
-                val gui = hostGuiController ?: return false to "未初始化 GUI 控制器"
+                val gui = hostGuiController ?: return false to "GUI controller not initialized"
                 gui.inputText(JsonArgs.requireString(args, "text")).fold({ true to it }, ::guiError)
             }
             "screen_type_secret" -> {
                 refuseMainScreenSteal(args, action, virtualScreenEnabled)?.let { return it }
-                val gui = hostGuiController ?: return false to "未初始化 GUI 控制器"
+                val gui = hostGuiController ?: return false to "GUI controller not initialized"
                 val id = JsonArgs.requireString(args, "secret_id").trim()
                 val secret = phoneAgentServices?.secretVault?.resolveSecret(id)
-                    ?: return false to "未找到凭据 ID「$id」，请先在设置 → 手机操作模型 → 零明文凭据保险箱添加"
+                    ?: return false to "Credential ID \"$id\" not found; add it first in Settings → Phone operation model → Zero-plaintext credential vault"
                 gui.inputSecret(secret).fold({ true to "$it (id=$id)" }, ::guiError)
             }
             "screen_key" -> {
                 refuseMainScreenSteal(args, "screen_key", virtualScreenEnabled)?.let { return it }
-                val gui = hostGuiController ?: return false to "未初始化 GUI 控制器"
+                val gui = hostGuiController ?: return false to "GUI controller not initialized"
                 gui.sendKey(JsonArgs.requireString(args, "key")).fold({ true to it }, ::guiError)
             }
             "app_launch" -> {
                 refuseMainScreenSteal(args, "app_launch", virtualScreenEnabled)?.let { return it }
-                val gui = hostGuiController ?: return false to "未初始化 GUI 控制器"
+                val gui = hostGuiController ?: return false to "GUI controller not initialized"
                 gui.launchApp(requireHostIdentifier(args, "package", PACKAGE_NAME)).fold({ true to it }, ::guiError)
             }
             "screen_capture" -> {
-                val gui = hostGuiController ?: return false to "未初始化 GUI 控制器"
+                val gui = hostGuiController ?: return false to "GUI controller not initialized"
                 gui.captureScreenshot(JsonArgs.requireString(args, "path")).fold({ true to it }, ::guiError)
             }
             else -> {
@@ -254,11 +254,11 @@ class HostCapabilityToolBackend(
                     requireHostIdentifier(args, "package", PACKAGE_NAME)
                 } else ""
                 if (action in APP_DATABASE_GUARDED_ACTIONS) {
-                    (androidAppManager ?: return false to "未初始化应用管理器").requireInitialized(packageName)
+                    (androidAppManager ?: return false to "App manager not initialized").requireInitialized(packageName)
                 }
                 val info = manager.getPrivilegeInfo()
                 require(info.mode != ExecutionMode.PROOT && info.modeActive) {
-                    "权限不足：冻结、启用、卸载或授权应用前，请先在设置中授权并切换到 Shizuku 或 Root 模式。"
+                    "Insufficient permissions: before freezing, enabling, uninstalling or granting permissions to apps, authorize and switch to Shizuku or Root mode in Settings."
                 }
 
                 // Shizuku 生效时优先 Binder 直调：免 shell 转义、异常结构化。
@@ -282,20 +282,20 @@ class HostCapabilityToolBackend(
                             if (action in APP_DATABASE_GUARDED_ACTIONS) androidAppManager?.synchronize()
                             return true to buildString {
                                 append("mode shizuku-api · exit 0")
-                                append("\n[Android Binder] $action $packageName 成功")
+                                append("\n[Android Binder] $action $packageName succeeded")
                                 if (action == "app_grant_permission") {
-                                    append(" 权限=").append(requireHostIdentifier(args, "permission", ANDROID_PERMISSION))
+                                    append(" permission=").append(requireHostIdentifier(args, "permission", ANDROID_PERMISSION))
                                 }
                             }
                         }
                         is BinderOutcome.Failed ->
-                            return false to "宿主侧拒绝该操作：${binderOutcome.message}（模式=${info.mode.shortLabel}）。请核对包名/权限名后重试。"
+                            return false to "Host rejected this operation: ${binderOutcome.message} (mode=${info.mode.shortLabel}). Please check the package/permission name and retry."
                         else -> Unit
                     }
                 }
 
                 val command = HostShellCommandBuilder.build(action, args)
-                require(command.length <= MAX_COMMAND_LENGTH) { "命令过长（${command.length} 字符，上限 $MAX_COMMAND_LENGTH）" }
+                require(command.length <= MAX_COMMAND_LENGTH) { "Command too long (${command.length} characters, limit $MAX_COMMAND_LENGTH)" }
                 val hostOperationId = operationId?.takeIf { it.isNotBlank() } ?: "host-${UUID.randomUUID()}"
                 val cancelHandle = currentCoroutineContext()[Job]?.invokeOnCompletion(onCancelling = true) { cause ->
                     if (cause is CancellationException) manager.cancelShellCommand(hostOperationId)
@@ -315,7 +315,7 @@ class HostCapabilityToolBackend(
                 val failure = if (result.success) null else HostFailure.ofShellExit(result.exitCode, result.stderr)
                 val body = buildString {
                     append("mode ").append(info.mode.shortLabel).append(" · exit ").append(result.exitCode)
-                    failure?.let { append(" · failure=").append(it.wire).append("（").append(it.hint).append("）") }
+                    failure?.let { append(" · failure=").append(it.wire).append(" (").append(it.hint).append(")") }
                     if (result.stdout.isNotBlank()) append("\n").append(result.stdout.trim())
                     if (result.stderr.isNotBlank()) append("\n").append(result.stderr.trim())
                 }
@@ -329,8 +329,8 @@ class HostCapabilityToolBackend(
     }
 
     private suspend fun executeCachedApps(args: JsonObject): Pair<Boolean, String> {
-        val repository = androidAppRepository ?: return false to "未初始化应用数据库"
-        if (repository.count() == 0) return false to "应用数据库尚未初始化；请先到设置 → 应用管理完成初始化和同步。"
+        val repository = androidAppRepository ?: return false to "App database not initialized"
+        if (repository.count() == 0) return false to "The app database is not initialized yet; please go to Settings → App Management to initialize and sync first."
         val query = args["query"]?.jsonPrimitive?.content?.trim().orEmpty()
         val limit = JsonArgs.optionalLong(args, "limit", 50L, 1L, 200L).toInt()
         val includeSystem = args["include_system"]?.jsonPrimitive?.content?.toBooleanStrictOrNull() ?: false
@@ -339,14 +339,14 @@ class HostCapabilityToolBackend(
             .filter { includeSystem || !it.isSystemApp }
             .take(limit)
             .toList()
-        if (apps.isEmpty()) return true to "应用数据库中未找到：${query.ifBlank { "全部应用" }}"
+        if (apps.isEmpty()) return true to "Not found in app database: ${query.ifBlank { "all apps" }}"
         return true to apps.joinToString("\n") { app ->
             buildString {
                 append(app.label).append(" | ").append(app.packageName)
-                append(" | ").append(if (app.isSystemApp) "系统" else "用户")
-                append(" | ").append(if (app.isEnabled) "启用" else "禁用")
-                if (app.isSuspended) append(" | 冻结")
-                if (app.isNetworkRestricted) append(" | 后台联网受限")
+                append(" | ").append(if (app.isSystemApp) "System" else "User")
+                append(" | ").append(if (app.isEnabled) "Enable" else "Disabled")
+                if (app.isSuspended) append(" | Frozen")
+                if (app.isNetworkRestricted) append(" | Background network restricted")
             }
         }
     }
@@ -363,13 +363,13 @@ class HostCapabilityToolBackend(
 
     private fun requireSettingsNamespace(args: JsonObject): String {
         val namespace = JsonArgs.requireString(args, "namespace").trim().lowercase()
-        require(namespace in setOf("system", "secure", "global")) { "namespace 仅支持 system/secure/global" }
+        require(namespace in setOf("system", "secure", "global")) { "namespace only supports system/secure/global" }
         return namespace
     }
 
     private fun requireHostIdentifier(args: JsonObject, key: String, pattern: Regex): String {
         val value = JsonArgs.requireString(args, key).trim()
-        require(pattern.matches(value)) { "$key 格式不合法" }
+        require(pattern.matches(value)) { "$key has an invalid format" }
         return value
     }
 

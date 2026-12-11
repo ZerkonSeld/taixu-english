@@ -2,5 +2,5 @@ package top.wkbin.taixu.harness.effects
 
 /** Runtime capture limits must not be relabelled as a complete output by the final spill hint. */
 internal fun hasIncompleteCommandOutput(output: String): Boolean = listOf(
-    "[输出保存达到上限：", "[完整输出缓存", "[输出管道未完全排空，", "[进程输出已截断：",
+    "[Output save hit the limit: ", "[Full output cache", "[Output pipe was not fully drained,", "[Process output truncated: ",
 ).any(output::contains)

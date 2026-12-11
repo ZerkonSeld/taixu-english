@@ -11,20 +11,20 @@ import top.wkbin.taixu.harness.bot.BotModelManager
 internal fun botModelTools(bots: PersonaBotRepository, manager: BotModelManager?): List<PluginTool> = listOf(
     PluginTool(
         id = "list-models",
-        description = "分页查看已添加供应商；传 profile_id 分页查看该档案的全部具体模型。所有成员可用，不返回凭据。",
+        description = "Page through added Providers; pass profile_id to page through all concrete Models of that profile. Available to all members; credentials are not returned.",
         schema = pluginObjectSchema(emptyList(), mapOf(
-            "profile_id" to pluginStringProperty("可选供应商档案 ID；省略列供应商，填写则列该档案的模型"),
-            "offset" to pluginIntegerProperty("分页起点，默认 0", 0, 100_000),
-            "limit" to pluginIntegerProperty("本页最多条数，默认 20", 1, 50),
+            "profile_id" to pluginStringProperty("Optional Provider profile ID; omit to list Providers, set to list that profile's Models"),
+            "offset" to pluginIntegerProperty("Page offset, default 0", 0, 100_000),
+            "limit" to pluginIntegerProperty("Max items per page, default 20", 1, 50),
         )),
     ) { request ->
         val bot = bots.getBotBySessionId(request.sessionId)
-            ?: return@PluginTool PluginToolOutput(false, "当前会话不属于团队成员")
-        val service = manager ?: return@PluginTool PluginToolOutput(false, "模型管理器未初始化")
+            ?: return@PluginTool PluginToolOutput(false, "The current Session does not belong to a team member")
+        val service = manager ?: return@PluginTool PluginToolOutput(false, "Model manager not initialized")
         val rows = service.catalog()
         val profileId = request.arguments["profile_id"]?.jsonPrimitive?.contentOrNull
         val profile = profileId?.let { id -> rows.firstOrNull { it.id == id } }
-        if (profileId != null && profile == null) return@PluginTool PluginToolOutput(false, "供应商档案不存在")
+        if (profileId != null && profile == null) return@PluginTool PluginToolOutput(false, "Provider profile does not exist")
         val offset = (request.arguments["offset"]?.jsonPrimitive?.intOrNull ?: 0).coerceIn(0, 100_000)
         val limit = (request.arguments["limit"]?.jsonPrimitive?.intOrNull ?: 20).coerceIn(1, 50)
         val lines = if (profile != null) {
@@ -34,9 +34,9 @@ internal fun botModelTools(bots: PersonaBotRepository, manager: BotModelManager?
             "profile_id=${item.id} · ${item.name} · provider=${item.provider} · models=${variants.take(5).joinToString()} · model_count=${variants.size}"
         }
         PluginToolOutput(true, buildString {
-            appendLine("当前成员：${bot.name}；profile_id=${bot.modelId ?: "默认"}；model=${bot.modelVariant ?: "档案默认"}")
-            appendLine(if (bot.allowModelSelection) "允许自行切换模型；修改影响自己的私聊、所有群聊与独立任务。" else "模型已锁定；仅用户可在成员详情中允许自行切换。")
-            if (profile != null) appendLine("供应商档案：${profile.id} · ${profile.name} · ${profile.provider}")
+            appendLine("Current member: ${bot.name}; profile_id=${bot.modelId ?: "default"}; model=${bot.modelVariant ?: "profile default"}")
+            appendLine(if (bot.allowModelSelection) "Self-switching Models is allowed; changes affect your own private chats, all group chats and independent Tasks." else "Model is locked; only the user can allow self-switching in member details.")
+            if (profile != null) appendLine("Provider profile: ${profile.id} · ${profile.name} · ${profile.provider}")
             var consumed = 0
             for (line in lines.drop(offset).take(limit)) {
                 if (length + line.length > BOT_TOOL_MAX_CHARS - 250) break
@@ -45,30 +45,30 @@ internal fun botModelTools(bots: PersonaBotRepository, manager: BotModelManager?
             }
             appendLine("offset=$offset · total=${lines.size}")
             if (offset + consumed < lines.size) {
-                appendLine(if (consumed == 0) "当前条目过长，无法完整展示；请在成员设置查看" else "next_offset=${offset + consumed}")
+                appendLine(if (consumed == 0) "This entry is too long to show in full; view it in member settings" else "next_offset=${offset + consumed}")
             }
-            if (profile == null) appendLine("传 profile_id 查看该供应商的全部模型；超过一页时传 next_offset 继续。")
+            if (profile == null) appendLine("Pass profile_id to see all Models of that Provider; when there is more than one page pass next_offset to continue.")
         })
     },
     PluginTool(
         id = "select-model",
-        description = "仅在用户开启允许自行切换后，为自己选择模型，下一次请求生效；影响自己的私聊、所有群聊和独立任务。省略 profile_id 跟随全局默认。不改变其他成员或全局激活模型。",
+        description = "Only after the user enables self-switching: choose a Model for yourself, effective from the next request; affects your own private chats, all group chats and independent Tasks. Omit profile_id to follow the global default. Does not change other members or the globally active Model.",
         schema = pluginObjectSchema(emptyList(), mapOf(
-            "profile_id" to pluginStringProperty("list-models 返回的供应商档案 ID；省略恢复默认"),
-            "model" to pluginStringProperty("该档案下已添加的具体模型名；省略使用档案默认模型"),
+            "profile_id" to pluginStringProperty("Provider profile ID returned by list-models; omit to restore default"),
+            "model" to pluginStringProperty("Concrete Model name added under that profile; omit to use the profile's default Model"),
         )),
     ) { request ->
         val bot = bots.getBotBySessionId(request.sessionId)
-            ?: return@PluginTool PluginToolOutput(false, "当前会话不属于团队成员")
-        val service = manager ?: return@PluginTool PluginToolOutput(false, "模型管理器未初始化")
+            ?: return@PluginTool PluginToolOutput(false, "The current Session does not belong to a team member")
+        val service = manager ?: return@PluginTool PluginToolOutput(false, "Model manager not initialized")
         try {
             val selected = service.select(bot.id, request.arguments["profile_id"]?.jsonPrimitive?.contentOrNull,
                 request.arguments["model"]?.jsonPrimitive?.contentOrNull)
-            PluginToolOutput(true, "已为 ${selected.name} 选择 ${selected.modelId ?: "默认"} / ${selected.modelVariant ?: "档案默认"}；下一次模型请求生效")
+            PluginToolOutput(true, "Selected ${selected.modelId ?: "default"} / ${selected.modelVariant ?: "profile default"} for ${selected.name}; effective from the next Model request")
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            PluginToolOutput(false, "模型选择失败：${failure.message}")
+            PluginToolOutput(false, "Model selection failed: ${failure.message}")
         }
     },
 )

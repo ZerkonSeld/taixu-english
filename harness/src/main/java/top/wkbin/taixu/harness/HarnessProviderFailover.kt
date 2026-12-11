@@ -31,15 +31,15 @@ internal class ProviderFailoverSession(
         val next = remaining.removeFirst()
         current = next
         val reason = ModelFailoverTracker.failureSummary(cause)
-        val groupPrefix = failed.modelGroupName?.takeIf { it.isNotBlank() }?.let { "模型组「$it」" } ?: "故障转移"
+        val groupPrefix = failed.modelGroupName?.takeIf { it.isNotBlank() }?.let { "Model group \"$it\"" } ?: "Failover"
         stateMirrors.providerActivity.retry(sessId, "model_failover")
         stateMirrors.setThinkingLive(sessId, false)
-        stateMirrors.setStatus(sessId, "主模型受限，已自动切换至 ${next.name}（${next.model}）")
+        stateMirrors.setStatus(sessId, "Primary model limited, automatically switched to ${next.name} (${next.model})")
         agentEventLogger.log(
             sessId,
             "ModelFailover",
-            "$groupPrefix：${failed.name}(${failed.model}) 不可用（$reason，冷却 ${cooldownMs / 1_000L}s），" +
-                "自动切换至 ${next.name}(${next.model})",
+            "$groupPrefix: ${failed.name}(${failed.model}) unavailable ($reason, cooldown ${cooldownMs / 1_000L}s), " +
+                "automatically switched to ${next.name}(${next.model})",
             cause,
         )
         return next

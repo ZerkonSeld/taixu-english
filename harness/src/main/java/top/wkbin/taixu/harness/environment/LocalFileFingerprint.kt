@@ -29,13 +29,13 @@ internal suspend fun fingerprintLocalFile(file: File, maxBytes: Long, afterRead:
     require(maxBytes in 1..MAX_FILE_FINGERPRINT_BYTES)
     fun attributes() = Files.readAttributes(file.toPath(), BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
     val before = attributes()
-    require(before.isRegularFile && before.size() in 0..maxBytes) { "文件不存在或超过指纹大小限制" }
+    require(before.isRegularFile && before.size() in 0..maxBytes) { "File does not exist or exceeds the fingerprint size limit" }
     val fingerprint = Files.newInputStream(file.toPath(), StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS).use {
         fingerprintStream(it, maxBytes)
     }
     afterRead()
     val after = attributes()
     check(before.fileKey() == after.fileKey() && before.size() == after.size() && before.lastModifiedTime() == after.lastModifiedTime() &&
-        fingerprint.bytes == after.size()) { "读取期间文件发生变化，不能登记指纹" }
+        fingerprint.bytes == after.size()) { "File changed while being read; cannot register fingerprint" }
     return fingerprint
 }

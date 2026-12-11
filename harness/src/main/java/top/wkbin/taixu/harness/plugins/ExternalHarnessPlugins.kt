@@ -64,7 +64,7 @@ class ExternalHarnessPlugins(private val installed: InstalledPluginCatalog, priv
             }
             val environment = currentCoroutineContext()[ExecutionEnvironmentContext]?.environment
             check(environment == null || (environment.id.backend == "local-proot" && environment.id.distribution == binding.distroId)) {
-                "外部插件只能在其安装的本地系统调用"
+                "External Plugins can only be called on the local system where they are installed"
             }
             val spec = requireNotNull(binding.manifest.plugin)
             val entry = requireNotNull(spec.harness).entry
@@ -74,7 +74,7 @@ class ExternalHarnessPlugins(private val installed: InstalledPluginCatalog, priv
             try {
                 val result = withTimeout(120_000) { transport.execute(server, name, arguments) }
                 currentCoroutineContext().ensureActive()
-                require(result.second.toByteArray(Charsets.UTF_8).size <= 262_144) { "外部扩展返回结果过大" }
+                require(result.second.toByteArray(Charsets.UTF_8).size <= 262_144) { "External extension returned a result that is too large" }
                 PluginToolOutput(result.first, result.second)
             } finally {
                 try { withContext(NonCancellable) { withTimeout(15_000) { close(server.id) } } }

@@ -33,7 +33,7 @@ internal fun cascadeStepFailures(
         for (index in steps.indices) {
             val step = steps[index]
             if (step.status == StepStatus.PENDING && step.dependencies.any { it in failedIds }) {
-                val cascaded = step.copy(status = StepStatus.FAILED, resultSummary = "前置工序失败，已级联标记为失败")
+                val cascaded = step.copy(status = StepStatus.FAILED, resultSummary = "A prerequisite step failed; cascaded to failed")
                 steps[index] = cascaded
                 failedIds.add(step.id)
                 onFailed(cascaded)
@@ -55,10 +55,10 @@ internal fun failDeadlockedSteps(
         if (step.status != StepStatus.PENDING) continue
         val missing = step.dependencies.filter { it !in allIds }
         val reason = if (missing.isNotEmpty()) {
-            "前置依赖不存在：${missing.joinToString()}"
+            "Missing prerequisite dependencies: ${missing.joinToString()}"
         } else {
             val unresolved = step.dependencies.filter { it !in completedStepIds }
-            "步骤依赖存在循环：${unresolved.joinToString()}"
+            "Step dependencies contain a cycle: ${unresolved.joinToString()}"
         }
         val failedStep = step.copy(status = StepStatus.FAILED, resultSummary = reason)
         steps[index] = failedStep

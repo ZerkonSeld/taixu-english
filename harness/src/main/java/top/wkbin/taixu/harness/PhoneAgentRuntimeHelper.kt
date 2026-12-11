@@ -135,9 +135,9 @@ internal object PhoneAgentRuntimeHelper {
         return when (report.outcome) {
             PhoneSkillScriptReplay.ReplayOutcome.DONE -> {
                 val summary = buildString {
-                    appendLine("[确定性脚本 · 零 Token] 「${match.skill.displayName}」（匹配=${match.matchedBy}，共 ${report.completedSteps} 步）")
+                    appendLine("[Deterministic script · zero Token] \"${match.skill.displayName}\" (matched=${match.matchedBy}, ${report.completedSteps} steps total)")
                     if (report.appVersionDrifts.isNotEmpty()) {
-                        appendLine("版本提示：${report.appVersionDrifts.joinToString("；") { it.summary() }}")
+                        appendLine("Version notice: ${report.appVersionDrifts.joinToString("; ") { it.summary() }}")
                     }
                     if (report.handoffNotes.isNotEmpty()) {
                         appendLine(report.handoffNotes.joinToString("\n"))
@@ -147,7 +147,7 @@ internal object PhoneAgentRuntimeHelper {
             }
             else -> DeterministicReplayOutcome.FallbackToVlm(
                 handoffNotes = report.handoffNotes,
-                driftSummary = "[脚本漂移 · VLM 接力] ${report.driftSummary ?: "第 ${report.failedStepIndex ?: 1} 步转交视觉模型继续"}",
+                driftSummary = "[Script drift · VLM handoff] ${report.driftSummary ?: "Step ${report.failedStepIndex ?: 1} handed over to the vision Model to continue"}",
             )
         }
     }
@@ -181,12 +181,12 @@ internal object PhoneAgentRuntimeHelper {
         services: PhoneAgentServices?,
     ): String = when {
         workflowName.isBlank() -> ""
-        !recordingClean -> "\n存在人工介入或失败步骤，未自动保存工作流；请在编辑器中手动整理。"
+        !recordingClean -> "\nThere were manual interventions or failed steps, so the Workflow was not saved automatically; please tidy it up manually in the editor."
         phoneRecordingIssue(recording) != null -> "\n${phoneRecordingIssue(recording)}"
-        services == null -> "\n工作流保存服务未连接，未保存。"
+        services == null -> "\nWorkflow save service not connected; not saved."
         else -> try { "\n" + services.save(workflowName, recording) }
         catch (e: CancellationException) { throw e }
-        catch (e: Exception) { "\n操作结束，但保存工作流失败：${e.message}" }
+        catch (e: Exception) { "\nOperation finished, but saving the Workflow failed: ${e.message}" }
     }
 
     fun screenSize(
@@ -207,7 +207,7 @@ internal object PhoneAgentRuntimeHelper {
     ): String = buildString {
         append(executorLabel).append('\n').append(outcome)
         if (notes.isNotEmpty()) {
-            append("\n操作记录：\n").append(notes.joinToString("\n"))
+            append("\nOperation log:\n").append(notes.joinToString("\n"))
         }
         if (!diagnosticTail.isNullOrBlank()) {
             append('\n').append(diagnosticTail)

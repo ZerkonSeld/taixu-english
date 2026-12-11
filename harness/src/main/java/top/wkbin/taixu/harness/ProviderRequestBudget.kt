@@ -11,9 +11,9 @@ internal class ProviderRequestBudget(
         val request = chain.request()
         request.body?.let { body ->
             val bytes = body.contentLength()
-            if (bytes < 0) throw IllegalStateException("无法确认模型请求体积，已停止发送")
+            if (bytes < 0) throw IllegalStateException("Unable to determine the model request size; sending stopped")
             if (bytes > limitBytes) throw LlmContextOverflowException(
-                "模型请求序列化后为 $bytes 字节，超过本地发送上限 $limitBytes 字节")
+                "The serialized model request is $bytes bytes, exceeding the local send limit of $limitBytes bytes")
         }
         return chain.proceed(request)
     }

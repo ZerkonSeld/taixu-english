@@ -131,7 +131,7 @@ fun WorkflowEditorView(
         Column(Modifier.fillMaxSize()) {
             state.message?.let { message ->
                 Surface(
-                    color = if (message == "已保存" || message == "请选择目标节点") {
+                    color = if (message == "Saved" || message == "Please select a target node") {
                         RuntimeTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
                     } else {
                         RuntimeTheme.colorScheme.errorContainer.copy(alpha = 0.45f)
@@ -141,7 +141,7 @@ fun WorkflowEditorView(
                     Text(
                         text = message,
                         style = RuntimeTheme.typography.labelSmall,
-                        color = if (message == "已保存" || message == "请选择目标节点") {
+                        color = if (message == "Saved" || message == "Please select a target node") {
                             RuntimeTheme.colorScheme.primary
                         } else {
                             RuntimeTheme.colorScheme.error
@@ -244,7 +244,7 @@ fun WorkflowEditorView(
                                                 onSelectNode(null)
                                             },
                                             modifier = Modifier.size(32.dp),
-                                            contentDescription = "关闭面板",
+                                            contentDescription = "Close panel",
                                         ) {
                                             RuntimeIcon(RuntimeIconName.Close, Modifier.size(18.dp))
                                         }
@@ -310,12 +310,12 @@ fun WorkflowEditorView(
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     RuntimeIcon(RuntimeIconName.Trash, Modifier.size(20.dp), tint = RuntimeTheme.colorScheme.error)
-                    Text("确认删除节点", style = RuntimeTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                    Text("Confirm node deletion", style = RuntimeTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
                 }
             },
             text = {
                 Text(
-                    text = "是否确定删除「${target.title}」？\n与该节点相连的所有输入和输出连线也将被一并断开移除。",
+                    text = "Delete \"${target.title}\"?\nAll input and output connections to this node will also be removed.",
                     style = RuntimeTheme.typography.bodyMedium,
                 )
             },
@@ -327,12 +327,12 @@ fun WorkflowEditorView(
                         if (state.selectedNodeId == id) onRemoveNode() else onRemoveNodeById(id)
                     },
                 ) {
-                    Text("确认删除")
+                    Text("Confirm delete")
                 }
             },
             dismissButton = {
                 RuntimeTextButton(onClick = { nodePendingDelete = null }) {
-                    Text("取消")
+                    Text("Cancel")
                 }
             },
         )
@@ -436,7 +436,7 @@ private fun EditorBottomSheetLayout(
                             RuntimeIconButton(
                                 onClick = { onSheetExpandedChange(false) },
                                 modifier = Modifier.size(32.dp),
-                                contentDescription = "收起面板",
+                                contentDescription = "Collapse panel",
                             ) {
                                 RuntimeIcon(RuntimeIconName.Close, Modifier.size(18.dp), tint = RuntimeTheme.colorScheme.onSurfaceVariant)
                             }
@@ -495,7 +495,7 @@ private fun EditorBottomDock(
             ) {
             DockActionButton(
                 icon = RuntimeIconName.Plus,
-                label = "添加",
+                label = "Add",
                 onClick = { addDialogVisible = true },
                 tint = RuntimeTheme.colorScheme.onSurface,
             )
@@ -504,14 +504,14 @@ private fun EditorBottomDock(
             if (isRunning) {
                 DockActionButton(
                     icon = RuntimeIconName.Stop,
-                    label = "停止",
+                    label = "Stop",
                     onClick = onCancelRun,
                     tint = RuntimeTheme.colorScheme.error,
                 )
             } else {
                 DockActionButton(
                     icon = RuntimeIconName.Play,
-                    label = "运行",
+                    label = "Run",
                     onClick = onRun,
                     tint = RuntimeTheme.colorScheme.onSurface,
                 )
@@ -521,7 +521,7 @@ private fun EditorBottomDock(
             if (activeRunState != null) {
                 DockActionButton(
                     icon = RuntimeIconName.Terminal,
-                    label = if (isRunning) "运行中" else "日志",
+                    label = if (isRunning) "Running" else "Logs",
                     onClick = onToggleConsole,
                     tint = if (isRunning) RuntimeTheme.colorScheme.onSurface else RuntimeTheme.colorScheme.onSurfaceVariant,
                     badge = if (isRunning) {
@@ -541,7 +541,7 @@ private fun EditorBottomDock(
             if (state.selectedNodeId != null && !isRunning) {
                 DockActionButton(
                     icon = RuntimeIconName.Trash,
-                    label = "删除",
+                    label = "Delete",
                     onClick = onDeleteSelectedNode,
                     tint = RuntimeTheme.colorScheme.error,
                 )
@@ -549,20 +549,20 @@ private fun EditorBottomDock(
 
             DockActionButton(
                 icon = RuntimeIconName.Tune,
-                label = "排版",
+                label = "typography",
                 onClick = onAutoLayout,
             )
 
             DockActionButton(
                 icon = RuntimeIconName.Back,
-                label = "撤销",
+                label = "Revoke",
                 enabled = state.canUndo && !isRunning,
                 onClick = onUndo,
             )
 
             DockActionButton(
                 icon = RuntimeIconName.Refresh,
-                label = "重做",
+                label = "Redo",
                 enabled = state.canRedo && !isRunning,
                 onClick = onRedo,
             )
@@ -571,9 +571,9 @@ private fun EditorBottomDock(
             DockActionButton(
                 icon = RuntimeIconName.Save,
                 label = when {
-                    state.isSaving -> "保存中"
-                    state.isDirty -> "保存*"
-                    else -> "已保存"
+                    state.isSaving -> "Saving"
+                    state.isDirty -> "Save*"
+                    else -> "Saved"
                 },
                 enabled = !state.isSaving && state.isDirty && !isRunning,
                 tint = if (state.isDirty) RuntimeTheme.colorScheme.tertiary else RuntimeTheme.colorScheme.onSurfaceVariant,
@@ -656,22 +656,22 @@ private fun RunConsoleModal(
 
     val consoleOutput = remember(activeRunState) {
         buildString {
-            appendLine("=== 太墟工作流「${activeRunState.definition.name}」控制台输出 ===")
-            appendLine("全局状态: ${runStatusLabel(activeRunState.status)}  |  执行耗时: ${durationMs}ms")
+            appendLine("=== TaiXu Workflow \"${activeRunState.definition.name}\" console output ===")
+            appendLine("Overall status: ${runStatusLabel(activeRunState.status)}  |  Duration: ${durationMs}ms")
             activeRunState.error?.let {
-                appendLine("❌ 异常信息: $it")
+                appendLine("❌ Error: $it")
             }
             appendLine()
             activeRunState.definition.nodes.forEach { node ->
                 val run = activeRunState.nodeStates[node.id]
                 val status = run?.status ?: NodeRunStatus.PENDING
                 appendLine("--------------------------------------------------")
-                appendLine("[${statusLabel(status)}] 节点: ${node.title} (${node.id})")
+                appendLine("[${statusLabel(status)}] Node: ${node.title} (${node.id})")
                 val progress = run?.progressMessage
                 val textOutput = run?.output?.textOutput
                 val errorOutput = run?.output?.error
                 if (!progress.isNullOrBlank()) {
-                    appendLine("进度: $progress")
+                    appendLine("Progress: $progress")
                 }
                 if (!textOutput.isNullOrBlank()) {
                     appendLine(textOutput)
@@ -681,7 +681,7 @@ private fun RunConsoleModal(
                 }
             }
             appendLine("--------------------------------------------------")
-            appendLine("=== 执行输出结束 ===")
+            appendLine("=== End of output ===")
         }
     }
 
@@ -699,7 +699,7 @@ private fun RunConsoleModal(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 RuntimeIcon(RuntimeIconName.Terminal, Modifier.size(20.dp), tint = RuntimeTheme.colorScheme.onSurface)
-                Text("运行调试控制台", style = RuntimeTheme.typography.titleMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                Text("Run & Debug Console", style = RuntimeTheme.typography.titleMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 Surface(
                     color = runStatusColor(activeRunState.status).copy(alpha = 0.16f),
                     shape = CircleShape,
@@ -770,21 +770,21 @@ private fun RunConsoleModal(
                         clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("workflow_console", consoleOutput)))
                     }
                 }) {
-                    Text("复制日志")
+                    Text("Copy log")
                 }
                 if (isRunning) {
                     RuntimeTextButton(onClick = onCancelRun) {
-                        Text("停止运行", color = RuntimeTheme.colorScheme.error)
+                        Text("Stop", color = RuntimeTheme.colorScheme.error)
                     }
                 } else {
                     RuntimeTextButton(onClick = onRerun) {
-                        Text("重新运行")
+                        Text("Rerun")
                     }
                 }
 
         },
         dismissButton = {
-            RuntimeTextButton(onClick = onDismiss) { Text("关闭") }
+            RuntimeTextButton(onClick = onDismiss) { Text("Close") }
         },
     )
 }
@@ -808,12 +808,12 @@ private fun runStatusColor(status: WorkflowRunStatus): Color = when (status) {
 }
 
 private fun runStatusLabel(status: WorkflowRunStatus): String = when (status) {
-    WorkflowRunStatus.IDLE -> "未运行"
-    WorkflowRunStatus.RUNNING -> "运行中"
-    WorkflowRunStatus.WAITING_APPROVAL -> "等待审批"
-    WorkflowRunStatus.SUCCESS -> "执行成功"
-    WorkflowRunStatus.FAILED -> "执行失败"
-    WorkflowRunStatus.CANCELLED -> "已取消"
+    WorkflowRunStatus.IDLE -> "Not running"
+    WorkflowRunStatus.RUNNING -> "Running"
+    WorkflowRunStatus.WAITING_APPROVAL -> "Awaiting approval"
+    WorkflowRunStatus.SUCCESS -> "Succeeded"
+    WorkflowRunStatus.FAILED -> "Execution failed"
+    WorkflowRunStatus.CANCELLED -> "Cancelled"
 }
 
 
@@ -825,7 +825,7 @@ private fun NodePickerModal(
     RuntimeAlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text("添加工作流节点", style = RuntimeTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+            Text("Add Workflow Node", style = RuntimeTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
         },
         text = {
             Column(
@@ -835,7 +835,7 @@ private fun NodePickerModal(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = "选择要加入画布的节点类型，创建后可在检查面板配置参数：",
+                    text = "Choose a node type to add to the canvas; configure its parameters in the inspector after creation:",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -862,7 +862,7 @@ private fun NodePickerModal(
             }
         },
         confirmButton = {
-            RuntimeTextButton(onClick = onDismiss) { Text("取消") }
+            RuntimeTextButton(onClick = onDismiss) { Text("Cancel") }
         },
     )
 }
@@ -892,7 +892,7 @@ private fun EditorInspector(
 
         if (selected == null) {
             RuntimeCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
-                Text("请点击画布中的节点以配置参数、管理连线或查看执行日志", color = RuntimeTheme.colorScheme.onSurfaceVariant)
+                Text("Tap a node on the canvas to configure parameters, manage connections or view execution logs", color = RuntimeTheme.colorScheme.onSurfaceVariant)
             }
         } else {
             val nodeRun = activeRunState?.nodeStates?.get(selected.id)
@@ -904,7 +904,7 @@ private fun EditorInspector(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("调试运行状态", style = RuntimeTheme.typography.titleSmall, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                            Text("Debug run status", style = RuntimeTheme.typography.titleSmall, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                             Surface(
                                 color = statusColor(nodeRun.status).copy(alpha = 0.16f),
                                 shape = CircleShape,
@@ -920,7 +920,7 @@ private fun EditorInspector(
                         WorkflowNodeDetails(nodeRun)
                         RuntimeOutlinedButton(onClick = onOpenConsole, modifier = Modifier.fillMaxWidth()) {
                             RuntimeIcon(RuntimeIconName.Terminal, Modifier.size(16.dp))
-                            Text("打开完整终端控制台日志", maxLines = 1)
+                            Text("Open full Terminal console log", maxLines = 1)
                         }
                     }
                 }
@@ -1009,7 +1009,7 @@ private fun NodeInspectorCard(
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                 ) {
                     RuntimeIcon(RuntimeIconName.Trash, Modifier.size(14.dp), tint = RuntimeTheme.colorScheme.error)
-                    Text("删除", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.error)
+                    Text("Delete", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.error)
                 }
             }
 
@@ -1020,7 +1020,7 @@ private fun NodeInspectorCard(
             ) {
                 Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "💡 节点作用：${meta.summary}",
+                        text = "💡 Node purpose: ${meta.summary}",
                         style = RuntimeTheme.typography.labelMedium,
                         fontWeight = FontWeight.Medium,
                         color = RuntimeTheme.colorScheme.primary,
@@ -1036,20 +1036,20 @@ private fun NodeInspectorCard(
             RuntimeFilledTextField(
                 value = title,
                 onValueChange = { title = it },
-                labelText = "节点标题",
+                labelText = "Node title",
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             RuntimeFilledTextField(
                 value = description,
                 onValueChange = { description = it },
-                labelText = "节点备注 / 说明",
+                labelText = "Node note / description",
                 minLines = 1,
                 maxLines = 2,
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Text("核心参数配置", style = RuntimeTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
+            Text("Core parameters", style = RuntimeTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
 
             when (node.type) {
                 WorkflowNodeType.BASH_COMMAND -> {
@@ -1062,26 +1062,26 @@ private fun NodeInspectorCard(
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 RuntimeIcon(RuntimeIconName.Terminal, Modifier.size(16.dp), tint = semanticColors().info)
-                                Text("终端 Shell 命令行（在沙箱环境中执行）", style = RuntimeTheme.typography.titleSmall, fontWeight = FontWeight.Medium, color = semanticColors().info)
+                                Text("Terminal Shell command (runs in the Sandbox)", style = RuntimeTheme.typography.titleSmall, fontWeight = FontWeight.Medium, color = semanticColors().info)
                             }
                             RuntimeFilledTextField(
                                 value = configMap["command"].orEmpty(),
                                 onValueChange = { configMap["command"] = it },
-                                labelText = "Bash 命令（在此输入执行的命令）",
-                                placeholder = { Text("例如：git status --short && git diff") },
-                                supportingText = { Text("支持引用上游输出：\${previous.output}、工作区：\${WORKSPACE_PATH}") },
+                                labelText = "Bash command (enter the command to run here)",
+                                placeholder = { Text("e.g.: git status --short && git diff") },
+                                supportingText = { Text("Upstream output reference: \${previous.output}, Workspace: \${WORKSPACE_PATH}") },
                                 minLines = 3,
                                 maxLines = 6,
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            Text("常用命令预设（点击直接填入）：", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+                            Text("Common command presets (tap to fill in):", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
                             Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf(
-                                    "系统内核" to "echo '=== 系统内核 ===' && uname -a && cat /etc/os-release | head -n 8",
-                                    "内存磁盘" to "echo '=== 资源使用 ===' && free -h && df -h /",
-                                    "Git 状态" to "git status --short && git diff --stat",
-                                    "测试网络" to "curl -I -s -m 5 https://www.baidu.com | head -n 4",
-                                    "工具排查" to "for cmd in git python3 curl make; do which \$cmd && echo \"✔ \$cmd\" || echo \"✘ \$cmd\"; done",
+                                    "System kernel" to "echo '=== System kernel ===' && uname -a && cat /etc/os-release | head -n 8",
+                                    "Memory & disk" to "echo '=== Resource usage ===' && free -h && df -h /",
+                                    "Git Status" to "git status --short && git diff --stat",
+                                    "Test network" to "curl -I -s -m 5 https://www.baidu.com | head -n 4",
+                                    "Tool check" to "for cmd in git python3 curl make; do which \$cmd && echo \"✔ \$cmd\" || echo \"✘ \$cmd\"; done",
                                 ).forEach { (name, cmd) ->
                                     Surface(
                                         onClick = { configMap["command"] = cmd },
@@ -1100,8 +1100,8 @@ private fun NodeInspectorCard(
                             RuntimeFilledTextField(
                                 value = configMap["workingDirectory"].orEmpty(),
                                 onValueChange = { configMap["workingDirectory"] = it },
-                                labelText = "工作目录（可选）",
-                                placeholder = { Text("留空默认为当前工程根目录") },
+                                labelText = "Working directory (optional)",
+                                placeholder = { Text("Leave empty to default to the current project root") },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
                             )
@@ -1116,10 +1116,10 @@ private fun NodeInspectorCard(
                             configMap["expression"] = it
                             configMap.remove("condition")
                         },
-                        labelText = "条件表达式",
-                        placeholder = { Text("exitCode == 0  或  \${HOST_PRIVILEGED} == true") },
+                        labelText = "Condition expression",
+                        placeholder = { Text("exitCode == 0  or  \${HOST_PRIVILEGED} == true") },
                         supportingText = {
-                            Text("支持 exitCode / output contains / \${VAR} 比较，以及 && ||。成立→exit 0，否则 exit 1。")
+                            Text("Supports exitCode / output contains / \${VAR} comparisons, plus && ||. True → exit 0, otherwise exit 1.")
                         },
                         minLines = 2,
                         maxLines = 4,
@@ -1137,9 +1137,9 @@ private fun NodeInspectorCard(
                     RuntimeFilledTextField(
                         value = configMap["command"].orEmpty(),
                         onValueChange = { configMap["command"] = it },
-                        labelText = "后台服务启动命令（必填）",
-                        placeholder = { Text("例如：python3 -m http.server 8080") },
-                        supportingText = { Text("将在沙箱后台常驻运行，进程 ID 保存于 \${PROCESS_ID}") },
+                        labelText = "Background service start command (required)",
+                        placeholder = { Text("e.g.: python3 -m http.server 8080") },
+                        supportingText = { Text("Runs persistently in the Sandbox background; process ID is saved in \${PROCESS_ID}") },
                         minLines = 2,
                         maxLines = 4,
                         modifier = Modifier.fillMaxWidth(),
@@ -1147,8 +1147,8 @@ private fun NodeInspectorCard(
                     RuntimeFilledTextField(
                         value = configMap["workingDirectory"].orEmpty(),
                         onValueChange = { configMap["workingDirectory"] = it },
-                        labelText = "工作目录（可选）",
-                        placeholder = { Text("留空默认为工程根目录") },
+                        labelText = "Working directory (optional)",
+                        placeholder = { Text("Leave empty to default to the project root") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -1160,19 +1160,19 @@ private fun NodeInspectorCard(
                 WorkflowNodeType.TAIXU_BUILD -> {
                     val currentMode = configMap["mode"] ?: "build"
                     val currentType = configMap["projectType"] ?: "android"
-                    val modeOptions = listOf("build" to "标准构建 (build)", "doctor" to "环境体检 (doctor)", "analyze" to "静态分析 (analyze)")
+                    val modeOptions = listOf("build" to "Standard build (build)", "doctor" to "Environment check (doctor)", "analyze" to "Static analysis (analyze)")
                     val typeOptions = listOf("android", "cmake", "cargo", "gradle")
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         RuntimeDropdownField(
-                            title = "模式",
+                            title = "mode",
                             items = modeOptions.map { it.second },
                             selectedIndex = modeOptions.indexOfFirst { it.first == currentMode }.coerceAtLeast(0),
                             onSelectedIndexChange = { index -> modeOptions.getOrNull(index)?.let { configMap["mode"] = it.first } },
                             modifier = Modifier.weight(1f),
                         )
                         RuntimeDropdownField(
-                            title = "类型",
+                            title = "Type",
                             items = typeOptions,
                             selectedIndex = typeOptions.indexOf(currentType).coerceAtLeast(0),
                             onSelectedIndexChange = { index -> typeOptions.getOrNull(index)?.let { configMap["projectType"] = it } },
@@ -1182,8 +1182,8 @@ private fun NodeInspectorCard(
                     RuntimeFilledTextField(
                         value = configMap["task"] ?: "assembleDebug",
                         onValueChange = { configMap["task"] = it },
-                        labelText = "构建 Task 任务",
-                        placeholder = { Text("例如：assembleDebug 或 build") },
+                        labelText = "Build Task",
+                        placeholder = { Text("e.g.: assembleDebug or build") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -1201,9 +1201,9 @@ private fun NodeInspectorCard(
                     RuntimeFilledTextField(
                         value = configMap["variables"].orEmpty(),
                         onValueChange = { configMap["variables"] = it },
-                        labelText = "变量赋值（每行 KEY=value）",
+                        labelText = "Variable assignments (one KEY=value per line)",
                         placeholder = { Text("FOO=bar\nPATH=\${WORKSPACE_PATH}") },
-                        supportingText = { Text("支持 \${VAR} / \${previous.output} / \${nodeId.output}") },
+                        supportingText = { Text("Supports \${VAR} / \${previous.output} / \${nodeId.output}") },
                         minLines = 3,
                         maxLines = 8,
                         modifier = Modifier.fillMaxWidth(),
@@ -1216,7 +1216,7 @@ private fun NodeInspectorCard(
 
                 WorkflowNodeType.TRIGGER -> {
                     Text(
-                        text = "工作流启动入口。在顶部点击“运行调试”即可从此处触发整个 DAG 流程。",
+                        text = "Workflow entry point. Tap \"Run & Debug\" at the top to trigger the whole DAG flow from here.",
                         style = RuntimeTheme.typography.bodySmall,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1225,7 +1225,7 @@ private fun NodeInspectorCard(
                 WorkflowNodeType.PLUGIN_ACTION -> PluginNodeConfigFields(configMap)
                 WorkflowNodeType.TERMINAL_OUTPUT -> {
                     Text(
-                        text = "工作流终点节点。将自动收集并归档上游所有步骤的标准输出、错误日志与产物文件。",
+                        text = "Workflow end node. Automatically collects and archives stdout, error logs and artifact files from all upstream steps.",
                         style = RuntimeTheme.typography.bodySmall,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1240,7 +1240,7 @@ private fun NodeInspectorCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = if (showAdvancedJson) "收起高级配置 (JSON)" else "展开高级配置 (JSON)",
+                    text = if (showAdvancedJson) "Collapse advanced config (JSON)" else "Expand advanced config (JSON)",
                     style = RuntimeTheme.typography.labelMedium,
                     color = RuntimeTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f),
@@ -1262,7 +1262,7 @@ private fun NodeInspectorCard(
                             configMap.putAll(parsed)
                         }
                     },
-                    labelText = "原始 JSON 配置",
+                    labelText = "Raw JSON config",
                     isError = parsedConfig == null,
                     minLines = 3,
                     maxLines = 6,
@@ -1277,7 +1277,7 @@ private fun NodeInspectorCard(
                     onClick = if (isConnecting) onCancelConnection else onBeginConnection,
                     modifier = Modifier,
                 ) {
-                    Text(if (isConnecting) "取消连线" else "在画布连线…", maxLines = 1)
+                    Text(if (isConnecting) "Cancel connection" else "Connecting on canvas…", maxLines = 1)
                 }
                 RuntimeButton(
                     onClick = {
@@ -1298,7 +1298,7 @@ private fun NodeInspectorCard(
                         (!showAdvancedJson || parsedConfig != null),
                     modifier = Modifier,
                 ) {
-                    Text("应用参数更改", maxLines = 1)
+                    Text("Apply parameter changes", maxLines = 1)
                 }
             }
         }
@@ -1317,7 +1317,7 @@ private fun HostActionConfigFields(configMap: MutableMap<String, String>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RuntimeDropdownField(
-                title = "分类",
+                title = "Category",
                 items = categories,
                 selectedIndex = categories.indexOf(currentCategory).coerceAtLeast(0),
                 onSelectedIndexChange = { index ->
@@ -1328,11 +1328,11 @@ private fun HostActionConfigFields(configMap: MutableMap<String, String>) {
                 modifier = Modifier.weight(1f),
             )
             RuntimeDropdownField(
-                title = "动作",
+                title = "Action",
                 items = actions.map { action ->
                     buildString {
                         append(action.label)
-                        if (action.privilege == HostWorkflowPrivilege.PRIVILEGED) append(" · 需特权")
+                        if (action.privilege == HostWorkflowPrivilege.PRIVILEGED) append(" · Privileged")
                     }
                 },
                 selectedIndex = actions.indexOfFirst { it.id == currentActionId }.coerceAtLeast(0),
@@ -1345,7 +1345,7 @@ private fun HostActionConfigFields(configMap: MutableMap<String, String>) {
         currentDef?.let { def ->
             Text(
                 text = def.description + if (def.privilege == HostWorkflowPrivilege.PRIVILEGED) {
-                    "\n⚠ 需要 Shizuku 或 Root 生效。"
+                    "\n⚠ Requires Shizuku or Root to take effect."
                 } else "",
                 style = RuntimeTheme.typography.bodySmall,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant,
@@ -1365,8 +1365,8 @@ private fun HostActionConfigFields(configMap: MutableMap<String, String>) {
         } ?: RuntimeFilledTextField(
             value = configMap["command"].orEmpty(),
             onValueChange = { configMap["command"] = it },
-            labelText = "自定义宿主命令（逃逸舱）",
-            supportingText = { Text("未知 action 时将按特权 shell 执行此命令") },
+            labelText = "Custom Host command (escape hatch)",
+            supportingText = { Text("For unknown actions, this command runs in a privileged shell") },
             minLines = 2,
             maxLines = 4,
             modifier = Modifier.fillMaxWidth(),
@@ -1400,7 +1400,7 @@ private fun BranchRouterCard(
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 RuntimeIcon(RuntimeIconName.Link, Modifier.size(16.dp), tint = branchColor)
-                Text("可视化条件分支路由器", style = RuntimeTheme.typography.titleSmall, fontWeight = FontWeight.Medium, color = branchColor)
+                Text("Visual conditional branch router", style = RuntimeTheme.typography.titleSmall, fontWeight = FontWeight.Medium, color = branchColor)
             }
 
             Surface(
@@ -1409,8 +1409,8 @@ private fun BranchRouterCard(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
-                    text = "💡 节点会求值上方表达式：成立 exitCode=0，不成立 exitCode=1（节点本身仍成功，便于分流）。\n" +
-                        "下面可快速把成功/失败分支连到目标节点。",
+                    text = "💡 The node evaluates the expression above: true gives exitCode=0, false gives exitCode=1 (the node itself still succeeds, making branching easy).\n" +
+                        "Quickly connect the success/failure branches to target nodes below.",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(8.dp),
@@ -1419,7 +1419,7 @@ private fun BranchRouterCard(
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Surface(shape = CircleShape, color = semanticColors().success.copy(alpha = 0.18f)) {
-                    Text("✔ 成功分支 (exitCode == 0)", style = RuntimeTheme.typography.labelSmall, color = semanticColors().success, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                    Text("✔ Success branch (exitCode == 0)", style = RuntimeTheme.typography.labelSmall, color = semanticColors().success, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                 }
                 if (successEdge != null) {
                     val target = state.definition.nodes.firstOrNull { it.id == successEdge.toNodeId }
@@ -1428,19 +1428,19 @@ private fun BranchRouterCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text("已连接至: ${target?.title ?: successEdge.toNodeId}", style = RuntimeTheme.typography.labelMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                        Text("Connected to: ${target?.title ?: successEdge.toNodeId}", style = RuntimeTheme.typography.labelMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                         RuntimeOutlinedButton(
                             onClick = { onRemoveEdge(successEdge.id) },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                         ) {
-                            Text("断开", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.error)
+                            Text("Disconnect", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.error)
                         }
                     }
                 } else if (otherNodes.isNotEmpty()) {
                     val currentSuccessNode = otherNodes.firstOrNull { it.id == successTargetId } ?: otherNodes.first()
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         RuntimeDropdownField(
-                            title = "成功目标",
+                            title = "Success target",
                             items = otherNodes.map { it.title },
                             selectedIndex = otherNodes.indexOfFirst { it.id == currentSuccessNode.id }.coerceAtLeast(0),
                             onSelectedIndexChange = { index -> otherNodes.getOrNull(index)?.let { successTargetId = it.id } },
@@ -1450,7 +1450,7 @@ private fun BranchRouterCard(
                             onClick = { onConnectNodes(node.id, currentSuccessNode.id, "output", "exitCode == 0") },
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                         ) {
-                            Text("连接", maxLines = 1)
+                            Text("Connect", maxLines = 1)
                         }
                     }
                 }
@@ -1458,7 +1458,7 @@ private fun BranchRouterCard(
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Surface(shape = CircleShape, color = RuntimeTheme.colorScheme.error.copy(alpha = 0.18f)) {
-                    Text("✘ 失败分支 (exitCode != 0)", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                    Text("✘ Failure branch (exitCode != 0)", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                 }
                 if (failureEdge != null) {
                     val target = state.definition.nodes.firstOrNull { it.id == failureEdge.toNodeId }
@@ -1467,19 +1467,19 @@ private fun BranchRouterCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text("已连接至: ${target?.title ?: failureEdge.toNodeId}", style = RuntimeTheme.typography.labelMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                        Text("Connected to: ${target?.title ?: failureEdge.toNodeId}", style = RuntimeTheme.typography.labelMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                         RuntimeOutlinedButton(
                             onClick = { onRemoveEdge(failureEdge.id) },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                         ) {
-                            Text("断开", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.error)
+                            Text("Disconnect", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.error)
                         }
                     }
                 } else if (otherNodes.isNotEmpty()) {
                     val currentFailureNode = otherNodes.firstOrNull { it.id == failureTargetId } ?: otherNodes.first()
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         RuntimeDropdownField(
-                            title = "失败目标",
+                            title = "Failure target",
                             items = otherNodes.map { it.title },
                             selectedIndex = otherNodes.indexOfFirst { it.id == currentFailureNode.id }.coerceAtLeast(0),
                             onSelectedIndexChange = { index -> otherNodes.getOrNull(index)?.let { failureTargetId = it.id } },
@@ -1489,7 +1489,7 @@ private fun BranchRouterCard(
                             onClick = { onConnectNodes(node.id, currentFailureNode.id, "output", "exitCode != 0") },
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                         ) {
-                            Text("连接", maxLines = 1)
+                            Text("Connect", maxLines = 1)
                         }
                     }
                 }
@@ -1524,7 +1524,7 @@ private fun NodeConnectionsCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 RuntimeIcon(RuntimeIconName.Link, Modifier.size(16.dp), tint = RuntimeTheme.colorScheme.onSurface)
                 Spacer(Modifier.width(6.dp))
-                Text("节点连线与拓扑 (${allConnected.size})", style = RuntimeTheme.typography.titleSmall, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                Text("Node connections & topology (${allConnected.size})", style = RuntimeTheme.typography.titleSmall, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 if (allConnected.isNotEmpty()) {
                     Surface(
                         onClick = { onDisconnectAll(node.id) },
@@ -1532,7 +1532,7 @@ private fun NodeConnectionsCard(
                         color = RuntimeTheme.colorScheme.error.copy(alpha = 0.14f),
                     ) {
                         Text(
-                            text = "一键断开全部",
+                            text = "Disconnect all",
                             style = RuntimeTheme.typography.labelSmall,
                             color = RuntimeTheme.colorScheme.error,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -1541,9 +1541,9 @@ private fun NodeConnectionsCard(
                 }
             }
 
-            Text("传出连线（连向后续节点）：", style = RuntimeTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+            Text("Outgoing connections (to downstream nodes):", style = RuntimeTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
             if (outgoingEdges.isEmpty()) {
-                Text("暂无传出连线", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+                Text("No outgoing connections", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
             } else {
                 outgoingEdges.forEach { edge ->
                     val targetNode = state.definition.nodes.firstOrNull { it.id == edge.toNodeId }
@@ -1581,7 +1581,7 @@ private fun NodeConnectionsCard(
                                 }
                                 if (!edge.conditionExpression.isNullOrBlank()) {
                                     Text(
-                                        text = "条件: ${edge.conditionExpression}",
+                                        text = "Condition: ${edge.conditionExpression}",
                                         style = RuntimeTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                                         color = RuntimeTheme.colorScheme.tertiary,
                                         maxLines = 1,
@@ -1593,16 +1593,16 @@ private fun NodeConnectionsCard(
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                             ) {
                                 RuntimeIcon(RuntimeIconName.Close, Modifier.size(12.dp), tint = RuntimeTheme.colorScheme.error)
-                                Text("断开", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.error)
+                                Text("Disconnect", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.error)
                             }
                         }
                     }
                 }
             }
 
-            Text("传入连线（来自前序节点）：", style = RuntimeTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+            Text("Incoming connections (from upstream nodes):", style = RuntimeTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
             if (incomingEdges.isEmpty()) {
-                Text("暂无传入连线", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+                Text("No incoming connections", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
             } else {
                 incomingEdges.forEach { edge ->
                     val sourceNode = state.definition.nodes.firstOrNull { it.id == edge.fromNodeId }
@@ -1626,11 +1626,11 @@ private fun NodeConnectionsCard(
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text("──►", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
-                                    Text("本节点", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.primary)
+                                    Text("This node", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.primary)
                                 }
                                 if (!edge.conditionExpression.isNullOrBlank()) {
                                     Text(
-                                        text = "条件: ${edge.conditionExpression}",
+                                        text = "Condition: ${edge.conditionExpression}",
                                         style = RuntimeTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                                         color = RuntimeTheme.colorScheme.tertiary,
                                         maxLines = 1,
@@ -1642,7 +1642,7 @@ private fun NodeConnectionsCard(
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                             ) {
                                 RuntimeIcon(RuntimeIconName.Close, Modifier.size(12.dp), tint = RuntimeTheme.colorScheme.error)
-                                Text("断开", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.error)
+                                Text("Disconnect", style = RuntimeTheme.typography.labelSmall, color = RuntimeTheme.colorScheme.error)
                             }
                         }
                     }
@@ -1651,14 +1651,14 @@ private fun NodeConnectionsCard(
 
             HorizontalDivider()
 
-            Text("➕ 添加连线到其他节点：", style = RuntimeTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+            Text("➕ Add connection to another node:", style = RuntimeTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
             if (otherNodes.isEmpty()) {
-                Text("画布中尚无其他可用节点", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
+                Text("No other available nodes on the canvas", style = RuntimeTheme.typography.bodySmall, color = RuntimeTheme.colorScheme.onSurfaceVariant)
             } else {
                 val currentTargetNode = otherNodes.firstOrNull { it.id == selectedTargetId } ?: otherNodes.first()
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     RuntimeDropdownField(
-                        title = "目标节点",
+                        title = "Target node",
                         items = otherNodes.map { "${it.title} (${it.type.editorLabel()})" },
                         selectedIndex = otherNodes.indexOfFirst { it.id == currentTargetNode.id }.coerceAtLeast(0),
                         onSelectedIndexChange = { index -> otherNodes.getOrNull(index)?.let { selectedTargetId = it.id } },
@@ -1667,7 +1667,7 @@ private fun NodeConnectionsCard(
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         RuntimeDropdownField(
-                            title = "端口",
+                            title = "Port",
                             items = EdgePorts.map { it.portLabel() },
                             selectedIndex = EdgePorts.indexOf(selectedPort).coerceAtLeast(0),
                             onSelectedIndexChange = { index -> EdgePorts.getOrNull(index)?.let { selectedPort = it } },
@@ -1676,8 +1676,8 @@ private fun NodeConnectionsCard(
                         RuntimeFilledTextField(
                             value = conditionText,
                             onValueChange = { conditionText = it },
-                            labelText = "条件（可选）",
-                            placeholder = { Text("如 exitCode == 0") },
+                            labelText = "Condition (optional)",
+                            placeholder = { Text("e.g. exitCode == 0") },
                             singleLine = true,
                             modifier = Modifier.weight(1.5f),
                         )
@@ -1691,7 +1691,7 @@ private fun NodeConnectionsCard(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         RuntimeIcon(RuntimeIconName.Plus, Modifier.size(16.dp))
-                        Text("立即建立连线", maxLines = 1)
+                        Text("Connect now", maxLines = 1)
                     }
                 }
             }
@@ -1701,9 +1701,9 @@ private fun NodeConnectionsCard(
 
 private fun WorkflowNodeType.editorLabel() = metadata().label
 private fun String.portLabel() = when (lowercase()) {
-    "success" -> "成功 (success)"
-    "failure" -> "失败 (failure)"
-    else -> "任意输出 (output)"
+    "success" -> "Success (success)"
+    "failure" -> "Failure (failure)"
+    else -> "Any output (output)"
 }
 
 private val EdgePorts = listOf("output", "success", "failure")

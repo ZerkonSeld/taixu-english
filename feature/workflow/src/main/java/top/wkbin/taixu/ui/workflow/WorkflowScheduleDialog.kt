@@ -38,9 +38,9 @@ import top.wkbin.taixu.ui.components.RuntimeDropdownField
 import top.wkbin.taixu.ui.components.RuntimeNumberPicker
 /** 重复方式的展示文案（列表与对话框共用）。 */
 fun scheduleRepeatLabel(entity: WorkflowScheduleEntity): String = when (WorkflowScheduleRepeat.valueOf(entity.repeatType)) {
-    WorkflowScheduleRepeat.DAILY -> "每天 ${"%02d".format(entity.hour ?: 0)}:${"%02d".format(entity.minute ?: 0)}"
-    WorkflowScheduleRepeat.INTERVAL -> "每 ${entity.intervalMinutes ?: WorkflowScheduleRepository.MIN_INTERVAL_MINUTES} 分钟"
-    WorkflowScheduleRepeat.ONCE -> "一次性 · ${
+    WorkflowScheduleRepeat.DAILY -> "Daily ${"%02d".format(entity.hour ?: 0)}:${"%02d".format(entity.minute ?: 0)}"
+    WorkflowScheduleRepeat.INTERVAL -> "Every ${entity.intervalMinutes ?: WorkflowScheduleRepository.MIN_INTERVAL_MINUTES} min"
+    WorkflowScheduleRepeat.ONCE -> "One-time · ${
         SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(entity.onceAtEpochMillis ?: 0L))
     }"
 }
@@ -84,7 +84,7 @@ fun WorkflowScheduleEditDialog(
 
     RuntimeAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (existing == null) "新建定时计划" else "编辑定时计划") },
+        title = { Text(if (existing == null) "New schedule" else "Edit schedule") },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -93,28 +93,28 @@ fun WorkflowScheduleEditDialog(
                 RuntimeFilledTextField(
                     value = name,
                     onValueChange = { name = it },
-                    labelText = "计划名称",
+                    labelText = "Schedule name",
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 val workflowOptions = definitions.map { it.id to it.name }
                 RuntimeDropdownField(
-                    title = "目标工作流",
-                    items = workflowOptions.map { it.second }.ifEmpty { listOf("请选择") },
+                    title = "Target Workflow",
+                    items = workflowOptions.map { it.second }.ifEmpty { listOf("Please select") },
                     selectedIndex = workflowOptions.indexOfFirst { it.first == workflowId }.coerceAtLeast(0),
                     onSelectedIndexChange = { index -> workflowOptions.getOrNull(index)?.let { workflowId = it.first } },
                     enabled = workflowOptions.isNotEmpty(),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = repeat == WorkflowScheduleRepeat.DAILY, onClick = { repeat = WorkflowScheduleRepeat.DAILY }, label = { Text("每天") })
-                    FilterChip(selected = repeat == WorkflowScheduleRepeat.INTERVAL, onClick = { repeat = WorkflowScheduleRepeat.INTERVAL }, label = { Text("周期") })
-                    FilterChip(selected = repeat == WorkflowScheduleRepeat.ONCE, onClick = { repeat = WorkflowScheduleRepeat.ONCE }, label = { Text("一次性") })
+                    FilterChip(selected = repeat == WorkflowScheduleRepeat.DAILY, onClick = { repeat = WorkflowScheduleRepeat.DAILY }, label = { Text("Daily") })
+                    FilterChip(selected = repeat == WorkflowScheduleRepeat.INTERVAL, onClick = { repeat = WorkflowScheduleRepeat.INTERVAL }, label = { Text("Interval") })
+                    FilterChip(selected = repeat == WorkflowScheduleRepeat.ONCE, onClick = { repeat = WorkflowScheduleRepeat.ONCE }, label = { Text("One-time") })
                 }
                 when (repeat) {
                     WorkflowScheduleRepeat.DAILY -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) {
-                            Text("时", style = RuntimeTheme.typography.labelMedium)
+                            Text("Hour", style = RuntimeTheme.typography.labelMedium)
                             RuntimeNumberPicker(
                                 value = hour.toIntOrNull()?.coerceIn(0, 23) ?: 9,
                                 onValueChange = { hour = it.toString() },
@@ -123,7 +123,7 @@ fun WorkflowScheduleEditDialog(
                             )
                         }
                         Column(Modifier.weight(1f)) {
-                            Text("分", style = RuntimeTheme.typography.labelMedium)
+                            Text("Minute", style = RuntimeTheme.typography.labelMedium)
                             RuntimeNumberPicker(
                                 value = minute.toIntOrNull()?.coerceIn(0, 59) ?: 0,
                                 onValueChange = { minute = it.toString() },
@@ -134,30 +134,30 @@ fun WorkflowScheduleEditDialog(
                     }
                     WorkflowScheduleRepeat.INTERVAL -> RuntimeFilledTextField(
                         value = intervalMinutes, onValueChange = { intervalMinutes = it.filter(Char::isDigit).take(4) },
-                        labelText = "间隔分钟（≥15）", singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        labelText = "Interval minutes (≥15)", singleLine = true, modifier = Modifier.fillMaxWidth(),
                     )
                     WorkflowScheduleRepeat.ONCE -> RuntimeFilledTextField(
                         value = onceAt, onValueChange = { onceAt = it },
-                        labelText = "触发时间（yyyy-MM-dd HH:mm）", singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        labelText = "Trigger time (yyyy-MM-dd HH:mm)", singleLine = true, modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 RuntimeFilledTextField(
                     value = variablesText,
                     onValueChange = { variablesText = it },
-                    labelText = "变量（每行 KEY=VALUE，可空）",
+                    labelText = "Variables (one KEY=VALUE per line, optional)",
                     modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
                     textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = RuntimeTheme.typography.bodySmall.fontSize),
                 )
                 RuntimeFilledTextField(
                     value = workspacePath,
                     onValueChange = { workspacePath = it },
-                    labelText = "工作区路径",
+                    labelText = "Workspace path",
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                val modelOptions = listOf("" to "全局默认") + models.map { it.id to it.name }
+                val modelOptions = listOf("" to "Global Default") + models.map { it.id to it.name }
                 RuntimeDropdownField(
-                    title = "模型（可选，默认走全局）",
+                    title = "Model (optional, uses global default)",
                     items = modelOptions.map { it.second },
                     selectedIndex = modelOptions.indexOfFirst { it.first == modelId }.coerceAtLeast(0),
                     onSelectedIndexChange = { index -> modelOptions.getOrNull(index)?.let { modelId = it.first } },
@@ -166,7 +166,7 @@ fun WorkflowScheduleEditDialog(
                 error?.let { Text(it, color = RuntimeTheme.colorScheme.error, style = RuntimeTheme.typography.bodySmall) }
             }
         },
-        dismissButton = { RuntimeTextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { RuntimeTextButton(onClick = onDismiss) { Text("Cancel") } },
         confirmButton = {
             RuntimeTextButton(
                 onClick = {
@@ -182,7 +182,7 @@ fun WorkflowScheduleEditDialog(
                         onFailure = { error = it.message },
                     )
                 },
-            ) { Text("保存") }
+            ) { Text("Save") }
         },
     )
 }
@@ -201,8 +201,8 @@ private fun validateAndBuild(
     workspacePath: String,
     modelId: String,
 ): Result<WorkflowScheduleEntity> {
-    if (name.isBlank()) return Result.failure(IllegalArgumentException("请填写计划名称"))
-    if (definitions.none { it.id == workflowId }) return Result.failure(IllegalArgumentException("请选择目标工作流"))
+    if (name.isBlank()) return Result.failure(IllegalArgumentException("Please enter a schedule name"))
+    if (definitions.none { it.id == workflowId }) return Result.failure(IllegalArgumentException("Please select a target Workflow"))
     val variables = parseVariables(variablesText).fold(
         onSuccess = { it },
         onFailure = { return Result.failure(it) },
@@ -210,16 +210,16 @@ private fun validateAndBuild(
     val now = System.currentTimeMillis()
     return when (repeat) {
         WorkflowScheduleRepeat.DAILY -> {
-            val h = hour.toIntOrNull() ?: return Result.failure(IllegalArgumentException("时必须是数字"))
-            val m = minute.toIntOrNull() ?: return Result.failure(IllegalArgumentException("分必须是数字"))
-            if (h !in 0..23 || m !in 0..59) return Result.failure(IllegalArgumentException("时刻超出范围"))
+            val h = hour.toIntOrNull() ?: return Result.failure(IllegalArgumentException("Hour must be a number"))
+            val m = minute.toIntOrNull() ?: return Result.failure(IllegalArgumentException("Minute must be a number"))
+            if (h !in 0..23 || m !in 0..59) return Result.failure(IllegalArgumentException("Time out of range"))
             Result.success(buildEntity(existing, name, workflowId, repeat, h, m, null, null, variables, workspacePath, modelId, now))
         }
         WorkflowScheduleRepeat.INTERVAL -> {
             val minutes = intervalMinutes.toIntOrNull()
-                ?: return Result.failure(IllegalArgumentException("间隔必须是数字"))
+                ?: return Result.failure(IllegalArgumentException("Interval must be a number"))
             if (minutes < WorkflowScheduleRepository.MIN_INTERVAL_MINUTES) {
-                return Result.failure(IllegalArgumentException("间隔至少 ${WorkflowScheduleRepository.MIN_INTERVAL_MINUTES} 分钟"))
+                return Result.failure(IllegalArgumentException("Interval must be at least ${WorkflowScheduleRepository.MIN_INTERVAL_MINUTES} minutes"))
             }
             Result.success(buildEntity(existing, name, workflowId, repeat, null, null, minutes, null, variables, workspacePath, modelId, now))
         }
@@ -229,8 +229,8 @@ private fun validateAndBuild(
                 parser.parse(onceAt.trim())?.time
             } catch (_: ParseException) {
                 null
-            } ?: return Result.failure(IllegalArgumentException("触发时间格式应为 yyyy-MM-dd HH:mm"))
-            if (target <= now) return Result.failure(IllegalArgumentException("触发时间必须晚于当前时刻"))
+            } ?: return Result.failure(IllegalArgumentException("Trigger time format should be yyyy-MM-dd HH:mm"))
+            if (target <= now) return Result.failure(IllegalArgumentException("Trigger time must be later than now"))
             Result.success(buildEntity(existing, name, workflowId, repeat, null, null, null, target, variables, workspacePath, modelId, now))
         }
     }
@@ -274,7 +274,7 @@ private fun parseVariables(text: String): Result<Map<String, String>> {
     text.lines().forEach { raw ->
         val line = raw.trim().takeIf { it.isNotEmpty() } ?: return@forEach
         val index = line.indexOf('=')
-        if (index <= 0) return Result.failure(IllegalArgumentException("变量行格式错误：$line"))
+        if (index <= 0) return Result.failure(IllegalArgumentException("Invalid variable line format: $line"))
         map[line.substring(0, index).trim()] = line.substring(index + 1).trim()
     }
     return Result.success(map)

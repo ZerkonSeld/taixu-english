@@ -27,7 +27,7 @@ internal fun WorkflowElapsed(state: WorkflowRuntimeState) {
         while (state.finishedAt == null) { now = System.currentTimeMillis(); delay(1000) }
     }
     val elapsed = ((state.finishedAt ?: now) - (state.startedAt ?: now)).coerceAtLeast(0) / 1000
-    Text("运行耗时 ${elapsed / 60} 分 ${elapsed % 60} 秒", style = RuntimeTheme.typography.labelSmall)
+    Text("Run time ${elapsed / 60} min ${elapsed % 60} s", style = RuntimeTheme.typography.labelSmall)
 }
 
 @Composable
@@ -93,7 +93,7 @@ internal fun WorkflowStartDialog(
 
     RuntimeAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("运行 ${definition.name}") },
+        title = { Text("Run ${definition.name}") },
         text = {
             Column(
                 modifier = Modifier
@@ -104,10 +104,10 @@ internal fun WorkflowStartDialog(
             ) {
                 Text(definition.description)
                 if (needsModel) {
-                    Text("执行模型（点选即可，避免 403 请换可用账号）", style = RuntimeTheme.typography.labelLarge)
+                    Text("Execution Model (tap to choose; to avoid 403, switch to a working account)", style = RuntimeTheme.typography.labelLarge)
                     if (models.isEmpty()) {
                         Text(
-                            "尚未配置可用模型。请先到设置 → 模型管理添加账号，再回来运行含智能体节点的工作流。",
+                            "No usable Model configured yet. Go to Settings → Model management to add an account, then come back to run Workflows with Agent nodes.",
                             color = RuntimeTheme.colorScheme.error,
                             style = RuntimeTheme.typography.bodySmall,
                         )
@@ -143,7 +143,7 @@ internal fun WorkflowStartDialog(
                                         text = buildString {
                                             append(if (selected) "✓ " else "")
                                             append(model.name)
-                                            if (model.isActive) append("（当前默认）")
+                                            if (model.isActive) append(" (current default)")
                                         },
                                         style = RuntimeTheme.typography.bodyMedium,
                                         fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
@@ -155,7 +155,7 @@ internal fun WorkflowStartDialog(
                                     )
                                     if (model.pureChatMode) {
                                         Text(
-                                            "纯聊天模式：可能无法调用 host 工具",
+                                            "Chat-only mode: may not be able to call host Tools",
                                             style = RuntimeTheme.typography.labelSmall,
                                             color = RuntimeTheme.colorScheme.error,
                                         )
@@ -164,7 +164,7 @@ internal fun WorkflowStartDialog(
                             }
                         }
                         if (variants.size > 1) {
-                            Text("模型变体", style = RuntimeTheme.typography.labelMedium)
+                            Text("Model variant", style = RuntimeTheme.typography.labelMedium)
                             variants.forEach { variant ->
                                 val selected = variant == selectedVariant
                                 Surface(
@@ -185,10 +185,10 @@ internal fun WorkflowStartDialog(
                                 }
                             }
                         } else if (variants.size == 1) {
-                            Text("变体：${variants.first()}", style = RuntimeTheme.typography.bodySmall)
+                            Text("Variant: ${variants.first()}", style = RuntimeTheme.typography.bodySmall)
                         }
                         Text(
-                            "此处选择只影响本次工作流，不会改全局默认模型。",
+                            "This choice only affects this Workflow run and does not change the global default Model.",
                             style = RuntimeTheme.typography.bodySmall,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
                         )
@@ -206,7 +206,7 @@ internal fun WorkflowStartDialog(
                     RuntimeFilledTextField(
                         value = values[key].orEmpty(),
                         onValueChange = { values[key] = it },
-                        labelText = "$key（必填）",
+                        labelText = "$key (required)",
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -220,7 +220,7 @@ internal fun WorkflowStartDialog(
                 }
             }
         },
-        dismissButton = { RuntimeTextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { RuntimeTextButton(onClick = onDismiss) { Text("Cancel") } },
         confirmButton = {
             RuntimeTextButton(
                 onClick = {
@@ -233,7 +233,7 @@ internal fun WorkflowStartDialog(
                     onStart(payload)
                 },
                 enabled = canStart,
-            ) { Text("开始执行") }
+            ) { Text("Start") }
         },
     )
 }
@@ -256,7 +256,7 @@ private fun ApkSelectorSection(
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 RuntimeIcon(RuntimeIconName.Android, Modifier.size(18.dp), tint = RuntimeTheme.colorScheme.onSurface)
                 Spacer(Modifier.width(6.dp))
-                Text("选择安装 APK", style = RuntimeTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+                Text("Choose APK to install", style = RuntimeTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
             }
             if (onRefresh != null) {
                 TextButton(
@@ -265,7 +265,7 @@ private fun ApkSelectorSection(
                 ) {
                     RuntimeIcon(RuntimeIconName.Refresh, Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("重新扫描", style = RuntimeTheme.typography.labelSmall)
+                    Text("Rescan", style = RuntimeTheme.typography.labelSmall)
                 }
             }
         }
@@ -309,7 +309,7 @@ private fun ApkSelectorSection(
                                     color = RuntimeTheme.colorScheme.primary,
                                 ) {
                                     Text(
-                                        text = "✨ 最新生成",
+                                        text = "✨ Latest build",
                                         style = RuntimeTheme.typography.labelSmall,
                                         color = RuntimeTheme.colorScheme.onPrimary,
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -354,7 +354,7 @@ private fun ApkSelectorSection(
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    if (showManualInput) "收起手动输入" else "手动指定其他 APK 路径...",
+                    if (showManualInput) "Hide manual input" else "Manually specify another APK path...",
                     style = RuntimeTheme.typography.labelSmall,
                 )
             }
@@ -368,10 +368,10 @@ private fun ApkSelectorSection(
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         RuntimeIcon(RuntimeIconName.Info, Modifier.size(16.dp), tint = RuntimeTheme.colorScheme.onSurface)
                         Spacer(Modifier.width(6.dp))
-                        Text("未在工程中扫描到 APK", style = RuntimeTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+                        Text("No APK found in the project", style = RuntimeTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
                     }
                     Text(
-                        "若您已在终端完成编译构建，可点击右上角「重新扫描」；或在下方直接输入 APK 文件路径。",
+                        "If you've already finished building in the Terminal, tap \"Rescan\" at the top right, or enter the APK file path directly below.",
                         style = RuntimeTheme.typography.bodySmall,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
@@ -383,7 +383,7 @@ private fun ApkSelectorSection(
             RuntimeFilledTextField(
                 value = selectedPath,
                 onValueChange = onSelectApk,
-                labelText = "APK 路径 (绝对路径或相对路径)",
+                labelText = "APK path (absolute or relative)",
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
             )

@@ -31,5 +31,5 @@ internal suspend fun listWorkspaceEntries(root: File, resolve: () -> File): AppR
             }
             AppResult.Success(entries.sortedBy { it.name })
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { AppResult.Failure(AppError(ErrorCode.IO, "无法浏览当前工作区目录")) }
+        catch (_: Exception) { AppResult.Failure(AppError(ErrorCode.IO, "Unable to browse the current Workspace directory")) }
     }

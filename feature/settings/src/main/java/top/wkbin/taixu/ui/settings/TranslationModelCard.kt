@@ -66,12 +66,12 @@ fun TranslationModelCard(
             }
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = "英语 (en) → 简体中文 (zh-CN)",
+                    text = "English (en) → Simplified Chinese (zh-CN)",
                     style = RuntimeTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                     color = RuntimeTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Google ML Kit 离线翻译包 (约 60MB)",
+                    text = "Google ML Kit offline translation pack (about 60MB)",
                     style = RuntimeTheme.typography.bodySmall,
                     color = RuntimeTheme.colorScheme.onSurfaceVariant,
                 )
@@ -83,7 +83,7 @@ fun TranslationModelCard(
                         color = semanticColors().success.copy(alpha = 0.15f),
                     ) {
                         Text(
-                            text = "已就绪 (离线)",
+                            text = "Ready (offline)",
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                             style = RuntimeTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                             color = semanticColors().success,
@@ -106,7 +106,7 @@ fun TranslationModelCard(
                                 strokeWidth = 1.5.dp,
                             )
                             Text(
-                                text = "下载中 $percent%",
+                                text = "Downloading $percent%",
                                 style = RuntimeTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                                 color = RuntimeTheme.colorScheme.primary,
                             )
@@ -115,7 +115,7 @@ fun TranslationModelCard(
                 }
                 is TranslationModelStatus.Checking -> {
                     Text(
-                        text = "检测中...",
+                        text = "Checking...",
                         style = RuntimeTheme.typography.labelSmall,
                         color = RuntimeTheme.colorScheme.onSurfaceVariant,
                     )
@@ -126,7 +126,7 @@ fun TranslationModelCard(
                         color = RuntimeTheme.colorScheme.error.copy(alpha = 0.15f),
                     ) {
                         Text(
-                            text = "下载失败",
+                            text = "Download failed",
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                             style = RuntimeTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                             color = RuntimeTheme.colorScheme.error,
@@ -139,7 +139,7 @@ fun TranslationModelCard(
                         color = RuntimeTheme.colorScheme.surfaceContainerHigh,
                     ) {
                         Text(
-                            text = "未下载",
+                            text = "Not downloaded",
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                             style = RuntimeTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
@@ -182,20 +182,20 @@ fun TranslationModelCard(
                 )
 
                 Text(
-                    text = "首次配置需从 Google 存储库拉取离线语言包。下载完成后留存本机，不消耗流量即可离线翻译。",
+                    text = "First-time setup downloads the offline language pack from Google repositories. Once downloaded it stays on the device, so translation works offline without using data.",
                     style = RuntimeTheme.typography.bodySmall.copy(fontSize = 11.sp),
                     color = RuntimeTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                 )
             }
         } else if (status is TranslationModelStatus.Error) {
             Text(
-                text = "${status.message}（若网络连接受限，可尝试检查网络或开启代理后重试）",
+                text = "${status.message} (if network access is restricted, check your network or enable a proxy and retry)",
                 style = RuntimeTheme.typography.bodySmall,
                 color = RuntimeTheme.colorScheme.error,
             )
         } else {
             Text(
-                text = "完全在手机端侧运行，不依赖云端，思考流离线秒级转译为中文，保护隐私且不消耗额外 Token。",
+                text = "Runs entirely on the phone with no cloud dependency; translates the thinking stream into Chinese offline in seconds, protecting privacy and using no extra Tokens.",
                 style = RuntimeTheme.typography.bodySmall,
                 color = RuntimeTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
             )
@@ -209,7 +209,7 @@ fun TranslationModelCard(
                     ) {
                         RuntimeIcon(RuntimeIconName.Trash, Modifier.size(14.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("删除模型释放空间")
+                        Text("Delete Model to free space")
                     }
                 }
                 is TranslationModelStatus.Downloading -> {
@@ -224,7 +224,7 @@ fun TranslationModelCard(
                             color = RuntimeTheme.colorScheme.onPrimary,
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text("正在下载 ($percent%)")
+                        Text("Downloading ($percent%)")
                     }
                 }
                 is TranslationModelStatus.Error -> {
@@ -233,7 +233,7 @@ fun TranslationModelCard(
                     ) {
                         RuntimeIcon(RuntimeIconName.Refresh, Modifier.size(14.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("重试下载 (~60MB)")
+                        Text("Retry download (~60MB)")
                     }
                 }
                 else -> {
@@ -242,7 +242,7 @@ fun TranslationModelCard(
                     ) {
                         RuntimeIcon(RuntimeIconName.Download, Modifier.size(14.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("下载离线模型 (~60MB)")
+                        Text("Download offline Model (~60MB)")
                     }
                 }
             }

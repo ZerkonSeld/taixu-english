@@ -122,14 +122,14 @@ internal class GroupRoundCoordinator(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            logger.w("[GroupRound] 清理旧轮次失败: ${failure.message}")
+            logger.w("[GroupRound] Failed to clean up old rounds: ${failure.message}")
         }
         val rounds = try {
             groups.runningRounds()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            logger.w("[GroupRound] 读取待恢复轮次失败: ${failure.message}")
+            logger.w("[GroupRound] Failed to read rounds pending recovery: ${failure.message}")
             return
         }
         rounds.forEach { round ->
@@ -158,7 +158,7 @@ internal class GroupRoundCoordinator(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            logger.w("[GroupRound] 取消轮次失败: ${failure.message}")
+            logger.w("[GroupRound] Failed to cancel round: ${failure.message}")
         }
     }
 
@@ -240,8 +240,8 @@ internal class GroupRoundCoordinator(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                logger.e("[GroupRound] ${bot.name} 发言失败", failure)
-                GroupTurnOutcome("❌ 回复失败：${failure.message}", failed = true)
+                logger.e("[GroupRound] ${bot.name} failed to speak", failure)
+                GroupTurnOutcome("❌ Reply failed: ${failure.message}", failed = true)
             }
             turns[bot.id] = (turns[bot.id] ?: 0) + 1
             when {
@@ -260,7 +260,7 @@ internal class GroupRoundCoordinator(
                         runCatching {
                             groups.enqueueDeliveries(sourceId, groupId, external.map { it.id })
                         }.onFailure {
-                            logger.w("[GroupRound] EXTERNAL 中途点名收件失败: ${it.message}")
+                            logger.w("[GroupRound] EXTERNAL mid-round mention inbox failed: ${it.message}")
                         }
                     }
                 }
@@ -288,13 +288,13 @@ internal class GroupRoundCoordinator(
                         id = UUID.randomUUID().toString(),
                         groupId = groupId,
                         senderId = "system",
-                        senderName = "系统通知",
+                        senderName = "System notice",
                         senderType = GroupSenderType.SYSTEM,
-                        content = "🛑 @ 接力已达轮次上限，群聊暂停；发送新消息即可继续。",
+                        content = "🛑 @ relay reached the round limit; group chat paused. Send a new message to continue.",
                         timestamp = System.currentTimeMillis(),
                     ),
                 )
-            }.onFailure { logger.w("[GroupRound] 接力暂停通知失败: ${it.message}") }
+            }.onFailure { logger.w("[GroupRound] Failed to send relay pause notice: ${it.message}") }
         }
     }
 
@@ -341,7 +341,7 @@ internal class GroupRoundCoordinator(
             start(
                 group,
                 targets,
-                "【迟到回复】$workerName 完成了工作：\n${text}",
+                "[Late reply] $workerName finished the work:\n${text}",
                 rootWorkId = rootWorkId,
             )
         }
@@ -354,7 +354,7 @@ internal class GroupRoundCoordinator(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                logger.e("[GroupRound] 轮次执行失败", failure)
+                logger.e("[GroupRound] Round execution failed", failure)
             }
         }
         track(groupId, job)

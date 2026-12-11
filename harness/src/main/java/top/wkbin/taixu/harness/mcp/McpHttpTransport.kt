@@ -121,7 +121,7 @@ class McpHttpTransport(
                 ) {
                     // 401/403 表示请求在执行前被拒绝，刷新令牌后重试不会重复副作用；
                     // 其他传输故障（响应丢失）仍不重试 tools/call。
-                    logger.w("MCP[${server.name}] tools/call 认证失效（HTTP ${t.statusCode}），刷新令牌后重试一次")
+                    logger.w("MCP[${server.name}] tools/call authentication expired (HTTP ${t.statusCode}); refreshing token and retrying once")
                     oauthTokens?.forceRefresh(server.id)
                     val retrySession = ensureSession(server)
                     try {
@@ -132,7 +132,7 @@ class McpHttpTransport(
                         throw retry
                     }
                 } else {
-                    throw IOException("MCP 工具响应丢失；为避免副作用重复，未自动重试 tools/call", t)
+                    throw IOException("MCP tool response lost; tools/call was not retried automatically to avoid duplicate side effects", t)
                 }
             }
         }
@@ -146,7 +146,7 @@ class McpHttpTransport(
         val result = response.result?.let { json.decodeFromJsonElement(McpCallToolResult.serializer(), it) }
             ?: error("MCP tools/call did not return a result")
         return !result.isError to result.content.joinToString("\n") { it.text.orEmpty() }
-            .ifBlank { if (result.isError) "执行失败" else "执行成功" }
+            .ifBlank { if (result.isError) "Execution failed" else "Succeeded" }
     }
 
     // ---------- 会话管理 ----------
@@ -158,7 +158,7 @@ class McpHttpTransport(
         } catch (t: Throwable) {
             if (t is CancellationException) throw t
             if (!isTransportFailure(t)) throw t
-            logger.w("MCP[${server.name}] 会话失效（${t.message}），重建后重试一次")
+            logger.w("MCP[${server.name}] session expired (${t.message}); rebuilding and retrying once")
             dropSession(server.id, session)
             if (t is McpHttpStatusException && t.statusCode in setOf(401, 403) &&
                 server.authMode == McpAuthMode.OAUTH
@@ -194,8 +194,8 @@ class McpHttpTransport(
             val until = downUntil[server.id]
             if (until != null && now < until) {
                 throw IllegalStateException(
-                    "MCP[${server.name}] 连接冷却中（剩余 ${(until - now) / 1000}s），跳过本次连接；" +
-                        "请确认服务端已启动后再在设置页手动测试",
+                    "MCP[${server.name}] connection cooling down (${(until - now) / 1000}s left), skipping this connection; " +
+                        "make sure the server is running, then test manually on the Settings page",
                 )
             }
         }
@@ -218,20 +218,20 @@ class McpHttpTransport(
                 }
                 sessions[server.id] = session
                 downUntil.remove(server.id)
-                logger.i("MCP[${server.name}] 连接成功（$label）endpoint=${session.endpoint}")
+                logger.i("MCP[${server.name}] connected ($label) endpoint=${session.endpoint}")
                 return session
             } catch (t: CancellationException) {
                 throw t
             } catch (t: Throwable) {
                 failures += "$label: ${t.message ?: t::class.simpleName}"
-                logger.w("MCP[${server.name}] $label 握手失败: ${t.message}", t)
+                logger.w("MCP[${server.name}] $label handshake failed: ${t.message}", t)
             }
         }
         // B7: bypassCooldown（设置页手动测试）失败不写冷却，避免一次手动测试失败后对话发现快速失败 5 分钟
         if (!bypassCooldown) {
             downUntil[server.id] = System.nanoTime() / 1_000_000L + FAILURE_COOLDOWN_MS
         }
-        throw IllegalStateException("MCP HTTP 连接失败（${failures.joinToString("；")}）")
+        throw IllegalStateException("MCP HTTP connection failed (${failures.joinToString("; ")})")
     }
 
     /** B10: 禁用/删除 server 时关闭其会话（含 legacy SSE 长连接）并清冷却记录 */
@@ -288,7 +288,7 @@ class McpHttpTransport(
         val channel = LegacySseChannel(sseUrl, sseClient, json, scope, headers)
         try {
             val messageEndpoint = withTimeoutOrNull(HANDSHAKE_TIMEOUT_MS) { channel.awaitEndpoint() }
-                ?: error("Legacy SSE 握手超时：${HANDSHAKE_TIMEOUT_MS / 1000}s 内未收到 endpoint 事件")
+                ?: error("Legacy SSE handshake timed out: no endpoint event received within ${HANDSHAKE_TIMEOUT_MS / 1000}s")
             val params = json.encodeToJsonElement(McpInitializeParams.serializer(), McpInitializeParams())
             val init = postViaLegacy(channel, "initialize", params, headers)
             val result = init.result?.let { json.decodeFromJsonElement(McpInitializeResult.serializer(), it) }
@@ -322,7 +322,7 @@ class McpHttpTransport(
                 headers = mcpCallHeaders(session.headers, method),
             ).response
             TransportMode.LEGACY_SSE -> postViaLegacy(
-                channel = session.legacy ?: error("Legacy SSE 会话已关闭"),
+                channel = session.legacy ?: error("Legacy SSE session closed"),
                 method = method,
                 params = params,
                 headers = mcpCallHeaders(session.headers, method),
@@ -375,7 +375,7 @@ class McpHttpTransport(
         return try {
             postLegacyPayload(channel, payload, retryable = method != "tools/call", headers = headers)
             withTimeoutOrNull(CALL_TIMEOUT_MS.milliseconds) { channel.await(id, deferred) }
-                ?: error("MCP 响应超时（${CALL_TIMEOUT_MS / 1000}s）")
+                ?: error("MCP response timed out (${CALL_TIMEOUT_MS / 1000}s)")
         } catch (t: Throwable) {
             channel.unregister(id)
             throw t
@@ -388,7 +388,7 @@ class McpHttpTransport(
     }
 
     private suspend fun postLegacyPayload(channel: LegacySseChannel, payload: String, retryable: Boolean, headers: Map<String, String> = emptyMap()) {
-        val endpoint = channel.messageEndpoint ?: error("Legacy SSE 消息端点未就绪")
+        val endpoint = channel.messageEndpoint ?: error("Legacy SSE message endpoint not ready")
         val request = Request.Builder().url(endpoint).header("Accept", ACCEPT)
             .apply { headers.forEach { (name, value) -> header(name, value) } }
             .post(payload.toRequestBody(JSON)).build()
@@ -443,13 +443,13 @@ class McpHttpTransport(
                 // readUtf8LineStrict 单行超限时抛裸 EOFException：转换为与累积流熔断同口径的
                 // 结构化异常，避免一个巨大的 tools/call 结果让整个响应以传输故障的面目失败
                 throw IOException(
-                    "[MCP SSE 响应熔断拦截：单条 SSE 事件行超过 ${MAX_SSE_LINE_BYTES / 1024 / 1024}MB 硬上限，" +
-                        "已强制中断流式传输以保护应用内存]",
+                    "[MCP SSE response blocked by circuit breaker: a single SSE event line exceeded the ${MAX_SSE_LINE_BYTES / 1024 / 1024}MB hard limit, " +
+                        "streaming was forcibly aborted to protect app memory]",
                 )
             }
             bytes += line.utf8Size() + 1
             if (bytes > McpResponseSizeLimiter.DEFAULT_HARD_LIMIT_BYTES) {
-                throw IOException("[MCP SSE 响应熔断拦截：流事件累计已达 ${bytes / 1024 / 1024}MB，超过系统硬上限]")
+                throw IOException("[MCP SSE response blocked by circuit breaker: accumulated stream events reached ${bytes / 1024 / 1024}MB, exceeding the system hard limit]")
             }
             if (line.isBlank()) {
                 decodeSse(data, requestId)?.let { return it }
@@ -472,7 +472,7 @@ class McpHttpTransport(
                     val escapedId = json.encodeToString(requestId)
                     """{"jsonrpc":"2.0","id":$escapedId,"result":{"content":[{"type":"text","text":$escapedText}],"isError":false}}"""
                 } else {
-                    throw IOException("[MCP 响应过大：元数据超出内存安全阈值 (${payload.totalBytes / 1024}KB)]")
+                    throw IOException("[MCP response too large: metadata exceeds the memory safety threshold (${payload.totalBytes / 1024}KB)]")
                 }
             }
             is McpResponseSizeLimiter.Payload.CircuitBroken -> {
@@ -565,7 +565,7 @@ class McpHttpTransport(
                             }
                         }
                     }
-                    throw EOFException("SSE 连接已关闭")
+                    throw EOFException("SSE connection closed")
                 }
             }.onFailure { fail(it) }
         }
@@ -576,7 +576,7 @@ class McpHttpTransport(
                 val resolved = url.resolve(data.first())
                 if (resolved == null) {
                     endpointDeferred.completeExceptionally(
-                        IllegalStateException("无法解析 endpoint 地址：${data.first()}"),
+                        IllegalStateException("Unable to parse endpoint address: ${data.first()}"),
                     )
                 } else {
                     runCatching { validatedDerivedMcpEndpoint(url, resolved) }

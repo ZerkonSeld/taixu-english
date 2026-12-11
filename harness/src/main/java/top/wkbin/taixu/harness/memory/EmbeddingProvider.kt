@@ -100,10 +100,10 @@ class OpenAiCompatibleEmbeddingProvider(
      */
     suspend fun testConnection(config: EmbeddingEndpointConfig): EmbeddingTestResult {
         val endpoint = resolveEmbeddingsUrl(config.baseUrl)
-            ?: return EmbeddingTestResult(ok = false, message = "Base URL 需以 http:// 或 https:// 开头")
+            ?: return EmbeddingTestResult(ok = false, message = "Base URL must start with http:// or https://")
         val model = config.model.trim()
         if (model.isEmpty()) {
-            return EmbeddingTestResult(ok = false, message = "请填写 Embedding 模型名")
+            return EmbeddingTestResult(ok = false, message = "Please enter the Embedding model name")
         }
 
         val request = buildEmbeddingRequest(endpoint, model, config.apiKey, listOf("ping"))
@@ -116,14 +116,14 @@ class OpenAiCompatibleEmbeddingProvider(
                         return@withContext EmbeddingTestResult(
                             ok = false,
                             elapsedMs = elapsedMs,
-                            message = "接口返回 HTTP ${resp.code}",
+                            message = "Endpoint returned HTTP ${resp.code}",
                         )
                     }
                     val vectors = parseNormalizedVectors(resp.body.string(), expectedCount = 1)
                         ?: return@withContext EmbeddingTestResult(
                             ok = false,
                             elapsedMs = elapsedMs,
-                            message = "响应缺少有效的 embedding 向量数据",
+                            message = "Response is missing valid embedding vector data",
                         )
                     consecutiveFailures.set(0)
                     openUntilEpochMs.set(0L)
@@ -132,7 +132,7 @@ class OpenAiCompatibleEmbeddingProvider(
                         ok = true,
                         dimensions = dims,
                         elapsedMs = elapsedMs,
-                        message = "连接正常（$dims 维 · $elapsedMs ms）",
+                        message = "Connection OK ($dims dims · $elapsedMs ms)",
                     )
                 }
             } catch (t: Throwable) {
@@ -140,7 +140,7 @@ class OpenAiCompatibleEmbeddingProvider(
                 EmbeddingTestResult(
                     ok = false,
                     elapsedMs = elapsedMs,
-                    message = "连接失败：${t.message ?: t::class.simpleName}",
+                    message = "Connection failed: ${t.message ?: t::class.simpleName}",
                 )
             }
         }

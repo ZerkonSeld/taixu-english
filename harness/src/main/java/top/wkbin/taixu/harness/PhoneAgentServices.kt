@@ -19,7 +19,7 @@ internal fun virtualScreenSession(args: JsonObject): String =
 
 /** Phone requests deliberately have a smaller output budget than the chat model. */
 internal fun phoneAgentModel(endpoint: PhoneAgentEndpoint) = ModelConfig(
-    name = "手机操作", provider = "phone-agent", model = endpoint.model.trim(),
+    name = "Phone operation", provider = "phone-agent", model = endpoint.model.trim(),
     baseUrl = endpoint.baseUrl.trim(), apiKey = endpoint.apiKey, maxTokens = 2048,
     pureChatMode = true, toolCallMode = ToolCallMode.DISABLED,
     visionEnabled = true, reasoningMode = ReasoningMode.DISABLED,
@@ -30,7 +30,7 @@ internal fun phoneAgentModel(endpoint: PhoneAgentEndpoint) = ModelConfig(
  * 专用手机模型未配置时用它代跑，避免任务直接失败。
  */
 internal fun phoneAgentModelFromMain(main: ModelConfig): ModelConfig = main.copy(
-    name = "${main.name}（主模型代跑手机）",
+    name = "${main.name} (main Model driving the phone)",
     maxTokens = (main.maxTokens ?: 2048).coerceIn(512, 4096),
     pureChatMode = true,
     toolCallMode = ToolCallMode.DISABLED,
@@ -53,9 +53,9 @@ internal suspend fun resolvePhoneRunModel(
         return phoneAgentModelFromMain(main) to "main-fallback"
     }
     error(
-        "还没有可用的手机操作模型：专用接口未配置，且当前主模型也不可用。" +
-            "请到设置 → 智能体与模型 → 虚拟屏 → 手机操作模型填写接口，" +
-            "或先在设置 → 模型里激活一个支持看图的主模型（未配专用接口时会自动用主模型代跑）。",
+        "No phone operation Model available: the dedicated endpoint isn't configured and the current main Model is unavailable." +
+            "Go to Settings → Agents & Models → Virtual screen → Phone operation Model to fill in an endpoint," +
+            "or first activate a vision-capable main Model in Settings → Models (it will be used automatically when no dedicated endpoint is configured).",
     )
 }
 
@@ -76,14 +76,14 @@ class PhoneAgentServices(
         val id = "phone_${UUID.randomUUID()}"
         val now = System.currentTimeMillis()
         workflows.upsert(PhoneOperationWorkflow.create(id, name, operations).copy(createdAt = now, updatedAt = now))
-        return "已保存工作流「$name」（$id）。可在工作区 → 工作流编辑每步坐标、等待时间和输入；运行时可更改 TEXT_1 等变量。"
+        return "Saved Workflow \"$name\" ($id). You can edit each step's coordinates, wait time and input in Workspace → Workflows; variables like TEXT_1 can be changed at run time."
     }
 }
 
 internal fun phoneRecordingIssue(operations: List<PhoneWorkflowOperation>): String? = when {
-    operations.isEmpty() -> "没有录到可重放的操作步骤，未保存工作流。"
+    operations.isEmpty() -> "No replayable operation steps were recorded; Workflow not saved."
     operations.firstOrNull { it.action != "virtual_screen_wait" }?.action != "virtual_screen_launch" ->
-        "录制缺少打开应用的起始步骤，未保存工作流。请指定目标应用并从打开应用开始录制。"
+        "The recording is missing the initial open-app step; Workflow not saved. Specify the target app and start recording from opening the app."
     else -> null
 }
 

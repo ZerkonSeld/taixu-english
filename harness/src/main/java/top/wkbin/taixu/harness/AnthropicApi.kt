@@ -95,7 +95,7 @@ internal class AnthropicApi(
                 cacheWriteTokens = mergedUsage.cacheWriteTokens + round.usage.cacheWriteTokens,
             )
             if (round.stopReason == "pause_turn" && continuations >= MAX_PAUSE_TURN_CONTINUATIONS) {
-                throw IllegalStateException("模型连续暂停思考，已达到 $MAX_PAUSE_TURN_CONTINUATIONS 次续跑上限，响应尚未完成")
+                throw IllegalStateException("The model paused thinking repeatedly and reached the limit of $MAX_PAUSE_TURN_CONTINUATIONS continuations; the response is not complete")
             }
             if (round.stopReason != "pause_turn") {
                 finalResult = ChatResult(
@@ -345,7 +345,7 @@ internal class AnthropicApi(
             put("stream", stream)
             if (model.capabilities.textTools && dynamicTools.isNotEmpty()) {
                 // JSON 文本模式：工具定义写进 system，模型用文本输出工具调用
-                systemPrompt.append("\n\n## 可用工具 JSON 定义（必须严格按此 name 与参数输出）\n")
+                systemPrompt.append("\n\n## Available tool JSON definitions (output must strictly follow these names and parameters)\n")
                     .append(ProviderClient.buildToolsTextDescription(dynamicTools))
             }
             if (!model.pureChatMode && systemPrompt.isNotEmpty()) {
@@ -492,7 +492,7 @@ internal class AnthropicApi(
     /** 非 429/5xx 的 HTTP 错误：413 与上下文超限文案走可自愈类型，供引擎紧急压缩后重试。 */
     private fun httpError(code: Int, body: String): Exception {
         val detail = extractError(body)
-        val message = "Claude 请求失败 HTTP $code：$detail"
+        val message = "Claude request failed HTTP $code: $detail"
         return when (ProviderClient.contextOverflowException(code, body)) {
             is LlmContextOverflowException -> LlmContextOverflowException(message)
             is LlmInvalidOutputTokensException -> LlmInvalidOutputTokensException(message)

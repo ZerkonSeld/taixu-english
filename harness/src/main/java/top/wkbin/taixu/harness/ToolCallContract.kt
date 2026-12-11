@@ -20,17 +20,17 @@ internal object ToolCallContract {
     fun parseArguments(json: Json, raw: String): JsonObject =
         if (raw.isBlank()) buildJsonObject {} else {
             json.parseToJsonElement(raw) as? JsonObject
-                ?: throw IllegalArgumentException("参数不是 JSON 对象")
+                ?: throw IllegalArgumentException("Arguments are not a JSON object")
         }
 
     fun unknownGuidance(called: String, model: ModelConfig): String {
         val nativeTools = nativeNames.sorted()
         val mcpTools = model.dynamicMcpTools
         val mcpList = if (mcpTools.isEmpty()) {
-            "（当前没有已启用的 MCP 工具）"
+            "(No MCP tools are currently enabled)"
         } else {
-            mcpTools.joinToString("；") { tool ->
-                "${McpToolApiName.encode(tool)}（${tool.serverName}·${tool.name}）"
+            mcpTools.joinToString("; ") { tool ->
+                "${McpToolApiName.encode(tool)} (${tool.serverName}·${tool.name})"
             }
         }
         val target = called.lowercase()
@@ -42,10 +42,10 @@ internal object ToolCallContract {
             .minByOrNull { it.second }
             ?.first
         return buildString {
-            append("未知工具：$called。工具名不可编造或猜测，必须从下列清单中原样选取。")
-            append("原生工具：${nativeTools.joinToString(" / ")}。")
-            append("已启用 MCP 工具：$mcpList。")
-            nearest?.let { append("最接近的候选是 $it，是否想调用它？") }
+            append("Unknown tool: $called. Tool names must not be invented or guessed; pick one verbatim from the list below.")
+            append("Native tools: ${nativeTools.joinToString(" / ")}.")
+            append("Enabled MCP tools: $mcpList.")
+            nearest?.let { append("The closest candidate is $it; did you mean to call it?") }
         }
     }
 

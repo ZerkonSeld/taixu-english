@@ -15,7 +15,7 @@ class GroupGovernanceGuard(private val groups: GroupChatRepository, private val 
     suspend fun blockReason(sessionId: String, call: ToolCall, workspace: String = ""): String? = try {
         verify(sessionId, call, workspace)
     } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-    catch (_: Exception) { "无法核验团队审议状态，本次工具未执行；请先核对群聊与方案记录" }
+    catch (_: Exception) { "Cannot verify team review status; this Tool was not executed. Check the group chat and plan records first" }
 
     private suspend fun verify(sessionId: String, call: ToolCall, workspace: String): String? {
         BotPrivacyPolicy.checkToolAccess(sessionId, call, bots, workspace)?.let { return it }
@@ -23,13 +23,13 @@ class GroupGovernanceGuard(private val groups: GroupChatRepository, private val 
         val groupId = task?.groupId ?: bots.observeGroupSessionRefs().first()[sessionId]?.groupId ?: return null
         val group = groups.getGroup(groupId)
         val binding = group?.teamGroupId?.let { "$it@${group.teamVersion}" }
-        if (task != null && task.teamBinding != binding) return "团队版本已变化，旧任务不能沿用新版本权限，请创建新任务"
+        if (task != null && task.teamBinding != binding) return "Team version changed; old tasks cannot carry over the new version's permissions. Create a new task"
         val policy = groups.getGovernance(groupId)
         if (policy.rules.isEmpty()) return null
         val team = groups.getTeam(groupId)
-        if (runCatching { policy.validate(team) }.isFailure) return "审议成员或组织已变化，请在团队组中修正规则"
+        if (runCatching { policy.validate(team) }.isFailure) return "Review members or organization changed; fix the rules in the team group"
         val botId = task?.botId ?: bots.getBotBySessionId(sessionId)?.id
-        if (botId !in team.memberIds) return "执行成员已移出群聊"
+        if (botId !in team.memberIds) return "Executing member has left the group chat"
         if (call.tool in READ_ONLY) return null
         if (call.tool == HarnessTool.MCP && call.rawToolName == "use_capability") {
             val action = (call.args["action"] as? JsonPrimitive)?.content
@@ -43,7 +43,7 @@ class GroupGovernanceGuard(private val groups: GroupChatRepository, private val 
                 proposal.teamGroupId == group?.teamGroupId && proposal.teamVersion == group?.teamVersion && proposal.rule in policy.rules && proposal.decision == ProposalDecision.APPROVED &&
                 policy.executionRules(team, task.botId).singleOrNull() == proposal.rule) return null
         }
-        return "团队审议门禁：仅已批准准确方案版本的执行任务可调用此工具；请先完成起草、审核并以proposal_id派发执行。"
+        return "Team review gate: only execution tasks with an exactly approved plan version may call this Tool. Complete drafting and review first, then dispatch execution with proposal_id."
     }
 
     companion object {

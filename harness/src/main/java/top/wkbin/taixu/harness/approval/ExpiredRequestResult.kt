@@ -18,7 +18,7 @@ internal suspend fun expiredRequestResult(
         id = UUID.randomUUID().toString(), createdAt = now, toolCallId = request.toolCallId,
         success = fallback != null,
         output = fallback ?: if (isQuestion) {
-            "提问已超时且默认答案不可用：${invalid ?: "问题参数损坏"}。请根据现有有效上下文继续，不要重复等待。"
-        } else policy.invalidationResultMessage("该审批已过期（超过 ${ApprovalPolicyEngine.APPROVAL_TTL_MS / 60_000L} 分钟未处理）"),
+            "The question timed out and the default answer is unavailable: ${invalid ?: "question parameters corrupted"}. Continue based on the existing valid context; do not wait again."
+        } else policy.invalidationResultMessage("This approval has expired (unhandled for more than ${ApprovalPolicyEngine.APPROVAL_TTL_MS / 60_000L} minutes)"),
     )
 }

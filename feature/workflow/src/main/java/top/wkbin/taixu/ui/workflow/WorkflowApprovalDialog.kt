@@ -40,7 +40,7 @@ internal fun ApprovalDialog(request: WorkflowApprovalRequest, onDecision: (Boole
                 }
             }
         },
-        dismissButton = { RuntimeTextButton(onClick = { onDecision(false, emptyMap()) }) { Text("拒绝", maxLines = 1) } },
-        confirmButton = { RuntimeTextButton(enabled = request.reviewToken == null || reviewed, onClick = { onDecision(true, values.toMap()) }) { Text("确认执行", maxLines = 1) } },
+        dismissButton = { RuntimeTextButton(onClick = { onDecision(false, emptyMap()) }) { Text("Reject", maxLines = 1) } },
+        confirmButton = { RuntimeTextButton(enabled = request.reviewToken == null || reviewed, onClick = { onDecision(true, values.toMap()) }) { Text("Confirm", maxLines = 1) } },
     )
 }

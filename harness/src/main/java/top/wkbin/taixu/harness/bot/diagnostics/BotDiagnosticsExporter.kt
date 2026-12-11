@@ -39,7 +39,7 @@ class BotDiagnosticsExporter(
     private val nativeTasks: AgentTaskRepository? = null,
 ) {
     suspend fun exportGroup(groupId: String, destination: File): File {
-        val group = requireNotNull(groupRepository.getGroup(groupId)) { "群聊不存在" }
+        val group = requireNotNull(groupRepository.getGroup(groupId)) { "Group chat does not exist" }
         val members = groupRepository.getMembers(groupId)
         val messages = groupRepository.observeMessages(groupId).first()
         val assignments = runCatching { assignmentRepository.observeForGroup(groupId).first() }
@@ -72,62 +72,62 @@ class BotDiagnosticsExporter(
         }
 
         val report = buildString {
-            appendLine("# 太墟群聊诊断导出")
+            appendLine("# TaiXu group chat diagnostics export")
             appendLine()
-            appendLine("- 导出时间：${stamp(System.currentTimeMillis())}")
-            appendLine("- 设备：${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
-            appendLine("- 群聊：${group.name} (`${group.id}`)")
-            appendLine("- 群聊说明：${group.description.ifBlank { "（空）" }}")
-            appendLine("- 管理员 Bot：${members.firstOrNull { it.id == group.adminBotId }?.name ?: group.adminBotId}")
-            appendLine("- 成员数：${members.size}")
+            appendLine("- Export time: ${stamp(System.currentTimeMillis())}")
+            appendLine("- Device: ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
+            appendLine("- Group chat: ${group.name} (`${group.id}`)")
+            appendLine("- Group description: ${group.description.ifBlank { "(empty)" }}")
+            appendLine("- Admin Bot: ${members.firstOrNull { it.id == group.adminBotId }?.name ?: group.adminBotId}")
+            appendLine("- Members: ${members.size}")
             appendLine()
-            appendLine("> 注意：导出内容包含群聊与 Bot 会话原文（含工具输出），请仅私下发送给可信对象。")
+            appendLine("> Note: the export contains raw group chat and Bot session content (including tool output). Share it privately with trusted parties only.")
             appendLine()
-            appendLine("## 成员与运行态")
+            appendLine("## Members & run state")
             members.forEach { bot ->
                 appendLine()
-                appendLine("### ${bot.name}（${bot.role}）${if (bot.isMainBot) " · 主控" else ""}")
-                appendLine("- botId：`${bot.id}`")
+                appendLine("### ${bot.name} (${bot.role})${if (bot.isMainBot) " · Main" else ""}")
+                appendLine("- botId: `${bot.id}`")
                 val sessionId = sessionIds[bot.id]
-                appendLine("- sessionId：${sessionId?.let { "`$it`（群维度会话）" } ?: "尚未建立群会话"}")
-                appendLine("- modelId：${bot.modelId ?: "默认"} · modelVariant：${bot.modelVariant ?: "档案默认"}")
-                appendLine("- runState：${runStates[sessionId] ?: "未加载（不代表任务空闲）"}")
-                appendLine("- status：${statuses[sessionId] ?: "—"}")
+                appendLine("- sessionId: ${sessionId?.let { "`$it` (group-scoped session)" } ?: "No group session yet"}")
+                appendLine("- modelId: ${bot.modelId ?: "Default"} · modelVariant: ${bot.modelVariant ?: "Profile default"}")
+                appendLine("- runState: ${runStates[sessionId] ?: "Not loaded (does not mean task is idle)"}")
+                appendLine("- status: ${statuses[sessionId] ?: "—"}")
                 assignments.filter { it.botId == bot.id && it.independent }.forEach { task ->
-                    appendLine("- 独立任务会话：`${task.sessionId ?: "缺失"}` · task=${task.id} · status=${task.status} · runState=${runStates[task.sessionId] ?: "未加载"}")
+                    appendLine("- Independent task session: `${task.sessionId ?: "Missing"}` · task=${task.id} · status=${task.status} · runState=${runStates[task.sessionId] ?: "Not loaded"}")
                 }
                 operationsByBot[bot.id].orEmpty().forEach { operation ->
-                    appendLine("- 活动执行：${operation.laneName} · ${operation.status}/${operation.phase} · " +
+                    appendLine("- Active execution: ${operation.laneName} · ${operation.status}/${operation.phase} · " +
                         "updated=${stamp(operation.updatedAt)} · effect=${operation.pendingEffectKind ?: "—"}")
                 }
-                appendLine("- persona：${bot.systemPrompt.replace('\n', ' ').take(PERSONA_CHARS)}")
+                appendLine("- persona: ${bot.systemPrompt.replace('\n', ' ').take(PERSONA_CHARS)}")
             }
             appendLine()
-            appendLine("## 群聊消息（${messages.size}）")
-            appendLine("> 群消息时间是消息创建／开始输出时间；任务结束时间见委派记录，不能将气泡时间当作完成时间。")
+            appendLine("## Group chat messages (${messages.size})")
+            appendLine("> Group message time is when the message was created / started streaming; see delegation records for task end times. Do not treat bubble time as completion time.")
             messages.forEach { message -> appendLine(renderGroupMessage(message)) }
             appendLine()
-            appendLine("## 群消息收件回执（最近 ${deliveries.size} 条）")
+            appendLine("## Group message delivery receipts (latest ${deliveries.size})")
             deliveries.forEach { receipt ->
-                appendLine("- ${receipt.id} · ${receipt.status} · Bot=${receipt.botId} · 来源=${receipt.sourceMessageId}")
-                appendLine("  会话=${receipt.sessionId ?: "—"} · 执行=${receipt.taskId ?: "—"} · ${receipt.error ?: ""}")
+                appendLine("- ${receipt.id} · ${receipt.status} · Bot=${receipt.botId} · source=${receipt.sourceMessageId}")
+                appendLine("  session=${receipt.sessionId ?: "—"} · execution=${receipt.taskId ?: "—"} · ${receipt.error ?: ""}")
             }
             appendLine()
-            appendLine("## 委派任务（${assignments.size}）")
-            if (assignments.isEmpty()) appendLine("（无委派记录）")
+            appendLine("## Delegated tasks (${assignments.size})")
+            if (assignments.isEmpty()) appendLine("(No delegation records)")
             assignments.forEach { assignment -> appendAssignment(assignment) }
             appendLine()
-            appendLine("## 独立任务轮次与会话")
+            appendLine("## Independent task rounds & sessions")
             assignments.filter { it.independent }.take(30).forEach { task ->
-                appendLine("### ${task.title} · ${task.id} · ${task.status} · 第 ${task.revision} 轮")
-                appendLine("原会话：${task.sessionId ?: "缺失"}")
+                appendLine("### ${task.title} · ${task.id} · ${task.status} · round ${task.revision}")
+                appendLine("Original session: ${task.sessionId ?: "Missing"}")
                 assignmentRepository.requestsFor(task.id).forEach { request ->
-                    appendLine("- 要求 ${request.id} · ${request.status} · nativeTask=${request.nativeTaskId ?: "—"}")
+                    appendLine("- Requirement ${request.id} · ${request.status} · nativeTask=${request.nativeTaskId ?: "—"}")
                     appendLine(request.instruction.take(2_000))
                     appendLine(request.blockedReason ?: request.summary ?: request.error ?: "")
-                    appendLine("报告产物：${request.artifacts.joinToString()}")
+                    appendLine("Report artifacts: ${request.artifacts.joinToString()}")
                     request.nativeTaskId?.let { id -> nativeTasks?.find(id) }?.let { native ->
-                        appendLine("业务任务=${native.groupWorkId ?: "—"} · 运行阶段=${native.groupProgressJson ?: "未记录"}")
+                        appendLine("Business task=${native.groupWorkId ?: "—"} · run stage=${native.groupProgressJson ?: "Not recorded"}")
                     }
                 }
                 val sessionId = task.sessionId
@@ -138,44 +138,44 @@ class BotDiagnosticsExporter(
                             knownIds.addAll(rows.map { it.id })
                             rows.takeLast(SESSION_MESSAGE_LIMIT).forEach { appendLine(renderSessionMessage(it)) }
                         }
-                        .onFailure { appendLine("原会话读取失败：${it.message}") }
+                        .onFailure { appendLine("Failed to read original session: ${it.message}") }
                     appendLaneSection(runtimeRepository.observeLanes(sessionId).first(), runtimeRepository.listEntries(sessionId)
                         .filterNot { it.id in knownIds }.takeLast(RUNTIME_ENTRY_LIMIT))
                     runtimeRepository.listActiveOperations(sessionId).forEach { operation ->
-                        appendLine("- 任务活动执行：${operation.laneName} · ${operation.status}/${operation.phase} · updated=${stamp(operation.updatedAt)}")
+                        appendLine("- Task active execution: ${operation.laneName} · ${operation.status}/${operation.phase} · updated=${stamp(operation.updatedAt)}")
                     }
-                    sessionControl.providerActivities.value[sessionId]?.let { appendLine("- 模型活动：${json.encodeToString(it)}") }
+                    sessionControl.providerActivities.value[sessionId]?.let { appendLine("- Model activity: ${json.encodeToString(it)}") }
                 }
             }
             appendLine()
-            appendLine("## Bot 会话记录")
+            appendLine("## Bot session records")
             members.forEach { bot ->
                 val all = transcripts[bot.id].orEmpty()
                 val shown = all.takeLast(SESSION_MESSAGE_LIMIT)
                 appendLine()
-                appendLine("### ${bot.name} · ${sessionIds[bot.id] ?: "尚未建立群会话"}")
-                sessionIds[bot.id]?.let { sessionControl.providerActivities.value[it] }?.let { appendLine("模型活动：${json.encodeToString(it)}") }
-                transcriptErrors[bot.id]?.let { appendLine("读取失败：$it") }
-                appendLine("共 ${all.size} 条，导出最近 ${shown.size} 条")
-                if (shown.isEmpty()) appendLine("（无会话记录）")
+                appendLine("### ${bot.name} · ${sessionIds[bot.id] ?: "No group session yet"}")
+                sessionIds[bot.id]?.let { sessionControl.providerActivities.value[it] }?.let { appendLine("Model activity: ${json.encodeToString(it)}") }
+                transcriptErrors[bot.id]?.let { appendLine("Read failed: $it") }
+                appendLine("${all.size} total, exported latest ${shown.size}")
+                if (shown.isEmpty()) appendLine("(No session records)")
                 shown.forEach { message -> appendLine(renderSessionMessage(message)) }
                 appendLine()
                 appendLaneSection(lanesByBot[bot.id].orEmpty(), extraEntriesByBot[bot.id].orEmpty())
             }
             appendLine()
-            appendLine("## 运行日志")
+            appendLine("## Runtime logs")
             appendLine()
             appendLogSection(
-                "Bot / 群聊运行日志",
+                "Bot / group chat runtime logs",
                 scopedLogs(logger.readGeneralLogs(MAX_LOG_CHARS), sessionIds.values.toSet() + assignments.map { it.id } + assignments.mapNotNull { it.sessionId }),
             )
             appendLine()
-            appendLogSection("Bot Agent 日志", scopedLogs(logger.readAgentLogs(MAX_LOG_CHARS), sessionIds.values.toSet() + assignments.mapNotNull { it.sessionId }))
+            appendLogSection("Bot Agent logs", scopedLogs(logger.readAgentLogs(MAX_LOG_CHARS), sessionIds.values.toSet() + assignments.mapNotNull { it.sessionId }))
         }
 
         destination.parentFile?.mkdirs()
         destination.writeText(report, Charsets.UTF_8)
-        logger.i("[BotDiagnosticsExporter] 已导出群聊诊断: ${destination.name} (${destination.length()} bytes)")
+        logger.i("[BotDiagnosticsExporter] Exported group chat diagnostics: ${destination.name} (${destination.length()} bytes)")
         return destination
     }
 
@@ -184,7 +184,7 @@ class BotDiagnosticsExporter(
             .filter { line -> identifiers.any { it.isNotBlank() && line.contains(it) } }
             .joinToString("\n")
             .takeLast(FILTERED_LOG_CHARS)
-            .ifBlank { "（无匹配日志）" }
+            .ifBlank { "(No matching logs)" }
     }
 
     private fun StringBuilder.appendLogSection(title: String, text: String) {
@@ -198,16 +198,16 @@ class BotDiagnosticsExporter(
         lanes: List<HarnessLaneEntity>,
         entries: List<HarnessEntryEntity>,
     ) {
-        appendLine("#### 后台 Lane 与运行事件（额外 ${entries.size} 条）")
+        appendLine("#### Background Lanes & run events (${entries.size} extra)")
         if (lanes.isEmpty() && entries.isEmpty()) {
-            appendLine("（无额外 Lane 记录）")
+            appendLine("(No extra Lane records)")
             return
         }
         if (lanes.isNotEmpty()) {
-            appendLine("Lanes：")
+            appendLine("Lanes: ")
             lanes.forEach { lane ->
                 appendLine(
-                    "- ${lane.name} · model=${lane.modelId ?: "默认"} · faulted=${lane.faulted} · " +
+                    "- ${lane.name} · model=${lane.modelId ?: "Default"} · faulted=${lane.faulted} · " +
                         "updated=${stamp(lane.updatedAt)}",
                 )
             }
@@ -230,23 +230,23 @@ class BotDiagnosticsExporter(
     private fun StringBuilder.appendAssignment(assignment: BotAssignment) {
         appendLine()
         appendLine("### ${assignment.title} · ${assignment.status} · ${assignment.botName}")
-        appendLine("- id：`${assignment.id}`")
-        appendLine("- botId：`${assignment.botId}` · sessionId：`${assignment.sessionId ?: "-"}`")
-        appendLine("- lane：${assignment.laneName ?: "-"}")
-        appendLine("- work：${assignment.rootWorkId ?: "—"} · stage：${assignment.stageId ?: "—"} · item：${assignment.workItemId ?: "—"} · owner：${assignment.reportToBotId ?: "—"}")
+        appendLine("- id: `${assignment.id}`")
+        appendLine("- botId: `${assignment.botId}` · sessionId: `${assignment.sessionId ?: "-"}`")
+        appendLine("- lane: ${assignment.laneName ?: "-"}")
+        appendLine("- work: ${assignment.rootWorkId ?: "—"} · stage: ${assignment.stageId ?: "—"} · item: ${assignment.workItemId ?: "—"} · owner: ${assignment.reportToBotId ?: "—"}")
         appendLine(
-            "- 开始：${stamp(assignment.startedAt)}" +
-                (assignment.finishedAt?.let { " · 结束：${stamp(it)}" } ?: ""),
+            "- Start: ${stamp(assignment.startedAt)}" +
+                (assignment.finishedAt?.let { " · End: ${stamp(it)}" } ?: ""),
         )
         if (assignment.writePaths.isNotEmpty()) {
-            appendLine("- writePaths：${assignment.writePaths.joinToString(", ")}")
+            appendLine("- writePaths: ${assignment.writePaths.joinToString(", ")}")
         }
-        appendLine("- task：${truncate(assignment.task.replace('\n', ' '), SESSION_TEXT_CHARS)}")
+        appendLine("- task: ${truncate(assignment.task.replace('\n', ' '), SESSION_TEXT_CHARS)}")
         assignment.summary?.takeIf { it.isNotBlank() }?.let {
-            appendLine("- summary：${truncate(it.replace('\n', ' '), TOOL_OUTPUT_CHARS)}")
+            appendLine("- summary: ${truncate(it.replace('\n', ' '), TOOL_OUTPUT_CHARS)}")
         }
         assignment.error?.takeIf { it.isNotBlank() }?.let {
-            appendLine("- error：${truncate(it.replace('\n', ' '), TOOL_OUTPUT_CHARS)}")
+            appendLine("- error: ${truncate(it.replace('\n', ' '), TOOL_OUTPUT_CHARS)}")
         }
     }
 
@@ -267,18 +267,18 @@ class BotDiagnosticsExporter(
         val head = "[${stamp(message.timestamp)}] ${message.senderType} ${message.senderName} (${message.senderId})" +
             if (flags.isNotBlank()) " · $flags" else ""
         val reasoning = message.reasoning.takeIf { it.isNotBlank() }
-            ?.let { "\n推理：${truncate(it, SESSION_REASONING_CHARS)}" }.orEmpty()
-        return "$head\n${truncate(message.content, GROUP_MESSAGE_CHARS).ifBlank { "（空）" }}$reasoning\n"
+            ?.let { "\nReasoning: ${truncate(it, SESSION_REASONING_CHARS)}" }.orEmpty()
+        return "$head\n${truncate(message.content, GROUP_MESSAGE_CHARS).ifBlank { "(empty)" }}$reasoning\n"
     }
 
     private fun renderSessionMessage(message: HarnessMessage): String {
         val head = "[${stamp(message.createdAt)}]"
         return when (message) {
-            is UserMessage -> "$head 用户：${truncate(message.text, SESSION_TEXT_CHARS)}\n"
+            is UserMessage -> "$head User: ${truncate(message.text, SESSION_TEXT_CHARS)}\n"
             is AssistantText -> buildString {
-                appendLine("$head 助手：${truncate(message.text, SESSION_TEXT_CHARS)}")
+                appendLine("$head Assistant: ${truncate(message.text, SESSION_TEXT_CHARS)}")
                 message.reasoning?.takeIf { it.isNotBlank() }?.let {
-                    appendLine("  推理：${truncate(it.replace('\n', ' '), SESSION_REASONING_CHARS)}")
+                    appendLine("  Reasoning: ${truncate(it.replace('\n', ' '), SESSION_REASONING_CHARS)}")
                 }
                 val meta = listOfNotNull(
                     message.modelId?.let { "model=$it" },
@@ -288,10 +288,10 @@ class BotDiagnosticsExporter(
                 ).joinToString(", ")
                 if (meta.isNotBlank()) appendLine("  ($meta)")
             }
-            is ToolCall -> "$head 工具调用：${message.rawToolName ?: message.tool.name} " +
+            is ToolCall -> "$head Tool call: ${message.rawToolName ?: message.tool.name} " +
                 "${truncate(message.args.toString(), TOOL_ARGS_CHARS)}\n"
             is ToolResult -> buildString {
-                appendLine("$head 工具结果：${if (message.success) "成功" else "失败"}" +
+                appendLine("$head Tool result: ${if (message.success) "Success" else "Failed"}" +
                     (message.errorCode?.let { " · $it" } ?: "") +
                     (message.durationMs?.let { " · ${it}ms" } ?: ""))
                 appendLine("  ${truncate(message.output.replace("\n", "\n  "), TOOL_OUTPUT_CHARS)}")
@@ -301,7 +301,7 @@ class BotDiagnosticsExporter(
     }
 
     private fun truncate(text: String, max: Int): String =
-        if (text.length <= max) text else text.take(max) + "\n…（已截断）"
+        if (text.length <= max) text else text.take(max) + "\n… (truncated)"
 
     private fun stamp(millis: Long): String =
         SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date(millis))

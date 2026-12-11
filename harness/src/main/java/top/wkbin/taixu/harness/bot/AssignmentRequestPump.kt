@@ -36,7 +36,7 @@ internal class AssignmentRequestPump(
             merge(repository.pendingRequests(), refresh.receiveAsFlow().map { repository.pendingRequests().first() })
                 .retryWhen { failure, _ ->
                     if (failure is CancellationException) throw failure
-                    logger.e("[BotAssignment] 读取补充要求失败", failure)
+                    logger.e("[BotAssignment] Failed to read follow-up request", failure)
                     delay(5_000)
                     true
                 }.collect { requests ->
@@ -45,7 +45,7 @@ internal class AssignmentRequestPump(
                             scope.launch {
                                 try { execute(request) }
                                 catch (cancelled: CancellationException) { throw cancelled }
-                                catch (failure: Exception) { logger.e("[BotAssignment] 补充要求处理失败，保留记录供核对", failure) }
+                                catch (failure: Exception) { logger.e("[BotAssignment] Failed to process follow-up request; record kept for review", failure) }
                             }.invokeOnCompletion {
                                 synchronized(active) { active.remove(request.assignmentId) }
                                 refresh.trySend(Unit)

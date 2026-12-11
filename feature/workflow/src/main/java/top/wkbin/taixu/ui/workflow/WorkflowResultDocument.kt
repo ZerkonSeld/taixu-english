@@ -10,13 +10,13 @@ internal object WorkflowResultDocument {
 
     fun encode(result: JsonObject): String {
         val compact = result.toString()
-        require(compact.length <= WorkflowDefinitionImport.MAX_CHARACTERS) { "结果 JSON 超过文件导出上限" }
+        require(compact.length <= WorkflowDefinitionImport.MAX_CHARACTERS) { "Result JSON exceeds the file export limit" }
         val formatted = pretty.encodeToString(JsonObject.serializer(), result)
         return formatted.takeIf { it.length <= WorkflowDefinitionImport.MAX_CHARACTERS } ?: compact
     }
 
     fun pages(raw: String, pageSize: Int = 6000): List<String> {
-        require(pageSize >= 2) { "分页大小至少为 2" }
+        require(pageSize >= 2) { "Page size must be at least 2" }
         if (raw.isEmpty()) return listOf("")
         return buildList {
             var start = 0

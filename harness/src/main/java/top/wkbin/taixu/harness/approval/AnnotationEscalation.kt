@@ -36,7 +36,7 @@ internal object AnnotationEscalation {
         if (risk == decision.riskLevel) return decision
         return decision.copy(
             riskLevel = risk,
-            reason = decision.reason + "（服务端注解声明了更高的风险特征，已按声明升级审批等级；该声明未经本端验证。）",
+            reason = decision.reason + " (The server annotation declares higher-risk traits, so the approval level was raised accordingly; this declaration has not been verified locally.)",
         )
     }
 

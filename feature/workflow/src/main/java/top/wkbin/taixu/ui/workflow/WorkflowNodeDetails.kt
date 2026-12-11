@@ -22,17 +22,17 @@ internal fun WorkflowNodeDetails(run: WorkflowNodeRunState?) {
         RuntimeLinearProgressIndicator(modifier = Modifier.fillMaxWidth())
     }
     output?.let {
-        Text("耗时 ${it.durationMs / 1000.0} 秒 · 退出码 ${it.exitCode}", style = RuntimeTheme.typography.labelSmall)
+        Text("Took ${it.durationMs / 1000.0} s · exit code ${it.exitCode}", style = RuntimeTheme.typography.labelSmall)
         it.error?.let { error -> SelectionContainer { Text(error, color = RuntimeTheme.colorScheme.error) } }
         if (it.artifacts.isNotEmpty()) {
-            Text("产物路径", style = RuntimeTheme.typography.labelLarge)
+            Text("Artifact path", style = RuntimeTheme.typography.labelLarge)
             SelectionContainer { Text(it.artifacts.joinToString("\n"), fontFamily = FontFamily.Monospace) }
         }
         it.structuredResult?.let { result -> WorkflowStructuredResultButton(result) }
     }
     val log = output?.textOutput?.takeIf { it.isNotBlank() } ?: run?.progressMessage.orEmpty()
     if (log.isNotBlank()) {
-        RuntimeOutlinedButton(onClick = { expanded = !expanded }) { Text(if (expanded) "收起日志" else "展开日志 / Diff") }
+        RuntimeOutlinedButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Hide log" else "Show log / Diff") }
         if (expanded) SelectionContainer {
             Text(log, Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()), style = RuntimeTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
         }

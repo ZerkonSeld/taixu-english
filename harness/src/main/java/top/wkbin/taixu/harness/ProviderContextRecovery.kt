@@ -32,7 +32,7 @@ internal suspend fun recoverFromContextOverflow(
 } catch (cancellation: CancellationException) {
     throw cancellation
 } catch (throwable: Throwable) {
-    logger.log(sessionId, "ContextOverflowRecoveryFailed", "紧急压缩失败：${throwable.message}", throwable)
+    logger.log(sessionId, "ContextOverflowRecoveryFailed", "Emergency compaction failed: ${throwable.message}", throwable)
     null
 }
 

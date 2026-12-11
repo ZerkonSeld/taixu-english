@@ -15,7 +15,7 @@ class LocalExecutionArtifacts(private val files: WorkspaceFileAccess) : Executio
             val directory = files.resolveDownloadDestination("${ExecutionArtifacts.DIRECTORY}/.probe").parentFile!!
             if (!directory.exists()) AppResult.Success(emptyList())
             else files.list(ExecutionArtifacts.DIRECTORY).map { entries ->
-                require(entries.size < WorkspaceFileAccess.MAX_LIST_ENTRIES) { "产物目录枚举不完整，停止新增输出" }
+                require(entries.size < WorkspaceFileAccess.MAX_LIST_ENTRIES) { "Artifact directory enumeration incomplete; stopped adding output" }
                 entries.filter { !it.isDirectory }.map { ExecutionArtifact(it.name, it.sizeBytes) }
             }
         } catch (cancelled: CancellationException) { throw cancelled }

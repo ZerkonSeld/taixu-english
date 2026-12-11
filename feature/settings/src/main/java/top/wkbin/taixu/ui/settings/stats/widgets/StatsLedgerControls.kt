@@ -141,17 +141,17 @@ private val LEDGER_GROUP_DIMS = listOf(
 )
 
 private fun ledgerScopeDimLabel(dim: StatsLedgerScopeDim): String = when (dim) {
-    StatsLedgerScopeDim.ALL -> "整体"
-    StatsLedgerScopeDim.MODEL -> "按模型"
-    StatsLedgerScopeDim.PROVIDER -> "按供应商"
-    StatsLedgerScopeDim.SESSION -> "按会话"
-    StatsLedgerScopeDim.BOT -> "按 Bot"
+    StatsLedgerScopeDim.ALL -> "Overall"
+    StatsLedgerScopeDim.MODEL -> "By Model"
+    StatsLedgerScopeDim.PROVIDER -> "By Provider"
+    StatsLedgerScopeDim.SESSION -> "By Session"
+    StatsLedgerScopeDim.BOT -> "By Bot"
 }
 
 internal fun ledgerGroupDimLabel(dim: StatsLedgerGroupDim): String = when (dim) {
-    StatsLedgerGroupDim.MODEL -> "模型"
-    StatsLedgerGroupDim.PROVIDER -> "供应商"
-    StatsLedgerGroupDim.SESSION -> "会话"
+    StatsLedgerGroupDim.MODEL -> "model"
+    StatsLedgerGroupDim.PROVIDER -> "Provider"
+    StatsLedgerGroupDim.SESSION -> "Session"
     StatsLedgerGroupDim.BOT -> "Bot"
 }
 

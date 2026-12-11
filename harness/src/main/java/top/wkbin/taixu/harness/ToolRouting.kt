@@ -48,7 +48,7 @@ internal class ToolRouting(
     init {
         // 穷尽性兜底：新增工具枚举若漏登记路由，在这里即刻失败（而非运行时 NoSuchElement）。
         val missing = HarnessTool.entries.filterNot(routes::containsKey)
-        require(missing.isEmpty()) { "缺少工具路由：$missing" }
+        require(missing.isEmpty()) { "Missing tool route: $missing" }
     }
 
     suspend fun dispatch(ctx: ToolInvocationContext): Pair<Boolean, String> {
@@ -102,7 +102,7 @@ internal class ToolRouting(
             HarnessTool.HISTORY_READ to contextMemory,
             HarnessTool.COMPRESS to contextMemory,
             // ask_user 在 execute() 入口特判（不走审批门控）；此处仅为路由穷尽兜底。
-            HarnessTool.ASK_USER to { false to "ask_user 应在执行入口处理，不应到达工具分派" },
+            HarnessTool.ASK_USER to { false to "ask_user should be handled at the execution entry and should not reach tool dispatch" },
             // use_capability 与 legacy mcp__ 直连统一走能力网关；script 内层调用按原语义重入本执行器。
             HarnessTool.MCP to { ctx ->
                 capabilityToolGateway.execute(

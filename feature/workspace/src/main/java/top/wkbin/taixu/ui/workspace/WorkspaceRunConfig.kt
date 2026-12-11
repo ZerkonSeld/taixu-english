@@ -10,7 +10,7 @@ internal val workspaceRunSample = """
     {
       "configurations": [
         {
-          "name": "工作区检查",
+          "name": "Workspace check",
           "command": "pwd",
           "cwd": "."
         }
@@ -26,11 +26,11 @@ internal data class WorkspaceRunConfig(
     val previewPort: Int? = null,
 ) {
     init {
-        require(name.isNotBlank() && name.length <= 80 && name.none(Char::isISOControl)) { "运行配置名称无效" }
-        require(command.isNotBlank() && command.length <= 4_096 && '\u0000' !in command) { "运行命令为空或超出限制" }
+        require(name.isNotBlank() && name.length <= 80 && name.none(Char::isISOControl)) { "Invalid run configuration name" }
+        require(command.isNotBlank() && command.length <= 4_096 && '\u0000' !in command) { "Run command is empty or exceeds the limit" }
         require(cwd.isNotBlank() && cwd.length <= 1_024 && !cwd.startsWith('/') && cwd.none { it == '\\' || it.isISOControl() } &&
-            cwd.split('/').none { it == ".." }) { "工作目录必须位于项目内" }
-        require(previewPort == null || previewPort in 1..65_535) { "预览端口必须在 1–65535 之间" }
+            cwd.split('/').none { it == ".." }) { "Working directory must be inside the project" }
+        require(previewPort == null || previewPort in 1..65_535) { "Preview port must be between 1–65535" }
     }
 
     val previewUrl: String? get() = previewPort?.let { "http://127.0.0.1:$it/" }
@@ -49,10 +49,10 @@ private data class WorkspaceRunFile(
 )
 
 internal fun parseWorkspaceRunConfigs(text: String): List<WorkspaceRunConfig> {
-    require(text.length <= WORKSPACE_RUN_MAX_BYTES) { "运行配置文件过大" }
+    require(text.length <= WORKSPACE_RUN_MAX_BYTES) { "Run configuration file is too large" }
     val file = Json.decodeFromString<WorkspaceRunFile>(text)
-    require(file.version == 1) { "不支持此运行配置版本" }
-    require(file.configurations.size <= 24) { "运行配置超过 24 项" }
-    require(file.configurations.distinctBy { it.name }.size == file.configurations.size) { "运行配置名称重复" }
+    require(file.version == 1) { "This run configuration version is not supported" }
+    require(file.configurations.size <= 24) { "Run configurations exceed 24 items" }
+    require(file.configurations.distinctBy { it.name }.size == file.configurations.size) { "Duplicate run configuration name" }
     return file.configurations
 }

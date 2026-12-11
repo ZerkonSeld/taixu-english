@@ -27,7 +27,7 @@ import top.wkbin.taixu.ui.components.RuntimeOutlinedButton
 @Composable
 internal fun WorkflowExportButton(definition: WorkflowDefinition, isDirty: Boolean) {
     var snapshot by remember { mutableStateOf<Pair<WorkflowDefinition, Boolean>?>(null) }
-    RuntimeOutlinedButton(onClick = { snapshot = definition to isDirty }, modifier = Modifier.fillMaxWidth()) { Text("导出 JSON", maxLines = 1) }
+    RuntimeOutlinedButton(onClick = { snapshot = definition to isDirty }, modifier = Modifier.fillMaxWidth()) { Text("Export JSON", maxLines = 1) }
     snapshot?.let { (source, dirty) -> WorkflowExportDialog(source, dirty, onDismiss = { snapshot = null }) }
 }
 
@@ -44,22 +44,22 @@ private fun WorkflowExportDialog(definition: WorkflowDefinition, isDirty: Boolea
         raw = result.getOrNull()
         error = result.exceptionOrNull()?.message
     }
-    RuntimeAlertDialog(onDismissRequest = onDismiss, title = { Text("导出工作流 JSON") }, text = {
+    RuntimeAlertDialog(onDismissRequest = onDismiss, title = { Text("Export Workflow JSON") }, text = {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(if (isDirty) "导出当前已应用的编辑草稿，包含未保存修改。" else "导出当前编辑器中的工作流定义。")
-            Text("JSON 包含节点配置和默认变量，复制前可在这里核对内容；再次导入会创建新的手动工作流。", style = RuntimeTheme.typography.bodySmall)
+            Text(if (isDirty) "Exports the currently applied edit draft, including unsaved changes." else "Exports the Workflow definition in the current editor.")
+            Text("The JSON contains node configuration and default variables; you can review it here before copying. Importing it again creates a new manual Workflow.", style = RuntimeTheme.typography.bodySmall)
             raw?.let { text ->
-                Text("${definition.nodes.size} 个节点 · ${definition.edges.size} 条连接 · ${text.length} 个字符", style = RuntimeTheme.typography.labelSmall)
+                Text("${definition.nodes.size} nodes · ${definition.edges.size} connections · ${text.length} characters", style = RuntimeTheme.typography.labelSmall)
                 RuntimeFilledTextField(value = text.take(24_000), onValueChange = {}, readOnly = true,
-                    labelText = "JSON 预览", minLines = 4, maxLines = 8, modifier = Modifier.fillMaxWidth())
-                if (text.length > 24_000) Text("预览展示前 24000 个字符，“复制完整 JSON”会复制全部内容。", style = RuntimeTheme.typography.bodySmall)
+                    labelText = "JSON preview", minLines = 4, maxLines = 8, modifier = Modifier.fillMaxWidth())
+                if (text.length > 24_000) Text("The preview shows the first 24000 characters; \"Copy full JSON\" copies everything.", style = RuntimeTheme.typography.bodySmall)
             }
-            if (raw == null && error == null) Text("正在生成…", style = RuntimeTheme.typography.bodySmall)
+            if (raw == null && error == null) Text("Generating…", style = RuntimeTheme.typography.bodySmall)
             error?.let { Text(it, color = RuntimeTheme.colorScheme.error, style = RuntimeTheme.typography.bodySmall) }
-            if (copied) Text("完整 JSON 已复制", style = RuntimeTheme.typography.bodySmall)
+            if (copied) Text("Full JSON copied", style = RuntimeTheme.typography.bodySmall)
             WorkflowSaveDocumentButton(raw, definition.name)
         }
-    }, dismissButton = { RuntimeTextButton(onClick = onDismiss) { Text("关闭", maxLines = 1) } }, confirmButton = {
+    }, dismissButton = { RuntimeTextButton(onClick = onDismiss) { Text("Close", maxLines = 1) } }, confirmButton = {
         RuntimeTextButton(enabled = raw != null && !copying, onClick = {
             val text = raw ?: return@RuntimeTextButton
             copying = true
@@ -72,9 +72,9 @@ private fun WorkflowExportDialog(definition: WorkflowDefinition, isDirty: Boolea
                     copied = true
                     error = null
                 } catch (cancelled: CancellationException) { throw cancelled }
-                catch (_: Exception) { error = "复制失败，请重试" }
+                catch (_: Exception) { error = "Copy failed, please try again" }
                 finally { copying = false }
             }
-        }) { Text(if (copying) "正在复制" else "复制完整 JSON", maxLines = 1) }
+        }) { Text(if (copying) "Copying" else "Copy full JSON", maxLines = 1) }
     })
 }

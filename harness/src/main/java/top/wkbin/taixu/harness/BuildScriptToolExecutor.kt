@@ -19,27 +19,27 @@ class BuildScriptToolExecutor(
         return when (action) {
             "list" -> {
                 val scripts = repository.listScripts()
-                true to if (scripts.isEmpty()) "暂无构建脚本" else scripts.joinToString("\n") {
-                    "${it.id}\t[${it.projectType}]\t${it.name}\t${it.description.ifBlank { "无描述" }}${if (it.isBuiltin) "\t[builtin]" else ""}"
+                true to if (scripts.isEmpty()) "No build scripts yet" else scripts.joinToString("\n") {
+                    "${it.id}\t[${it.projectType}]\t${it.name}\t${it.description.ifBlank { "No description" }}${if (it.isBuiltin) "\t[builtin]" else ""}"
                 }
             }
             "get" -> {
                 val id = args.string("id")
-                if (id.isBlank()) return false to "缺少参数：id"
-                val script = repository.findScript(id) ?: return false to "构建脚本不存在：$id"
+                if (id.isBlank()) return false to "Missing argument: id"
+                val script = repository.findScript(id) ?: return false to "Build script not found: $id"
                 true to "id: ${script.id}\nname: ${script.name}\nproject_type: ${script.projectType}\ndescription: ${script.description}\n--- script ---\n${script.content}"
             }
             "create", "update" -> {
                 val id = args.string("id")
-                if (action == "update" && id.isBlank()) return false to "缺少参数：id"
-                val old = if (action == "update") repository.findScript(id) ?: return false to "构建脚本不存在：$id" else null
+                if (action == "update" && id.isBlank()) return false to "Missing argument: id"
+                val old = if (action == "update") repository.findScript(id) ?: return false to "Build script not found: $id" else null
                 val name = args.string("name").ifBlank { old?.name.orEmpty() }
                 val type = args.string("project_type").ifBlank { old?.projectType.orEmpty() }.trim().uppercase()
                 val content = args.string("content").ifBlank { old?.content.orEmpty() }
-                if (name.isBlank()) return false to "name 不能为空"
-                if (type !in setOf("ANDROID", "FLUTTER")) return false to "project_type 只能是 android 或 flutter"
-                if (content.isBlank() || content.length > 200_000) return false to "content 不能为空且不能超过 200 KB"
-                if (!content.lineSequence().firstOrNull().orEmpty().contains("sh")) return false to "脚本首行必须声明 shell（例如 #!/bin/sh）"
+                if (name.isBlank()) return false to "name must not be empty"
+                if (type !in setOf("ANDROID", "FLUTTER")) return false to "project_type must be android or flutter"
+                if (content.isBlank() || content.length > 200_000) return false to "content must not be empty and must not exceed 200 KB"
+                if (!content.lineSequence().firstOrNull().orEmpty().contains("sh")) return false to "The first line of the script must declare a shell (e.g. #!/bin/sh)"
                 val now = System.currentTimeMillis()
                 val saved = BuildScriptEntity(
                     id = old?.id ?: UUID.randomUUID().toString(),
@@ -52,35 +52,35 @@ class BuildScriptToolExecutor(
                     updatedAt = now,
                 )
                 repository.upsertScript(saved)
-                true to "已${if (old == null) "创建" else "更新"}构建脚本：${saved.name} (${saved.id})"
+                true to "${if (old == null) "Created" else "Updated"} build script: ${saved.name} (${saved.id})"
             }
             "delete" -> {
                 val id = args.string("id")
-                if (id.isBlank()) return false to "缺少参数：id"
-                if (repository.deleteScript(id)) true to "已删除构建脚本及其项目挂载" else false to "内置脚本不可删除，或脚本不存在"
+                if (id.isBlank()) return false to "Missing argument: id"
+                if (repository.deleteScript(id)) true to "Deleted the build script and its project mounts" else false to "Built-in scripts can't be deleted, or the script doesn't exist"
             }
             "bind" -> {
                 val project = resolveProject(args, workspace)
-                if (project.isBlank()) return false to "project 不能为空，且当前会话没有工作区"
+                if (project.isBlank()) return false to "project must not be empty, and the current session has no Workspace"
                 val id = args.string("id")
-                if (id.isBlank()) return false to "缺少参数：id"
-                if (repository.findScript(id) == null) return false to "构建脚本不存在：$id"
-                val bindings = bindingsFor(sessionId, workspace) ?: return false to "当前执行环境尚未提供项目构建脚本挂载适配器"
+                if (id.isBlank()) return false to "Missing argument: id"
+                if (repository.findScript(id) == null) return false to "Build script not found: $id"
+                val bindings = bindingsFor(sessionId, workspace) ?: return false to "The current execution environment does not yet provide a project build script mount adapter"
                 runCatching {
                     bindings.bind(project, id)
                 }.fold(
-                    onSuccess = { true to "已将项目 $project 挂载到构建脚本 $id" },
-                    onFailure = { if (it is CancellationException) throw it; false to (it.message ?: "挂载失败") },
+                    onSuccess = { true to "Mounted project $project to build script $id" },
+                    onFailure = { if (it is CancellationException) throw it; false to (it.message ?: "Mount failed") },
                 )
             }
             "unbind" -> {
                 val project = resolveProject(args, workspace)
-                if (project.isBlank()) return false to "project 不能为空，且当前会话没有工作区"
-                val bindings = bindingsFor(sessionId, workspace) ?: return false to "当前执行环境尚未提供项目构建脚本挂载适配器"
+                if (project.isBlank()) return false to "project must not be empty, and the current session has no Workspace"
+                val bindings = bindingsFor(sessionId, workspace) ?: return false to "The current execution environment does not yet provide a project build script mount adapter"
                 bindings.unbind(project)
-                true to "项目 $project 已恢复标准构建流程"
+                true to "Project $project has been restored to the standard build flow"
             }
-            else -> false to "未知 action：$action"
+            else -> false to "Unknown action: $action"
         }
     }
 

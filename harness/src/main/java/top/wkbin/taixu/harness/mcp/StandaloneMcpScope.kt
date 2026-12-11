@@ -17,7 +17,7 @@ class StandaloneMcpScope(private val servers: RemoteServerRepository, private va
     }.distinctUntilChanged()
     fun key(): String? {
         val id = servers.activeId.value ?: return localDistribution?.invoke()?.let { "local:$it" }
-        val profile = servers.servers.value.singleOrNull { it.id == id } ?: error("当前连接档案不可用")
+        val profile = servers.servers.value.singleOrNull { it.id == id } ?: error("Current connection profile unavailable")
         return remoteConnectionScope(profile)
     }
     suspend fun captureKey(): String? {

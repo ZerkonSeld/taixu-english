@@ -80,7 +80,7 @@ class WorkspaceHookCheckpoint(
             val outcome = runHookRule("PreToolUse", rule, request, toolName, toolOutput = null, isError = false)
             if (outcome.blocked) {
                 return ToolGateDecision.Block(
-                    outcome.message.ifBlank { "PreToolUse Hook 拦截了工具 `$toolName`。" },
+                    outcome.message.ifBlank { "PreToolUse Hook blocked Tool `$toolName`." },
                 )
             }
         }
@@ -150,8 +150,8 @@ class WorkspaceHookCheckpoint(
             throw cancelled
         } catch (_: Throwable) {
             currentCoroutineContext().ensureActive()
-            return HookOutcome(blocked = false, message = "Hook 执行异常（已跳过）")
-        } ?: return HookOutcome(blocked = false, message = "Hook 超时（>${timeoutSec}s）")
+            return HookOutcome(blocked = false, message = "Hook execution error (skipped)")
+        } ?: return HookOutcome(blocked = false, message = "Hook timed out (>${timeoutSec}s)")
 
         val stdout = result.stdout.trim()
         val stderr = result.stderr.trim()

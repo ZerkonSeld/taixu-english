@@ -27,8 +27,8 @@ internal object HistoricalToolArguments {
                 val head = value.content.take(256).dropLastWhile { it.isHighSurrogate() }
                 val tail = value.content.takeLast(128).dropWhile { it.isLowSurrogate() }
                 args[field] = JsonPrimitive(head +
-                    "\n[历史参数已缩减，原长 ${value.content.length} UTF-16 字符；仅供参考，不可重放。" +
-                    "原文：history_read(message_id=\"${message.id}\")]\n" + tail)
+                    "\n[Historical arguments truncated, original length ${value.content.length} UTF-16 chars; for reference only, cannot be replayed. " +
+                    "Original: history_read(message_id=\"${message.id}\")]\n" + tail)
                 modified = true
             }
             if (!modified) message else {

@@ -53,26 +53,26 @@ class WorkshopSdkViewModel(private val manager: AndroidSdkManager, private val r
         }
     }
 
-    fun refresh() = runOperation("正在获取 GitHub 版本列表") { distro ->
+    fun refresh() = runOperation("Fetching GitHub release list") { distro ->
         val installed = manager.installed(distro).toImmutableList()
         _state.update { it.copy(installed = installed) }
         val releases = manager.releases(distro).toImmutableList()
-        _state.update { it.copy(releases = releases, fetched = true, message = if (releases.isEmpty()) "暂无 Linux ARM64 musl 发行包" else "") }
+        _state.update { it.copy(releases = releases, fetched = true, message = if (releases.isEmpty()) "No Linux ARM64 musl release packages yet" else "") }
     }
 
-    fun download(release: AndroidSdkRelease) = runOperation("准备下载 ${release.version}") { distro ->
+    fun download(release: AndroidSdkRelease) = runOperation("Preparing to download ${release.version}") { distro ->
         manager.install(distro, release) { message, progress ->
             _state.update { it.copy(message = message, progress = progress) }
         }
         val installed = manager.installed(distro).toImmutableList()
-        _state.update { it.copy(installed = installed, message = "${release.version} 已安装，可以选择使用") }
+        _state.update { it.copy(installed = installed, message = "${release.version} installed and ready to use") }
     }
 
-    fun choose(sdk: InstalledAndroidSdk, onReady: (InstalledAndroidSdk) -> Unit) = runOperation("正在验证 ${sdk.version}") { distro ->
+    fun choose(sdk: InstalledAndroidSdk, onReady: (InstalledAndroidSdk) -> Unit) = runOperation("Verifying ${sdk.version}") { distro ->
         manager.validate(distro, sdk)
-        check(runtime.activeDistroId.value == distro) { "Linux 系统已切换，请重新选择 SDK" }
+        check(runtime.activeDistroId.value == distro) { "Linux system switched, please select the SDK again" }
         onReady(sdk)
-        _state.update { it.copy(message = "已选择 ${sdk.version}，点击下方保存环境后生效") }
+        _state.update { it.copy(message = "Selected ${sdk.version}; tap Save environment below to apply") }
     }
 
     fun cancel() { operation?.cancel() }
@@ -85,10 +85,10 @@ class WorkshopSdkViewModel(private val manager: AndroidSdkManager, private val r
             try {
                 block(distro)
             } catch (cancelled: CancellationException) {
-                _state.update { it.copy(message = "操作已取消，下载可重试续传") }
+                _state.update { it.copy(message = "Operation cancelled; the download can be resumed") }
                 throw cancelled
             } catch (error: Exception) {
-                _state.update { it.copy(error = error.message ?: "SDK 操作失败", message = "") }
+                _state.update { it.copy(error = error.message ?: "SDK operation failed", message = "") }
             } finally {
                 _state.update { it.copy(busy = false, progress = null) }
             }

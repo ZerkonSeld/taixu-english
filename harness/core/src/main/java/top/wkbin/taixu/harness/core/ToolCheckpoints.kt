@@ -55,11 +55,11 @@ class ToolCheckpoints<Request, Result>(checkpoints: List<ToolCheckpoint<Request,
             } catch (failure: Throwable) {
                 currentCoroutineContext().ensureActive()
                 // Never expose exception messages, which may contain credentials or raw payloads.
-                return ToolCheckpointBlock(id, "执行前检查点失败（${failure::class.simpleName}），本次调用未执行。")
+                return ToolCheckpointBlock(id, "Pre-execution checkpoint failed (${failure::class.simpleName}); this call was not executed.")
             }
             currentCoroutineContext().ensureActive()
             if (decision is ToolGateDecision.Block) {
-                return ToolCheckpointBlock(id, decision.reason.take(MAX_NOTE_CHARS).ifBlank { "工具调用被扩展检查点阻止。" })
+                return ToolCheckpointBlock(id, decision.reason.take(MAX_NOTE_CHARS).ifBlank { "Tool call was blocked by an extension checkpoint." })
             }
         }
         return null
@@ -78,7 +78,7 @@ class ToolCheckpoints<Request, Result>(checkpoints: List<ToolCheckpoint<Request,
             } catch (failure: Throwable) {
                 currentCoroutineContext().ensureActive()
                 // A failed annotation must not turn an already executed effect into a retryable tool failure.
-                "结果检查点失败（${failure::class.simpleName}），工具结果状态保持不变。"
+                "Result checkpoint failed (${failure::class.simpleName}); the Tool result state is unchanged."
             }
             currentCoroutineContext().ensureActive()
             if (!text.isNullOrBlank()) notes += ToolCheckpointNote(id, text.take(MAX_NOTE_CHARS))

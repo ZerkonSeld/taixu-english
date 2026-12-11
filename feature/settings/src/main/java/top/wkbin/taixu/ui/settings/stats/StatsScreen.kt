@@ -64,7 +64,7 @@ fun StatsScreen(
         containerColor = RuntimeTheme.colorScheme.background,
         topBar = {
             RuntimeTopBar(
-                title = "数据统计与用量分析",
+                title = "Statistics & usage analysis",
                 onBack = onBack,
             )
         },
@@ -84,10 +84,10 @@ fun StatsScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 val presets = listOf(
-                    StatsDateRangePreset.ALL_TIME to "全部时间",
-                    StatsDateRangePreset.LAST_30_DAYS to "近30天",
-                    StatsDateRangePreset.PREVIOUS_MONTH to "上个月",
-                    StatsDateRangePreset.PREVIOUS_QUARTER to "上季度",
+                    StatsDateRangePreset.ALL_TIME to "All time",
+                    StatsDateRangePreset.LAST_30_DAYS to "Last 30 days",
+                    StatsDateRangePreset.PREVIOUS_MONTH to "Last month",
+                    StatsDateRangePreset.PREVIOUS_QUARTER to "Last quarter",
                 )
 
                 for ((preset, label) in presets) {
@@ -148,7 +148,7 @@ fun StatsScreen(
                             RuntimeButton(
                                 onClick = { viewModel?.refresh() },
                             ) {
-                                Text("重试")
+                                Text("Retry")
                             }
                         }
                     }
@@ -160,7 +160,7 @@ fun StatsScreen(
                 Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                     RuntimeCard(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = "暂无统计数据。开始使用 Agent 对话与工具后，这里会展示活跃度与 Token 用量。",
+                            text = "No statistics yet. Once you start using Agent chats and Tools, activity and Token usage will show here.",
                             modifier = Modifier.fillMaxWidth().padding(24.dp),
                             style = RuntimeTheme.typography.bodyMedium,
                             color = RuntimeTheme.colorScheme.onSurfaceVariant,
@@ -181,7 +181,7 @@ fun StatsScreen(
                 ) {
                     // 1. 活跃度打卡热力图（与用量无关的独立维度，原样保留）
                     item {
-                        StatsSectionCard(title = "活跃度打卡热力图") {
+                        StatsSectionCard(title = "Activity Heatmap") {
                             StatsHeatmap(days = snapshot.heatmap)
                         }
                     }
@@ -223,12 +223,12 @@ fun StatsScreen(
                         // 否则这些用户整页只剩一张热力图——与「估算口径要覆盖账本落库之前的历史」
                         // 这一设计前提直接矛盾。
                         item {
-                            StatsSectionCard(title = "核心指标概览") {
+                            StatsSectionCard(title = "Key Metrics Overview") {
                                 StatsMetricGrid(summary = snapshot.summary)
                             }
                         }
                         item {
-                            StatsSectionCard(title = "Token 用量与消耗趋势") {
+                            StatsSectionCard(title = "Token Usage & Trends") {
                                 StatsUsageChart(days = snapshot.trend)
                             }
                         }

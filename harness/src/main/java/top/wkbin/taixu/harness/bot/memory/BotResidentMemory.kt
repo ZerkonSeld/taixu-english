@@ -79,18 +79,18 @@ class BotResidentMemory(
             scopedCoordinator?.readGroupAlwaysMemory(groupId).orEmpty()
         } else ""
         val text = buildString {
-            appendSection(botId, "【常驻人格 · persona.md】", BotMemoryManager.PERSONA, PERSONA_CHARS)
-            appendSection(botId, "【常驻核心记忆 · preferences.md】", BotMemoryManager.PREFERENCES, CORE_CHARS)
-            appendSection(botId, "【最近工作备忘 · dialogue_notes.md】", BotMemoryManager.DIALOGUE_NOTES, NOTES_CHARS)
+            appendSection(botId, "[Resident Persona · persona.md]", BotMemoryManager.PERSONA, PERSONA_CHARS)
+            appendSection(botId, "[Resident Core Memory · preferences.md]", BotMemoryManager.PREFERENCES, CORE_CHARS)
+            appendSection(botId, "[Recent Work Notes · dialogue_notes.md]", BotMemoryManager.DIALOGUE_NOTES, NOTES_CHARS)
             if (teamContent.isNotEmpty()) {
-                appendRawSection("【团队共享常驻记忆 · team/MEMORY.md】", teamContent, TEAM_CHARS)
+                appendRawSection("[Team Shared Resident Memory · team/MEMORY.md]", teamContent, TEAM_CHARS)
             }
             if (groupContent.isNotEmpty()) {
-                appendRawSection("【本群共享记忆 · group/MEMORY.md】", groupContent, GROUP_CHARS)
+                appendRawSection("[This Group Shared Memory · group/MEMORY.md]", groupContent, GROUP_CHARS)
             }
             val connectorSection = buildConnectorAwarenessSection(bot, secretRepository, mcpServerRepository)
             if (connectorSection.isNotEmpty()) {
-                appendRawSection("【已就绪连接器与浏览器人机协同状态】", connectorSection, 1_000)
+                appendRawSection("[Ready Connectors & Browser Human-Collaboration Status]", connectorSection, 1_000)
             }
             if (isNotEmpty()) {
                 appendLine()
@@ -135,9 +135,9 @@ class BotResidentMemory(
         const val MAX_TOTAL_CHARS = 5_600
         private const val MAX_ENTRIES = 128
 
-        private const val TRUNCATED_NOTE = "（超出 %d 字符上限，本条只注入前 %d 字符；文件未改动，请在合适时机精简。）"
-        private const val TOTAL_TRUNCATION = "（常驻记忆超出总长上限，已截断注入；原文未改动。）"
+        private const val TRUNCATED_NOTE = "(Exceeds the %d character limit; only the first %d characters of this entry are injected. The file is unchanged; trim it when appropriate.)"
+        private const val TOTAL_TRUNCATION = "(Resident memory exceeds the total length limit; injection truncated. The original is unchanged.)"
         private const val ON_DEMAND_POINTER =
-            "【按需记忆】领域知识（knowledge/*.md）不常驻；需要细节时调用 memory-read 读取，避免每轮重复投递。"
+            "[On-demand Memory] Domain knowledge (knowledge/*.md) is not resident; call memory-read when you need details, to avoid re-sending it every turn."
     }
 }

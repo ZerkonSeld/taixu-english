@@ -80,13 +80,13 @@ class SubagentOrchestrator(
     ): Pair<Boolean, String> = withContext(Dispatchers.IO) {
         val specs = SubagentArgsParser.parse(args)
         if (specs.isEmpty()) {
-            return@withContext false to "未解析到有效的 subagents 任务列表，请检查参数"
+            return@withContext false to "No valid subagents task list parsed; please check the arguments"
         }
         val background = args["background"]?.jsonPrimitive?.booleanOrNull == true
         if (background) {
             val registry = backgroundSubagents
                 ?: return@withContext false to
-                    "background=true 暂不可用：后台批次注册表未初始化；请移除 background 并以前台模式重试。"
+                    "background=true is currently unavailable: the background batch registry is not initialized; remove background and retry in foreground mode."
             registry.launch(parentSessionId, specs.size) { runBatch(specs, parentSessionId) }
             return@withContext true to backgroundStartedText(specs)
         }
@@ -104,7 +104,7 @@ class SubagentOrchestrator(
         val modelVariant = parentSession?.modelVariant
         val profileIndex = subagentRepository.enabledIndex()
         if (profileIndex.isEmpty()) {
-            return@supervisorScope false to "当前没有启用的子智能体角色，请先在 Agent 设置中添加或启用角色"
+            return@supervisorScope false to "No subagent roles are enabled; please add or enable a role in Agent Settings first"
         }
         val parentLeaf = laneManager.get(parentSessionId, "main")?.leafId
 
@@ -194,8 +194,8 @@ class SubagentOrchestrator(
             spec = spec,
             subSessionId = spec.taskId.orEmpty(),
             isSuccess = false,
-            summary = "子任务执行异常（${failure::class.simpleName ?: "Throwable"}）：" +
-                (failure.message ?: "无错误消息"),
+            summary = "Subtask execution error (${failure::class.simpleName ?: "Throwable"}): " +
+                (failure.message ?: "No error message"),
             toolCallCount = 0,
             termination = SubagentTermination.FAILED,
         )
@@ -222,8 +222,8 @@ class SubagentOrchestrator(
                     spec = spec,
                     subSessionId = resumeLaneName,
                     isSuccess = false,
-                    summary = "task_id=$resumeLaneName 不存在或不是本会话的子任务 Lane，无法续跑。" +
-                        "请从最近一次 invoke_subagent 汇总中原样复制 task_id；Lane 已删除时改为派发全新任务。",
+                    summary = "task_id=$resumeLaneName does not exist or is not a subtask Lane of this Session; cannot continue." +
+                        "Copy task_id verbatim from the most recent invoke_subagent summary; if the Lane was deleted, dispatch a brand-new task instead.",
                     toolCallCount = 0,
                     termination = SubagentTermination.INCOMPLETE,
                 )
@@ -236,7 +236,7 @@ class SubagentOrchestrator(
                     spec = spec,
                     subSessionId = resumeLaneName,
                     isSuccess = false,
-                    summary = "续跑 Lane 的角色已禁用或删除，无法续跑；请改为派发全新任务。",
+                    summary = "The role of the Lane to continue is disabled or deleted, so it cannot be continued; dispatch a brand-new task instead.",
                     toolCallCount = 0,
                     termination = SubagentTermination.FAILED,
                 )
@@ -269,7 +269,7 @@ class SubagentOrchestrator(
             logger.logAgent(
                 parentSessionId,
                 "SubagentWriteScope",
-                "task=${spec.taskName} 任务文字要求落盘但未声明 write_paths，本 Lane 按只读执行",
+                "task=${spec.taskName} task text requires writing to disk but declares no write_paths; this Lane runs read-only",
             )
         }
         val targetModel = runCatching {
@@ -283,7 +283,7 @@ class SubagentOrchestrator(
                 spec = spec,
                 subSessionId = resumeLaneName ?: "",
                 isSuccess = false,
-                summary = failure.message ?: "无法解析子智能体模型",
+                summary = failure.message ?: "Unable to resolve subagent model",
                 toolCallCount = 0,
                 resolvedProfileId = profile.id,
                 resolvedProfileName = profile.name,
@@ -296,7 +296,7 @@ class SubagentOrchestrator(
                 spec = spec,
                 subSessionId = laneName,
                 isSuccess = false,
-                summary = "task_id=$laneName 正在运行，拒绝并发续跑；请等待当前执行完成后再提交新指令。",
+                summary = "task_id=$laneName is running; concurrent continuation refused. Wait for the current run to finish before submitting new instructions.",
                 toolCallCount = 0,
                 resolvedProfileId = profile.id,
                 resolvedProfileName = profile.name,
@@ -389,9 +389,9 @@ class SubagentOrchestrator(
     }
 
     private fun routingFailure(spec: SubagentTaskSpec): String = if (spec.role.isNotBlank()) {
-        "精确角色 ${spec.role} 未配置或未启用。可改用 department + agentQuery 让本地索引派发。"
+        "Exact role ${spec.role} is not configured or not enabled. Use department + agentQuery instead to let the local index dispatch."
     } else {
-        "部门 ${spec.department} 中没有匹配 agentQuery=\"${spec.agentQuery}\" 的已启用角色。请保留部门并改用 2–5 个更具体的英文专业关键词。"
+        "Department ${spec.department} has no enabled role matching agentQuery=\"${spec.agentQuery}\". Keep the department and use 2–5 more specific English professional keywords instead."
     }
 
     private suspend fun buildSubagentPrompt(
@@ -407,7 +407,7 @@ class SubagentOrchestrator(
                 "ROLE_NAME" to profile.name,
                 "ROLE_ID" to profile.id,
                 "TASK_NAME" to spec.taskName,
-                "WORKSPACE_LINE" to workspace.takeIf { it.isNotBlank() }?.let { "工作区：$it" }.orEmpty(),
+                "WORKSPACE_LINE" to workspace.takeIf { it.isNotBlank() }?.let { "Workspace: $it" }.orEmpty(),
                 "ROLE_PROMPT" to profile.systemPrompt.trim(),
                 "TASK_PROMPT" to spec.prompt,
                 "WRITE_LINE" to writeLine,
@@ -419,22 +419,22 @@ class SubagentOrchestrator(
     /** 写租约约束文案：全新派发与续跑共用同一份语义（空=只读、精确路径=局部租约、["*"]=独占）。 */
     private fun buildWriteLeaseLine(spec: SubagentTaskSpec, readOnlyWriteIntent: Boolean, workspace: String = ""): String = when {
         spec.writePaths.isEmpty() -> buildString {
-            append("本任务为只读任务：禁止调用 write/edit/download，禁止执行会修改工作区的命令；只返回分析或数据。")
-            append("write/edit/download 以及疑似 shell 写（重定向、sed -i、mv/rm/cp/tee 等）在本 Lane 内会被强制拦截。")
+            append("This task is read-only: do not call write/edit/download, and do not run commands that modify the Workspace; return only analysis or data.")
+            append("write/edit/download and suspected shell writes (redirection, sed -i, mv/rm/cp/tee, etc.) are forcibly blocked in this Lane.")
             if (readOnlyWriteIntent) {
                 // 任务文字要求落盘却没有写租约：必须显式指出冲突，否则子智能体会在
                 // "要写"与"不许写"之间自行猜测，并可能把"没法写"当成完成。
-                append("\n注意：本任务文字提到了落盘/写入，但主智能体未声明 write_paths。")
-                append("请把需要落盘的完整内容直接放进结论正文（含目标路径与完整文件内容），")
-                append("由主智能体写入；不要声称文件已生成。")
+                append("\nNote: this task's text mentions saving/writing to disk, but the main Agent did not declare write_paths.")
+                append("Put the complete content to be saved directly in the conclusion body (including the target path and full file content), ")
+                append("to be written by the main Agent; do not claim the file has been created.")
             }
         }
         spec.writePaths.any { isWholeWorkspaceWritePath(it, workspace) } ->
-            "本任务持有整工作区独占写租约；仅修改任务确实需要的文件，避免无关改动。"
+            "This task holds an exclusive write lease on the whole Workspace; modify only the files the task really needs and avoid unrelated changes."
         else -> buildString {
-            append("限定写入范围（write/edit/download 会强制校验，越界写入直接拦截）：")
-            append(spec.writePaths.joinToString("、"))
-            append("。base/process 的 shell 写无法静态核验路径，必须遵守同一范围；越界疑似写入会在汇总中提示复核。")
+            append("Restricted write scope (write/edit/download are strictly checked; out-of-scope writes are blocked): ")
+            append(spec.writePaths.joinToString(", "))
+            append(". Shell writes via base/process cannot be path-checked statically and must follow the same scope; suspected out-of-scope writes will be flagged for review in the summary.")
         }
     }
 
@@ -448,7 +448,7 @@ class SubagentOrchestrator(
     ): String {
         val factsPack = buildParentFactsPack(parentSessionId, workspace)
         return buildString {
-            append("【任务续跑】原任务「${spec.taskName}」未完结，主智能体要求在本 Lane 已有工作基础上继续：\n")
+            append("[Task continuation] The original task \"${spec.taskName}\" is unfinished; the main Agent asks to continue on top of the existing work in this Lane:\n")
             append(spec.prompt.trim())
             append("\n\n")
             append(buildWriteLeaseLine(spec, readOnlyWriteIntent, workspace))
@@ -465,7 +465,7 @@ class SubagentOrchestrator(
             )
         }.getOrDefault(emptyList())
         if (pinned.isEmpty()) return ""
-        return "## 父级上下文事实包（父会话已 pin 的指令/事实，作为本子任务的背景参考）\n" +
+        return "## Parent context fact pack (instructions/facts pinned by the parent Session, as background reference for this subtask)\n" +
             pinned.joinToString("\n") { "- [${it.scope}/${it.kind}] ${it.key}: ${it.value}" }
     }
 
@@ -567,18 +567,18 @@ internal fun selectSubagentModel(
 
 /** background=true 时立即返回给模型的启动确认：明确"不要轮询"（对齐 opencode task 工具的输出约定）。 */
 internal fun backgroundStartedText(specs: List<SubagentTaskSpec>): String = buildString {
-    append("已启动 ${specs.size} 个后台子任务：${specs.joinToString("、") { it.taskName }}。\n")
-    append("任务在后台执行，完成后结果会作为追加消息出现在本会话，你将在下一轮看到它。")
-    append("不要等待、轮询进度或重复派发相同任务；可先处理其他独立工作，或直接结束本轮回复。")
+    append("Started ${specs.size} background subtasks: ${specs.joinToString(", ") { it.taskName }}.\n")
+    append("The tasks run in the background; when done, the results will appear as an appended message in this Session, and you will see them in the next turn.")
+    append("Do not wait, poll progress or re-dispatch the same tasks; you can handle other independent work first, or simply end this turn's reply.")
 }
 
 /** 后台批次完成后的注入文本：汇总 + 续跑指引；由 BackgroundSubagentRegistry 以 STEER 消息入队父会话。 */
 internal fun backgroundCompletionText(allSucceeded: Boolean, summaryMarkdown: String): String = buildString {
-    append("【后台子任务已完成】\n\n")
+    append("[Background subtasks completed]\n\n")
     append(summaryMarkdown.trim())
-    append("\n\n---\n以上为后台子任务结果，请基于它继续推进原任务。")
+    append("\n\n---\nThe above are the background subtask results; please continue the original task based on them.")
     if (!allSucceeded) {
-        append("失败子任务可在新的 invoke_subagent 调用中用其 task_id 续跑（附新指令），或重新派发全新任务。")
+        append("Failed subtasks can be continued with their task_id in a new invoke_subagent call (with new instructions), or re-dispatched as brand-new tasks.")
     }
 }
 
@@ -653,7 +653,7 @@ internal fun renderSummaryMarkdown(outcomes: List<SubagentOrchestrator.SubagentE
         append(subagentBatchHeader(outcomes))
         outcomes.forEachIndexed { index, outcome ->
             append(subagentOutcomeHeader(outcome, index, includeModelBadge = true))
-            append("- **子任务输出**：\n")
+            append("- **Subtask output**:\n")
             append(outcome.summary.trim())
             append("\n\n")
         }
@@ -662,16 +662,16 @@ internal fun renderSummaryMarkdown(outcomes: List<SubagentOrchestrator.SubagentE
 internal fun subagentBatchHeader(outcomes: List<SubagentOrchestrator.SubagentExecutionOutcome>): String {
     val succeeded = outcomes.count { it.isSuccess }
     val batchStatus = when (succeeded) {
-        outcomes.size -> "全部成功"
-        0 -> "全部失败"
-        else -> "部分成功"
+        outcomes.size -> "All succeeded"
+        0 -> "All failed"
+        else -> "Partially succeeded"
     }
     return buildString {
-        append("### 🤖 子智能体协同执行完成 · $batchStatus ($succeeded/${outcomes.size})\n\n")
+        append("### 🤖 Subagent collaboration complete · $batchStatus ($succeeded/${outcomes.size})\n\n")
         if (succeeded in 1 until outcomes.size) {
             // 整批 ToolResult 标失败（一个没做完就不能算成功），但重发时不该把已完成的再跑一遍。
-            append("（本批部分成功：需要处理的只有下方标 ⚠️ 的子任务。重新派发时只提交这些任务，")
-            append("不要重复标 ✅ 的工作；它们的产出已在本汇总中。）\n\n")
+            append("(This batch partially succeeded: only the subtasks marked ⚠️ below need handling. When re-dispatching, submit only these tasks; ")
+            append("do not repeat the work marked ✅; their output is already in this summary.)\n\n")
         }
     }
 }
@@ -693,54 +693,54 @@ internal fun subagentOutcomeHeader(
     } else {
         outcome.spec.role.ifBlank { "${outcome.spec.department} / ${outcome.spec.agentQuery}" }
     }
-    val modelBadge = if (includeModelBadge) outcome.resolvedModel?.let { " · 专用模型: $it" } ?: "" else ""
-    append("#### ${index + 1}. $statusIcon 【${outcome.spec.taskName}】(角色: $resolvedRole$modelBadge)\n")
-    append("- **工具调用次数**：${outcome.toolCallCount} 次\n")
+    val modelBadge = if (includeModelBadge) outcome.resolvedModel?.let { " · Dedicated model: $it" } ?: "" else ""
+    append("#### ${index + 1}. $statusIcon [${outcome.spec.taskName}] (Role: $resolvedRole$modelBadge)\n")
+    append("- **Tool calls**: ${outcome.toolCallCount}\n")
     // task_id 暴露给父智能体：未完结的子任务可凭它在同一 Lane 上续跑（对齐 opencode task 工具）。
     if (outcome.subSessionId.isNotBlank()) {
-        append("- **task_id**（续跑用，原样复制到 invoke_subagent 的 task_id 字段）: ${outcome.subSessionId}\n")
+        append("- **task_id** (for continuation, copy verbatim into invoke_subagent's task_id field): ${outcome.subSessionId}\n")
     }
     // 委托经济学：把成本摊开给父智能体与用户看——缓存命中率低的大输入是委派不划算的主要信号。
     outcome.tokenUsage?.let { usage ->
         append(
-            "- **Token 用量**：输入 ${usage.promptTokens}（缓存命中 ${usage.cachedTokens}，" +
-                "${usage.cacheHitPercent}%）· 输出 ${usage.completionTokens}\n",
+            "- **Token usage**: input ${usage.promptTokens} (cache hits ${usage.cachedTokens}, " +
+                "${usage.cacheHitPercent}%) · output ${usage.completionTokens}\n",
         )
     }
     if (!outcome.isSuccess) {
-        append("- **终止原因**：${subagentTerminationLabel(outcome.termination)}\n")
+        append("- **Termination reason**: ${subagentTerminationLabel(outcome.termination)}\n")
     }
     // 完成 claim 裁定：无论最终状态如何都展示——✅ 也让父智能体看到"凭据背书了什么"。
     if (outcome.claimAdjudication != null) {
         append(renderSubagentClaimAdjudication(outcome.claimAdjudication))
     }
     if (outcome.pendingApprovals.isNotEmpty()) {
-        append("- **待主智能体重新发起并审批**：")
-        append(outcome.pendingApprovals.joinToString("、") { it.toolName })
+        append("- **Awaiting re-initiation and approval by the main Agent**: ")
+        append(outcome.pendingApprovals.joinToString(", ") { it.toolName })
         append("\n")
     }
     if (outcome.blockedWrites.isNotEmpty()) {
-        append("- **被写租约拦截、未落盘**：${outcome.blockedWrites.joinToString("、")}\n")
+        append("- **Blocked by write lease, not saved**: ${outcome.blockedWrites.joinToString(", ")}\n")
     }
     if (outcome.readOnlyWriteIntent) {
-        append("- **写租约缺失**：任务要求落盘但未声明 write_paths，本次按只读执行；产物在正文中，未写入文件\n")
+        append("- **Missing write lease**: the task requires saving to disk but declared no write_paths, so it ran read-only; output is in the body, not written to files\n")
     }
     if (outcome.suspectedShellWrites.isNotEmpty()) {
-        append("- **疑似 shell 写入（仅提示，未自动判定越界）**：")
-        append(outcome.suspectedShellWrites.joinToString("；"))
-        append("；请由主智能体复核实际产物与写租约范围。\n")
+        append("- **Suspected shell writes (notice only, not automatically judged out of scope)**: ")
+        append(outcome.suspectedShellWrites.joinToString("; "))
+        append("; the main Agent should review the actual output and the write lease scope.\n")
     }
 }
 
 private fun subagentTerminationLabel(termination: SubagentTermination): String = when (termination) {
-    SubagentTermination.CONCLUDED -> "已产出结论"
-    SubagentTermination.INCOMPLETE -> "收场但未产出可信结论"
-    SubagentTermination.NEEDS_APPROVAL -> "有需要审批的操作未执行"
-    SubagentTermination.WRITE_SCOPE_BLOCKED -> "写入被写租约拦截"
-    SubagentTermination.WRITE_FAILED -> "写入未确认成功，需核验实际状态"
-    SubagentTermination.UNPARSEABLE_TOOL_CALL -> "文本工具调用无法解析"
-    SubagentTermination.MAX_ROUNDS -> "用尽工具轮数预算"
-    SubagentTermination.FAILED -> "执行异常"
-    SubagentTermination.TIMEOUT -> "执行超时"
-    SubagentTermination.CLAIM_DOWNGRADED -> "自报 complete 未被 host 凭据完全背书，降级为 partial"
+    SubagentTermination.CONCLUDED -> "Conclusion produced"
+    SubagentTermination.INCOMPLETE -> "Finished without a reliable conclusion"
+    SubagentTermination.NEEDS_APPROVAL -> "Operations requiring approval were not executed"
+    SubagentTermination.WRITE_SCOPE_BLOCKED -> "Writes blocked by write lease"
+    SubagentTermination.WRITE_FAILED -> "Writes not confirmed successful; actual state needs verification"
+    SubagentTermination.UNPARSEABLE_TOOL_CALL -> "Text tool call could not be parsed"
+    SubagentTermination.MAX_ROUNDS -> "Tool round budget exhausted"
+    SubagentTermination.FAILED -> "Execution error"
+    SubagentTermination.TIMEOUT -> "Execution timed out"
+    SubagentTermination.CLAIM_DOWNGRADED -> "Self-reported complete not fully backed by host evidence; downgraded to partial"
 }

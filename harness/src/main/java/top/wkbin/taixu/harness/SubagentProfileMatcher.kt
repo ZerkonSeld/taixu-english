@@ -120,19 +120,19 @@ internal object SubagentDepartmentIndexRenderer {
             AgentDepartments.agency.forEach { department ->
                 append("- department=\"")
                 append(department.id)
-                append("\"：")
+                append("\": ")
                 append(department.localizedName)
                 append(" / ")
                 append(department.name)
-                append("（启用 ")
+                append(" (enabled ")
                 append(countByDepartment[department.id] ?: 0)
-                append("）\n")
+                append(")\n")
             }
             val customCount = countByDepartment[AgentDepartments.CUSTOM_ID] ?: 0
             if (customCount > 0) {
-                append("- 用户自定义精确覆盖：启用 ")
+                append("- User-defined exact override: enabled ")
                 append(customCount)
-                append("；仅在已知精确 role 时使用，不参与目录展开。\n")
+                append("; use only when the exact role is known; not included in catalog expansion.\n")
             }
         }.trimEnd()
     }

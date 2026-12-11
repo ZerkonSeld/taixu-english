@@ -51,18 +51,18 @@ class ApprovalResumePolicy(
     ): String? {
         if (request.expiresAt <= nowMs && !(automaticQuestionTimeout && request.toolName == AskUserQuestions.TOOL_NAME)) {
             val ttlMinutes = ApprovalPolicyEngine.APPROVAL_TTL_MS / 60_000L
-            return "该审批已过期（等待超过 $ttlMinutes 分钟）"
+            return "This approval has expired (waited more than $ttlMinutes minutes)"
         }
         if (request.argsHash.isNotBlank() && request.argsHash != ApprovalPolicyEngine.argsHash(request.argumentsJson)) {
-            return "审批记录的参数摘要校验不一致，审批可能已损坏"
+            return "The approval record's argument digest does not match; the approval may be corrupted"
         }
         val currentWorkspace = sessionDao.findById(request.sessionId)?.workspace.orEmpty()
         if (currentWorkspace != request.workspace) {
-            return "会话工作区已变更（审批时：${request.workspace.ifBlank { "无" }}，当前：${currentWorkspace.ifBlank { "无" }}）"
+            return "Session Workspace has changed (at approval: ${request.workspace.ifBlank { "none" }}, now: ${currentWorkspace.ifBlank { "none" }})"
         }
         val boundOperationId = request.operationId
         if (boundOperationId != null && !operationCoordinator.operationExists(boundOperationId)) {
-            return "该审批所属的运行已结束或被新运行接管"
+            return "The run this approval belongs to has ended or been taken over by a new run"
         }
         return null
     }
@@ -75,8 +75,8 @@ class ApprovalResumePolicy(
     }
 
     fun invalidationResultMessage(reason: String): String =
-        "$reason。该工具调用未执行；如仍需要，请重新发起。"
+        "$reason. This Tool call was not executed; reissue it if still needed."
 
     fun rejectionResultMessage(): String =
-        "用户拒绝了该工具操作。请尊重用户决定，并选择不需要该权限的替代方案。"
+        "The user rejected this Tool operation. Respect the user's decision and choose an alternative that doesn't need this permission."
 }

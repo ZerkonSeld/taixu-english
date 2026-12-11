@@ -13,7 +13,7 @@ internal fun mcpExecutionConfig(server: McpServerConfig, environment: ExecutionE
         if (path == "/workspace") args[index] = environment.workingDirectory()
         else if (path.startsWith("/workspace/")) {
             require(path == environment.logicalWorkspace || path.startsWith("${environment.logicalWorkspace}/")) {
-                "MCP 项目路径不属于当前会话工作区，请使用服务器实际路径"
+                "MCP project path is not in the current session's Workspace; use the actual server path"
             }
             args[index] = environment.workingDirectory(path)
         }

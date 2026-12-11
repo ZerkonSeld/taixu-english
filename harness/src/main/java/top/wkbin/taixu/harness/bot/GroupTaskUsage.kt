@@ -12,9 +12,9 @@ class GroupTaskUsage(
     private val budgets: TaskBudgetRepository? = null,
 ) {
     suspend fun describe(id: String): String {
-        val root = assignments.get(id) ?: return "任务不存在，无法核对用量"
-        val group = root.groupId ?: return "旧版共享会话任务无法独立归因用量"
-        if (!root.independent) return "旧版共享会话任务无法独立归因用量"
+        val root = assignments.get(id) ?: return "Task does not exist; cannot check usage"
+        val group = root.groupId ?: return "Legacy shared-session tasks cannot attribute usage independently"
+        if (!root.independent) return "Legacy shared-session tasks cannot attribute usage independently"
         val tasks = assignments.observeForGroup(group).first()
         val ids = linkedSetOf(root.id)
         var added: Boolean
@@ -31,19 +31,19 @@ class GroupTaskUsage(
         val all = ledger.values.flatten()
         val budget = root.sessionId?.let { budgets?.forSession(it) }
         return buildString {
-            budget?.let { appendLine("共享委派预算：额度 ${it.limitTokens}（0 不限）／已结算 ${it.usedTokens}／预留 ${it.heldTokens}；未知请求 ${it.unknownRequests}。预算含已拦截的压缩和重试，与下面原会话账本口径不同。") }
-            appendLine("【任务树已入账 token】")
-            appendLine("当前任务：${render(own)}")
-            appendLine("含后代 ${selected.size} 个任务／${sessions.size} 个独立会话：${render(all)}")
+            budget?.let { appendLine("Shared delegation budget: limit ${it.limitTokens} (0 = unlimited) / settled ${it.usedTokens} / reserved ${it.heldTokens}; unknown requests ${it.unknownRequests}. The budget includes intercepted compression and retries, and is measured differently from the original session ledger below.") }
+            appendLine("[Task tree recorded tokens]")
+            appendLine("Current task: ${render(own)}")
+            appendLine("Including descendants, ${selected.size} tasks / ${sessions.size} independent sessions: ${render(all)}")
             val withoutLedger = selected.count { task -> task.sessionId == null || ledger[task.sessionId].isNullOrEmpty() }
-            if (withoutLedger > 0) appendLine("$withoutLedger 个任务尚无账本记录，不能据此认定零消耗。")
-            append("来源为持久用量账本；重试和续办保留在原会话累计。推理与缓存按供应商口径分列，不再次加到输入/输出；未回传或未落账用量不可推断。这不是费用结算或硬预算。")
+            if (withoutLedger > 0) appendLine("$withoutLedger tasks have no ledger records yet; zero consumption cannot be concluded from this.")
+            append("Source is the persistent usage ledger; retries and continuations accumulate in the original session. Reasoning and cache are listed per the Provider's accounting and are not added again to input/output; usage not reported or not recorded cannot be inferred. This is not billing or a hard budget.")
         }
     }
 
     private fun render(rows: List<UsageLedgerSessionRow>): String =
-        if (rows.isEmpty()) "暂无已入账用量"
-        else "输入 ${rows.sumOf { it.inputTokens }}／输出 ${rows.sumOf { it.outputTokens }}／" +
-            "推理 ${rows.sumOf { it.reasoningTokens }}／缓存读 ${rows.sumOf { it.cacheReadTokens }}／" +
-            "缓存写 ${rows.sumOf { it.cacheWriteTokens }}（${rows.sumOf { it.calls }} 次已入账调用）"
+        if (rows.isEmpty()) "No recorded usage yet"
+        else "Input ${rows.sumOf { it.inputTokens }} / Output ${rows.sumOf { it.outputTokens }} / " +
+            "Reasoning ${rows.sumOf { it.reasoningTokens }} / Cache read ${rows.sumOf { it.cacheReadTokens }} / " +
+            "Cache write ${rows.sumOf { it.cacheWriteTokens }} (${rows.sumOf { it.calls }} recorded calls)"
 }

@@ -32,7 +32,7 @@ class SessionForkConversationRewinder(
         sessionDao.upsert(
             source.copy(
                 id = forkedSessionId,
-                title = "${source.title} · 回退分支",
+                title = "${source.title} · Rewind branch",
                 createdAt = now,
                 updatedAt = now,
             ),

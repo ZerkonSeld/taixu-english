@@ -67,14 +67,14 @@ class BotAssignmentRuntime(
     suspend fun start() {
         pump.start()
         runCatching { repository.reconcileWaitingBatches() }
-            .onFailure { logger.w("[BotAssignment] 批次收敛失败: ${it.message}") }
+            .onFailure { logger.w("[BotAssignment] Batch convergence failed: ${it.message}") }
         maintenanceLock.withLock {
             if (maintenanceJob?.isActive == true) return@withLock
             maintenanceJob = scope.launch {
                 while (true) {
                     delay(BATCH_SWEEP_MS)
                     runCatching { repository.reconcileWaitingBatches() }
-                        .onFailure { logger.w("[BotAssignment] 批次收敛失败: ${it.message}") }
+                        .onFailure { logger.w("[BotAssignment] Batch convergence failed: ${it.message}") }
                 }
             }
         }
@@ -92,33 +92,33 @@ class BotAssignmentRuntime(
     private suspend fun createTask(botId: String, groupId: String, requesterId: String, sourceSessionId: String, instruction: String,
         writePaths: List<String>, dependsOn: List<String>, workId: String?, proposalId: String?, workItemId: String?, operationId: String?): BotAssignment {
         start()
-        require(instruction.isNotBlank()) { "任务内容不能为空" }
-        val bot = requireNotNull(bots.getBot(botId)) { "执行成员不存在" }
-        val source = requireNotNull(sessions.findById(sourceSessionId)) { "来源会话不存在" }
-        require(groups.getMembers(groupId).any { it.id == requesterId }) { "请求者不在群内" }
-        require(groups.getMembers(groupId).any { it.id == botId }) { "执行成员不在群内" }
+        require(instruction.isNotBlank()) { "Task content cannot be empty" }
+        val bot = requireNotNull(bots.getBot(botId)) { "Executing member does not exist" }
+        val source = requireNotNull(sessions.findById(sourceSessionId)) { "Source Session does not exist" }
+        require(groups.getMembers(groupId).any { it.id == requesterId }) { "Requester is not in the group" }
+        require(groups.getMembers(groupId).any { it.id == botId }) { "Executing member is not in the group" }
         val workspace = source.workspace.ifBlank { "/workspace" }
         require(writePaths.all { HarnessPathResolver().isWithinWorkspace(it, workspace) }) {
-            "写入路径必须在来源工作区 $workspace 内；请使用工作区相对路径或该工作区的绝对路径，不能使用 /root"
+            "Write paths must be inside the source Workspace $workspace; use Workspace-relative paths or absolute paths in that Workspace, not /root"
         }
-        require(groups.getTeam(groupId).canAssign(requesterId, botId) || groups.getGovernance(groupId).canRoute(requesterId, botId)) { "只能向本群直属下级派发新任务" }
+        require(groups.getTeam(groupId).canAssign(requesterId, botId) || groups.getGovernance(groupId).canRoute(requesterId, botId)) { "New tasks can only be assigned to direct subordinates in this group" }
         val parent = repository.assignmentForSession(sourceSessionId)
         if (parent != null) {
-            require(parent.groupId == groupId && parent.botId == requesterId) { "不能跨群委派原任务" }
-            require(parent.status == BotAssignmentStatus.RUNNING) { "原任务已停止，不能继续派发" }
+            require(parent.groupId == groupId && parent.botId == requesterId) { "Cannot delegate the original Task across groups" }
+            require(parent.status == BotAssignmentStatus.RUNNING) { "The original Task has stopped and cannot be dispatched further" }
             var ancestor: BotAssignment? = parent
             var depth = 1
             while (ancestor?.parentAssignmentId != null) {
                 depth++
-                require(depth < 8) { "任务协作最多八层，不能无限递归" }
+                require(depth < 8) { "Task collaboration is limited to eight levels; no infinite recursion" }
                 ancestor = repository.get(requireNotNull(ancestor.parentAssignmentId))
             }
         }
         val policy = groups.getGovernance(groupId)
         val inherited = parent?.proposalId?.takeIf { policy.executionRules(groups.getTeam(groupId), botId).isNotEmpty() }
-        val proposal = (proposalId ?: inherited)?.let { requireNotNull(groups.getProposal(it)) { "方案不存在" } }
-        require(inherited == null || proposalId != null || parent?.proposalVersion == proposal?.version) { "父任务绑定方案已过期，请重新核验" }
-        require(proposal == null || proposal.groupId == groupId) { "方案不属于本群" }
+        val proposal = (proposalId ?: inherited)?.let { requireNotNull(groups.getProposal(it)) { "Proposal does not exist" } }
+        require(inherited == null || proposalId != null || parent?.proposalVersion == proposal?.version) { "The parent Task's bound proposal is stale, please re-verify" }
+        require(proposal == null || proposal.groupId == groupId) { "Proposal does not belong to this group" }
         val now = System.currentTimeMillis()
         val id = UUID.randomUUID().toString()
         val batch = workId?.let {
@@ -143,7 +143,7 @@ class BotAssignmentRuntime(
             else -> "delegate:${parent?.id ?: "root"}:$botId"
         }
         val item = workItemId?.trim()?.takeIf { it.isNotEmpty() } ?: botId
-        require(item.length <= 120) { "工作项 ID 最多120字" }
+        require(item.length <= 120) { "Work item ID is at most 120 characters" }
         val task = BotAssignment(id, groupId, botId, bot.name, instruction.lineSequence().first().safeTake(60), instruction,
             BotAssignmentStatus.QUEUED, writePaths, now, now, sessionId = UUID.randomUUID().toString(),
             reportToBotId = requesterId, independent = true, dependsOn = dependsOn, batchId = workId, parentAssignmentId = parent?.id,
@@ -161,7 +161,7 @@ class BotAssignmentRuntime(
             ?.singleOrNull { it.operationId == operationId && it.groupId == groupId }
         val granted = task.copy(capabilityGrant = capabilityScope?.issueTaskGrant(task, sourceSessionId))
         val admitted = repository.createIndependentOnce(granted, session, BotAssignmentRequest("initial:$id", id, instruction, now), batch, operationId, nativeSource?.id)
-        return requireNotNull(repository.get(admitted)) { "派发回执不存在" }
+        return requireNotNull(repository.get(admitted)) { "Dispatch receipt does not exist" }
     }
 
     suspend fun rootWorkId(sessionId: String, operationId: String?, groupId: String): String? {
@@ -173,15 +173,15 @@ class BotAssignmentRuntime(
 
     suspend fun continueTask(id: String, groupId: String, instruction: String, requestId: String = UUID.randomUUID().toString()): String {
         start()
-        require(instruction.isNotBlank()) { "请填写补充要求" }
-        val task = requireNotNull(repository.get(id)) { "任务不存在" }
-        require(task.independent && task.groupId == groupId) { "该任务不属于当前群聊或没有独立会话" }
+        require(instruction.isNotBlank()) { "Please enter a follow-up request" }
+        val task = requireNotNull(repository.get(id)) { "Task does not exist" }
+        require(task.independent && task.groupId == groupId) { "This Task doesn't belong to the current group chat or has no independent Session" }
         val sessionId = requireNotNull(task.sessionId)
-        requireNotNull(sessions.findById(sessionId)) { "原任务会话已删除，不能猜测其他会话继续" }
+        requireNotNull(sessions.findById(sessionId)) { "The original Task Session was deleted; cannot guess another Session to continue" }
         // A blocked/interrupted session may have been resumed independently by native recovery.
         if (!task.status.isActive) {
             control.prepareRemoteSession(sessionId)
-            require(control.sessionRunStates.value[sessionId] !in BUSY_STATES) { "原会话仍在执行，请先核对运行状态" }
+            require(control.sessionRunStates.value[sessionId] !in BUSY_STATES) { "The original Session is still running, check its run state first" }
         }
         repository.enqueueRequest(BotAssignmentRequest(requestId, id, instruction.trim(), System.currentTimeMillis()))
         return requestId
@@ -189,18 +189,18 @@ class BotAssignmentRuntime(
 
     suspend fun awaitRequest(id: String): BotAssignmentRequest = repository.observeRequest(id).first {
         it == null || it.status !in setOf(BotAssignmentRequest.PENDING, BotAssignmentRequest.SUBMITTING, BotAssignmentRequest.ADMITTED)
-    } ?: error("补充要求已清除")
+    } ?: error("Follow-up request cleared")
 
     suspend fun awaitTask(id: String): BotAssignment {
         val group = requireNotNull(repository.get(id)?.groupId)
         return repository.observeForGroup(group).first { rows -> rows.none { it.id == id && it.status.isActive } }
-            .firstOrNull { it.id == id } ?: error("任务已清除")
+            .firstOrNull { it.id == id } ?: error("Task cleared")
     }
     suspend fun awaitSynchronousTask(id: String, sourceSessionId: String): BotAssignment = awaitTask(id).also { task ->
         if (task.parentAssignmentId != null) repository.acknowledgeSynchronousResult(task.id, task.revision, task.status.name, sourceSessionId)
     }
     suspend fun taskForId(id: String) = repository.get(id)
-    suspend fun describeUsage(id: String): String = taskUsage?.describe(id) ?: "任务用量账本尚未接入"
+    suspend fun describeUsage(id: String): String = taskUsage?.describe(id) ?: "Task usage ledger not connected yet"
     suspend fun cancelGroup(groupId: String) {
         repository.observeForGroup(groupId).first().filter { it.independent }.forEach { task ->
             if (task.status.isActive || control.sessionRunStates.value[task.sessionId] in BUSY_STATES) {
@@ -218,22 +218,22 @@ class BotAssignmentRuntime(
         val task = repository.get(request.assignmentId) ?: return
         val botId = task.botId
         // 单条 request 才是可见性单元；assignment 会把多次追加要求折叠成一次观察。
-        inbox?.admit(botId, BotInboxSource.ASSIGNMENT, request.id, "派工任务", sessionId = task.sessionId)
+        inbox?.admit(botId, BotInboxSource.ASSIGNMENT, request.id, "Assigned Task", sessionId = task.sessionId)
         tracker.track(task, currentCoroutineContext()[Job])
         var observed = false
         try {
             val sessionId = requireNotNull(task.sessionId)
-            requireNotNull(sessions.findById(sessionId)) { "独立任务会话已删除" }
+            requireNotNull(sessions.findById(sessionId)) { "Independent Task Session deleted" }
             control.prepareRemoteSession(sessionId)
-            check(control.sessionRunStates.value[sessionId] !in BUSY_STATES) { "原任务会话仍在运行，未重复提交" }
+            check(control.sessionRunStates.value[sessionId] !in BUSY_STATES) { "The original Task Session is still running; not resubmitted" }
             // Repair legacy source-model inheritance and interrupted selection synchronizations before resuming.
             val syncModel: suspend () -> Unit = {
-                val bot = requireNotNull(bots.getBot(task.botId)) { "执行成员不存在" }
+                val bot = requireNotNull(bots.getBot(task.botId)) { "Executing member does not exist" }
                 sessions.setModelSelection(sessionId, bot.modelId, bot.modelVariant, System.currentTimeMillis())
             }
             if (modelManager != null) modelManager.withBotLock(task.botId, syncModel) else syncModel()
             val result = executor.execute(task, request) { nativeId ->
-                check(repository.admitRequest(request.id, nativeId)) { "任务已停止或受理回执未保存" }
+                check(repository.admitRequest(request.id, nativeId)) { "Task stopped or acceptance receipt not saved" }
                 observed = true
                 inbox?.observe(botId, BotInboxSource.ASSIGNMENT, request.id)
             }
@@ -253,7 +253,7 @@ class BotAssignmentRuntime(
             }
             val uncertain = result.uncertain || unknownEffects || state == SessionRunState.IDLE && result.blockedReason == null
             val failed = result.failed || state == SessionRunState.FAILED
-            val detail = if (unknownEffects) "原工具副作用或历史待核对，请先只读核验原会话与产物。\n${result.text}" else result.text
+            val detail = if (unknownEffects) "Original Tool side effects or history need review; first verify the original Session and artifacts read-only.\n${result.text}" else result.text
             repository.finishRequest(request.id, !failed, uncertain, result.text, if (failed || uncertain) detail else null)
             when {
                 uncertain -> inbox?.defer(
@@ -269,7 +269,7 @@ class BotAssignmentRuntime(
         } catch (cancelled: CancellationException) {
             task.sessionId?.let(control::cancel)
             withContext(NonCancellable) {
-                repository.finishRequest(request.id, false, true, null, "执行被中断，结果待核对")
+                repository.finishRequest(request.id, false, true, null, "Execution interrupted, result needs review")
                 inbox?.defer(
                     botId,
                     BotInboxSource.ASSIGNMENT,
@@ -279,8 +279,8 @@ class BotAssignmentRuntime(
             }
             throw cancelled
         } catch (failure: Exception) {
-            logger.e("[BotAssignment] 独立任务执行结果待核对", failure)
-            repository.finishRequest(request.id, false, true, null, "执行结果待核对：${failure.message}")
+            logger.e("[BotAssignment] Independent Task result needs review", failure)
+            repository.finishRequest(request.id, false, true, null, "Result needs review: ${failure.message}")
             inbox?.defer(
                 botId,
                 BotInboxSource.ASSIGNMENT,

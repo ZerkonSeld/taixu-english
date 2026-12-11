@@ -40,12 +40,12 @@ fun WorkflowHudOverlay(
         else -> RuntimeTheme.colorScheme.secondary
     }
     val phaseLabel = when (session.phase) {
-        WorkflowGuiHudBridge.Phase.THINKING -> "思考中"
-        WorkflowGuiHudBridge.Phase.ACTING -> "操作中"
-        WorkflowGuiHudBridge.Phase.SUCCESS -> "成功"
-        WorkflowGuiHudBridge.Phase.FAILED -> "失败"
-        WorkflowGuiHudBridge.Phase.CANCELLED -> "已停止"
-        WorkflowGuiHudBridge.Phase.IDLE -> "空闲"
+        WorkflowGuiHudBridge.Phase.THINKING -> "Thinking"
+        WorkflowGuiHudBridge.Phase.ACTING -> "Working"
+        WorkflowGuiHudBridge.Phase.SUCCESS -> "Success"
+        WorkflowGuiHudBridge.Phase.FAILED -> "Failed"
+        WorkflowGuiHudBridge.Phase.CANCELLED -> "Stopped"
+        WorkflowGuiHudBridge.Phase.IDLE -> "Idle"
     }
 
     Surface(
@@ -99,7 +99,7 @@ fun WorkflowHudOverlay(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = "停止",
+                        text = "Stop",
                         style = RuntimeTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
                         color = RuntimeTheme.colorScheme.error,
                         maxLines = 1,

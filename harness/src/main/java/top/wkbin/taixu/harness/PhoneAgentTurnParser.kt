@@ -91,22 +91,22 @@ internal object PhoneAgentTurnParser {
         }
 
     fun formatMalformedRepairPrompt(raw: String): String = buildString {
-        append("格式错误：未解析出合法动作。")
+        append("Format error: no valid action could be parsed.")
         when {
             raw.contains('“') || raw.contains('”') || raw.contains('（') || raw.contains('）') || raw.contains('，') ->
-                append("检测到全角标点，请仅使用英文半角引号 \"\"、括号 () 与逗号 ,。")
+                append("Full-width punctuation detected; use only ASCII half-width quotes \"\", parentheses () and commas ,.")
             raw.contains("<function_calls>") || raw.contains("<invoke") || raw.trimStart().startsWith("{") ->
-                append("请勿输出 JSON 或 <function_calls> XML。")
+                append("Do not output JSON or <function_calls> XML.")
             raw.contains("<answer>") && raw.contains("<add_memory>") &&
                 Regex("<answer>[\\s\\S]*<add_memory>").containsMatchIn(raw) ->
-                append("<add_memory> 必须写在 <answer> 之前，严禁写在 <answer> 内部。")
+                append("<add_memory> must be written before <answer>, never inside <answer>.")
         }
-        append("请严格只用 ASCII 标签重发：\n")
-        append("<think>一句简短意图</think>\n")
-        append("<answer>do(action=\"Tap\", index=0)</answer> 或 <answer>finish(message=\"已完成\")</answer>")
-        append("\n需要密码/密钥时：<answer>do(action=\"Type_Secret\", index=0, secret_id=\"凭据ID\")</answer>")
+        append("Resend strictly using ASCII tags only:\n")
+        append("<think>One short sentence of intent</think>\n")
+        append("<answer>do(action=\"Tap\", index=0)</answer> or <answer>finish(message=\"Done\")</answer>")
+        append("\nWhen a password/key is needed: <answer>do(action=\"Type_Secret\", index=0, secret_id=\"credential_ID\")</answer>")
     }
 
     const val CIRCUIT_BREAKER_MESSAGE =
-        "连续三次输出畸形动作标记，已触发熔断停止以防止重试死循环。请检查手机模型协议兼容性或切换模型。"
+        "Malformed action markup was output three times in a row; the circuit breaker stopped execution to prevent an infinite retry loop. Check the phone Model's protocol compatibility or switch Models."
 }

@@ -36,7 +36,7 @@ class PromptAssetToolBackend(
         val query = JsonArgs.requireString(args, "name").trim().trimStart('/')
         val skills = skillRepository?.activeSkills?.first().orEmpty()
         if (skills.isEmpty()) {
-            return false to "当前没有已启用的技能。请提示用户到「设置 → 智能体」启用技能后重试。"
+            return false to "No Skills are currently enabled. Ask the user to enable Skills in \"Settings → Agents\" and retry."
         }
         val queryLower = query.lowercase()
         // 精确匹配（name / id / 去斜杠 triggerCommand）：大小写无关。
@@ -60,28 +60,28 @@ class PromptAssetToolBackend(
         }
         val pool = if (exact.isNotEmpty()) exact else fuzzy
         return when {
-            pool.isEmpty() -> false to "未找到匹配的技能：$query。可用技能：" +
-                skills.joinToString("、") { it.name }
-            pool.size > 1 -> false to "技能名 $query 匹配到多个技能：" +
-                pool.joinToString("、") { it.name } + "。请使用完整技能名或 id 重试。"
+            pool.isEmpty() -> false to "No matching Skill found: $query. Available Skills:" +
+                skills.joinToString(", ") { it.name }
+            pool.size > 1 -> false to "Skill name $query matches multiple Skills:" +
+                pool.joinToString(", ") { it.name } + ". Please retry with the full Skill name or id."
             else -> {
                 val matched = pool.first()
                 val subPath = JsonArgs.optionalString(args, "path")?.trim()
                 if (subPath.isNullOrEmpty()) {
-                    true to "【技能已加载：${matched.name}】(category=${matched.category})\n" +
+                    true to "[Skill loaded: ${matched.name}] (category=${matched.category})\n" +
                         SkillResourceReader.stripFrontmatter(matched.systemPrompt).trim()
                 } else {
                     val resourceDir = matched.resourcePath?.takeIf { it.isNotBlank() }
                     if (resourceDir == null) {
-                        false to "技能「${matched.name}」没有可读取的资源目录（resourcePath 为空），无法读取 $subPath。" +
-                            "请改用包含 SKILL.md 的目录形式导入该技能后再读取子资源。"
+                        false to "Skill \"${matched.name}\" has no readable resource directory (resourcePath is empty); cannot read $subPath." +
+                            "Re-import this Skill as a directory containing SKILL.md before reading sub-resources."
                     } else {
                         val content = SkillResourceReader.readSubResource(File(resourceDir), subPath)
                         if (content == null) {
-                            false to "技能资源不存在或路径越界：$subPath。" +
-                                "路径须为技能目录内的相对路径（如 references/foo.md / scripts/bar.sh）。"
+                            false to "Skill resource does not exist or path is out of bounds: $subPath." +
+                                "The path must be relative to the Skill directory (e.g. references/foo.md / scripts/bar.sh)."
                         } else {
-                            true to "【技能资源：${matched.name}/$subPath】\n$content"
+                            true to "[Skill resource: ${matched.name}/$subPath]\n$content"
                         }
                     }
                 }
@@ -93,12 +93,12 @@ class PromptAssetToolBackend(
         val rule = JsonArgs.requireString(args, "rule")
         val content = promptRouter?.loadRule(rule)
         return if (content != null) {
-            true to "【规则块：$rule】\n$content"
+            true to "[Rule block: $rule]\n$content"
         } else {
             // 名单从 PromptRouter 动态生成：硬编码清单会随规则块增删漂移（曾漏 image-delivery/browser-reverse）。
             val available = promptRouter?.availableRuleNames()
                 ?: "workflow / code-navigation / security / memory / environment-proot / tools"
-            false to "未知规则块：$rule。可用：$available"
+            false to "Unknown rule block: $rule. Available: $available"
         }
     }
 }

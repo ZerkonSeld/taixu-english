@@ -36,7 +36,7 @@ internal class RoundBudget(roundsPerSegment: Int, maxContinuations: Int) {
 
     /** 开启下一段预算，返回这是第几次续跑；调用前须先确认 [canContinue]。 */
     fun beginNextSegment(): Int {
-        check(canContinue()) { "续跑次数已用尽" }
+        check(canContinue()) { "Continuation attempts exhausted" }
         roundInSegment = 0
         return ++continuations
     }

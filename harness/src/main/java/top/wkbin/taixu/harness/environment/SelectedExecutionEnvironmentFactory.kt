@@ -21,14 +21,14 @@ class SelectedExecutionEnvironmentFactory(
         val standaloneScope = owner.takeIf { it.startsWith("mcp:") }?.substringAfter("@environment:", "").orEmpty()
         if (standaloneScope.isNotEmpty()) check((target.remote?.let { remoteConnectionScope(it) }
                 ?: "local:${target.distribution}") == standaloneScope) {
-            "当前服务器已改变，请重新测试 MCP 连接"
+            "The current server has changed; please test the MCP connection again"
         }
         val expected = target.remote ?: return local.open(owner, workspace, target.distribution)
         val (server, credentials) = servers.connection(expected.id)
-        check(server == expected) { "绑定的连接档案已更改，请新建会话；不会切换到其他服务器" }
+        check(server == expected) { "The bound connection profile has changed; please start a new Session. It will not switch to another server" }
         // Project identifiers map beneath the configured remote root; phone absolute paths never cross over.
         val relative = workspace.removePrefix("/workspace").trim('/')
-        require(!workspace.startsWith('/') || workspace == "/workspace" || workspace.startsWith("/workspace/")) { "非法远程项目路径" }
+        require(!workspace.startsWith('/') || workspace == "/workspace" || workspace.startsWith("/workspace/")) { "Invalid remote project path" }
         require(relative.split('/').none { it == ".." } && '\u0000' !in relative)
         val cwd = server.workspace.trimEnd('/') + relative.takeIf { it.isNotBlank() }?.let { "/$it" }.orEmpty()
         return connector.openEnvironment(server, credentials, ExecutionEnvironmentId("ssh", target.distribution, cwd, owner), workspace.ifBlank { "/workspace" })

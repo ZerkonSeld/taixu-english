@@ -32,12 +32,12 @@ class BotPackageService(
     private val logger: AppLogger,
 ) {
     suspend fun exportBot(botId: String, destination: File, includeHistory: Boolean = true): File {
-        val bot = requireNotNull(botRepository.getBot(botId)) { "Bot 不存在" }
+        val bot = requireNotNull(botRepository.getBot(botId)) { "Bot does not exist" }
         val staging = File(destination.parentFile ?: File("."), "bot-export-${UUID.randomUUID()}").apply { mkdirs() }
         try {
             val memoryDir = File(staging, MEMORY_DIR)
             runCatching { memoryManager.exportMemoryTree(botId, memoryDir) }
-                .onFailure { logger.w("[BotPackageService] 导出记忆失败: ${it.message}", it) }
+                .onFailure { logger.w("[BotPackageService] Failed to export memory: ${it.message}", it) }
             val manifest = BotManifest(
                 name = bot.name,
                 role = bot.role,
@@ -59,7 +59,7 @@ class BotPackageService(
                 zip.closeEntry()
                 writeMemoryToZip(zip, memoryDir, includeHistory)
             }
-            logger.i("[BotPackageService] 已导出 Bot ${bot.name} → ${destination.name}")
+            logger.i("[BotPackageService] Exported Bot ${bot.name} → ${destination.name}")
             return destination
         } finally {
             staging.deleteRecursively()
@@ -67,21 +67,21 @@ class BotPackageService(
     }
 
     suspend fun importBot(packageFile: File, groupId: String? = null): Bot {
-        require(packageFile.isFile) { "安装包不存在" }
-        require(packageFile.length() in 1..MAX_PACKAGE_BYTES) { "安装包大小超出限制" }
+        require(packageFile.isFile) { "Package does not exist" }
+        require(packageFile.length() in 1..MAX_PACKAGE_BYTES) { "Package size exceeds the limit" }
         val staging = File(packageFile.parentFile ?: File("."), "bot-import-${UUID.randomUUID()}").apply { mkdirs() }
         var createdBotId: String? = null
         try {
             extractSafely(packageFile, staging)
             val manifestFile = File(staging, MANIFEST)
-            require(manifestFile.isFile) { "安装包缺少 bot.json" }
+            require(manifestFile.isFile) { "Package is missing bot.json" }
             val manifest = runCatching {
                 json.decodeFromString(BotManifest.serializer(), manifestFile.readText(Charsets.UTF_8))
-            }.getOrElse { throw IOException("bot.json 解析失败: ${it.message}") }
-            require(manifest.version == 1) { "不支持的安装包版本: ${manifest.version}" }
-            require(manifest.name.isNotBlank() && manifest.name.length <= 40) { "Bot 名称无效" }
-            require(manifest.role.isNotBlank() && manifest.role.length <= 40) { "Bot 职责无效" }
-            require(manifest.systemPrompt.isNotBlank()) { "Bot 人格设定为空" }
+            }.getOrElse { throw IOException("Failed to parse bot.json: ${it.message}") }
+            require(manifest.version == 1) { "Unsupported package version: ${manifest.version}" }
+            require(manifest.name.isNotBlank() && manifest.name.length <= 40) { "Invalid Bot name" }
+            require(manifest.role.isNotBlank() && manifest.role.length <= 40) { "Invalid Bot role" }
+            require(manifest.systemPrompt.isNotBlank()) { "Bot persona is empty" }
 
             val bot = orchestrator.createBot(
                 name = manifest.name,
@@ -99,7 +99,7 @@ class BotPackageService(
             if (memorySource.isDirectory) {
                 memoryManager.replaceMemoryTree(bot.id, memorySource, bot.name)
             }
-            logger.i("[BotPackageService] 已导入 Bot ${bot.name}")
+            logger.i("[BotPackageService] Imported Bot ${bot.name}")
             return bot
         } catch (failure: Throwable) {
             createdBotId?.let { id ->
@@ -121,12 +121,12 @@ class BotPackageService(
             val enumeration = zip.entries()
             while (enumeration.hasMoreElements()) {
                 val entry = enumeration.nextElement()
-                require(++entries <= MAX_ENTRIES) { "安装包条目过多" }
+                require(++entries <= MAX_ENTRIES) { "Package has too many entries" }
                 val name = entry.name.replace('\\', '/')
-                require(name.isNotBlank()) { "安装包含空条目名" }
-                require(!name.startsWith("/") && !name.split('/').any { it == ".." }) { "安装包含越界路径: $name" }
+                require(name.isNotBlank()) { "Package contains an empty entry name" }
+                require(!name.startsWith("/") && !name.split('/').any { it == ".." }) { "Package contains an out-of-bounds path: $name" }
                 val target = File(destination, name)
-                require(target.canonicalFile.toPath().startsWith(root)) { "安装包路径越界: $name" }
+                require(target.canonicalFile.toPath().startsWith(root)) { "Package path out of bounds: $name" }
                 if (entry.isDirectory) {
                     target.mkdirs()
                     continue
@@ -139,7 +139,7 @@ class BotPackageService(
                             val read = input.read(buffer)
                             if (read < 0) break
                             totalBytes += read
-                            require(totalBytes <= MAX_UNCOMPRESSED_BYTES) { "安装包解压后体积过大" }
+                            require(totalBytes <= MAX_UNCOMPRESSED_BYTES) { "Package is too large when extracted" }
                             output.write(buffer, 0, read)
                         }
                     }

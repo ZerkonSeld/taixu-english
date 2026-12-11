@@ -33,9 +33,9 @@ internal fun streamFailure(
     }
     val detail = when {
         error is SocketTimeoutException && firstEventState == ProviderClient.FIRST_EVENT_RECEIVED ->
-            "客户端连续 ${readWaitMs / 1_000}s 未收到流数据或心跳，已因读取超时关闭连接"
+            "Client received no stream data or heartbeat for ${readWaitMs / 1_000}s in a row; connection closed due to read timeout"
         error is SocketTimeoutException ->
-            "模型首响应前连接或读取超时，尚未收到流事件或心跳"
+            "Connection or read timed out before the model's first response; no stream event or heartbeat received yet"
         else -> return error
     }
     return SocketTimeoutException(detail).apply { initCause(error) }

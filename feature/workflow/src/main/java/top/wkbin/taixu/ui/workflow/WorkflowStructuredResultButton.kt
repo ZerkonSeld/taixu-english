@@ -25,7 +25,7 @@ import top.wkbin.taixu.ui.components.*
 internal fun WorkflowStructuredResultButton(result: JsonObject) {
     var snapshot by remember { mutableStateOf<JsonObject?>(null) }
     RuntimeOutlinedButton(onClick = { snapshot = result }, modifier = Modifier.fillMaxWidth()) {
-        Text("查看结构化结果", maxLines = 1)
+        Text("View structured result", maxLines = 1)
     }
     snapshot?.let { source -> WorkflowStructuredResultDialog(source) { snapshot = null } }
 }
@@ -51,27 +51,27 @@ private fun WorkflowStructuredResultDialog(result: JsonObject, onDismiss: () -> 
             pages = document.second
             raw = document.first
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: Exception) { error = failure.message ?: "无法生成结果 JSON" }
+        catch (failure: Exception) { error = failure.message ?: "Cannot generate result JSON" }
     }
-    RuntimeAlertDialog(onDismissRequest = onDismiss, title = { Text("结构化结果 JSON") }, text = {
+    RuntimeAlertDialog(onDismissRequest = onDismiss, title = { Text("Structured result JSON") }, text = {
         Column(Modifier.fillMaxWidth().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("查看打开窗口时的结果。复制和保存包含完整 JSON；结果文件用于核对和分析，不是工作流定义。", style = RuntimeTheme.typography.bodySmall)
+            Text("Shows the result as of when the window was opened. Copy and save include the full JSON; the result file is for review and analysis, not a Workflow definition.", style = RuntimeTheme.typography.bodySmall)
             raw?.let { text ->
-                Text("${text.length} 个字符 · 第 ${page + 1} / ${pages.size} 页", style = RuntimeTheme.typography.labelSmall)
+                Text("${text.length} characters · page ${page + 1} / ${pages.size}", style = RuntimeTheme.typography.labelSmall)
                 RuntimeActionRow(modifier = Modifier.fillMaxWidth()) {
-                    RuntimeOutlinedButton(enabled = page > 0, onClick = { if (page > 0) page-- }, modifier = Modifier) { Text("上一页", maxLines = 1) }
-                    RuntimeOutlinedButton(enabled = page < pages.lastIndex, onClick = { if (page < pages.lastIndex) page++ }, modifier = Modifier) { Text("下一页", maxLines = 1) }
+                    RuntimeOutlinedButton(enabled = page > 0, onClick = { if (page > 0) page-- }, modifier = Modifier) { Text("Previous", maxLines = 1) }
+                    RuntimeOutlinedButton(enabled = page < pages.lastIndex, onClick = { if (page < pages.lastIndex) page++ }, modifier = Modifier) { Text("Next", maxLines = 1) }
                 }
                 key(page) {
                     SelectionContainer { Text(pages[page], style = RuntimeTheme.typography.bodySmall, fontFamily = FontFamily.Monospace) }
                 }
                 WorkflowSaveDocumentButton(text, "workflow_result")
             }
-            if (raw == null && error == null) Text("正在生成…")
+            if (raw == null && error == null) Text("Generating…")
             error?.let { Text(it, color = RuntimeTheme.colorScheme.error, style = RuntimeTheme.typography.bodySmall) }
-            if (copied) Text("完整结果 JSON 已复制", style = RuntimeTheme.typography.bodySmall)
+            if (copied) Text("Full result JSON copied", style = RuntimeTheme.typography.bodySmall)
         }
-    }, dismissButton = { RuntimeTextButton(onClick = onDismiss) { Text("关闭", maxLines = 1) } }, confirmButton = {
+    }, dismissButton = { RuntimeTextButton(onClick = onDismiss) { Text("Close", maxLines = 1) } }, confirmButton = {
         RuntimeTextButton(enabled = raw != null && !copying, onClick = {
             if (copying) return@RuntimeTextButton
             val text = raw ?: return@RuntimeTextButton
@@ -86,9 +86,9 @@ private fun WorkflowStructuredResultDialog(result: JsonObject, onDismiss: () -> 
                     copied = true
                     error = null
                 } catch (cancelled: CancellationException) { throw cancelled }
-                catch (_: Exception) { error = "复制失败，请重试" }
+                catch (_: Exception) { error = "Copy failed, please try again" }
                 finally { copying = false }
             }
-        }) { Text(if (copying) "正在复制" else "复制完整 JSON", maxLines = 1) }
+        }) { Text(if (copying) "Copying" else "Copy full JSON", maxLines = 1) }
     })
 }

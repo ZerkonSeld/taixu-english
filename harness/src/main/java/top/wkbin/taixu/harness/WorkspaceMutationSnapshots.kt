@@ -38,7 +38,7 @@ class WorkspaceMutationSnapshots(
             events?.emit(HarnessEvent.RecoveryApplied(
                 sessionId = sessionId, timestamp = System.currentTimeMillis(), operationId = null,
                 outcome = "checkpoint_incomplete",
-                detail = "文件 $normalized 超过 ${CheckpointStore.SNAPSHOT_MAX_BYTES} bytes，无法完整捕获轮前快照；本轮 rewind 不能保证恢复该文件。",
+                detail = "File $normalized exceeds ${CheckpointStore.SNAPSHOT_MAX_BYTES} bytes, so a full pre-turn snapshot cannot be captured; rewind for this turn cannot guarantee restoring this file.",
             ))
             return
         }

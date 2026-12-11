@@ -37,9 +37,9 @@ internal suspend fun truncateToolOutput(
             if (hasIncompleteCommandOutput(output)) it.copy(complete = false) else it }))
     val recoverHint = if (spillPath != null) {
         // 落盘字节量随定位符给出（DSH spill 语义）：模型据此决定 read 分页的步长。
-        "${if (hasIncompleteCommandOutput(output)) "可用输出" else "完整输出"}已保存至 $spillPath（约 ${(archived.toByteArray(Charsets.UTF_8).size + 1023) / 1024}KB），可用 read 工具（offset/limit 分页）查看其余部分。"
+        "${if (hasIncompleteCommandOutput(output)) "Available output" else "Full output"} saved to $spillPath (about ${(archived.toByteArray(Charsets.UTF_8).size + 1023) / 1024}KB); use the read tool (offset/limit paging) to view the rest."
     } else {
-        "需要其余部分请用 grep 过滤关键字、head/tail 取首尾、或 sed -n 'N,Mp' 取指定行段，不要原样重复执行同一命令。"
+        "For the rest, filter by keyword with grep, take head/tail, or use sed -n 'N,Mp' for a line range; do not re-run the same command as-is."
     }
     if (retention == OutputRetention.TAIL) return "$folded\n\n[$recoverHint]"
     val kept = keepHeadWholeLines(folded, TRUNCATE_KEEP_LENGTH)
@@ -47,13 +47,13 @@ internal suspend fun truncateToolOutput(
     val keptLines = kept.count { it == '\n' } + 1
     return buildString {
         append(kept)
-        append("\n\n[输出已截断：完整输出共 ")
+        append("\n\n[Output truncated: full output is ")
         append(totalLines)
-        append(" 行 / ")
+        append(" lines / ")
         append(output.length)
-        append(" 字符，以上仅显示前 ")
+        append(" chars; only the first ")
         append(keptLines)
-        append(" 行。")
+        append(" lines are shown above.")
         append(recoverHint)
         append("]")
     }

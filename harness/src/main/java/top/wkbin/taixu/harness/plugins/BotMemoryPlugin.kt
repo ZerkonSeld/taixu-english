@@ -24,33 +24,33 @@ fun botMemoryPlugin(
     val readSchema = pluginObjectSchema(
         required = listOf("path"),
         properties = mapOf(
-            "path" to pluginStringProperty("相对记忆路径，如 persona.md、preferences.md、MEMORY.md 或 knowledge/api.md"),
-            "scope" to pluginStringProperty("记忆作用域：own（个人，默认）/ group（本群共享）/ team（团队全局）"),
-            "group_id" to pluginStringProperty("当 scope=group 时的群聊 ID；省略时使用当前群会话所属群"),
-            "target_bot_name" to pluginStringProperty("当 scope=own 时可选读取其他公开同伴的名称（隐私 Bot 不可读）"),
+            "path" to pluginStringProperty("Relative memory path, e.g. persona.md, preferences.md, MEMORY.md or knowledge/api.md"),
+            "scope" to pluginStringProperty("Memory scope: own (personal, default) / group (shared in this group) / team (team-wide)"),
+            "group_id" to pluginStringProperty("Group chat ID when scope=group; defaults to the group of the current group Session"),
+            "target_bot_name" to pluginStringProperty("When scope=own, optionally the name of another public peer to read (private Bots cannot be read)"),
         ),
     )
     val writeSchema = pluginObjectSchema(
         required = listOf("path", "content"),
         properties = mapOf(
-            "path" to pluginStringProperty("相对记忆路径，仅允许 .md；group/team 主文件通常为 MEMORY.md"),
-            "content" to pluginStringProperty("要写入的完整 Markdown 内容（禁止写入明文 API Key/密码）"),
-            "commit_message" to pluginStringProperty("Git 提交说明；省略时自动生成"),
-            "scope" to pluginStringProperty("记忆作用域：own（默认）/ group（群共享）/ team（团队共享）"),
-            "group_id" to pluginStringProperty("当 scope=group 时的群聊 ID；省略时自动解析"),
-            "target_bot_name" to pluginStringProperty("仅主控 Bot 可代为修改其他公开同伴的记忆"),
+            "path" to pluginStringProperty("Relative memory path, .md only; the main file for group/team is usually MEMORY.md"),
+            "content" to pluginStringProperty("Full Markdown content to write (never write plaintext API keys/passwords)"),
+            "commit_message" to pluginStringProperty("Git commit message; auto-generated if omitted"),
+            "scope" to pluginStringProperty("Memory scope: own (default) / group (group-shared) / team (team-shared)"),
+            "group_id" to pluginStringProperty("Group chat ID when scope=group; auto-resolved if omitted"),
+            "target_bot_name" to pluginStringProperty("Only the lead Bot may modify other public peers' memory on their behalf"),
         ),
     )
     val listSchema = pluginObjectSchema(
         required = emptyList(),
         properties = mapOf(
-            "scope" to pluginStringProperty("记忆作用域：own（默认）/ group / team"),
-            "group_id" to pluginStringProperty("当 scope=group 时的群聊 ID（可选）"),
+            "scope" to pluginStringProperty("Memory scope: own (default) / group / team"),
+            "group_id" to pluginStringProperty("Group chat ID when scope=group (optional)"),
         ),
     )
     val historySchema = pluginObjectSchema(
         required = emptyList(),
-        properties = mapOf("limit" to pluginIntegerProperty("返回的提交数量，1-30", minimum = 1, maximum = 30)),
+        properties = mapOf("limit" to pluginIntegerProperty("Number of commits to return, 1-30", minimum = 1, maximum = 30)),
     )
     return HarnessPlugin(
         descriptor = descriptor,
@@ -63,11 +63,11 @@ fun botMemoryPlugin(
         tools = listOf(
             PluginTool(
                 id = "memory-read",
-                description = "读取个人（own）、本群共享（group）或团队全局（team）的 Git 记忆文件；也可传入 target_bot_name 只读查看公开同伴记忆。",
+                description = "Read Git memory files for personal (own), group-shared (group) or team-wide (team) scope; you can also pass target_bot_name to read a public peer's memory read-only.",
                 schema = readSchema,
             ) { request ->
                 val bot = requireBot(request.sessionId, botRepository)
-                    ?: return@PluginTool PluginToolOutput(false, "仅 Bot 会话可使用记忆工具")
+                    ?: return@PluginTool PluginToolOutput(false, "Memory Tools are only available in Bot Sessions")
                 val path = request.arguments["path"]?.jsonPrimitive?.content.orEmpty()
                 val scope = request.arguments["scope"]?.jsonPrimitive?.content
                 val groupId = request.arguments["group_id"]?.jsonPrimitive?.content
@@ -80,28 +80,28 @@ fun botMemoryPlugin(
                     }
                 }.fold(
                     onSuccess = { content ->
-                        PluginToolOutput(true, content.ifBlank { "（文件为空或不存在）" }.take(MAX_TOOL_CHARS))
+                        PluginToolOutput(true, content.ifBlank { "(File empty or does not exist)" }.take(MAX_TOOL_CHARS))
                     },
                     onFailure = {
                         if (it is CancellationException) throw it
-                        PluginToolOutput(false, "记忆读取失败：${it.message}")
+                        PluginToolOutput(false, "Memory read failed: ${it.message}")
                     },
                 )
             },
             PluginTool(
                 id = "memory-write",
-                description = "写入并提交一条长效记忆（支持 own 个人记忆、group 本群共享记忆、team 团队记忆）；只允许 Markdown，严禁保存密钥。",
+                description = "Write and commit a long-term memory (supports own personal memory, group shared memory, team memory); Markdown only, never store secrets.",
                 schema = writeSchema,
             ) { request ->
                 val bot = requireBot(request.sessionId, botRepository)
-                    ?: return@PluginTool PluginToolOutput(false, "仅 Bot 会话可使用记忆工具")
+                    ?: return@PluginTool PluginToolOutput(false, "Memory Tools are only available in Bot Sessions")
                 val path = request.arguments["path"]?.jsonPrimitive?.content.orEmpty()
                 val content = request.arguments["content"]?.jsonPrimitive?.content.orEmpty()
                 val scope = request.arguments["scope"]?.jsonPrimitive?.content
                 val groupId = request.arguments["group_id"]?.jsonPrimitive?.content
                 val targetBot = request.arguments["target_bot_name"]?.jsonPrimitive?.content
                 val message = request.arguments["commit_message"]?.jsonPrimitive?.content
-                    ?.takeIf { it.isNotBlank() } ?: "memory: 更新 $path"
+                    ?.takeIf { it.isNotBlank() } ?: "memory: update $path"
                 runCatching {
                     if (scopedCoordinator != null) {
                         val outcome = scopedCoordinator.writeScopedDetailed(
@@ -132,21 +132,21 @@ fun botMemoryPlugin(
                     }
                 }.fold(
                     onSuccess = { commit ->
-                        PluginToolOutput(true, "✅ 已提交 $path${commit?.let { " (${it.shortHash})" } ?: "（内容未变化）"}")
+                        PluginToolOutput(true, "✅ Committed $path${commit?.let { " (${it.shortHash})" } ?: " (content unchanged)"}")
                     },
                     onFailure = {
                         if (it is CancellationException) throw it
-                        PluginToolOutput(false, "记忆写入失败：${it.message}")
+                        PluginToolOutput(false, "Memory write failed: ${it.message}")
                     },
                 )
             },
             PluginTool(
                 id = "memory-list",
-                description = "列出个人（own）、群聊（group）或团队（team）记忆仓库中的文件与大小。",
+                description = "List files and sizes in the personal (own), group (group) or team (team) memory repository.",
                 schema = listSchema,
             ) { request ->
                 val bot = requireBot(request.sessionId, botRepository)
-                    ?: return@PluginTool PluginToolOutput(false, "仅 Bot 会话可使用记忆工具")
+                    ?: return@PluginTool PluginToolOutput(false, "Memory Tools are only available in Bot Sessions")
                 val scope = request.arguments["scope"]?.jsonPrimitive?.content
                 val groupId = request.arguments["group_id"]?.jsonPrimitive?.content
                 runCatching {
@@ -157,25 +157,25 @@ fun botMemoryPlugin(
                     }
                 }.fold(
                     onSuccess = { files ->
-                        val text = if (files.isEmpty()) "（记忆仓库为空）" else files.joinToString("\n") { "${it.path} · ${it.sizeBytes}B" }
+                        val text = if (files.isEmpty()) "(Memory repository is empty)" else files.joinToString("\n") { "${it.path} · ${it.sizeBytes}B" }
                         PluginToolOutput(true, text.take(MAX_TOOL_CHARS))
                     },
                     onFailure = {
                         if (it is CancellationException) throw it
-                        PluginToolOutput(false, "列表获取失败：${it.message}")
+                        PluginToolOutput(false, "Failed to get list: ${it.message}")
                     },
                 )
             },
             PluginTool(
                 id = "memory-history",
-                description = "查看当前 Bot 记忆仓库的提交时间线。",
+                description = "View the commit timeline of the current Bot's memory repository.",
                 schema = historySchema,
             ) { request ->
                 val bot = requireBot(request.sessionId, botRepository)
-                    ?: return@PluginTool PluginToolOutput(false, "仅 Bot 会话可使用记忆工具")
+                    ?: return@PluginTool PluginToolOutput(false, "Memory Tools are only available in Bot Sessions")
                 val limit = request.arguments["limit"]?.jsonPrimitive?.content?.toIntOrNull()?.coerceIn(1, 30) ?: 10
                 val commits = memoryManager.getCommitHistory(bot.id, limit)
-                val text = if (commits.isEmpty()) "（暂无提交）" else commits.joinToString("\n") {
+                val text = if (commits.isEmpty()) "(No commits yet)" else commits.joinToString("\n") {
                     "${it.shortHash} · ${it.message} · ${it.author}"
                 }
                 PluginToolOutput(true, text.take(MAX_TOOL_CHARS))

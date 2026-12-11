@@ -51,9 +51,9 @@ class RepositoryBotCapabilityScope(
     }
 
     override suspend fun issueTaskGrant(task: BotAssignment, sourceSessionId: String): BotTaskCapabilityGrant {
-        val owner = requireNotNull(bots.getBot(task.botId)) { "执行成员已不存在" }
-        val issuerId = requireNotNull(task.reportToBotId) { "任务缺少派单成员" }
-        val issuer = requireNotNull(bots.getBot(issuerId)) { "派单成员已不存在" }
+        val owner = requireNotNull(bots.getBot(task.botId)) { "Executing member no longer exists" }
+        val issuerId = requireNotNull(task.reportToBotId) { "Task is missing the dispatching member" }
+        val issuer = requireNotNull(bots.getBot(issuerId)) { "Dispatching member no longer exists" }
         val policy = policyFor(owner).intersect(policyFor(issuer)).intersect(policyForSession(sourceSessionId))
         return BotTaskCapabilityGrant(task.id, task.botId, task.groupId, issuerId, task.parentAssignmentId, policy)
     }

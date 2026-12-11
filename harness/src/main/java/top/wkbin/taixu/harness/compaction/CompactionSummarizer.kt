@@ -90,7 +90,7 @@ object ConversationText {
         val tailBudget = maxChars - headBudget
         val omitted = text.length - headBudget - tailBudget
         return text.safeTake(headBudget) +
-            "\n…[中段 $omitted 字符已省略]…\n" +
+            "\n…[middle $omitted chars omitted]…\n" +
             text.safeTakeLast(tailBudget)
     }
 
@@ -112,7 +112,7 @@ object ConversationText {
         val trimmed = output.trim()
         if (trimmed.length <= TOOL_RESULT_CHAR_LIMIT) return trimmed
         return trimmed.safeTake(TOOL_RESULT_CHAR_LIMIT) +
-            "…[已截断，省略 ${trimmed.length - TOOL_RESULT_CHAR_LIMIT} 字符]"
+            "…[truncated, ${trimmed.length - TOOL_RESULT_CHAR_LIMIT} chars omitted]"
     }
 }
 
@@ -198,40 +198,40 @@ internal object SummaryReplayRequests {
     const val DEFAULT_COMPACTION_BUDGET_TOKENS = 128_000
 
     fun buildReplayInstruction(hasPreviousSummaries: Boolean): String = buildString {
-        appendLine("你是会话压缩器。任务：把本条消息之前的全部对话历史压缩为一份结构化摘要，供同一会话的后续轮次继续使用。")
-        appendLine("该摘要将替代以上历史注入后续请求，必须自包含。")
+        appendLine("You are the Session compactor. Task: compress the entire conversation history before this message into a structured summary for subsequent turns of the same Session.")
+        appendLine("This summary will replace the history above in later requests, so it must be self-contained.")
         appendLine()
         appendFormatSection(this, null)
         if (hasPreviousSummaries) {
             appendLine()
-            appendLine("注意：上方上下文（系统提示中的摘要层）已包含此前的压缩摘要，请把其中的关键信息合并进新摘要，不要丢失未完成事项与决策。")
+            appendLine("Note: the context above (the summary layer in the system prompt) already contains earlier compaction summaries; merge their key information into the new summary and do not lose pending items and decisions.")
         }
         appendLine()
-        appendLine("现在只输出摘要本身，不要任何寒暄、说明或代码块包裹。")
+        appendLine("Now output only the summary itself, with no pleasantries, explanations or code block wrapping.")
     }
 
     fun appendFormatSection(sb: StringBuilder, previousInline: String?) {
-        sb.appendLine("输出格式（严格遵守，只输出摘要本身，不要任何寒暄或代码块包裹）：")
-        sb.appendLine("## 目标")
-        sb.appendLine("[用户想完成什么]")
-        sb.appendLine("## 约束与偏好")
-        sb.appendLine("- [用户明确提出的要求、偏好与禁区]")
-        sb.appendLine("## 进度")
-        sb.appendLine("### 已完成")
-        sb.appendLine("- [x] [已完成的任务]")
-        sb.appendLine("### 进行中")
-        sb.appendLine("- [ ] [当前正在做的事]")
-        sb.appendLine("### 受阻")
-        sb.appendLine("- [问题与原因，无则省略该小节]")
-        sb.appendLine("## 关键决策")
-        sb.appendLine("- **[决策]**：[理由]")
-        sb.appendLine("## 下一步")
-        sb.appendLine("1. [接下来应该做什么]")
-        sb.appendLine("## 关键上下文")
-        sb.appendLine("- [继续工作必需的数据：路径、命令输出要点、错误信息、版本号等]")
+        sb.appendLine("Output format (follow strictly; output only the summary itself, no pleasantries or code block wrapping):")
+        sb.appendLine("## Goal")
+        sb.appendLine("[What the user wants to accomplish]")
+        sb.appendLine("## Constraints & Preferences")
+        sb.appendLine("- [Requirements, preferences and no-go areas the user stated explicitly]")
+        sb.appendLine("## Progress")
+        sb.appendLine("### Done")
+        sb.appendLine("- [x] [Completed tasks]")
+        sb.appendLine("### In Progress")
+        sb.appendLine("- [ ] [What is currently being worked on]")
+        sb.appendLine("### Blocked")
+        sb.appendLine("- [Problems and causes; omit this subsection if none]")
+        sb.appendLine("## Key Decisions")
+        sb.appendLine("- **[Decision]**: [Rationale]")
+        sb.appendLine("## Next Steps")
+        sb.appendLine("1. [What should be done next]")
+        sb.appendLine("## Key Context")
+        sb.appendLine("- [Data needed to continue: paths, key command output, error messages, version numbers, etc.]")
         if (previousInline != null) {
             sb.appendLine()
-            sb.appendLine("【此前的压缩摘要】（请把其中的关键信息合并进新摘要，不要丢失未完成事项与决策）：")
+            sb.appendLine("[Previous compaction summary] (merge its key information into the new summary; do not lose pending items and decisions):")
             sb.appendLine(previousInline)
         }
     }
@@ -309,12 +309,12 @@ class CompactionSummarizer(
             .joinToString("\n\n---\n\n")
             .takeIf { it.isNotEmpty() }
         return buildString {
-            appendLine("你是会话压缩器。请把下面的对话历史压缩为一份结构化摘要，供同一会话的后续轮次继续使用。")
-            appendLine("摘要将被注入后续请求作为早期历史的唯一替代，必须自包含。")
+            appendLine("You are the Session compactor. Compress the conversation history below into a structured summary for subsequent turns of the same Session.")
+            appendLine("The summary will be injected into later requests as the sole replacement for early history, so it must be self-contained.")
             appendLine()
             SummaryReplayRequests.appendFormatSection(this, previous)
             appendLine()
-            appendLine("【待压缩的对话历史】：")
+            appendLine("[Conversation history to compact]:")
             appendLine(serialized)
         }
     }
@@ -399,7 +399,7 @@ class CompactionSummarizer(
         const val MIN_SERIALIZED_CHARS_CAP = 3_000
         const val SERIALIZED_CHARS_PER_TOKEN = 1.5f
         const val SYSTEM_PROMPT =
-            "你是会话压缩器。任务：把长对话历史压缩为结构化摘要。只输出摘要正文，" +
-                "保留全部关键信息（目标、约束、进度、决策、下一步、关键上下文），不要复述无关细节。"
+            "You are the Session compactor. Task: compress a long conversation history into a structured summary. Output only the summary body, " +
+                "keep all key information (goal, constraints, progress, decisions, next steps, key context), and do not restate irrelevant details."
     }
 }

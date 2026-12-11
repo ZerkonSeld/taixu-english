@@ -83,9 +83,9 @@ class CapabilityEventWriter(
                 val isMounted = model.dynamicMcpTools.any { it.serverId == serverId }
                 val toolCount = model.dynamicMcpTools.count { it.serverId == serverId }
                 val desc = when {
-                    isMounted -> "MCP 工具已挂载（$toolCount 个工具，模型可按需调用）"
-                    lastError != null -> "⚠️ MCP 服务异常：$lastError"
-                    else -> "已选择 MCP 服务；工具尚未缓存，模型可通过 use_capability inspect 按需发现。"
+                    isMounted -> "MCP Tools mounted ($toolCount Tools, the Model can call them as needed)"
+                    lastError != null -> "⚠️ MCP service error: $lastError"
+                    else -> "MCP service selected; Tools are not cached yet, the Model can discover them on demand via use_capability inspect."
                 }
                 appendEventOnce(
                     existing,

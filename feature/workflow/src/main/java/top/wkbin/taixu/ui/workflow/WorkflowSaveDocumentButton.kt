@@ -28,19 +28,19 @@ internal fun WorkflowSaveDocumentButton(raw: String?, name: String) {
         val text = pending
         pending = null
         if (uri == null) writing = false
-        else if (text == null) { writing = false; fileError = "导出预览已失效，请重新导出" }
+        else if (text == null) { writing = false; fileError = "Export preview has expired, please export again" }
         else scope.launch {
             try {
                 withContext(Dispatchers.IO) {
                     val coroutine = currentCoroutineContext()
                     coroutine.ensureActive()
-                    val stream = resolver.openOutputStream(uri, "wt") ?: error("无法打开所选目标文件")
+                    val stream = resolver.openOutputStream(uri, "wt") ?: error("Cannot open the selected target file")
                     WorkflowDocumentTransfer.write(stream, text) { coroutine.ensureActive() }
                 }
                 saved = true
                 fileError = null
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (error: Exception) { fileError = error.message ?: "保存 JSON 文件失败" }
+            catch (error: Exception) { fileError = error.message ?: "Failed to save JSON file" }
             finally { writing = false }
         }
     }
@@ -52,8 +52,8 @@ internal fun WorkflowSaveDocumentButton(raw: String?, name: String) {
         fileError = null
         writing = true
         try { picker.launch(WorkflowDocumentTransfer.fileName(name)) }
-        catch (_: Exception) { pending = null; writing = false; fileError = "无法打开系统文件保存窗口" }
-    }) { Text(if (writing) "正在保存…" else "保存为 JSON 文件", maxLines = 1) }
-    if (saved) Text("完整 JSON 文件已保存")
+        catch (_: Exception) { pending = null; writing = false; fileError = "Cannot open the system file save dialog" }
+    }) { Text(if (writing) "Saving…" else "Save as JSON file", maxLines = 1) }
+    if (saved) Text("Full JSON file saved")
     fileError?.let { Text(it, color = RuntimeTheme.colorScheme.error, style = RuntimeTheme.typography.bodySmall) }
 }

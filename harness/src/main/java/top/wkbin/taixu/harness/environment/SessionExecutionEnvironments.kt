@@ -54,7 +54,7 @@ class SessionExecutionEnvironments(private val factory: ExecutionEnvironmentFact
             val candidate = mutex.withLock {
                 checkOpen(key)
                 entries[key]?.also {
-                    check(it.workspace == workspace) { "会话执行环境已绑定其他工作区，请先结束该会话资源" }
+                    check(it.workspace == workspace) { "The Session execution environment is bound to another Workspace; end that Session's resources first" }
                 } ?: Entry(key, workspace, parent).also {
                     it.detach = parent?.resources?.own { it.resources.close() }
                     entries[key] = it
@@ -95,7 +95,7 @@ class SessionExecutionEnvironments(private val factory: ExecutionEnvironmentFact
             val environment = entry.environment
             if (parent != null) require(environment.id.backend == parent.id.backend &&
                 environment.id.distribution == parent.id.distribution &&
-                environment.id.workspace == parent.id.workspace) { "子任务与父会话执行环境不一致" }
+                environment.id.workspace == parent.id.workspace) { "Subtask and parent Session execution environments differ" }
             currentCoroutineContext().ensureActive()
             entry.initialized = true
         } catch (t: Throwable) {

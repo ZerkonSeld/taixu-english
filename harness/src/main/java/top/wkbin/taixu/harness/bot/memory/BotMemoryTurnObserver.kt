@@ -47,7 +47,7 @@ class BotMemoryTurnObserver(
                 if (autoReviewEnabled && event is HarnessEvent.OperationFinished) {
                     if (event.laneName == "main" && event.outcome.equals("completed", ignoreCase = true)) {
                         runCatching { handleCompletedTurn(event.sessionId) }
-                            .onFailure { logger.w("[BotMemoryTurnObserver] 自动记忆审阅异常: ${it.message}") }
+                            .onFailure { logger.w("[BotMemoryTurnObserver] Automatic memory review error: ${it.message}") }
                     }
                 }
             }

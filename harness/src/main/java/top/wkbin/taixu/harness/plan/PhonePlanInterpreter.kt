@@ -80,28 +80,28 @@ internal class PhonePlanInterpreter(
         for ((idx, step) in plan.steps.withIndex()) {
             val stepNo = idx + 1
             if (!host.isSafeToContinue()) {
-                return abort(PhonePlanStatus.INTERRUPTED, "步骤 $stepNo 中止：人工介入或任务已暂停")
+                return abort(PhonePlanStatus.INTERRUPTED, "Step $stepNo aborted: manual intervention or task paused")
             }
             if (clockMs() >= deadlineMs) {
-                return abort(PhonePlanStatus.TIMED_OUT, "步骤 $stepNo 超出多步计划总时长预算")
+                return abort(PhonePlanStatus.TIMED_OUT, "Step $stepNo exceeded the total time budget of the multi-step plan")
             }
 
             when (step) {
                 is PhonePlanStep.TapTarget -> {
                     val (obs, sz) = ensureFreshFrame()
-                        ?: return abort(PhonePlanStatus.TARGET_NOT_FOUND, "步骤 $stepNo 无法读取屏幕控件树")
+                        ?: return abort(PhonePlanStatus.TARGET_NOT_FOUND, "Step $stepNo cannot read the screen view tree")
                     host.isProtectedPage(obs, sz.second)?.let { blockReason ->
                         return abort(PhonePlanStatus.SAFETY_BLOCKED, blockReason)
                     }
                     val node = when (val match = PhoneSelectorMatcher.resolve(step.selector, obs)) {
                         is PhoneSelectorMatcher.MatchResult.Matched -> match.node
                         PhoneSelectorMatcher.MatchResult.NotFound ->
-                            return abort(PhonePlanStatus.TARGET_NOT_FOUND, "步骤 $stepNo 未找到目标 ${step.selector.describe()}")
+                            return abort(PhonePlanStatus.TARGET_NOT_FOUND, "Step $stepNo target not found ${step.selector.describe()}")
                         is PhoneSelectorMatcher.MatchResult.Ambiguous ->
-                            return abort(PhonePlanStatus.TARGET_AMBIGUOUS, "步骤 $stepNo 命中 ${match.count} 个歧义控件（${step.selector.describe()}）")
+                            return abort(PhonePlanStatus.TARGET_AMBIGUOUS, "Step $stepNo matched ${match.count} ambiguous controls (${step.selector.describe()})")
                     }
                     val (ok, msg) = host.tapPixels(node.centerX, node.centerY, step.doubleTap, step.longPress)
-                    if (!ok) return abort(PhonePlanStatus.ACTION_FAILED, "步骤 $stepNo 点击失败：$msg")
+                    if (!ok) return abort(PhonePlanStatus.ACTION_FAILED, "Step $stepNo tap failed: $msg")
                     frameCurrent = false
                     host.delayMs(320L)
                     val (afterObs, _) = host.observe().also { currentObs = it.first; if (it.second != null) currentSize = it.second }
@@ -112,12 +112,12 @@ internal class PhonePlanInterpreter(
                         else -> PhoneAgentAction.Tap(node.centerX, node.centerY, node.id)
                     }
                     recorded += PhoneSkillScriptCompiler.RecordedSkillStep(recordedAction, node, obs, afterObs, succeeded = true)
-                    receipts += "$stepNo. 点击「${node.text.ifBlank { node.contentDesc }.ifBlank { "#${node.id}" }}」"
+                    receipts += "$stepNo. Tap \"${node.text.ifBlank { node.contentDesc }.ifBlank { "#${node.id}" }}\""
                 }
 
                 is PhonePlanStep.TypeTarget -> {
                     val (beforeObs, sz) = ensureFreshFrame()
-                        ?: return abort(PhonePlanStatus.TARGET_NOT_FOUND, "步骤 $stepNo 无法读取屏幕控件树")
+                        ?: return abort(PhonePlanStatus.TARGET_NOT_FOUND, "Step $stepNo cannot read the screen view tree")
                     host.isProtectedPage(beforeObs, sz.second)?.let { blockReason ->
                         return abort(PhonePlanStatus.SAFETY_BLOCKED, blockReason)
                     }
@@ -126,16 +126,16 @@ internal class PhonePlanInterpreter(
                         targetNode = when (val match = PhoneSelectorMatcher.resolve(step.selector, beforeObs)) {
                             is PhoneSelectorMatcher.MatchResult.Matched -> match.node
                             PhoneSelectorMatcher.MatchResult.NotFound ->
-                                return abort(PhonePlanStatus.TARGET_NOT_FOUND, "步骤 $stepNo 未找到输入框 ${step.selector.describe()}")
+                                return abort(PhonePlanStatus.TARGET_NOT_FOUND, "Step $stepNo input field not found ${step.selector.describe()}")
                             is PhoneSelectorMatcher.MatchResult.Ambiguous ->
-                                return abort(PhonePlanStatus.TARGET_AMBIGUOUS, "步骤 $stepNo 输入框匹配到 ${match.count} 个歧义目标")
+                                return abort(PhonePlanStatus.TARGET_AMBIGUOUS, "Step $stepNo input field matched ${match.count} ambiguous targets")
                         }
                         val (focusOk, focusMsg) = host.tapPixels(targetNode.centerX, targetNode.centerY, doubleTap = false, longPress = false)
-                        if (!focusOk) return abort(PhonePlanStatus.ACTION_FAILED, "步骤 $stepNo 聚焦输入框失败：$focusMsg")
+                        if (!focusOk) return abort(PhonePlanStatus.ACTION_FAILED, "Step $stepNo failed to focus input field: $focusMsg")
                         host.delayMs(180L)
                     }
                     val (typeOk, typeMsg) = host.setText(step.text)
-                    if (!typeOk) return abort(PhonePlanStatus.ACTION_FAILED, "步骤 $stepNo 输入失败：$typeMsg")
+                    if (!typeOk) return abort(PhonePlanStatus.ACTION_FAILED, "Step $stepNo input failed: $typeMsg")
                     frameCurrent = false
                     host.delayMs(260L)
                     val (afterObs, _) = host.observe().also { currentObs = it.first; if (it.second != null) currentSize = it.second }
@@ -147,12 +147,12 @@ internal class PhonePlanInterpreter(
                         after = afterObs,
                         succeeded = true,
                     )
-                    receipts += "$stepNo. 输入「${step.text.take(16)}」"
+                    receipts += "$stepNo. Type \"${step.text.take(16)}\""
                 }
 
                 is PhonePlanStep.TypeSecretTarget -> {
                     val (beforeObs, sz) = ensureFreshFrame()
-                        ?: return abort(PhonePlanStatus.TARGET_NOT_FOUND, "步骤 $stepNo 无法读取屏幕控件树")
+                        ?: return abort(PhonePlanStatus.TARGET_NOT_FOUND, "Step $stepNo cannot read the screen view tree")
                     host.isProtectedPage(beforeObs, sz.second)?.let { blockReason ->
                         return abort(PhonePlanStatus.SAFETY_BLOCKED, blockReason)
                     }
@@ -160,47 +160,47 @@ internal class PhonePlanInterpreter(
                         val node = when (val match = PhoneSelectorMatcher.resolve(step.selector, beforeObs)) {
                             is PhoneSelectorMatcher.MatchResult.Matched -> match.node
                             PhoneSelectorMatcher.MatchResult.NotFound ->
-                                return abort(PhonePlanStatus.TARGET_NOT_FOUND, "步骤 $stepNo 未找到凭据框 ${step.selector.describe()}")
+                                return abort(PhonePlanStatus.TARGET_NOT_FOUND, "Step $stepNo credential field not found ${step.selector.describe()}")
                             is PhoneSelectorMatcher.MatchResult.Ambiguous ->
-                                return abort(PhonePlanStatus.TARGET_AMBIGUOUS, "步骤 $stepNo 凭据框匹配到 ${match.count} 个歧义目标")
+                                return abort(PhonePlanStatus.TARGET_AMBIGUOUS, "Step $stepNo credential field matched ${match.count} ambiguous targets")
                         }
                         val (focusOk, focusMsg) = host.tapPixels(node.centerX, node.centerY, doubleTap = false, longPress = false)
-                        if (!focusOk) return abort(PhonePlanStatus.ACTION_FAILED, "步骤 $stepNo 聚焦失败：$focusMsg")
+                        if (!focusOk) return abort(PhonePlanStatus.ACTION_FAILED, "Step $stepNo focus failed: $focusMsg")
                         host.delayMs(180L)
                     }
                     val (secOk, secMsg) = host.typeSecret(step.secretId)
-                    if (!secOk) return abort(PhonePlanStatus.ACTION_FAILED, "步骤 $stepNo 填入凭据失败：$secMsg")
+                    if (!secOk) return abort(PhonePlanStatus.ACTION_FAILED, "Step $stepNo failed to fill credential: $secMsg")
                     frameCurrent = false
                     host.delayMs(260L)
-                    receipts += "$stepNo. 填入凭据(${step.secretId})"
+                    receipts += "$stepNo. Fill credential (${step.secretId})"
                 }
 
                 is PhonePlanStep.SwipeAction -> {
                     val (_, sz) = ensureFreshFrame()
-                        ?: return abort(PhonePlanStatus.ACTION_FAILED, "步骤 $stepNo 无法获取屏幕尺寸")
+                        ?: return abort(PhonePlanStatus.ACTION_FAILED, "Step $stepNo cannot get screen size")
                     val (ok, msg) = host.swipe(
                         phoneAgentPoint(step.x1, sz.first),
                         phoneAgentPoint(step.y1, sz.second),
                         phoneAgentPoint(step.x2, sz.first),
                         phoneAgentPoint(step.y2, sz.second),
                     )
-                    if (!ok) return abort(PhonePlanStatus.ACTION_FAILED, "步骤 $stepNo 滑动失败：$msg")
+                    if (!ok) return abort(PhonePlanStatus.ACTION_FAILED, "Step $stepNo swipe failed: $msg")
                     frameCurrent = false
                     host.delayMs(350L)
-                    receipts += "$stepNo. 滑动画面"
+                    receipts += "$stepNo. Swipe screen"
                 }
 
                 is PhonePlanStep.PressKey -> {
                     val (ok, msg) = host.pressKey(step.key)
-                    if (!ok) return abort(PhonePlanStatus.ACTION_FAILED, "步骤 $stepNo 按键 ${step.key} 失败：$msg")
+                    if (!ok) return abort(PhonePlanStatus.ACTION_FAILED, "Step $stepNo key ${step.key} failed: $msg")
                     frameCurrent = false
                     host.delayMs(350L)
-                    receipts += "$stepNo. 按下 ${step.key}"
+                    receipts += "$stepNo. Press ${step.key}"
                 }
 
                 is PhonePlanStep.LaunchApp -> {
                     val (ok, msg) = host.launchApp(step.app)
-                    if (!ok) return abort(PhonePlanStatus.ACTION_FAILED, "步骤 $stepNo 打开 ${step.app} 失败：$msg")
+                    if (!ok) return abort(PhonePlanStatus.ACTION_FAILED, "Step $stepNo failed to open ${step.app}: $msg")
                     frameCurrent = false
                     host.delayMs(850L)
                     val (afterObs, _) = host.observe().also { currentObs = it.first; if (it.second != null) currentSize = it.second }
@@ -210,14 +210,14 @@ internal class PhonePlanInterpreter(
                         after = afterObs,
                         succeeded = true,
                     )
-                    receipts += "$stepNo. 打开 ${step.app}"
+                    receipts += "$stepNo. Open ${step.app}"
                 }
 
                 is PhonePlanStep.WaitFor -> {
                     val waitEnd = minOf(deadlineMs, clockMs() + step.timeoutMs)
                     var met = false
                     while (true) {
-                        if (!host.isSafeToContinue()) return abort(PhonePlanStatus.INTERRUPTED, "步骤 $stepNo 等待期间中断")
+                        if (!host.isSafeToContinue()) return abort(PhonePlanStatus.INTERRUPTED, "Step $stepNo interrupted while waiting")
                         frameCurrent = false
                         val (obs, _) = ensureFreshFrame() ?: (null to null)
                         if (PhoneConditionEvaluator.evaluate(step.condition, obs) == ConditionCheck.MET) {
@@ -227,18 +227,18 @@ internal class PhonePlanInterpreter(
                         if (clockMs() >= waitEnd) break
                         host.delayMs(step.pollMs)
                     }
-                    if (!met) return abort(PhonePlanStatus.TIMED_OUT, "步骤 $stepNo 等待条件超时")
-                    receipts += "$stepNo. 条件已满足"
+                    if (!met) return abort(PhonePlanStatus.TIMED_OUT, "Step $stepNo wait condition timed out")
+                    receipts += "$stepNo. Condition met"
                 }
 
                 is PhonePlanStep.AssertCondition -> {
                     val (obs, _) = ensureFreshFrame()
-                        ?: return abort(PhonePlanStatus.CONDITION_NOT_MET, "步骤 $stepNo 无法观测界面以断言状态")
+                        ?: return abort(PhonePlanStatus.CONDITION_NOT_MET, "Step $stepNo cannot observe the UI to assert state")
                     if (PhoneConditionEvaluator.evaluate(step.condition, obs) != ConditionCheck.MET) {
-                        val hint = step.message.ifBlank { "界面状态未满足断言" }
-                        return abort(PhonePlanStatus.CONDITION_NOT_MET, "步骤 $stepNo 断言失败：$hint")
+                        val hint = step.message.ifBlank { "UI state did not satisfy the assertion" }
+                        return abort(PhonePlanStatus.CONDITION_NOT_MET, "Step $stepNo assertion failed: $hint")
                     }
-                    receipts += "$stepNo. 状态断言通过"
+                    receipts += "$stepNo. State assertion passed"
                 }
 
                 is PhonePlanStep.DismissPopup -> {
@@ -259,7 +259,7 @@ internal class PhonePlanInterpreter(
                             localPopupDismissed = true,
                         )
                     }
-                    receipts += if (dismissedCount > 0) "$stepNo. 自动关闭 $dismissedCount 个弹窗" else "$stepNo. 无可关闭弹窗"
+                    receipts += if (dismissedCount > 0) "$stepNo. Automatically closed $dismissedCount dialogs" else "$stepNo. No dialogs to close"
                 }
             }
             completed++

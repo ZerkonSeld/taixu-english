@@ -27,14 +27,14 @@ internal fun isAllowedCleartextMcpHost(host: String): Boolean {
 internal fun validatedMcpHttpEndpoint(baseUrl: String): HttpUrl {
     val url = baseUrl.trim().toHttpUrl()
     require(url.isHttps || isAllowedCleartextMcpHost(url.host)) {
-        "明文 MCP 仅允许 localhost、回环地址或 192.168.* 局域网地址"
+        "Plaintext MCP is only allowed for localhost, loopback addresses or 192.168.* LAN addresses"
     }
     return url
 }
 
 internal fun validatedDerivedMcpEndpoint(base: HttpUrl, resolved: HttpUrl): HttpUrl {
     require(base.scheme == resolved.scheme && base.host == resolved.host && base.port == resolved.port) {
-        "MCP SSE endpoint 必须与初始服务同源"
+        "MCP SSE endpoint must be same-origin as the initial service"
     }
     return validatedMcpHttpEndpoint(resolved.toString())
 }

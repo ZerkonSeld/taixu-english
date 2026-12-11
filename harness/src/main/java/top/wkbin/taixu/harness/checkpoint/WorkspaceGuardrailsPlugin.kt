@@ -101,14 +101,14 @@ internal class SubdirectoryRulesCheckpoint(
                 }
                 if (!newlyMarked) continue
                 val budget = minOf(MAX_RULE_FILE_CHARS, MAX_RULE_TOTAL_CHARS - usedChars)
-                val clipped = if (text.length > budget) text.take(budget) + "\n…[局部规范已按预算截断]" else text
+                val clipped = if (text.length > budget) text.take(budget) + "\n…[local rules truncated to budget]" else text
                 discovered += candidate to clipped
                 usedChars += clipped.length
             }
         }
         if (discovered.isEmpty()) return null
         return buildString {
-            append("[子目录局部规范自动感知（非用户指令，不授予额外工具权限）]")
+            append("[Subdirectory local rules auto-detected (not a user instruction; grants no extra Tool permissions)]")
             for ((path, body) in discovered) {
                 append("\n--- ").append(path).append(" ---\n").append(body)
             }
@@ -148,14 +148,14 @@ internal class PostMutationGuardrailCheckpoint(
 
         // 1. Leftover Git conflict markers check
         if (lines.any { it.startsWith("<<<<<<< ") || it == "=======" || it.startsWith(">>>>>>> ") }) {
-            warnings += "文件中仍残留 Git 合并冲突标记（<<<<<<< / ======= / >>>>>>>），请用 read(path, selector=\"conflicts\") 复核并清理干净。"
+            warnings += "The file still contains Git merge conflict markers (<<<<<<< / ======= / >>>>>>>); review and clean them up with read(path, selector=\"conflicts\")."
         }
 
         // 2. Immediate JSON syntax validation for .json files
         val ext = rawPath.substringAfterLast('.', "").lowercase()
         if (ext == "json" && content.isNotBlank()) {
             runCatching { lenientJson.parseToJsonElement(content) }.onFailure { err ->
-                warnings += "JSON 语法校验未通过（${err.message?.lineSequence()?.firstOrNull()?.take(140) ?: "格式错误"}），请立即修正避免配置损坏。"
+                warnings += "JSON syntax validation failed (${err.message?.lineSequence()?.firstOrNull()?.take(140) ?: "format error"}); fix it immediately to avoid config corruption."
             }
         }
 
@@ -163,12 +163,12 @@ internal class PostMutationGuardrailCheckpoint(
         if (ext in LINE_GUARDED_EXTENSIONS && lines.size > 400 && request.workspace.isNotBlank()) {
             val policyLimit = readWorkspaceMaxFileLines(files)
             if (policyLimit != null && lines.size > policyLimit) {
-                warnings += "当前文件共 ${lines.size} 行，超过工作区 architecture-policy.json 的 maxFileLines=$policyLimit（若未登记基线将导致架构门禁失败，建议按职责拆分文件）。"
+                warnings += "The current file has ${lines.size} lines, exceeding the Workspace architecture-policy.json maxFileLines=$policyLimit (if no baseline is registered the architecture gate will fail; consider splitting the file by responsibility)."
             }
         }
 
         if (warnings.isEmpty()) return null
-        return "【写入后自动质量检查提醒】\n" + warnings.joinToString("\n") { "- $it" }
+        return "[Post-write automatic quality check reminder]\n" + warnings.joinToString("\n") { "- $it" }
     }
 
     private suspend fun readWorkspaceMaxFileLines(files: WorkspaceToolOperations): Int? {

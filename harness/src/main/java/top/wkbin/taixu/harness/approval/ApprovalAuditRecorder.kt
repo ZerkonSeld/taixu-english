@@ -138,7 +138,7 @@ class ApprovalAuditRecorder(
     }
 
     /** 用户关闭共浏览、接管浏览器——OpenBot `computer.control_taken`。 */
-    suspend fun controlTaken(detail: String = "用户接管浏览器（共浏览已暂停）") {
+    suspend fun controlTaken(detail: String = "User took over the browser (co-browsing paused)") {
         stamp(
             sessionId = AgentApprovalAuditEntity.SESSION_BROWSER_CONTROL,
             kind = AgentApprovalAuditEntity.KIND_CONTROL_TAKEN,
@@ -149,7 +149,7 @@ class ApprovalAuditRecorder(
     }
 
     /** 用户重新开启共浏览、交还控制——OpenBot `computer.control_released`。 */
-    suspend fun controlReleased(detail: String = "用户交还浏览器控制（共浏览已恢复）") {
+    suspend fun controlReleased(detail: String = "User returned browser control (co-browsing resumed)") {
         stamp(
             sessionId = AgentApprovalAuditEntity.SESSION_BROWSER_CONTROL,
             kind = AgentApprovalAuditEntity.KIND_CONTROL_RELEASED,

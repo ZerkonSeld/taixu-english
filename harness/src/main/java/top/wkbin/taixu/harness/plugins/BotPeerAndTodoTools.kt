@@ -29,86 +29,86 @@ internal fun botPeerAndTodoTools(
     val messageSchema = pluginObjectSchema(
         required = listOf("bot_name", "message"),
         properties = mapOf(
-            "bot_name" to pluginStringProperty("接收消息的目标 Bot 名称"),
-            "message" to pluginStringProperty("要发送的完整协作消息"),
+            "bot_name" to pluginStringProperty("Name of the target Bot to receive the message"),
+            "message" to pluginStringProperty("Full collaboration message to send"),
         ),
     )
     val noteSchema = pluginObjectSchema(
         required = listOf("bot_name", "note"),
         properties = mapOf(
-            "bot_name" to pluginStringProperty("接收备注的目标 Bot 名称"),
-            "note" to pluginStringProperty("不唤醒对方的交接备注正文（不超过 600 字）"),
+            "bot_name" to pluginStringProperty("Name of the target Bot to receive the note"),
+            "note" to pluginStringProperty("Handoff note body that doesn't wake the recipient (max 600 characters)"),
         ),
     )
     val todoSchema = pluginObjectSchema(
         required = listOf("action"),
         properties = mapOf(
-            "action" to pluginStringProperty("操作：list / add / done / undone / remove / clear_done"),
-            "group_id" to pluginStringProperty("群聊 ID；省略时自动解析当前群会话或所属的第一个群聊"),
-            "title" to pluginStringProperty("新增待办标题（add 必填）"),
-            "todo_id" to pluginStringProperty("待办 ID（done / undone / remove 必填）"),
-            "assignee_bot_name" to pluginStringProperty("可选负责人 Bot 名称（add 可选）"),
+            "action" to pluginStringProperty("Operation: list / add / done / undone / remove / clear_done"),
+            "group_id" to pluginStringProperty("Group chat ID; if omitted, auto-resolves the current group Session or the first group chat you belong to"),
+            "title" to pluginStringProperty("New to-do title (required for add)"),
+            "todo_id" to pluginStringProperty("To-do ID (required for done / undone / remove)"),
+            "assignee_bot_name" to pluginStringProperty("Optional assignee Bot name (optional for add)"),
         ),
     )
     return listOf(
         PluginTool(
             id = "message-bot",
-            description = "向另一名非隐私 Bot 发送点对点协作消息（进入对方私聊并触发回应）。适用于简短询问或同步；独立重型任务请优先用 assign-task。",
+            description = "Send a peer-to-peer collaboration message to another non-private Bot (enters their private chat and triggers a response). Suitable for short questions or syncing; prefer assign-task for heavy independent Tasks.",
             schema = messageSchema,
         ) { request ->
             val caller = botRepository.getBotBySessionId(request.sessionId)
-                ?: return@PluginTool PluginToolOutput(false, "无法确认当前 Bot 身份")
+                ?: return@PluginTool PluginToolOutput(false, "Unable to confirm the current Bot identity")
             if (caller.isPrivate) {
-                return@PluginTool PluginToolOutput(false, "隐私隔离：隐私 Bot 不能主动向其他 Bot 外发消息")
+                return@PluginTool PluginToolOutput(false, "Privacy isolation: private Bots cannot proactively send messages to other Bots")
             }
             val targetName = request.arguments["bot_name"]?.jsonPrimitive?.content?.trim().orEmpty()
             val message = request.arguments["message"]?.jsonPrimitive?.content?.trim().orEmpty()
-            if (message.isEmpty()) return@PluginTool PluginToolOutput(false, "消息内容不能为空")
+            if (message.isEmpty()) return@PluginTool PluginToolOutput(false, "Message content cannot be empty")
             val target = botRepository.findBotByName(targetName)
-                ?: return@PluginTool PluginToolOutput(false, "找不到名为「$targetName」的 Bot")
-            if (target.id == caller.id) return@PluginTool PluginToolOutput(false, "不能给自己发同伴消息")
+                ?: return@PluginTool PluginToolOutput(false, "No Bot named \"$targetName\" found")
+            if (target.id == caller.id) return@PluginTool PluginToolOutput(false, "You can't send a peer message to yourself")
             if (target.isPrivate) {
-                return@PluginTool PluginToolOutput(false, "隐私隔离：禁止向隐私 Bot「${target.name}」发送消息")
+                return@PluginTool PluginToolOutput(false, "Privacy isolation: sending messages to private Bot \"${target.name}\" is forbidden")
             }
             loopGuard.tryAcquire(caller.id, target.id)?.let { blocked ->
                 return@PluginTool PluginToolOutput(false, blocked)
             }
-            val envelope = "【同伴协作消息 · 来自 ${caller.name}（${caller.role}）】\n${message.take(4_000)}"
+            val envelope = "[Peer collaboration message · from ${caller.name} (${caller.role})]\n${message.take(4_000)}"
             runCatching { orchestrator().sendMessageToBot(target.id, envelope) }.fold(
                 onSuccess = { submission ->
                     when (submission) {
                         is PromptSubmission.Accepted -> PluginToolOutput(
                             true,
-                            "✅ 已投递给 ${target.name}（任务=${submission.taskId ?: "已排队"}）",
+                            "✅ Delivered to ${target.name} (task=${submission.taskId ?: "queued"})",
                         )
                         is PromptSubmission.Rejected -> PluginToolOutput(
                             false,
-                            "投递被拒绝：${submission.reason}",
+                            "Delivery rejected: ${submission.reason}",
                         )
                     }
                 },
-                onFailure = { PluginToolOutput(false, "发送失败：${it.message}") },
+                onFailure = { PluginToolOutput(false, "Send failed: ${it.message}") },
             )
         },
         PluginTool(
             id = "note-bot",
-            description = "向另一名非隐私 Bot 留下私下交接备注（写入对方历史备忘笔记，不唤醒对方、不触发模型轮次）。",
+            description = "Leave a private handoff note for another non-private Bot (written to their history memo notes; doesn't wake them or trigger a Model turn).",
             schema = noteSchema,
         ) { request ->
             val caller = botRepository.getBotBySessionId(request.sessionId)
-                ?: return@PluginTool PluginToolOutput(false, "无法确认当前 Bot 身份")
+                ?: return@PluginTool PluginToolOutput(false, "Unable to confirm the current Bot identity")
             if (caller.isPrivate) {
-                return@PluginTool PluginToolOutput(false, "隐私隔离：隐私 Bot 不能向其他 Bot 写入外部备注")
+                return@PluginTool PluginToolOutput(false, "Privacy isolation: private Bots cannot write external notes to other Bots")
             }
-            val mem = memoryManager ?: return@PluginTool PluginToolOutput(false, "记忆仓库未初始化")
+            val mem = memoryManager ?: return@PluginTool PluginToolOutput(false, "Memory repository not initialized")
             val targetName = request.arguments["bot_name"]?.jsonPrimitive?.content?.trim().orEmpty()
             val note = request.arguments["note"]?.jsonPrimitive?.content?.trim().orEmpty()
-            if (note.isEmpty()) return@PluginTool PluginToolOutput(false, "备注内容不能为空")
+            if (note.isEmpty()) return@PluginTool PluginToolOutput(false, "Note content cannot be empty")
             val target = botRepository.findBotByName(targetName)
-                ?: return@PluginTool PluginToolOutput(false, "找不到名为「$targetName」的 Bot")
-            if (target.id == caller.id) return@PluginTool PluginToolOutput(false, "请直接用 memory-write 记录自己的笔记")
+                ?: return@PluginTool PluginToolOutput(false, "No Bot named \"$targetName\" found")
+            if (target.id == caller.id) return@PluginTool PluginToolOutput(false, "Use memory-write directly to record your own notes")
             if (target.isPrivate) {
-                return@PluginTool PluginToolOutput(false, "隐私隔离：禁止向隐私 Bot「${target.name}」写入备注")
+                return@PluginTool PluginToolOutput(false, "Privacy isolation: writing notes to private Bot \"${target.name}\" is forbidden")
             }
             val stamp = DateTimeFormatter.ISO_LOCAL_DATE.withZone(ZoneOffset.UTC).format(Instant.now())
             val cleanNote = note.replace('\n', ' ').take(600)
@@ -116,18 +116,18 @@ internal fun botPeerAndTodoTools(
                 mem.appendDialogueNote(target.id, cleanNote, caller.name, stamp)
             }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it
             }.fold(
-                onSuccess = { PluginToolOutput(true, "✅ 已向 ${target.name} 留存私下备注（不唤醒对方）") },
-                onFailure = { PluginToolOutput(false, "备注写入失败：${it.message}") },
+                onSuccess = { PluginToolOutput(true, "✅ Private note left for ${target.name} (without waking them)") },
+                onFailure = { PluginToolOutput(false, "Note write failed: ${it.message}") },
             )
         },
         PluginTool(
             id = "group-todo",
-            description = "管理群聊共享待办清单（list / add / done / undone / remove / clear_done），方便团队同步阶段任务与完成情况。",
+            description = "Manage the group chat's shared to-do list (list / add / done / undone / remove / clear_done) so the team can sync phase tasks and progress.",
             schema = todoSchema,
         ) { request ->
-            val todos = todoRepository ?: return@PluginTool PluginToolOutput(false, "群待办服务未启用")
+            val todos = todoRepository ?: return@PluginTool PluginToolOutput(false, "Group to-do service not enabled")
             val caller = botRepository.getBotBySessionId(request.sessionId)
-                ?: return@PluginTool PluginToolOutput(false, "无法确认当前 Bot 身份")
+                ?: return@PluginTool PluginToolOutput(false, "Unable to confirm the current Bot identity")
             val requestedGroupId = request.arguments["group_id"]?.jsonPrimitive?.content
             val group = resolveTeamGroup(
                 caller,
@@ -136,21 +136,21 @@ internal fun botPeerAndTodoTools(
                 groupRepository,
                 botRepository,
             ) ?: resolveGroup(caller, requestedGroupId, groupRepository)
-                ?: return@PluginTool PluginToolOutput(false, "找不到所属群聊或你不是群成员")
+                ?: return@PluginTool PluginToolOutput(false, "Group chat not found, or you are not a group member")
 
             when (request.arguments["action"]?.jsonPrimitive?.content?.trim()?.lowercase()) {
                 "list" -> {
                     val items = todos.listForGroup(group.id)
                     if (items.isEmpty()) {
-                        PluginToolOutput(true, "群聊「${group.name}」暂无共享待办。")
+                        PluginToolOutput(true, "Group chat \"${group.name}\" has no shared to-dos yet.")
                     } else {
                         val botsById = botRepository.listBots().associate { it.id to it.name }
                         val lines = items.joinToString("\n") { item ->
                             val box = if (item.done) "[x]" else "[ ]"
-                            val owner = item.assigneeBotId?.let { " · 负责人=${botsById[it] ?: it}" }.orEmpty()
+                            val owner = item.assigneeBotId?.let { " · assignee=${botsById[it] ?: it}" }.orEmpty()
                             "- $box (${item.id}) ${item.title}$owner"
                         }
-                        PluginToolOutput(true, "群聊「${group.name}」共享待办（共 ${items.size} 条）：\n$lines")
+                        PluginToolOutput(true, "Shared to-dos for group chat \"${group.name}\" (${items.size} total):\n$lines")
                     }
                 }
                 "add" -> {
@@ -158,34 +158,34 @@ internal fun botPeerAndTodoTools(
                     val assigneeName = request.arguments["assignee_bot_name"]?.jsonPrimitive?.content?.trim()
                     val assignee = if (!assigneeName.isNullOrEmpty()) {
                         groupRepository.getMembers(group.id).firstOrNull { it.name.equals(assigneeName, ignoreCase = true) }
-                            ?: return@PluginTool PluginToolOutput(false, "本群中没有名为「$assigneeName」的成员")
+                            ?: return@PluginTool PluginToolOutput(false, "No member named \"$assigneeName\" in this group")
                     } else null
                     runCatching {
                         todos.addTodo(group.id, title, assigneeBotId = assignee?.id, createdByBotId = caller.id)
                     }.fold(
                         onSuccess = { item ->
-                            PluginToolOutput(true, "✅ 已添加群待办 (${item.id})：${item.title}")
+                            PluginToolOutput(true, "✅ Group to-do added (${item.id}): ${item.title}")
                         },
-                        onFailure = { PluginToolOutput(false, "添加待办失败：${it.message}") },
+                        onFailure = { PluginToolOutput(false, "Failed to add to-do: ${it.message}") },
                     )
                 }
                 "done", "undone" -> {
                     val done = request.arguments["action"]?.jsonPrimitive?.content?.lowercase() == "done"
                     val id = request.arguments["todo_id"]?.jsonPrimitive?.content?.trim().orEmpty()
                     val updated = todos.setDone(group.id, id, done)
-                        ?: return@PluginTool PluginToolOutput(false, "找不到待办 $id")
-                    PluginToolOutput(true, "✅ 待办 (${updated.id}) 已标为${if (done) "已完成" else "未完成"}：${updated.title}")
+                        ?: return@PluginTool PluginToolOutput(false, "To-do $id not found")
+                    PluginToolOutput(true, "✅ To-do (${updated.id}) marked as ${if (done) "done" else "not done"}: ${updated.title}")
                 }
                 "remove" -> {
                     val id = request.arguments["todo_id"]?.jsonPrimitive?.content?.trim().orEmpty()
                     val removed = todos.removeTodo(group.id, id)
-                    PluginToolOutput(removed, if (removed) "✅ 已移除待办 ($id)" else "找不到待办 $id")
+                    PluginToolOutput(removed, if (removed) "✅ To-do removed ($id)" else "To-do $id not found")
                 }
                 "clear_done" -> {
                     val count = todos.clearCompleted(group.id)
-                    PluginToolOutput(true, "✅ 已清理 $count 条已完成待办")
+                    PluginToolOutput(true, "✅ Cleared $count completed to-dos")
                 }
-                else -> PluginToolOutput(false, "未知 action，请传 list / add / done / undone / remove / clear_done")
+                else -> PluginToolOutput(false, "Unknown action; pass list / add / done / undone / remove / clear_done")
             }
         },
     )
@@ -207,20 +207,20 @@ internal suspend fun buildBotCollaborationContext(
     }
     return buildString {
         if (isPrivateDm && caller.isMainBot) {
-            appendLine("【统帅（主控 Bot）组队与调度守则】")
-            appendLine("- 用户要求组建团队或启动多角色项目时：先 list-bots 查看现有成员 → 缺角色用 create-bot 孵化 → manage-group(action=\"create\") 建群并拉入成员 → group-todo(action=\"add\") 写入首期阶段清单。")
-            appendLine("- 建群完成后告知群名称，界面会自动向用户展示一键进群卡片；跨团队通用规范可经 bot-memory 的 memory-write(scope=\"team\", path=\"MEMORY.md\") 沉淀。")
+            appendLine("[Commander (lead Bot) team-building & dispatch rules]")
+            appendLine("- When the user asks to build a team or start a multi-role project: first list-bots to see existing members → spawn missing roles with create-bot → manage-group(action=\\\"create\\\") to create a group and add members → group-todo(action=\\\"add\\\") to write the first-phase checklist.")
+            appendLine("- After creating the group, tell the user the group name; the UI will automatically show a one-tap join card. Cross-team general conventions can be persisted via bot-memory's memory-write(scope=\\\"team\\\", path=\\\"MEMORY.md\\\").")
         }
-        appendLine("【凭据与交接规范】缺外部 API Key/密码时严禁索要明文，必须调用 plugin.taixu.bot-management 的 request-secret 并在命令中读取 \$TAIXU_SECRET_<NAME>；调整自身职责/目录可用 update-bot。需要展示指标看板、方案对比表或供用户点选的决策项时，优先调用 show-view 生成内联交互卡片。")
+        appendLine("[Credentials & handoff rules] When an external API key/password is missing, never ask for it in plaintext; you must call request-secret of plugin.taixu.bot-management and read \$TAIXU_SECRET_<NAME> in the command. Use update-bot to adjust your own role/directory. When you need to show a metrics dashboard, a comparison table or decision options for the user to pick, prefer calling show-view to generate an inline interactive card.")
         if (!caller.isPrivate) {
-            appendLine("向同伴留不打扰的交接便签用 note-bot；需唤醒对方简短答复用 message-bot。")
+            appendLine("Use note-bot to leave a non-disruptive handoff note for a peer; use message-bot when you need to wake them for a short reply.")
         }
         if (openTodos.isNotEmpty()) {
             val names = runCatching { botRepository.listBots().associate { it.id to it.name } }.getOrDefault(emptyMap())
             appendLine()
-            appendLine("【本群未完成共享待办（共 ${openTodos.size} 条，完成后请用 group-todo 勾选 done）】")
+            appendLine("[Open shared to-dos in this group (${openTodos.size} total; tick them done with group-todo when finished)]")
             openTodos.take(12).forEach { item ->
-                val owner = item.assigneeBotId?.let { " · 负责人=${names[it] ?: it}" }.orEmpty()
+                val owner = item.assigneeBotId?.let { " · assignee=${names[it] ?: it}" }.orEmpty()
                 appendLine("- [ ] (${item.id}) ${item.title}$owner")
             }
         }

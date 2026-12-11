@@ -61,7 +61,7 @@ class WorkspaceToolBackend(
                 val written = operations.write(path, content)
                 currentCoroutineContext().ensureActive()
                 if (written is AppResult.Success) snapshots.after(request.sessionId, operations, path, content, request.workspace)
-                written.output("已写入 $path\nDIFF_STAT: +${content.lines().size} -0", "write")
+                written.output("Wrote $path\nDIFF_STAT: +${content.lines().size} -0", "write")
             }
             HarnessTool.EDIT -> edit(operations, path, request) {
                 beforeText = ArtifactTextSnapshot.before(operations, path)
@@ -96,11 +96,11 @@ class WorkspaceToolBackend(
     private suspend fun read(operations: WorkspaceToolOperations, path: String, args: JsonObject, workspace: String, redactSearchLine: (String) -> String): WorkspaceToolOutcome {
         if ("query" in args) {
             val query = JsonArgs.requireString(args, "query")
-            require("offset" !in args && "limit" !in args) { "检索 query 不能与读取分页 offset/limit 混用" }
+            require("offset" !in args && "limit" !in args) { "Search query cannot be combined with read pagination offset/limit" }
             val maxResults = JsonArgs.optionalLong(args, "max_results", 50, 1, 100).toInt()
             return operations.search(path, query, maxResults, redactSearchLine).output(actionName = "search")
         }
-        require("max_results" !in args) { "max_results 仅适用于 query 检索" }
+        require("max_results" !in args) { "max_results only applies to query search" }
         val mime = imageMime(WorkspaceReadSelectors.splitPathOnly(path))
         if (mime == null) {
             val anchors = args["anchors"]?.jsonPrimitive?.content?.trim()?.toBooleanStrictOrNull()
@@ -122,10 +122,10 @@ class WorkspaceToolBackend(
                 val snapshots = relative?.let { listOf(ToolFileArtifacts.observation(it, FileFingerprint(digest, bytes.data.size.toLong()),
                     FileArtifactOrigin.IMAGE_READ, System.currentTimeMillis())) }.orEmpty()
                 WorkspaceToolOutcome(
-                    true, "已读取图片文件 $path（${bytes.data.size} 字节，$mime）。" +
-                        "图像已作为多模态附件随本次工具结果提供。" +
-                        "若这是虚拟屏截图，点击坐标用 0–1000 相对位置，不要用图上的像素。" +
-                        "若当前模型不支持视觉，请改用文字/脚本方式描述图片内容。",
+                    true, "Read image file $path (${bytes.data.size} bytes, $mime)." +
+                        "The image is provided as a multimodal attachment with this Tool result." +
+                        "If this is a virtual screen screenshot, use 0–1000 relative positions for tap coordinates, not pixels on the image." +
+                        "If the current model doesn't support vision, describe the image content via text/scripts instead.",
                     mapOf("image_payload" to imagePayload("data:$mime;base64,$base64"),
                         ToolFileArtifacts.METADATA_KEY to ToolFileArtifacts.encode(snapshots, snapshots.isNotEmpty() && bytes.data.isNotEmpty())),
                 )
@@ -146,21 +146,21 @@ class WorkspaceToolBackend(
         if (hashline && legacy) {
             return WorkspaceToolOutcome(
                 false,
-                "edit 不能同时使用 ops 与 oldText/newText（HASHLINE_MIXED_MODE）。请只保留一种编辑形态。",
+                "edit cannot use both ops and oldText/newText (HASHLINE_MIXED_MODE). Keep only one edit form.",
                 mapOf("hashline_error" to "HASHLINE_MIXED_MODE"),
             )
         }
         if (!hashline && !legacy) {
             return WorkspaceToolOutcome(
                 false,
-                "edit 需要 ops 或 oldText/newText。",
+                "edit requires ops or oldText/newText.",
                 mapOf("hashline_error" to "HASHLINE_MISSING_ARGS"),
             )
         }
         if (hashline && HashlineEditArgs.opCount(args) <= 0) {
             return WorkspaceToolOutcome(
                 false,
-                "ops 不能为空（HASHLINE_EMPTY_OPS）。",
+                "ops cannot be empty (HASHLINE_EMPTY_OPS).",
                 mapOf("hashline_error" to "HASHLINE_EMPTY_OPS"),
             )
         }
@@ -169,7 +169,7 @@ class WorkspaceToolBackend(
             HashlineEditStats.recordOpsDisabled()
             return WorkspaceToolOutcome(
                 false,
-                "Hashline ops 编辑已关闭（agent.hashline.editOpsEnabled=false）。请改用 oldText/newText，或在设置中开启。",
+                "Hashline ops editing is disabled (agent.hashline.editOpsEnabled=false). Use oldText/newText instead, or enable it in Settings.",
                 mapOf("hashline_error" to "HASHLINE_OPS_DISABLED"),
             )
         }
@@ -177,7 +177,7 @@ class WorkspaceToolBackend(
             HashlineEditStats.recordLegacyDisabled()
             return WorkspaceToolOutcome(
                 false,
-                "legacy oldText/newText 编辑已关闭（agent.hashline.legacyEditEnabled=false）。请先 read 获取 n:h 锚点后用 ops 编辑。",
+                "Legacy oldText/newText editing is disabled (agent.hashline.legacyEditEnabled=false). First read to get n:h anchors, then edit with ops.",
                 mapOf("hashline_error" to "HASHLINE_LEGACY_DISABLED"),
             )
         }
@@ -206,9 +206,9 @@ class WorkspaceToolBackend(
                     "DIFF_STAT: +${newText.lines().size} -${oldText.lines().size}"
                 }
                 val summary = if (hashline) {
-                    "已修改 $path（匹配策略：${edited.data.strategy}，操作 ${edited.data.replacements}，替换区间 ${edited.data.linesRemoved} 行）"
+                    "Modified $path (match strategy: ${edited.data.strategy}, ops ${edited.data.replacements}, replaced range ${edited.data.linesRemoved} lines)"
                 } else {
-                    "已修改 $path（匹配策略：${edited.data.strategy}，替换 ${edited.data.replacements} 处）"
+                    "Modified $path (match strategy: ${edited.data.strategy}, ${edited.data.replacements} replacements)"
                 }
                 val metadata = buildMap {
                     put("strategy", edited.data.strategy)
@@ -233,7 +233,7 @@ class WorkspaceToolBackend(
                     val withPathHint = if (cause is HashlineAnchors.ApplyException.Stale) {
                         base.copy(
                             output = base.output.trimEnd() +
-                                "\n请重新 read(\"$path\", offset=1, limit=80) 获取新锚点后再 edit；禁止改用猜测的 oldText 盲试同一处。",
+                                "\nPlease re-run read(\"$path\", offset=1, limit=80) to get new anchors before edit; do not retry the same spot with a guessed oldText.",
                         )
                     } else {
                         base
@@ -258,8 +258,8 @@ class WorkspaceToolBackend(
             return AppResult.Failure(
                 AppError(
                     ErrorCode.IO,
-                    error.message ?: "ops 参数非法",
-                    HashlineAnchors.ApplyException.Invalid(error.message ?: "ops 参数非法"),
+                    error.message ?: "Invalid ops parameter",
+                    HashlineAnchors.ApplyException.Invalid(error.message ?: "Invalid ops parameter"),
                 ),
             )
         }
@@ -284,7 +284,7 @@ class WorkspaceToolBackend(
                     )
                 }
             } catch (error: HashlineAnchors.ApplyException) {
-                AppResult.Failure(AppError(ErrorCode.IO, error.message ?: "hashline 编辑失败", error))
+                AppResult.Failure(AppError(ErrorCode.IO, error.message ?: "hashline edit failed", error))
             }
         }
     }
@@ -293,9 +293,9 @@ class WorkspaceToolBackend(
         is AppResult.Success -> WorkspaceToolOutcome(true, successMessage.ifBlank { data.toString() })
         is AppResult.Failure -> {
             val hint = when (actionName) {
-                "edit" -> "\n\n【文本替换失败反思与纠错要求】\n未在目标文件中找到唯一匹配的 oldText。请立即调用 read 查看该文件的最新真实内容与行号，获取精确匹配的内容后再发起 edit，严禁盲目猜测或重复相同内容！"
-                "hashline" -> "\n\n【Hashline 编辑失败反思与纠错要求】\n锚点可能已过期或 ops 非法。请重新 read 获取最新 n:h 锚点后再 edit；不要改用猜测的 oldText 盲试同一处。"
-                "read" -> "\n\n【文件读取失败反思与纠错要求】\n无法读取指定路径文件。请调用 base 执行 ls 或 find 确定文件的真实存在路径，切勿盲目重复错误路径！"
+                "edit" -> "\n\n[Text replacement failure: reflection and correction required]\nNo unique match for oldText was found in the target file. Immediately call read to view the file's latest actual content and line numbers, get the exact matching content, then issue edit again. Never guess blindly or repeat the same content!"
+                "hashline" -> "\n\n[Hashline edit failure: reflection and correction required]\nThe anchors may be stale or the ops invalid. Re-read to get the latest n:h anchors before edit; do not retry the same spot with a guessed oldText."
+                "read" -> "\n\n[File read failure: reflection and correction required]\nUnable to read the file at the specified path. Call base to run ls or find to determine the file's real path; never blindly repeat a wrong path!"
                 else -> ""
             }
             WorkspaceToolOutcome(false, error.message + hint)

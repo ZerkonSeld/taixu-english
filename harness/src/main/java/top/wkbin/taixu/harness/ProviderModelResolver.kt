@@ -41,7 +41,7 @@ internal class ProviderModelResolver(
         val active = modelDao.activeModel()
         val baseConfig = active?.let { buildSingleEntityConfig(it, null) }
             ?: ModelConfig(
-                name = "默认",
+                name = "Default",
                 provider = providerRepository.provider.first(),
                 model = providerRepository.model.first().ifBlank { DEFAULT_MODEL },
                 baseUrl = providerRepository.baseUrl.first().ifBlank { DEFAULT_BASE_URL },
@@ -60,7 +60,7 @@ internal class ProviderModelResolver(
         val groupId = ModelGroupIds.decode(modelId)
         if (groupId != null) {
             val group = modelGroupRepository?.findGroup(groupId)
-                ?: throw IllegalArgumentException("绑定的模型组已不存在，请重新选择模型")
+                ?: throw IllegalArgumentException("The bound model group no longer exists; please select a Model again")
             return@withContext resolveModelGroupConfig(
                 group = group,
                 modelDao = modelDao,
@@ -79,15 +79,15 @@ internal class ProviderModelResolver(
             }
         }
         val requested = modelId?.takeIf { it.isNotBlank() }?.let { modelDao.findById(it) }
-        require(modelId.isNullOrBlank() || requested != null) { "绑定的供应商档案已不存在，请重新选择模型" }
+        require(modelId.isNullOrBlank() || requested != null) { "The bound Provider profile no longer exists; please select a Model again" }
         val concrete = modelVariant?.trim()?.takeIf(String::isNotBlank)?.let { variant ->
-            requireNotNull(requested) { "指定具体模型时必须绑定供应商档案，请重新选择模型" }
+            requireNotNull(requested) { "A Provider profile must be bound when specifying a specific Model; please select a Model again" }
             requested.model.split(',').map(String::trim).firstOrNull { it.equals(variant, true) } ?: variant
         }
         val active = requested ?: modelDao.activeModel()
         val providerKey = providerRepository.readApiKey().orEmpty()
         if (active == null && providerKey.isBlank()) {
-            throw IllegalStateException("未配置模型或 API Key，请先在「设置 → 模型」中添加并激活一个模型")
+            throw IllegalStateException("No Model or API Key configured; please add and activate a Model in \"Settings → Model\" first")
         }
         if (active != null) {
             buildSingleEntityConfig(active, if (requested != null) concrete else null)
@@ -95,7 +95,7 @@ internal class ProviderModelResolver(
             val provider = providerRepository.provider.first()
             val baseUrl = providerRepository.baseUrl.first().ifBlank { DEFAULT_BASE_URL }
             ModelConfig(
-                name = "默认",
+                name = "Default",
                 provider = provider,
                 model = providerRepository.model.first().ifBlank { DEFAULT_MODEL },
                 baseUrl = baseUrl,
@@ -126,7 +126,7 @@ internal class ProviderModelResolver(
         }
         val profiles = modelDao.observeAll().first()
         val target = selectRequestedModelTarget(profiles, requested) ?: throw IllegalArgumentException(
-            "未找到模型选择“$requested”。请传入已保存的模型组、模型档案 ID/名称，或档案中已配置的具体模型名。",
+            "Model selection \"$requested\" not found. Pass a saved model group, Model profile ID/name, or a specific model name configured in a profile.",
         )
         resolveConfigured(target.profileId, target.variant)
     }
@@ -136,7 +136,7 @@ internal class ProviderModelResolver(
         val groupId = ModelGroupIds.decode(profileId)
         if (groupId != null) {
             val group = modelGroupRepository?.findGroup(groupId) ?: throw IllegalArgumentException(
-                "子智能体绑定的模型组“$groupId”已不存在，请在子智能体角色设置中重新选择。",
+                "The model group \"$groupId\" bound to the sub-Agent no longer exists; please re-select it in the sub-Agent role settings.",
             )
             return@withContext resolveModelGroupConfig(
                 group = group,
@@ -146,13 +146,13 @@ internal class ProviderModelResolver(
             )
         }
         val profile = modelDao.findById(profileId) ?: throw IllegalArgumentException(
-            "子智能体绑定的模型档案“$profileId”已不存在，请在子智能体角色设置中重新选择。",
+            "The Model profile \"$profileId\" bound to the sub-Agent no longer exists; please re-select it in the sub-Agent role settings.",
         )
         val requestedVariant = variant?.trim()?.takeIf { it.isNotBlank() }
         val canonicalVariant = requestedVariant?.let { requested ->
             profile.model.split(',').map { it.trim() }.firstOrNull { it.equals(requested, ignoreCase = true) }
                 ?: throw IllegalArgumentException(
-                    "模型档案“${profile.name}”中已不存在模型“$requested”，请在子智能体角色设置中重新选择。",
+                    "Model \"$requested\" no longer exists in Model profile \"${profile.name}\"; please re-select it in the sub-Agent role settings.",
                 )
         }
         resolveConfigured(profile.id, canonicalVariant)

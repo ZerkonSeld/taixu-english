@@ -34,7 +34,7 @@ internal class ScriptCapabilityDispatcher(
         val problems = validate(server, tool, args)
         currentCoroutineContext().ensureActive()
         if (problems.isNotEmpty()) {
-            val output = "能力参数校验失败：${problems.joinToString("；")}"
+            val output = "Capability parameter validation failed: ${problems.joinToString("; ")}"
             record(server, tool, args, NestedCalls.STATUS_BLOCKED, started, output)
             return false to output
         }
@@ -55,25 +55,25 @@ internal class ScriptCapabilityDispatcher(
         if (interrupted) {
             val image = metadata.remove("image_payload")
             throw ScriptCallInterrupted(result.copy(metadata = metadata.toMap(), imageDataUrl = image ?: result.imageDataUrl, output =
-                "脚本已停止编排；此前完成的调用不会重放。批准后仅执行当前调用，请根据结果继续剩余任务。\n" + result.output))
+                "The script has stopped orchestrating; previously completed calls will not be replayed. After approval only the current call runs; continue the remaining Task based on the result.\n" + result.output))
         }
         currentCoroutineContext().ensureActive()
         return result.success to result.output
     }
 
     private suspend fun validate(server: String, tool: String, args: JsonObject): List<String> {
-        if (server.isBlank() || tool.isBlank()) return listOf("server 与 tool 不能为空")
-        if (server.startsWith("plugin.")) return plugins?.problems(server, tool, args) ?: listOf("插件目录未初始化")
+        if (server.isBlank() || tool.isBlank()) return listOf("server and tool cannot be empty")
+        if (server.startsWith("plugin.")) return plugins?.problems(server, tool, args) ?: listOf("Plugin directory not initialized")
         if (server.lowercase() == HostCapabilityDirectory.SERVER_ID) {
             if (HostCapabilityDirectory.deferredAction(tool) == null || HostCapabilityDirectory.isHidden(tool)) {
-                return listOf("宿主能力域没有可调用工具「$tool」，请 inspect 后按目录调用")
+                return listOf("The Host capability domain has no callable Tool \"$tool\"; run inspect and call according to the directory")
             }
             return ToolSchemaValidator.validate(HostCapabilityDirectory.schemaFor(tool), args)
         }
-        if (capabilityScope?.allowsTool(sessionId, server, tool) == false) return listOf("MCP 工具不在当前 Bot 的有效授权内")
-        val manager = mcpManager ?: return listOf("未初始化 MCP 管理器")
+        if (capabilityScope?.allowsTool(sessionId, server, tool) == false) return listOf("MCP Tool is not within the current Bot's effective authorization")
+        val manager = mcpManager ?: return listOf("MCP manager not initialized")
         val tools = manager.cachedToolsOf(server).ifEmpty { manager.discoverServerTools(server) }
-        val info = tools.firstOrNull { it.name == tool } ?: return listOf("MCP[$server] 没有可调用工具「$tool」")
+        val info = tools.firstOrNull { it.name == tool } ?: return listOf("MCP[$server] has no callable Tool \"$tool\"")
         // Discover before policy evaluation so destructive/open-world annotations are available.
         return ToolSchemaValidator.problemsFor(McpToolApiName.encode(info), args, tools)
     }
@@ -87,7 +87,7 @@ internal class ScriptCapabilityDispatcher(
 
         fun replayResult(call: ToolCall, result: ToolResult): ToolResult =
             if (call.rawToolName == "use_capability" && call.args[SCRIPT_CALL_KEY]?.toString() == "true") {
-                result.copy(output = "本结果仅对应脚本暂停时待审批的一条调用；脚本其余部分未继续执行。请根据结果继续剩余任务，勿重放此前完成的调用。\n" + result.output)
+                result.copy(output = "This result corresponds only to the one call awaiting approval when the script paused; the rest of the script did not continue. Continue the remaining Task based on the result and do not replay previously completed calls.\n" + result.output)
             } else result
     }
 }

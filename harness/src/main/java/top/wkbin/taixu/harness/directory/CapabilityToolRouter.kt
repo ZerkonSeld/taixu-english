@@ -56,10 +56,10 @@ class CapabilityToolRouter(
             "decline" -> {
                 val serverId = args.stringArg("server").orEmpty().trim()
                 val tool = args.stringArg("tool").orEmpty().trim()
-                true to "已记录：不再尝试 ${if (serverId.isNotBlank()) "$serverId." else ""}$tool。请改用其他方式完成任务或向用户说明障碍。"
+                true to "Noted: will no longer try ${if (serverId.isNotBlank()) "$serverId." else ""}$tool. Complete the task another way or explain the obstacle to the user."
             }
             "script" -> script(args, scriptCall)
-            else -> false to "action 必须是 list / inspect / call / decline / script 之一"
+            else -> false to "action must be one of list / inspect / call / decline / script"
         }
     }
 
@@ -72,9 +72,9 @@ class CapabilityToolRouter(
         args: JsonObject,
         scriptCall: (suspend (String, String, JsonObject) -> Pair<Boolean, String>)?,
     ): Pair<Boolean, String> {
-        val dispatch = scriptCall ?: return false to "脚本受控执行入口未初始化，本次调用未执行。"
+        val dispatch = scriptCall ?: return false to "Controlled script execution entry not initialized; this call was not executed."
         val code = args.stringArg("code").orEmpty()
-        if (code.isBlank()) return false to "script 需要 code 参数（JS 脚本；全局对象 capability.call(server, tool, args) 返回 {ok, output}）"
+        if (code.isBlank()) return false to "script requires a code parameter (JS script; global object capability.call(server, tool, args) returns {ok, output})"
         val timeoutMs = args.stringArg("timeout_seconds")?.trim()?.toLongOrNull()
             ?.coerceIn(1, CapabilityScriptRunner.MAX_TIMEOUT_SECONDS)?.times(1000)
             ?: CapabilityScriptRunner.DEFAULT_TIMEOUT_MS
@@ -110,42 +110,42 @@ class CapabilityToolRouter(
         val pluginLines = plugins?.summaries().orEmpty()
         if (summaries.isEmpty()) {
             return true to buildString {
-                appendLine("可用的能力域：")
+                appendLine("Available capability domains:")
                 appendLine(hostLine)
                 if (pluginLines.isNotEmpty()) appendLine(pluginLines)
-                append("未启用任何 MCP 服务。可在「设置 → MCP 插件与协议生态」启用内置能力或添加自定义服务。")
+                append("No MCP services enabled. Enable built-in capabilities or add custom services in \"Settings → MCP Plugins & Protocol Ecosystem\".")
             }
         }
         val degradedBanner = CapabilityDiscoverySearch.buildDegradedBanner(summaries, mcpManager)
         return true to buildString {
-            appendLine("可用的能力域（MCP 服务未连接的在首次 call 时自动启动并发现工具）：")
+            appendLine("Available capability domains (MCP services not yet connected start automatically and discover Tools on the first call):")
             appendLine(hostLine)
             if (pluginLines.isNotEmpty()) appendLine(pluginLines)
             summaries.forEach { summary ->
                 appendLine(
-                    "- ${summary.id} · ${summary.name} · 已缓存 ${summary.cachedToolCount} 个工具 · " +
+                    "- ${summary.id} · ${summary.name} · ${summary.cachedToolCount} Tools cached · " +
                         when (summary.processState) {
-                            McpConnectionState.SLEEPING -> "已就绪（休眠）"
-                            McpConnectionState.WAKING -> "正在唤醒"
-                            McpConnectionState.OFFLINE -> "进程离线"
-                            else -> if (summary.connected) "工具目录已就绪" else "未发现工具"
+                            McpConnectionState.SLEEPING -> "Ready (sleeping)"
+                            McpConnectionState.WAKING -> "Waking up"
+                            McpConnectionState.OFFLINE -> "process offline"
+                            else -> if (summary.connected) "Tool directory ready" else "no Tools discovered"
                         },
                 )
             }
             if (degradedBanner != null) appendLine(degradedBanner)
-            append("用 inspect 查看某能力域的工具清单与参数（可带 query 按关键词筛选），用 call 调用。")
+            append("Use inspect to view a capability domain's Tool list and params (optionally with query to filter by keyword), and call to invoke.")
         }
     }
 
     private suspend fun inspect(args: JsonObject, sessionId: String): Pair<Boolean, String> {
         val serverId = args.stringArg("server")?.trim().orEmpty()
-        if (serverId.isBlank()) return false to "inspect 需要 server 参数（先用 list 查看可用的能力域 id）"
-        if (serverId.startsWith("plugin.")) return plugins?.inspect(serverId, sessionId) ?: (false to "插件目录未初始化")
+        if (serverId.isBlank()) return false to "inspect requires a server parameter (use list first to see available capability domain ids)"
+        if (serverId.startsWith("plugin.")) return plugins?.inspect(serverId, sessionId) ?: (false to "Plugin directory not initialized")
         if (serverId.lowercase() == HostCapabilityDirectory.SERVER_ID) {
             return true to HostCapabilityDirectory.inspectListing(virtualScreenEnabled())
         }
         capabilityDenied(sessionId, serverId)?.let { return false to it }
-        val manager = mcpManager ?: return false to "未初始化 MCP 管理器"
+        val manager = mcpManager ?: return false to "MCP manager not initialized"
         // 缓存为空 = 服务尚未连接过：按需发现一次（唯一会拉起进程的 inspect 场景——
         // 模型无从得知未连接服务的工具名，必须给它完整清单才能构造 call）
         var tools = manager.cachedToolsOf(serverId)
@@ -155,14 +155,14 @@ class CapabilityToolRouter(
         if (tools.isEmpty()) {
             val lastError = manager.lastErrorForCall(serverId)
             val diagnosis = McpLifecycleDiagnostics.diagnoseError(lastError)
-            return false to "MCP[$serverId] 工具发现失败或服务不可用 [phase=${diagnosis.phase.wireName}, recoverable=${diagnosis.recoverable}]" +
-                "${lastError?.let { "：$it" } ?: "（未启用或不存在）"}。${diagnosis.guidance}"
+            return false to "MCP[$serverId] Tool discovery failed or service unavailable [phase=${diagnosis.phase.wireName}, recoverable=${diagnosis.recoverable}]" +
+                "${lastError?.let { ": $it" } ?: " (not enabled or does not exist)"}. ${diagnosis.guidance}"
         }
         val visibleTools = (toolPolicy?.filterEnabled(serverId, tools) ?: tools).filter {
             capabilityScope?.allowsTool(sessionId, serverId, it.name) != false
         }
         if (visibleTools.isEmpty()) {
-            return false to "MCP[$serverId] 没有已启用且获当前 Bot 授权的工具，请在 MCP 设置与 Bot 能力库中检查。"
+            return false to "MCP[$serverId] has no Tools that are enabled and authorized for the current Bot; check MCP settings and the Bot capability library."
         }
         val query = args.stringArg("query")
         val maxResults = JsonArgs.optionalLong(
@@ -172,24 +172,24 @@ class CapabilityToolRouter(
         ).toInt()
         val matchedTools = CapabilityDiscoverySearch.filterInspectTools(visibleTools, query, maxResults)
         if (matchedTools.isEmpty()) {
-            return true to "MCP[$serverId] 已启用 ${visibleTools.size} 个工具，但无匹配关键词「$query」的条目；可去掉 query 查看完整清单。"
+            return true to "MCP[$serverId] has ${visibleTools.size} Tools enabled, but none match keyword \"$query\"; remove query to see the full list."
         }
         val rendered = matchedTools.joinToString("\n\n") { tool ->
             buildString {
                 appendLine("### ${tool.name}")
                 if (tool.description.isNotBlank()) appendLine(tool.description.trim().take(400))
                 if (tool.parametersJson.isNotBlank() && tool.parametersJson != "{}") {
-                    appendLine("参数：${tool.parametersJson.take(1200)}")
+                    appendLine("Params: ${tool.parametersJson.take(1200)}")
                 }
             }
         }
         val body = if (rendered.length > MAX_INSPECT_CHARS) {
-            rendered.take(MAX_INSPECT_CHARS) + "\n…[清单过长已截断，可直接按已知工具名 call]"
+            rendered.take(MAX_INSPECT_CHARS) + "\n…[list too long, truncated; call directly by known Tool name]"
         } else {
             rendered
         }
-        val countNote = if (query != null) "${matchedTools.size}/${visibleTools.size} 个匹配" else "${visibleTools.size} 个"
-        return true to "MCP[$serverId] 工具清单（$countNote）：\n$body"
+        val countNote = if (query != null) "${matchedTools.size}/${visibleTools.size} matched" else "${visibleTools.size}"
+        return true to "MCP[$serverId] Tool list ($countNote):\n$body"
     }
 
     /**
@@ -207,7 +207,7 @@ class CapabilityToolRouter(
         val serverId = args.stringArg("server")?.trim().orEmpty()
         val tool = args.stringArg("tool")?.trim().orEmpty()
         if (serverId.isBlank() || tool.isBlank()) {
-            return false to "call 需要 server 与 tool 参数（先 inspect 查看可用的工具名与参数）"
+            return false to "call requires server and tool parameters (inspect first to see available Tool names and params)"
         }
         val callArgs = args["arguments"] as? JsonObject ?: JsonObject(emptyMap())
         return invokeCapability(serverId, tool, callArgs, workspace, parentToolCallId, operationId, sessionId, metadata)
@@ -235,10 +235,10 @@ class CapabilityToolRouter(
             val blockedByToggle = HostCapabilityDirectory.isVirtualScreenAction(tool) && !virtualScreenEnabled()
             if (deferred == null || HostCapabilityDirectory.isHidden(tool) || blockedByToggle) {
                 val reason = when {
-                    blockedByToggle -> "虚拟屏分身已在设置中禁用；请在设置 → 手机操作模型中开启后再试。"
-                    HostCapabilityDirectory.isHidden(tool) -> "工具「$tool」已在当前构建中停用。"
-                    else -> "宿主能力域没有工具「$tool」。用 inspect 查看 host 域的可用清单；" +
-                        "高频查询类动作（status/logcat/screen_click 等）请直接调用 host 工具。"
+                    blockedByToggle -> "Virtual display clone is disabled in Settings; enable it in Settings → Phone operation Model and try again."
+                    HostCapabilityDirectory.isHidden(tool) -> "Tool \"$tool\" is disabled in the current build."
+                    else -> "The Host capability domain has no Tool \"$tool\". Use inspect to view the host domain's available list; " +
+                        "For high-frequency query actions (status/logcat/screen_click etc.), call the host tool directly."
                 }
                 NestedCalls.append(
                     metadata, parentToolCallId, logicalName, NestedCalls.STATUS_BLOCKED,
@@ -249,10 +249,10 @@ class CapabilityToolRouter(
             hostExecutor(HostCapabilityDirectory.flattenHostArgs(tool, callArgs), operationId, sessionId, metadata)
         } else if (serverId.startsWith("plugin.")) {
             plugins?.call(serverId, tool, PluginToolRequest(callArgs, sessionId, workspace, operationId))
-                ?: (false to "插件目录未初始化")
+                ?: (false to "Plugin directory not initialized")
         } else {
             val manager = mcpManager ?: run {
-                val reason = "未初始化 MCP 管理器"
+                val reason = "MCP manager not initialized"
                 NestedCalls.append(
                     metadata, parentToolCallId, logicalName, NestedCalls.STATUS_BLOCKED,
                     System.currentTimeMillis() - startedAt, callArgs.toString(), reason, argRedactor,
@@ -267,7 +267,7 @@ class CapabilityToolRouter(
                 return false to reason
             }
             if (toolPolicy?.policyFor(serverId, tool)?.enabled == false) {
-                val reason = "MCP[$serverId] 工具「$tool」已在设置中禁用，本次调用未执行。请改用其他能力或让用户重新启用。"
+                val reason = "MCP[$serverId] tool \"$tool\" is disabled in Settings; this call was not executed. Use another capability or ask the user to re-enable it."
                 NestedCalls.append(
                     metadata, parentToolCallId, logicalName, NestedCalls.STATUS_BLOCKED,
                     System.currentTimeMillis() - startedAt, callArgs.toString(), reason, argRedactor,
@@ -302,12 +302,12 @@ class CapabilityToolRouter(
     /** Bot 能力白名单判定：非 null 返回值即拒绝原因。宿主与插件域不受白名单约束。 */
     private suspend fun capabilityDenied(sessionId: String, serverId: String, tool: String? = null): String? {
         if (tool != null && capabilityScope?.allowsTool(sessionId, serverId, tool) == false) {
-            return "MCP[$serverId] 工具「$tool」不在当前 Bot 的有效授权内，本次调用未执行。"
+            return "MCP[$serverId] tool \"$tool\" is not within the current Bot's effective authorization; this call was not executed."
         }
         val allowed = capabilityScope?.allowedMcpServers(sessionId) ?: return null
         if (serverId.lowercase() in allowed) return null
-        return "MCP[$serverId] 不在当前 Bot 的能力白名单内，本次调用未执行。" +
-            "请先用 list 查看可用能力域；如需该服务，请用户在 Bot 详情的能力库中添加。"
+        return "MCP[$serverId] is not in the current Bot's capability whitelist; this call was not executed." +
+            "First use list to see available capability domains; if this service is needed, ask the user to add it in the capability library on the Bot details page."
     }
 }
 

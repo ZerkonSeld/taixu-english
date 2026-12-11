@@ -29,7 +29,7 @@ internal suspend fun cancelPendingApprovalsForSession(
             createdAt = now,
             toolCallId = request.toolCallId,
             success = false,
-            output = "用户已停止本次运行，待审批工具未执行。",
+            output = "The user stopped this run; tools pending approval were not executed.",
         )
         val active = operationCoordinator.active(sessId)
         if (active != null && (request.operationId == null || request.operationId == active.id)) {

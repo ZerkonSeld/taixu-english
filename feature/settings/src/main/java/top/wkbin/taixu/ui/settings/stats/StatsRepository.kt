@@ -100,14 +100,14 @@ class StatsRepository(
             val sessionModelId = session?.modelId
             val modelEntity = sessionModelId?.let { allModels[it] }
 
-            val providerName = modelEntity?.provider?.ifBlank { "默认" } ?: "内置"
-            val modelName = modelEntity?.name ?: sessionModelId ?: "通用助手"
+            val providerName = modelEntity?.provider?.ifBlank { "Default" } ?: "Built-in"
+            val modelName = modelEntity?.name ?: sessionModelId ?: "General Assistant"
 
             // 统计助手/工作区维度
             val workspaceLabel = session?.workspace?.takeIf { it.isNotBlank() }
                 ?.substringAfterLast('/')?.ifBlank { null }
                 ?: session?.title?.takeIf { it.isNotBlank() }
-                ?: "默认工程"
+                ?: "Default project"
             assistantUsageCounts[workspaceLabel] = (assistantUsageCounts[workspaceLabel] ?: 0) + row.entryCount
             sessionEntryCounts[row.sessionId] = (sessionEntryCounts[row.sessionId] ?: 0) + row.entryCount
 
@@ -140,7 +140,7 @@ class StatsRepository(
             val msgDate = LocalDate.ofEpochDay(row.localEpochDay)
             if (msgDate.isBefore(trendStart) || msgDate.isAfter(trendEnd)) continue
             val session = allSessions[row.sessionId]
-            val providerName = session?.modelId?.let { allModels[it] }?.provider?.ifBlank { "默认" } ?: "内置"
+            val providerName = session?.modelId?.let { allModels[it] }?.provider?.ifBlank { "Default" } ?: "Built-in"
             val dayMap = trendBuckets.getOrPut(msgDate) { mutableMapOf() }
             val bucket = dayMap[providerName] ?: StatsTokenBucket()
             val tokens = tokenContributionFromAggregate(
@@ -241,17 +241,17 @@ class StatsRepository(
         }
 
         fun modelLabelOf(modelId: String): String =
-            allModels[modelId]?.name ?: modelId.ifBlank { "未标注模型" }
+            allModels[modelId]?.name ?: modelId.ifBlank { "Unlabeled model" }
 
         fun providerLabelOf(provider: String, modelId: String): String =
-            allModels[modelId]?.provider?.ifBlank { "默认" } ?: provider.ifBlank { "内置" }
+            allModels[modelId]?.provider?.ifBlank { "Default" } ?: provider.ifBlank { "Built-in" }
 
         fun sessionLabelOf(sessionId: String): String =
-            allSessions[sessionId]?.title?.ifBlank { "未命名会话" } ?: "会话 " + sessionId.take(8)
+            allSessions[sessionId]?.title?.ifBlank { "Untitled Session" } ?: "Session " + sessionId.take(8)
 
         val botsById = botRepository?.listBots().orEmpty().associateBy { it.id }
         fun botLabelOf(botId: String): String =
-            botsById[botId]?.let { "${it.name}（${it.role}）" } ?: "Bot " + botId.take(8)
+            botsById[botId]?.let { "${it.name} (${it.role})" } ?: "Bot " + botId.take(8)
 
         val ledger = assembleLedger(
             ledgerRows = ledgerRows,

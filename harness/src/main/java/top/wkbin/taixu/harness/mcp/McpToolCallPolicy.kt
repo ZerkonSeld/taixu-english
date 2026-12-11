@@ -33,8 +33,8 @@ class McpToolCallPolicy(
         val riskOverride: String? get() = policy.riskOverride
 
         fun disabledMessage(): String =
-            "MCP 工具「$serverName · ${tool.name}」已在设置中禁用，本次调用未执行。" +
-                "请改用其他能力；如需恢复，让用户在 MCP 服务详情中重新启用该工具。"
+            "MCP tool \"$serverName · ${tool.name}\" is disabled in Settings; this call was not executed." +
+                "Use another capability instead; to restore it, have the user re-enable the tool in the MCP server details."
 
         fun disabledResult(call: ToolCall, now: Long): ToolResult = ToolResult(
             id = UUID.randomUUID().toString(),

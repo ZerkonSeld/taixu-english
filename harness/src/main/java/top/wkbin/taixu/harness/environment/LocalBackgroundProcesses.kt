@@ -28,7 +28,7 @@ internal class LocalBackgroundProcesses(
 
     suspend fun start(id: String, command: ShellCommand): ManagedProcess = owner.activity {
         locks.getOrPut(id) { Mutex() }.withLock {
-            require(commands.listBackground().none { it.id == id && it.session.isAlive }) { "后台进程 $id 已在运行" }
+            require(commands.listBackground().none { it.id == id && it.session.isAlive }) { "Background process $id is already running" }
             entries[id]?.let { release(id, it) }
             val entry = Entry()
             entry.resources.own { entry.process?.let { entry.stopped = commands.stopBackground(it.id) } }

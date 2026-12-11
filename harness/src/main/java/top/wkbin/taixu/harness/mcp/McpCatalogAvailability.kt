@@ -108,7 +108,7 @@ class McpCatalogAvailability(
             pendingCleanup.remove(owner)
             true
         } catch (failure: Exception) {
-            logger?.w("MCP 安装状态探测资源清理失败，保留环境等待下次重试", failure)
+            logger?.w("Failed to clean up MCP install-status probe resources; keeping the environment for the next retry", failure)
             false
         }
     }

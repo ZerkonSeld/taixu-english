@@ -27,22 +27,22 @@ internal fun statusIcon(status: NodeRunStatus) = when (status) {
 }
 
 internal fun statusLabel(status: NodeRunStatus) = when (status) {
-    NodeRunStatus.IDLE -> "空闲"
-    NodeRunStatus.PENDING -> "等待"
-    NodeRunStatus.RUNNING -> "运行中"
-    NodeRunStatus.STREAMING -> "输出中"
-    NodeRunStatus.WAITING_APPROVAL -> "待确认"
-    NodeRunStatus.SUCCESS -> "成功"
-    NodeRunStatus.FAILED -> "失败"
-    NodeRunStatus.SKIPPED -> "已跳过"
-    NodeRunStatus.CANCELLED -> "已取消"
+    NodeRunStatus.IDLE -> "Idle"
+    NodeRunStatus.PENDING -> "Waiting"
+    NodeRunStatus.RUNNING -> "Running"
+    NodeRunStatus.STREAMING -> "Outputting"
+    NodeRunStatus.WAITING_APPROVAL -> "Awaiting confirmation"
+    NodeRunStatus.SUCCESS -> "Success"
+    NodeRunStatus.FAILED -> "Failed"
+    NodeRunStatus.SKIPPED -> "Skipped"
+    NodeRunStatus.CANCELLED -> "Cancelled"
 }
 
 internal fun workflowStatusLabel(status: WorkflowRunStatus) = when (status) {
-    WorkflowRunStatus.IDLE -> "准备执行"
-    WorkflowRunStatus.RUNNING -> "工作流运行中"
-    WorkflowRunStatus.WAITING_APPROVAL -> "等待人工确认"
-    WorkflowRunStatus.SUCCESS -> "工作流已完成"
-    WorkflowRunStatus.FAILED -> "工作流执行失败"
-    WorkflowRunStatus.CANCELLED -> "工作流已取消"
+    WorkflowRunStatus.IDLE -> "Preparing to run"
+    WorkflowRunStatus.RUNNING -> "Workflow running"
+    WorkflowRunStatus.WAITING_APPROVAL -> "Waiting for manual confirmation"
+    WorkflowRunStatus.SUCCESS -> "Workflow completed"
+    WorkflowRunStatus.FAILED -> "Workflow failed"
+    WorkflowRunStatus.CANCELLED -> "Workflow cancelled"
 }

@@ -104,7 +104,7 @@ class CompactionManager(
             } catch (throwable: Throwable) {
                 Log.w(
                     "ContextCompaction",
-                    "LLM 结构化摘要失败，回退机械摘要：${throwable.message}",
+                    "LLM structured summary failed, falling back to mechanical summary: ${throwable.message}",
                 )
                 null
             }
@@ -179,11 +179,11 @@ class CompactionManager(
             _compactionRevision.update { it + 1 }
             Log.d(
                 "ContextCompaction",
-                "压缩会话 $sessionId：折叠 ${collapsed.size} 条（累计 ${payload.cumulativeCompactedMessageCount}），" +
-                    "保留 ${retained.size} 条，摘要 ${summary.length} 字符" +
-                    "（${if (llmSummary != null) "LLM 结构化" else "机械回退"}），" +
-                    "折叠分支摘要 ${context.branchSummaries.size} 份，" +
-                    "压缩前估算 ${payload.estimatedTokensBefore} tokens",
+                "Compacted Session $sessionId: collapsed ${collapsed.size} (cumulative ${payload.cumulativeCompactedMessageCount}), " +
+                    "kept ${retained.size}, summary ${summary.length} chars" +
+                    " (${if (llmSummary != null) "LLM structured" else "mechanical fallback"}), " +
+                    "collapsed ${context.branchSummaries.size} branch summaries, " +
+                    "estimated ${payload.estimatedTokensBefore} tokens before compaction",
             )
             // Return the canonical committed projection, including concurrent direct writes and provenance watermarks.
             project(sessionId, laneName)
@@ -209,7 +209,7 @@ class CompactionManager(
         if (old.isBlank()) return newest.safeTakeLast(MAX_SUMMARY_CHARS)
         if (newest.isBlank()) return old.safeTake(MAX_SUMMARY_CHARS)
 
-        val marker = "\n\n[较早摘要中段已省略]\n\n"
+        val marker = "\n\n[middle part of earlier summary omitted]\n\n"
         val newestBudget = minOf(newest.length, MAX_SUMMARY_CHARS / 2)
         val oldBudget = (MAX_SUMMARY_CHARS - marker.length - newestBudget).coerceAtLeast(0)
         val oldHead = old.safeTake((oldBudget + 1) / 2)
@@ -231,12 +231,12 @@ class CompactionManager(
     ): CompressAnchorResult {
         val normalizedMode = mode.trim().lowercase()
         if (normalizedMode !in setOf("before", "after")) {
-            return CompressAnchorResult.Invalid("mode 必须是 before（压缩锚点轮之前）或 after（压缩除当前轮外的全部已完成历史）")
+            return CompressAnchorResult.Invalid("mode must be before (compact turns before the anchor turn) or after (compact all completed history except the current turn)")
         }
         val trimmedAnchor = anchor.trim()
         if (trimmedAnchor.length < MIN_COMPRESS_ANCHOR_CHARS) {
             return CompressAnchorResult.Invalid(
-                "anchor 必须原样摘自某条用户消息且足够独特（至少 $MIN_COMPRESS_ANCHOR_CHARS 字符），用于唯一定位压缩边界",
+                "anchor must be copied verbatim from a user message and be unique enough (at least $MIN_COMPRESS_ANCHOR_CHARS chars) to uniquely locate the compaction boundary",
             )
         }
         val anchorIndexes = messages.withIndex().mapNotNull { (index, message) ->
@@ -244,13 +244,13 @@ class CompactionManager(
         }
         if (anchorIndexes.isEmpty()) {
             return CompressAnchorResult.Invalid(
-                "锚点在当前上下文中没有匹配到任何用户消息。" +
-                    "若该轮已被折叠进既有摘要则无法再以它为锚点，请改用更近的轮次；否则请原样复制消息中的一段文字重试",
+                "The anchor did not match any user message in the current context. " +
+                    "If that turn has already been collapsed into an existing summary it can no longer be used as an anchor; use a more recent turn. Otherwise copy a passage from the message verbatim and retry",
             )
         }
         if (anchorIndexes.size > 1) {
             return CompressAnchorResult.Invalid(
-                "锚点匹配到 ${anchorIndexes.size} 条用户消息，请提供更长、更独特的摘录以唯一定位",
+                "The anchor matched ${anchorIndexes.size} user messages; provide a longer, more unique excerpt to locate it uniquely",
             )
         }
         val keepFromIndex = when (normalizedMode) {
@@ -258,10 +258,10 @@ class CompactionManager(
             else -> messages.indexOfLast { it is UserMessage }
         }
         if (keepFromIndex < 1) {
-            return CompressAnchorResult.Invalid("锚点之前没有可压缩的内容（它已是当前上下文的第一条消息）")
+            return CompressAnchorResult.Invalid("There is nothing to compact before the anchor (it is already the first message in the current context)")
         }
         if (keepFromIndex > messages.size) {
-            return CompressAnchorResult.Invalid("压缩边界越界，请重试")
+            return CompressAnchorResult.Invalid("Compaction boundary out of range, please retry")
         }
         return CompressAnchorResult.Resolved(keepFromIndex)
     }

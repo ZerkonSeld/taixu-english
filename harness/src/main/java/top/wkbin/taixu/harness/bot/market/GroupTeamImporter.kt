@@ -37,8 +37,8 @@ class GroupTeamImporter internal constructor(
     private suspend fun <T> prepare(templateId: String, name: String, existingGroupId: String?,
         publish: suspend (BotMemberGroup, GroupChat?) -> T): T {
         val template = GroupTeamTemplates.all.single { it.id == templateId }.also { it.validate() }
-        require(name.isNotBlank()) { "请填写团队名称" }
-        val existing = existingGroupId?.let { requireNotNull(groups.getGroup(it)) { "群聊已删除" } }
+        require(name.isNotBlank()) { "Please enter a team name" }
+        val existing = existingGroupId?.let { requireNotNull(groups.getGroup(it)) { "Group chat has been deleted" } }
         val created = mutableListOf<Bot>()
         val ids = mutableMapOf<String, String>()
         var published = false
@@ -47,13 +47,13 @@ class GroupTeamImporter internal constructor(
             val catalog = catalog().associateBy { it.id }
             val usedNames = existing?.let { groups.getMembers(it.id).map { bot -> bot.name }.toMutableSet() } ?: mutableSetOf()
             template.members.filter { it.key !in ids }.forEach { seat ->
-                val item = requireNotNull(catalog[seat.marketId]) { "模板成员不存在" }
+                val item = requireNotNull(catalog[seat.marketId]) { "Template member does not exist" }
                 val baseName = seat.name ?: item.name
                 var memberName = baseName
                 var suffix = 2
                 while (memberName in usedNames) { val tail = " (${suffix++})"; memberName = baseName.take(40 - tail.length) + tail }
                 usedNames += memberName
-                val persona = item.systemPrompt + "\n\n本团队身份：$memberName，职责：${seat.role ?: item.role}。群内组织、审议权限及真实工具结果优先于角色叙事。"
+                val persona = item.systemPrompt + "\n\nYour team identity: $memberName, responsibility: ${seat.role ?: item.role}. Group organization, review permissions and real Tool results take precedence over role narrative."
                 val bot = createMember(item, memberName, seat.role ?: item.role, persona)
                 created += bot
                 ids[seat.key] = bot.id

@@ -17,14 +17,14 @@ internal object HostReminderActionExecutor {
 
     fun manage(args: JsonObject): Pair<Boolean, String> {
         val scheduler = ReminderCenter.currentScheduler()
-            ?: return false to "离线提醒中心尚未初始化。"
+            ?: return false to "Offline reminder center is not initialized yet."
         val op = JsonArgs.requireString(args, "op").trim().lowercase()
         return when (op) {
             "create", "add", "schedule" -> {
                 val text = JsonArgs.requireString(args, "text")
                 val delayRaw = args["delay_minutes"]?.jsonPrimitive?.content?.trim()
                 val res = if (!delayRaw.isNullOrEmpty()) {
-                    val mins = delayRaw.toLongOrNull() ?: return false to "delay_minutes 必须是整数分钟数"
+                    val mins = delayRaw.toLongOrNull() ?: return false to "delay_minutes must be an integer number of minutes"
                     scheduler.scheduleAfterMinutes(text, mins)
                 } else {
                     val date = JsonArgs.requireString(args, "local_date")
@@ -34,20 +34,20 @@ internal object HostReminderActionExecutor {
                 }
                 res.fold(
                     onSuccess = { entry ->
-                        true to "已设定离线提醒 [${entry.id}]：${entry.localDate} ${entry.localTime} (${entry.zoneId}) · ${entry.text}"
+                        true to "Offline reminder set [${entry.id}]: ${entry.localDate} ${entry.localTime} (${entry.zoneId}) · ${entry.text}"
                     },
                     onFailure = { err ->
-                        false to "创建提醒失败：${err.message ?: err::class.java.simpleName}"
+                        false to "Failed to create reminder: ${err.message ?: err::class.java.simpleName}"
                     },
                 )
             }
             "cancel", "delete", "remove" -> {
                 val id = JsonArgs.requireString(args, "id")
                 val cancelled = scheduler.cancel(id)
-                    ?: return false to "未找到 ID 为「$id」的提醒。"
-                true to "已取消提醒 [${cancelled.id}]：${cancelled.text}"
+                    ?: return false to "No reminder found with ID \"$id\"."
+                true to "Reminder cancelled [${cancelled.id}]: ${cancelled.text}"
             }
-            else -> false to "不支持的 reminder_manage 操作：$op（仅支持 create / cancel）"
+            else -> false to "Unsupported reminder_manage operation: $op (only create / cancel supported)"
         }
     }
 }

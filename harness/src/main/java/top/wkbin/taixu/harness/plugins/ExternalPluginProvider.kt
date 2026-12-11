@@ -25,7 +25,7 @@ internal class ExternalPluginProvider(
         }
         // External providers configure their own credentials; the host key store is never forwarded.
         require(model.apiKey.isNullOrBlank() && model.apiKeys.all { it.isBlank() }) {
-            "外部 Provider 请在插件内配置凭据，不接受宿主模型密钥"
+            "External Providers must configure credentials inside the Plugin; Host Model keys are not accepted"
         }
         val arguments = buildJsonObject {
             put("model", model.model)
@@ -50,20 +50,20 @@ internal class ExternalPluginProvider(
             })
         }
         val requestBytes = arguments.toString().toByteArray(Charsets.UTF_8).size
-        require(requestBytes <= 240 * 1024) { "外部 Provider 请求过大" }
+        require(requestBytes <= 240 * 1024) { "External Provider request too large" }
         val activeBudget = TaskBudgetGuard.activeScope(inheritedClient)
         val reservationId = activeBudget?.reservePayload(requestBytes.toLong(), model.maxTokens?.toLong()?.takeIf { it > 0 })
         val output = invoke(arguments)
-        check(output.success) { "外部 Provider 调用失败" }
+        check(output.success) { "External Provider call failed" }
         if (reservationId != null) activeBudget.markSucceeded(reservationId)
-        require(output.text.toByteArray(Charsets.UTF_8).size <= 262_144) { "外部 Provider 返回过大" }
+        require(output.text.toByteArray(Charsets.UTF_8).size <= 262_144) { "External Provider response too large" }
         val result = Json.parseToJsonElement(output.text).jsonObject
-        require(result.keys.all { it in setOf("content", "reasoning", "toolCalls", "usage") }) { "Provider 结果含未知字段" }
+        require(result.keys.all { it in setOf("content", "reasoning", "toolCalls", "usage") }) { "Provider result contains unknown fields" }
         fun text(key: String): String? = result[key]?.let {
             if (it == JsonNull) null else (it as? JsonPrimitive)?.takeIf { value -> value.isString }?.content
-                ?: error("Provider 文字结果无效")
+                ?: error("Provider text result is invalid")
         }
-        require(result["toolCalls"] == null || result["toolCalls"] is JsonArray) { "Provider 工具调用结果无效" }
+        require(result["toolCalls"] == null || result["toolCalls"] is JsonArray) { "Provider Tool call result is invalid" }
         val tools = (result["toolCalls"] as? JsonArray).orEmpty().map { element ->
             val call = element.jsonObject
             require(call.keys == setOf("id", "name", "arguments") && call["arguments"] is JsonObject)
@@ -85,13 +85,13 @@ internal class ExternalPluginProvider(
 
     private fun parseUsage(element: JsonElement?): ChatUsage {
         if (element == null || element == JsonNull) return ChatUsage()
-        val obj = element as? JsonObject ?: throw IllegalArgumentException("Provider 用量结果无效")
-        require(obj.keys.all { it in setOf("inputTokens", "outputTokens") }) { "Provider 用量含未知字段" }
+        val obj = element as? JsonObject ?: throw IllegalArgumentException("Provider usage result is invalid")
+        require(obj.keys.all { it in setOf("inputTokens", "outputTokens") }) { "Provider usage contains unknown fields" }
         fun nonNegLong(key: String): Long = obj[key]?.takeIf { it != JsonNull }?.let { raw ->
-            val prim = raw as? JsonPrimitive ?: throw IllegalArgumentException("Provider 用量字段无效")
-            require(!prim.isString) { "Provider 用量字段须为整数" }
-            val value = prim.longOrNull ?: throw IllegalArgumentException("Provider 用量字段无效")
-            require(value >= 0L) { "Provider 用量不能为负" }
+            val prim = raw as? JsonPrimitive ?: throw IllegalArgumentException("Provider usage field is invalid")
+            require(!prim.isString) { "Provider usage fields must be integers" }
+            val value = prim.longOrNull ?: throw IllegalArgumentException("Provider usage field is invalid")
+            require(value >= 0L) { "Provider usage cannot be negative" }
             value
         } ?: 0L
         return ChatUsage(inputTokens = nonNegLong("inputTokens"), outputTokens = nonNegLong("outputTokens"))

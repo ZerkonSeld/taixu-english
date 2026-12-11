@@ -43,7 +43,7 @@ internal fun newAssignment(
         botName = target.name,
         title = task.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
             .take(60)
-            .ifBlank { "未命名任务" },
+            .ifBlank { "Untitled task" },
         task = task,
         status = BotAssignmentStatus.RUNNING,
         writePaths = writePaths,
@@ -61,8 +61,8 @@ internal suspend fun unmetDependencies(
 ): List<String> = dependsOn.distinct().mapNotNull { id ->
     val dependency = assignments.get(id)
     when {
-        dependency == null -> "$id（不存在）"
-        dependency.status != BotAssignmentStatus.COMPLETED -> "$id（${statusLabel(dependency.status)}）"
+        dependency == null -> "$id (does not exist)"
+        dependency.status != BotAssignmentStatus.COMPLETED -> "$id (${statusLabel(dependency.status)})"
         else -> null
     }
 }
@@ -72,9 +72,9 @@ internal fun formatAssignmentReport(
     result: GroupTurnOutcome,
 ): String {
     val mark = if (result.failed) "⚠️" else "✅"
-    val status = if (result.failed) "执行未完成" else "已在群聊完成主控委派"
-    val truncated = if (result.text.length > BOT_BACKGROUND_SUMMARY_CHARS) "\n\n…（结果已截断）" else ""
-    return "$mark **${assignment.botName}** $status（任务 ${assignment.id}）\n\n" +
+    val status = if (result.failed) "Execution incomplete" else "Lead delegation completed in group chat"
+    val truncated = if (result.text.length > BOT_BACKGROUND_SUMMARY_CHARS) "\n\n… (result truncated)" else ""
+    return "$mark **${assignment.botName}** $status (task ${assignment.id})\n\n" +
         result.text.take(BOT_BACKGROUND_SUMMARY_CHARS) + truncated
 }
 
@@ -86,30 +86,30 @@ internal fun botAssignmentTools(
 ): List<PluginTool> {
     val listSchema = pluginObjectSchema(
         emptyList(),
-        mapOf("group_id" to pluginStringProperty("可选群聊 ID；省略时列出最近 20 条委派")),
+        mapOf("group_id" to pluginStringProperty("Optional group chat ID; if omitted, lists the 20 most recent delegations")),
     )
     val idSchema = pluginObjectSchema(
         required = listOf("assignment_id"),
-        properties = mapOf("assignment_id" to pluginStringProperty("assign-task 返回的任务 ID")),
+        properties = mapOf("assignment_id" to pluginStringProperty("Task ID returned by assign-task")),
     )
     return listOf(
         PluginTool(
             id = "list-assignments",
-            description = "列出群聊中的委派任务（按工作批次分组，含执行中与历史），用于查看进度、验收结果和确认依赖前置状态。查看范围限当前团队；修改限原派发负责人。",
+            description = "List delegated tasks in the group chat (grouped by work batch, including running and historical), for checking progress, acceptance results and dependency prerequisites. Viewing is limited to the current team; modification is limited to the original dispatching owner.",
             schema = listSchema,
         ) { request ->
             val caller = botRepository.getBotBySessionId(request.sessionId)
-                ?: return@PluginTool PluginToolOutput(false, "无法确认当前 Bot 身份")
+                ?: return@PluginTool PluginToolOutput(false, "Unable to confirm the current Bot identity")
             val requestedGroupId = request.arguments["group_id"]?.jsonPrimitive?.content
             val rows = (if (requestedGroupId.isNullOrBlank()) {
                 assignments.listRecent(20)
             } else {
                 val group = resolveGroup(caller, requestedGroupId, groupRepository)
-                    ?: return@PluginTool PluginToolOutput(false, "找不到群聊或你不是群成员")
+                    ?: return@PluginTool PluginToolOutput(false, "Group chat not found or you are not a member")
                 assignments.listForGroup(group.id).take(30)
             }).filter { assignmentInSessionGroup(request.sessionId, it, botRepository) && canInspectAssignment(caller, it, groupRepository) }
             if (rows.isEmpty()) {
-                PluginToolOutput(true, "（暂无委派任务）")
+                PluginToolOutput(true, "(No delegated tasks yet)")
             } else {
                 val batches = rows.mapNotNull { it.batchId }.distinct()
                     .mapNotNull { assignments.getBatch(it) }
@@ -119,18 +119,18 @@ internal fun botAssignmentTools(
         },
         PluginTool(
             id = "inspect-assignment",
-            description = "查看单个委派任务的完整记录：状态、耗时、写入租约、结果摘要与错误。查看范围限当前团队；修改限原派发负责人。",
+            description = "View the full record of a single delegated task: status, duration, write lease, result summary and errors. Viewing is limited to the current team; modification is limited to the original dispatching owner.",
             schema = idSchema,
         ) { request ->
             val caller = botRepository.getBotBySessionId(request.sessionId)
-                ?: return@PluginTool PluginToolOutput(false, "无法确认当前 Bot 身份")
+                ?: return@PluginTool PluginToolOutput(false, "Unable to confirm the current Bot identity")
             val id = request.arguments["assignment_id"]?.jsonPrimitive?.content.orEmpty()
             val assignment = assignments.get(id)
-                ?: return@PluginTool PluginToolOutput(false, "找不到任务「$id」")
-            if (!assignmentInSessionGroup(request.sessionId, assignment, botRepository) || !canInspectAssignment(caller, assignment, groupRepository)) return@PluginTool PluginToolOutput(false, "只能查看自己负责的任务及下级任务")
+                ?: return@PluginTool PluginToolOutput(false, "Task \"$id\" not found")
+            if (!assignmentInSessionGroup(request.sessionId, assignment, botRepository) || !canInspectAssignment(caller, assignment, groupRepository)) return@PluginTool PluginToolOutput(false, "You can only view tasks you own and their subtasks")
             val history = runtime?.invoke()?.history(id).orEmpty().joinToString("\n\n") {
-                val status = if (it.status == BotAssignmentRequest.RECEIVED) "已接收（待原任务验收）" else it.status
-                "补充要求 ${it.id} · $status\n${it.instruction.take(800)}\n${it.blockedReason ?: it.summary ?: it.error ?: ""}\n报告产物：${it.artifacts.joinToString()}"
+                val status = if (it.status == BotAssignmentRequest.RECEIVED) "Received (awaiting acceptance of the original task)" else it.status
+                "Follow-up requirement ${it.id} · $status\n${it.instruction.take(800)}\n${it.blockedReason ?: it.summary ?: it.error ?: ""}\nReport artifacts: ${it.artifacts.joinToString()}"
             }
             val batchInfo = assignment.batchId?.let { batchId ->
                 val batch = assignments.getBatch(batchId)
@@ -139,59 +139,59 @@ internal fun botAssignmentTools(
                 }
                 buildString {
                     appendLine()
-                    appendLine("【工作批次】")
-                    appendLine("ID：$batchId")
+                    appendLine("[Work batch]")
+                    appendLine("ID: $batchId")
                     appendLine(
-                        "状态：${batch?.let { batchStatusLabel(it.status) } ?: "未知"} · 累计 ${batch?.revision ?: "-"} 次派发" +
-                            (batch?.reportRevision?.let { " · 已汇总 revision $it" } ?: ""),
+                        "Status: ${batch?.let { batchStatusLabel(it.status) } ?: "Unknown"} · ${batch?.revision ?: "-"} dispatches total" +
+                            (batch?.reportRevision?.let { " · Summarized revision $it" } ?: ""),
                     )
                     appendLine(
-                        "同批：${siblings.size} 个任务；" +
-                            "${siblings.count { it.status == BotAssignmentStatus.COMPLETED }} 完成 / " +
-                            "${siblings.count { it.status.isActive }} 进行中 / " +
-                            "${siblings.count { it.status in ATTENTION_STATUSES }} 需关注",
+                        "Same batch: ${siblings.size} tasks; " +
+                            "${siblings.count { it.status == BotAssignmentStatus.COMPLETED }} done / " +
+                            "${siblings.count { it.status.isActive }} in progress / " +
+                            "${siblings.count { it.status in ATTENTION_STATUSES }} need attention",
                     )
                     siblings.forEach { appendLine("  ${assignmentLine(it)}") }
                 }
             }.orEmpty()
             val usage = runtime?.invoke()?.describeUsage(id).orEmpty()
-            PluginToolOutput(true, (usage + "\n\n" + assignmentDetail(assignment) + batchInfo + "\n\n【轮次记录】\n" + history).take(BOT_TOOL_MAX_CHARS))
+            PluginToolOutput(true, (usage + "\n\n" + assignmentDetail(assignment) + batchInfo + "\n\n[Round records]\n" + history).take(BOT_TOOL_MAX_CHARS))
         },
         PluginTool(
             id = "cancel-assignment",
-            description = "取消一个仍在执行的委派任务。查看范围限当前团队；修改限原派发负责人。",
+            description = "Cancel a delegated task that is still running. Viewing is limited to the current team; modification is limited to the original dispatching owner.",
             schema = idSchema,
         ) { request ->
             val caller = botRepository.getBotBySessionId(request.sessionId)
-                ?: return@PluginTool PluginToolOutput(false, "无法确认当前 Bot 身份")
+                ?: return@PluginTool PluginToolOutput(false, "Unable to confirm the current Bot identity")
             val id = request.arguments["assignment_id"]?.jsonPrimitive?.content.orEmpty()
             val assignment = assignments.get(id)
-                ?: return@PluginTool PluginToolOutput(false, "找不到任务「$id」")
+                ?: return@PluginTool PluginToolOutput(false, "Task \"$id\" not found")
             if (!assignmentInSessionGroup(request.sessionId, assignment, botRepository) || !canManageAssignment(caller, assignment, groupRepository)) return@PluginTool PluginToolOutput(false, DIRECT_REPORT_ONLY)
             if (!assignment.status.isActive) {
                 return@PluginTool PluginToolOutput(
                     false,
-                    "任务已结束（${statusLabel(assignment.status)}），无需取消",
+                    "Task already ended (${statusLabel(assignment.status)}), no need to cancel",
                 )
             }
             assignments.cancel(id)
             PluginToolOutput(
                 true,
-                "🛑 已取消 ${assignment.botName} 的任务「${assignment.title}」（${assignment.id}）",
+                "🛑 Cancelled ${assignment.botName}'s task \"${assignment.title}\" (${assignment.id})",
             )
         },
     )
 }
 
 internal fun statusLabel(status: BotAssignmentStatus): String = when (status) {
-    BotAssignmentStatus.QUEUED -> "排队中"
-    BotAssignmentStatus.WAITING_CHILDREN -> "等待协作交付"
-    BotAssignmentStatus.BLOCKED -> "受阻"
-    BotAssignmentStatus.INTERRUPTED -> "结果待核对"
-    BotAssignmentStatus.RUNNING -> "执行中"
-    BotAssignmentStatus.COMPLETED -> "已完成"
-    BotAssignmentStatus.FAILED -> "失败"
-    BotAssignmentStatus.CANCELLED -> "已取消"
+    BotAssignmentStatus.QUEUED -> "Queued"
+    BotAssignmentStatus.WAITING_CHILDREN -> "Waiting for collaborative delivery"
+    BotAssignmentStatus.BLOCKED -> "Blocked"
+    BotAssignmentStatus.INTERRUPTED -> "Result awaiting review"
+    BotAssignmentStatus.RUNNING -> "Running"
+    BotAssignmentStatus.COMPLETED -> "Completed"
+    BotAssignmentStatus.FAILED -> "Failed"
+    BotAssignmentStatus.CANCELLED -> "Cancelled"
 }
 
 private fun formatAssignmentRows(rows: List<BotAssignment>, batches: Map<String, BotWorkBatch>): String {
@@ -203,13 +203,13 @@ private fun formatAssignmentRows(rows: List<BotAssignment>, batches: Map<String,
         val done = tasks.count { it.status == BotAssignmentStatus.COMPLETED }
         val running = tasks.count { it.status.isActive }
         val attention = tasks.count { it.status in ATTENTION_STATUSES }
-        out += "工作批次 ${batchId.take(8)} · ${batch?.let { batchStatusLabel(it.status) } ?: "未知"} · " +
-            "累计 ${batch?.revision ?: 1} 次派发（$done 完成 / $running 进行中 / $attention 需关注）"
+        out += "Work batch ${batchId.take(8)} · ${batch?.let { batchStatusLabel(it.status) } ?: "Unknown"} · " +
+            "${batch?.revision ?: 1} dispatches total ($done done / $running in progress / $attention need attention)"
         tasks.forEach { out += "  ${assignmentLine(it)}" }
     }
     if (loose.isNotEmpty()) {
         if (out.isNotEmpty()) out += ""
-        out += "未归批任务"
+        out += "Unbatched tasks"
         loose.forEach { out += "  ${assignmentLine(it)}" }
     }
     return out.joinToString("\n")
@@ -222,48 +222,48 @@ private val ATTENTION_STATUSES = setOf(
 )
 
 private fun batchStatusLabel(status: BotWorkBatchStatus): String = when (status) {
-    BotWorkBatchStatus.WAITING_CHILDREN -> "等待成员"
-    BotWorkBatchStatus.WAITING_TURN -> "等待主控本轮结束"
-    BotWorkBatchStatus.SETTLED -> "已汇总"
-    BotWorkBatchStatus.CANCELLED -> "已取消"
+    BotWorkBatchStatus.WAITING_CHILDREN -> "Waiting for members"
+    BotWorkBatchStatus.WAITING_TURN -> "Waiting for the lead's current round to end"
+    BotWorkBatchStatus.SETTLED -> "Summarized"
+    BotWorkBatchStatus.CANCELLED -> "Cancelled"
 }
 
 private fun assignmentLine(assignment: BotAssignment): String {
     val timing = if (assignment.status == BotAssignmentStatus.RUNNING) {
-        "已运行 ${formatDuration(System.currentTimeMillis() - assignment.startedAt)}"
+        "Running for ${formatDuration(System.currentTimeMillis() - assignment.startedAt)}"
     } else {
         assignment.finishedAt
-            ?.let { "耗时 ${formatDuration(it - assignment.startedAt)}" }
+            ?.let { "Took ${formatDuration(it - assignment.startedAt)}" }
             .orEmpty()
     }
     return "- [${statusLabel(assignment.status)}] ${assignment.id} · ${assignment.botName}" +
-        "「${assignment.title}」${timing.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()}"
+        "\"${assignment.title}\"${timing.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()}"
 }
 
 private fun assignmentDetail(assignment: BotAssignment): String = buildString {
-    appendLine("任务：${assignment.title}")
-    appendLine("ID：${assignment.id}")
-    appendLine("状态：${statusLabel(assignment.status)}")
-    appendLine("Bot：${assignment.botName}（${assignment.botId}）")
-    appendLine("群聊：${assignment.groupId ?: "（无群聊，同步委派）"}")
-    appendLine("开始：${formatTime(assignment.startedAt)}")
-    assignment.finishedAt?.let { appendLine("结束：${formatTime(it)}") }
-    appendLine("会话：${assignment.sessionId ?: "未知"}")
-    assignment.laneName?.let { appendLine("Lane：$it") }
+    appendLine("Task: ${assignment.title}")
+    appendLine("ID: ${assignment.id}")
+    appendLine("Status: ${statusLabel(assignment.status)}")
+    appendLine("Bot: ${assignment.botName} (${assignment.botId})")
+    appendLine("Group chat: ${assignment.groupId ?: "(no group chat, synchronous delegation)"}")
+    appendLine("Started: ${formatTime(assignment.startedAt)}")
+    assignment.finishedAt?.let { appendLine("Ended: ${formatTime(it)}") }
+    appendLine("Session: ${assignment.sessionId ?: "Unknown"}")
+    assignment.laneName?.let { appendLine("Lane: $it") }
     if (assignment.writePaths.isNotEmpty()) {
-        appendLine("${if (assignment.independent) "建议写入范围" else "写入租约"}：${assignment.writePaths.joinToString(", ")}")
+        appendLine("${if (assignment.independent) "Suggested write scope" else "Write lease"}: ${assignment.writePaths.joinToString(", ")}")
     }
     appendLine()
-    appendLine("【任务内容】")
+    appendLine("[Task content]")
     appendLine(assignment.task)
     assignment.summary?.takeIf { it.isNotBlank() }?.let {
         appendLine()
-        appendLine("【结果摘要】")
+        appendLine("[Result summary]")
         appendLine(it)
     }
     assignment.error?.takeIf { it.isNotBlank() }?.let {
         appendLine()
-        appendLine("【错误】")
+        appendLine("[Error]")
         appendLine(it)
     }
 }
@@ -274,8 +274,8 @@ private fun formatTime(timestamp: Long): String =
 private fun formatDuration(ms: Long): String {
     val seconds = (ms / 1_000).coerceAtLeast(0)
     return when {
-        seconds < 60 -> "${seconds}秒"
-        seconds < 3_600 -> "${seconds / 60}分${seconds % 60}秒"
-        else -> "${seconds / 3_600}时${(seconds % 3_600) / 60}分"
+        seconds < 60 -> "${seconds}s"
+        seconds < 3_600 -> "${seconds / 60}m ${seconds % 60}s"
+        else -> "${seconds / 3_600}h ${(seconds % 3_600) / 60}m"
     }
 }

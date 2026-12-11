@@ -27,9 +27,9 @@ internal fun busyPhoneTaskMessage(
 ): String {
     val active = owner?.takeIf { it.isNotBlank() }
     return if (active != null && active != requestedSession) {
-        "已有手机任务在执行（session=$active）。请先停止它；全局同时只能跑一个，避免抢屏黑屏。"
+        "A phone task is already running (session=$active). Stop it first; only one can run globally at a time to avoid screen contention and black screens."
     } else {
-        "已有手机任务在执行（session=${active ?: requestedSession}）。请先停止它；全局同时只能跑一个。"
+        "A phone task is already running (session=${active ?: requestedSession}). Stop it first; only one can run globally at a time."
     }
 }
 
@@ -67,7 +67,7 @@ internal class PhoneAgentPilot(
                     else -> {
                         task.finish(if (result.first) PhoneTaskState.COMPLETED else PhoneTaskState.FAILED)
                         coordinator.publishPhoneTaskResult(
-                            if (result.first) "任务完成" else "任务未完成 · 查看聊天中的原因",
+                            if (result.first) "Task complete" else "Task not completed · see reason in chat",
                             success = result.first,
                         )
                     }
@@ -78,13 +78,13 @@ internal class PhoneAgentPilot(
         } catch (e: CancellationException) {
             if (task.state.value != PhoneTaskState.CANCELLED) {
                 task.finish(PhoneTaskState.CANCELLED)
-                coordinator.publishPhoneTaskResult("任务已停止", success = false, cancelled = true)
+                coordinator.publishPhoneTaskResult("Task stopped", success = false, cancelled = true)
             }
             throw e
         } catch (e: Exception) {
             task.finish(PhoneTaskState.FAILED)
             services?.log(session, "RunError kind=${e::class.java.simpleName}")
-            coordinator.publishPhoneTaskResult("任务执行失败", success = false)
+            coordinator.publishPhoneTaskResult("Task execution failed", success = false)
             throw e
         } finally {
             coordinator.phoneTasks.release(session, task)
@@ -105,10 +105,10 @@ internal class PhoneAgentPilot(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            return false to (e.message ?: "手机操作模型不可用")
+            return false to (e.message ?: "Phone operation Model unavailable")
         }
         services?.log(session, "ModelConfig source=$modelSource model=${model.model} max_tokens=${model.maxTokens} vision=${model.visionEnabled}")
-        val executorLabel = if (modelSource == "main-fallback") "执行者：聊天主模型代跑（未配置专用手机操作模型）。" else "执行者：手机操作模型。"
+        val executorLabel = if (modelSource == "main-fallback") "Executor: main chat Model acting as stand-in (no dedicated phone operation Model configured)." else "Executor: phone operation Model."
         val trajectory = services?.trajectoryRecorder?.startRun(session, goal, packageName, model.model, modelSource)
         val recording = mutableListOf<PhoneWorkflowOperation>()
         val recordedSkillSteps = mutableListOf<PhoneSkillScriptCompiler.RecordedSkillStep>()
@@ -139,10 +139,10 @@ internal class PhoneAgentPilot(
 
         TwinPhonePresence.requestOpen()
         coordinator.setPhoneTaskTitle(goal.safeTake(40))
-        coordinator.reveal(session, "准备分身画面", minimized = true)?.let { notes += it }
+        coordinator.reveal(session, "Preparing clone screen", minimized = true)?.let { notes += it }
         if (coordinator.getDisplayId(session) == null && coordinator.ensureVirtualDisplay(session) == null) {
             outcomeVoid = true
-            return finalizeRun(false, "虚拟屏创建失败，手机操作模型无法开始。")
+            return finalizeRun(false, "Failed to create virtual screen; the phone operation Model cannot start.")
         }
         var replayed = false
         if (workflowName.isBlank()) {
@@ -154,7 +154,7 @@ internal class PhoneAgentPilot(
                 is PhoneAgentRuntimeHelper.DeterministicReplayOutcome.Completed -> {
                     recordedOutcome = true
                     task.finish(PhoneTaskState.COMPLETED)
-                    coordinator.publishPhoneTaskResult("技能脚本已执行完成", success = true)
+                    coordinator.publishPhoneTaskResult("Skill script finished", success = true)
                     return true to replayOutcome.message
                 }
                 is PhoneAgentRuntimeHelper.DeterministicReplayOutcome.FallbackToVlm -> {
@@ -169,10 +169,10 @@ internal class PhoneAgentPilot(
             if (ready != lastVersion) recordingClean = false
             lastVersion = ready
             val pkg = resolveLaunchablePackage(packageName, coordinator.installedApps())
-                ?: return finalizeRun(false, "找不到应用「$packageName」。请改用包名，或不要传 package，让手机操作模型自己打开。")
-            if (!task.isCurrent(lastVersion)) return finalizeRun(false, "启动应用前人工介入，任务已停止；请核对页面后重新运行。")
-            coordinator.publishPhoneTaskProgress("打开 $pkg", stepIndex = 0)
-            if (!coordinator.launchApp(session, pkg)) return finalizeRun(false, "虚拟屏启动应用失败：$pkg")
+                ?: return finalizeRun(false, "App \"$packageName\" not found. Use the package name instead, or omit package and let the phone operation Model open it itself.")
+            if (!task.isCurrent(lastVersion)) return finalizeRun(false, "Human intervened before the app launched; task stopped. Please check the page and run again.")
+            coordinator.publishPhoneTaskProgress("Open $pkg", stepIndex = 0)
+            if (!coordinator.launchApp(session, pkg)) return finalizeRun(false, "Virtual screen failed to launch app: $pkg")
             recording += PhoneWorkflowOperation("virtual_screen_launch", mapOf("package" to pkg), 900)
             if (!task.isCurrent(lastVersion)) recordingClean = false
             delay(900)
@@ -194,7 +194,7 @@ internal class PhoneAgentPilot(
                 if (version != lastVersion) recordingClean = false
                 lastVersion = version
                 coordinator.phoneTasks.drainGuidance(session).forEach { guidance ->
-                    notes += "用户补充指示：$guidance"
+                    notes += "User guidance: $guidance"
                     if (guidance !in memories && memories.size < 24) memories += guidance
                     services?.log(session, "UserGuidance step=${step + 1} len=${guidance.length}")
                 }
@@ -202,11 +202,11 @@ internal class PhoneAgentPilot(
                 val stateStarted = System.nanoTime()
                 val shot = coordinator.requestScreenshot(session) ?: run {
                     outcomeVoid = true
-                    return finalizeRun(false, "第 ${step + 1} 步截图失败，虚拟屏没有画面。")
+                    return finalizeRun(false, "Screenshot failed at step ${step + 1}; the virtual screen has no image.")
                 }
                 val size = PhoneAgentRuntimeHelper.screenSize(coordinator, session, shot) ?: run {
                     outcomeVoid = true
-                    return finalizeRun(false, "第 ${step + 1} 步不知道虚拟屏尺寸，无法换算坐标。")
+                    return finalizeRun(false, "Virtual screen size unknown at step ${step + 1}; cannot convert coordinates.")
                 }
                 val (popupDismissed, uiObservation) = PhoneAgentPlanRunner.observeOrDismissPopup(
                     session, shot, size, autoDismissCount < 3, coordinator, toolkit, task, version, services, recordedSkillSteps, notes,
@@ -217,11 +217,11 @@ internal class PhoneAgentPilot(
                 }.orEmpty()
                 val stateMs = (System.nanoTime() - stateStarted) / 1_000_000
 
-                val history = if (notes.isEmpty()) "这是第一步。" else "已经做过：\n" + notes.joinToString("\n")
+                val history = if (notes.isEmpty()) "This is the first step." else "Already done:\n" + notes.joinToString("\n")
                 val memoryBlock = if (memories.isEmpty()) "" else "\n<memory>\n${memories.joinToString("\n") { "- $it" }}\n</memory>"
                 val uiStateBlock = if (uiTreeSummary.isBlank()) "" else "\n<ui_state>\n$uiTreeSummary\n</ui_state>"
                 val recordingHint = if (workflowName.isNotBlank() && recording.isEmpty() && packageName.isBlank())
-                    "\n需要录制可复用工作流，请先用 Launch 打开目标应用，再操作。" else ""
+                    "\nTo record a reusable Workflow, first open the target app with Launch, then operate." else ""
                 if (!task.isCurrent(version)) { recordingClean = false; continue }
 
                 val mime = VirtualScreenHostActions.imageMimeType(shot)
@@ -245,10 +245,10 @@ internal class PhoneAgentPilot(
                             ApiMessage(
                                 role = "user",
                                 content = buildString {
-                                    append("任务：").append(goal).append('\n')
+                                    append("Task: ").append(goal).append('\n')
                                     append(history).append(memoryBlock).append(uiStateBlock).append(recordingHint)
                                     if (!skillHints.isNullOrBlank()) append('\n').append(skillHints)
-                                    append("\n请根据当前状态和截图输出下一步。")
+                                    append("\nOutput the next step based on the current state and screenshot.")
                                 },
                                 imageUrls = listOf(image),
                             ),
@@ -262,7 +262,7 @@ internal class PhoneAgentPilot(
                     val llmElapsed = (System.nanoTime() - llmStarted) / 1_000_000
                     services?.log(session, "ModelError request=$request elapsedMs=$llmElapsed kind=${e::class.java.simpleName}")
                     outcomeVoid = true
-                    return finalizeRun(false, "手机操作模型请求失败：${e.message}")
+                    return finalizeRun(false, "Phone operation Model request failed: ${e.message}")
                 }
                 val llmMs = (System.nanoTime() - llmStarted) / 1_000_000
                 services?.log(session, "ModelResponse request=$request llmMs=$llmMs stateMs=$stateMs inputTokens=${reply.usage.inputTokens} outputTokens=${reply.usage.outputTokens}")
@@ -305,13 +305,13 @@ internal class PhoneAgentPilot(
                     is PhoneAgentAction.Finish -> {
                         trajectory?.recordStep(step, turn.thought, turn.addedMemory, turn.actions, listOf("finish"), uiObservation?.nodes?.size ?: 0, stateMs, llmMs, 0L, frame)
                         task.finish(PhoneTaskState.COMPLETED)
-                        coordinator.publishPhoneTaskResult(primaryAction.message.safeTake(40).ifBlank { "任务完成" }, success = true)
+                        coordinator.publishPhoneTaskResult(primaryAction.message.safeTake(40).ifBlank { "Task complete" }, success = true)
                         val saved = PhoneAgentRuntimeHelper.saveRecordedWorkflowIfRequested(workflowName, recordingClean, recording, services)
                         return finalizeRun(true, primaryAction.message + saved)
                     }
                     is PhoneAgentAction.TakeOver -> {
-                        val reason = primaryAction.message.ifBlank { if (primaryAction.confirm) "请确认是否继续" else "登录、验证码或支付" }
-                        notes += if (primaryAction.confirm) "$step. 请确认：$reason" else "$step. 请你接手：$reason"
+                        val reason = primaryAction.message.ifBlank { if (primaryAction.confirm) "Please confirm whether to continue" else "Login, verification code or payment" }
+                        notes += if (primaryAction.confirm) "$step. Please confirm: $reason" else "$step. Please take over: $reason"
                         recordingClean = false
                         trajectory?.recordStep(step, turn.thought, turn.addedMemory, turn.actions, listOf("take_over"), uiObservation?.nodes?.size ?: 0, stateMs, llmMs, 0L, frame)
                         if (primaryAction.confirm) coordinator.publishPhoneTaskConfirm(session, reason.safeTake(40))
@@ -320,9 +320,9 @@ internal class PhoneAgentPilot(
                         continue
                     }
                     is PhoneAgentAction.Note -> {
-                        val memo = primaryAction.message.ifBlank { "当前页面" }
+                        val memo = primaryAction.message.ifBlank { "Current page" }
                         if (memo !in memories && memories.size < 24) memories += memo
-                        notes += "$step. 记录：$memo"
+                        notes += "$step. Note: $memo"
                         trajectory?.recordStep(step, turn.thought, turn.addedMemory + memo, turn.actions, listOf("noted"), uiObservation?.nodes?.size ?: 0, stateMs, llmMs, 0L, frame)
                         coordinator.publishPhoneTaskProgress(stepTitle, step)
                     }
@@ -338,7 +338,7 @@ internal class PhoneAgentPilot(
                             if (!task.isCurrent(version)) {
                                 recordingClean = false
                                 batchSuccess = false
-                                notes += "$step. ${phoneActionLabel(act)} 期间人工介入，部分输入可能已发出；重新截图核对。"
+                                notes += "$step. Human intervened during ${phoneActionLabel(act)}; some input may already have been sent. Re-screenshot to verify."
                                 break
                             }
                             val waitMs = when (act) {
@@ -349,7 +349,7 @@ internal class PhoneAgentPilot(
                             if (!performed.success) {
                                 batchSuccess = false
                                 recordingClean = false
-                                notes += "$step. $stepTitle：执行失败；${performed.message}"
+                                notes += "$step. $stepTitle: failed; ${performed.message}"
                                 coordinator.publishPhoneTaskProgress(performed.message.safeTake(40), step)
                                 break
                             }
@@ -357,7 +357,7 @@ internal class PhoneAgentPilot(
                                 val (fx, fy) = performed.resolvedRelativePoint
                                 recording += PhoneWorkflowOperation("virtual_screen_click", mapOf("x" to "$fx", "y" to "$fy"), 180L)
                             }
-                            act.workflowOperation(waitMs, performed.message.removePrefix("启动 "), performed.resolvedRelativePoint)
+                            act.workflowOperation(waitMs, performed.message.removePrefix("Launch "), performed.resolvedRelativePoint)
                                 ?.let { recording += it }
                             delay(waitMs)
                             val stepAfter = coordinator.observeDisplayTree(session, onlyInteractive = true)
@@ -374,7 +374,7 @@ internal class PhoneAgentPilot(
                         trajectory?.recordStep(step, turn.thought, turn.addedMemory, turn.actions, batchOutcomes, uiObservation?.nodes?.size ?: 0, stateMs, llmMs, injectMs, frame)
                         if (!task.isCurrent(version)) continue
                         if (batchSuccess) {
-                            notes += "$step. $stepTitle：已发出，等待画面核验；${batchOutcomes.joinToString(" → ")}"
+                            notes += "$step. $stepTitle: sent, awaiting screen verification; ${batchOutcomes.joinToString(" → ")}"
                         }
                         progress.afterAction(batchSuccess)?.let { return finalizeRun(false, it) }
                     }
@@ -390,6 +390,6 @@ internal class PhoneAgentPilot(
                 )
             }
         }
-        return finalizeRun(false, "已达到 $maxSteps 步，任务还没有完成。可以把下一步再交给手机操作模型。")
+        return finalizeRun(false, "Reached $maxSteps steps and the task is not finished yet. You can hand the next step to the phone operation Model again.")
     }
 }

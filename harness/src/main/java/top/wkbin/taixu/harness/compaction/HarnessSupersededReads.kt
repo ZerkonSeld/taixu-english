@@ -115,10 +115,10 @@ internal object HarnessSupersededReads {
             if (msg !is ToolResult) return@map msg
             val mutationCallId = superseded[msg.id] ?: return@map msg
             if (msg.output.length <= MIN_PRUNABLE_CHARS) return@map msg
-            val displayPath = rawPathByCallId[msg.toolCallId] ?: "目标文件"
-            val replacement = "【历史读取已由后续修改覆盖】文件 $displayPath 后续已在工具调用 #$mutationCallId 中更新，" +
-                "早期快照与旧 Hashline 行锚已折叠以避免过期行号干扰。如需当前内容请重新 read；" +
-                "如需回看历史快照请调用 history_read(message_id=\"${msg.id}\")。"
+            val displayPath = rawPathByCallId[msg.toolCallId] ?: "target file"
+            val replacement = "[Historical read superseded by a later change] File $displayPath was later updated in Tool call #$mutationCallId; " +
+                "the early snapshot and old Hashline line anchors were collapsed to avoid stale line numbers. Re-read for current content; " +
+                "to view the historical snapshot, call history_read(message_id=\"${msg.id}\")."
             if (replacement.length >= msg.output.length) return@map msg
             changed = true
             msg.copy(output = replacement)

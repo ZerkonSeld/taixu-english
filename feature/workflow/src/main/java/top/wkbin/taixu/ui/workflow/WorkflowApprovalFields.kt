@@ -13,16 +13,16 @@ internal fun WorkflowApprovalFields(config: MutableMap<String, String>) {
     RuntimeFilledTextField(value = config[WorkflowApprovalTimeout.CONFIG_KEY].orEmpty(), onValueChange = {
         if (it.isBlank()) config.remove(WorkflowApprovalTimeout.CONFIG_KEY) else config[WorkflowApprovalTimeout.CONFIG_KEY] = it.trim()
     },
- labelText = "审批等待上限（秒，可选）",
+ labelText = "Approval wait limit (seconds, optional)",
         isError = WorkflowApprovalTimeout.validationError(config[WorkflowApprovalTimeout.CONFIG_KEY]) != null,
-        supportingText = { Text("留空不限时；填写 1–3600 秒，超时按失败策略处理。通用节点超时不用于审批等待。") },
+        supportingText = { Text("Leave empty for no limit; enter 1–3600 seconds, timeouts are handled by the failure policy. The generic node timeout does not apply to approval waits.") },
         singleLine = true, modifier = Modifier.fillMaxWidth())
     RuntimeFilledTextField(value = config["prompt"].orEmpty(), onValueChange = { config["prompt"] = it },
-        labelText = "审批确认说明（必填）", minLines = 2, maxLines = 4, modifier = Modifier.fillMaxWidth())
+        labelText = "Approval confirmation note (required)", minLines = 2, maxLines = 4, modifier = Modifier.fillMaxWidth())
     RuntimeFilledTextField(value = config[WorkflowExpansions.SOURCE_KEY].orEmpty(), onValueChange = {
         if (it.isBlank()) config.remove(WorkflowExpansions.SOURCE_KEY) else config[WorkflowExpansions.SOURCE_KEY] = it.trim()
     },
- labelText = "动态扩图结果源节点 ID（可选）",
-        supportingText = { Text("填写后确认该智能体的结构化 nodes/edges 提案；需以 success 边直接连接。") },
+ labelText = "Dynamic expansion result source node ID (optional)",
+        supportingText = { Text("When set, confirms this Agent's structured nodes/edges proposal; must be connected directly via a success edge.") },
         singleLine = true, modifier = Modifier.fillMaxWidth())
 }

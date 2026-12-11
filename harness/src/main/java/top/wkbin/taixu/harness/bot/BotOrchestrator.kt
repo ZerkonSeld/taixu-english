@@ -68,9 +68,9 @@ class BotOrchestrator(
     ): Bot {
         val cleanName = name.trim().safeTake(40)
         val cleanRole = role.trim().safeTake(40)
-        require(cleanName.isNotBlank()) { "Bot 名称不能为空" }
-        require(cleanRole.isNotBlank()) { "Bot 职责不能为空" }
-        require(systemPrompt.isNotBlank()) { "Bot 人格设定不能为空" }
+        require(cleanName.isNotBlank()) { "Bot name cannot be empty" }
+        require(cleanRole.isNotBlank()) { "Bot role cannot be empty" }
+        require(systemPrompt.isNotBlank()) { "Bot persona cannot be empty" }
         val selection = modelManager.validate(modelId, modelVariant)
 
         val existing = botRepository.listBots()
@@ -103,14 +103,14 @@ class BotOrchestrator(
         try {
             sessionRepository.upsert(sessionEntity(bot, now))
             memoryManager.initRepo(botId, cleanName)
-            memoryManager.writeMemory(botId, BotMemoryManager.PERSONA, bot.systemPrompt, "feat: 写入初始 Persona")
+            memoryManager.writeMemory(botId, BotMemoryManager.PERSONA, bot.systemPrompt, "feat: write initial Persona")
             botRepository.saveBot(bot)
             botRepository.recordDirectSession(botId, sessionId, now)
             if (groupId != null) {
                 val order = groupRepository.getMembers(groupId).size
                 groupRepository.addMember(groupId, botId, order)
             }
-            logger.i("[BotOrchestrator] 已孵化 Bot: $cleanName ($botId), session=$sessionId")
+            logger.i("[BotOrchestrator] Hatched Bot: $cleanName ($botId), session=$sessionId")
             return bot
         } catch (failure: Throwable) {
             runCatching { botRepository.deleteBot(botId) }
@@ -136,7 +136,7 @@ class BotOrchestrator(
         workspacePath: String? = currentWorkspaceSentinel,
         approvalMode: String? = currentWorkspaceSentinel,
     ): Bot = modelManager.withBotLock(botId) {
-        val current = requireNotNull(botRepository.getBot(botId)) { "Bot 不存在" }
+        val current = requireNotNull(botRepository.getBot(botId)) { "Bot does not exist" }
         val selection = modelManager.validate(modelId, modelVariant)
         val cleanName = name.trim().safeTake(40).ifBlank { current.name }
         val cleanRole = role.trim().safeTake(40).ifBlank { current.role }
@@ -182,7 +182,7 @@ class BotOrchestrator(
         sessionRepository.rename(updated.sessionId, sessionTitle(updated), updated.updatedAt)
         modelManager.syncSessions(updated)
         if (updated.systemPrompt != current.systemPrompt) {
-            memoryManager.writeMemory(botId, BotMemoryManager.PERSONA, updated.systemPrompt, "feat: 更新 Persona 设定")
+            memoryManager.writeMemory(botId, BotMemoryManager.PERSONA, updated.systemPrompt, "feat: update Persona settings")
             // 用户改人格是显式动作：让所有会话下一轮立即读到新版本；模型自己的 memory-write 不刷新。
             residentMemory.invalidateBot(botId)
         }
@@ -190,7 +190,7 @@ class BotOrchestrator(
     }
 
     suspend fun saveMemoryDocument(botId: String, path: String, content: String, expectedRevision: String?) {
-        memoryManager.writeMemory(botId, path, content, "memory: 编辑 $path", expectedRevision)
+        memoryManager.writeMemory(botId, path, content, "memory: edit $path", expectedRevision)
         residentMemory.invalidateBot(botId)
     }
 
@@ -205,46 +205,46 @@ class BotOrchestrator(
     private suspend fun deleteBotInternal(botId: String, allowMainBot: Boolean) {
         val bot = botRepository.getBot(botId) ?: return
         val adminGroups = groupRepository.countGroupsAsAdmin(botId)
-        check(adminGroups == 0) { "该 Bot 仍是 $adminGroups 个群聊的管理员，请先转移管理员" }
-        if (!allowMainBot) check(!bot.isMainBot) { "主控 Bot 不能直接删除，请先把主控角色移交给其他 Bot" }
+        check(adminGroups == 0) { "This Bot is still admin of $adminGroups group chats; transfer admin first" }
+        if (!allowMainBot) check(!bot.isMainBot) { "The main Bot cannot be deleted directly; hand over the main role to another Bot first" }
         assignmentRepository?.assignmentsForBot(botId)?.forEach { task ->
             assignmentRepository.cancelAssignment(task.id)
             task.sessionId?.let { sessionControl.deleteSession(it) }
         }
         (botRepository.listDirectSessionIds(botId) + bot.sessionId).distinct().forEach { sessionId ->
             runCatching { sessionControl.deleteSession(sessionId) }
-                .onFailure { logger.w("[BotOrchestrator] 删除 Bot 会话失败: ${it.message}", it) }
+                .onFailure { logger.w("[BotOrchestrator] Failed to delete Bot session: ${it.message}", it) }
         }
         runCatching { groupSessionRepository.listSessionIdsForBot(botId) }.getOrDefault(emptyList())
             .forEach { sessionId ->
                 runCatching { sessionControl.deleteSession(sessionId) }
-                    .onFailure { logger.w("[BotOrchestrator] 删除群维度会话失败: ${it.message}", it) }
+                    .onFailure { logger.w("[BotOrchestrator] Failed to delete group-scoped session: ${it.message}", it) }
             }
         botRepository.deleteBot(botId)
         inboxRepository?.deleteForBot(botId)
         cookieSlotManager?.deleteBotSlot(botId)
         residentMemory.invalidateBot(botId)
         memoryManager.deleteMemory(botId)
-        logger.i("[BotOrchestrator] 已删除 Bot: ${bot.name}")
+        logger.i("[BotOrchestrator] Deleted Bot: ${bot.name}")
     }
 
     /** 主控角色移交（仅用户可调用）：先撤销现有主控再提升目标，会话与人格不受影响。 */
     suspend fun setMainBot(botId: String): Bot = modelManager.withBotLock(botId) {
-        val target = requireNotNull(botRepository.getBot(botId)) { "Bot 不存在" }
-        require(!target.isPrivate) { "隐私 Bot 不能设为主控，请先关闭隐私隔离" }
+        val target = requireNotNull(botRepository.getBot(botId)) { "Bot does not exist" }
+        require(!target.isPrivate) { "A private Bot cannot be the main Bot; turn off privacy isolation first" }
         val now = System.currentTimeMillis()
         botRepository.listBots().filter { it.isMainBot && it.id != botId }.forEach { current ->
             botRepository.saveBot(current.copy(isMainBot = false, updatedAt = now))
         }
         val promoted = target.copy(isMainBot = true, updatedAt = now)
         botRepository.saveBot(promoted)
-        logger.i("[BotOrchestrator] 主控已移交: ${promoted.name}")
+        logger.i("[BotOrchestrator] Main role handed over: ${promoted.name}")
         promoted
     }
 
     /** 独占会话可能被用户在会话列表里删除；发言前自愈，避免 SESSION_NOT_FOUND。 */
     suspend fun ensureSession(bot: Bot) = modelManager.withBotLock(bot.id) {
-        val current = requireNotNull(botRepository.getBot(bot.id)) { "Bot 不存在" }
+        val current = requireNotNull(botRepository.getBot(bot.id)) { "Bot does not exist" }
         ensureSessionRow(current, current.sessionId, sessionTitle(current), current.approvalMode ?: ApprovalMode.FULL_ACCESS.id)
         botRepository.recordDirectSession(current.id, current.sessionId, current.updatedAt)
     }
@@ -258,7 +258,7 @@ class BotOrchestrator(
      * 映射缺失时按需创建；同一 (bot, group) 只会创建一次。
      */
     suspend fun ensureGroupSession(bot: Bot, groupId: String): String = modelManager.withBotLock(bot.id) {
-        ensureGroupSessionLocked(requireNotNull(botRepository.getBot(bot.id)) { "Bot 不存在" }, groupId)
+        ensureGroupSessionLocked(requireNotNull(botRepository.getBot(bot.id)) { "Bot does not exist" }, groupId)
     }
 
     private suspend fun ensureGroupSessionLocked(bot: Bot, groupId: String): String =
@@ -279,7 +279,7 @@ class BotOrchestrator(
         val sessionId = UUID.randomUUID().toString()
         sessionRepository.upsert(sessionEntity(bot, System.currentTimeMillis(), sessionId, title, approvalMode))
         groupSessionRepository.save(bot.id, groupId, sessionId)
-        logger.i("[BotOrchestrator] 创建群维度 Bot 会话: ${bot.name} @ $groupId ($sessionId)")
+        logger.i("[BotOrchestrator] Created group-scoped Bot session: ${bot.name} @ $groupId ($sessionId)")
         sessionId
     }
 
@@ -310,7 +310,7 @@ class BotOrchestrator(
             sessionRepository.upsert(
                 sessionEntity(bot, System.currentTimeMillis(), sessionId, title, approvalMode),
             )
-            logger.w("[BotOrchestrator] Bot 会话缺失，已重建: ${bot.name} ($sessionId)")
+            logger.w("[BotOrchestrator] Bot session missing, rebuilt: ${bot.name} ($sessionId)")
             return
         }
         val now = System.currentTimeMillis()
@@ -329,7 +329,7 @@ class BotOrchestrator(
                     updatedAt = now,
                 ),
             )
-            logger.i("[BotOrchestrator] Bot 会话配置已对齐: ${bot.name} ($approvalMode)")
+            logger.i("[BotOrchestrator] Bot session config aligned: ${bot.name} ($approvalMode)")
         }
         if (existing.modelId != bot.modelId || existing.modelVariant != bot.modelVariant) {
             sessionRepository.setModelSelection(sessionId, bot.modelId, bot.modelVariant, now)
@@ -337,7 +337,7 @@ class BotOrchestrator(
     }
 
     suspend fun sendMessageToBot(botId: String, text: String, imageUrls: List<String> = emptyList()): PromptSubmission {
-        val bot = requireNotNull(botRepository.getBot(botId)) { "Bot $botId 不存在" }
+        val bot = requireNotNull(botRepository.getBot(botId)) { "Bot $botId does not exist" }
         ensureSession(bot)
         return sessionControl.submit(bot.sessionId, text, imageUrls)
     }
@@ -350,7 +350,7 @@ class BotOrchestrator(
         laneName: String? = null,
         groupId: String? = null,
     ): SubagentLaneResult {
-        val bot = requireNotNull(botRepository.getBot(botId)) { "Bot $botId 未就绪" }
+        val bot = requireNotNull(botRepository.getBot(botId)) { "Bot $botId is not ready" }
         val sessionId = if (groupId != null) {
             ensureGroupSession(bot, groupId)
         } else {
@@ -361,7 +361,7 @@ class BotOrchestrator(
         val prompt = buildString {
             if (memoryContext.isNotBlank()) appendLine(memoryContext).appendLine()
             if (extraContext.isNotBlank()) appendLine(extraContext).appendLine()
-            appendLine("【当前指派的专项工作】")
+            appendLine("[Currently assigned dedicated work]")
             appendLine(taskPrompt)
         }
         val workspace = sessionRepository.findById(sessionId)?.workspace.orEmpty()
@@ -383,7 +383,7 @@ class BotOrchestrator(
     private fun sessionTitle(bot: Bot): String = BotDirectSessionSupport.defaultTitle(bot)
 
     private fun groupSessionTitle(bot: Bot, groupName: String?): String =
-        "${BotDirectSessionSupport.defaultTitle(bot)} · ${groupName ?: "群聊"}"
+        "${BotDirectSessionSupport.defaultTitle(bot)} · ${groupName ?: "Group chat"}"
 
     private fun sessionEntity(
         bot: Bot,

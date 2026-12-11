@@ -19,7 +19,7 @@ internal class ToolExecutionBoundary(
             ToolResult(
                 id = UUID.randomUUID().toString(), createdAt = System.currentTimeMillis(),
                 toolCallId = request.call.id, success = false,
-                output = "工具扩展 ${blocked.checkpointId} 已阻止本次调用：${blocked.reason}",
+                output = "Tool extension ${blocked.checkpointId} blocked this call: ${blocked.reason}",
                 metadata = mapOf("tool_checkpoint" to blocked.checkpointId),
                 errorCode = "TOOL_CHECKPOINT_BLOCKED",
             )
@@ -30,7 +30,7 @@ internal class ToolExecutionBoundary(
             imageAttachments = Collections.unmodifiableList(ArrayList(result.imageAttachments)),
         ))
         if (blocked == null && notes.isEmpty()) return result
-        val annotated = result.output + notes.joinToString("") { "\n\n【工具扩展 ${it.checkpointId}】\n${it.text}" }
+        val annotated = result.output + notes.joinToString("") { "\n\n[Tool extension ${it.checkpointId}]\n${it.text}" }
         return try {
             val output = formatOutput(observation, annotated)
             currentCoroutineContext().ensureActive()
@@ -40,8 +40,8 @@ internal class ToolExecutionBoundary(
         } catch (_: Throwable) {
             currentCoroutineContext().ensureActive()
             // Discard unsanitized notes; an annotation failure cannot change effect/control state.
-            result.copy(output = if (blocked != null) "工具扩展已阻止本次调用，扩展说明处理失败。"
-                else result.output + "\n\n工具扩展说明处理失败，工具结果状态保持不变。")
+            result.copy(output = if (blocked != null) "Tool extension blocked this call; failed to process the extension's explanation."
+                else result.output + "\n\nFailed to process the tool extension's explanation; the tool result state is unchanged.")
         }
     }
 }

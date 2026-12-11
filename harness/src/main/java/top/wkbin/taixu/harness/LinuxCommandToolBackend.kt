@@ -57,7 +57,7 @@ class LinuxCommandToolBackend(
     private suspend fun executeBase(args: JsonObject, workspace: String, commands: ExecutionCommands, directory: (String?) -> String,
         environment: ExecutionEnvironment?, metadata: MutableMap<String, String>?, sessionId: String = ""): Pair<Boolean, String> {
         val command = JsonArgs.requireString(args, "command")
-        require(command.length <= MAX_COMMAND_LENGTH) { "命令过长（${command.length} 字符，上限 $MAX_COMMAND_LENGTH）" }
+        require(command.length <= MAX_COMMAND_LENGTH) { "Command too long (${command.length} characters, limit $MAX_COMMAND_LENGTH)" }
         val cwd = directory(args["cwd"]?.jsonPrimitive?.content)
         val observer = if (isLikelyBuildCommand(command) && environment != null) {
             val base = if (cwd == environment.id.workspace || cwd == environment.logicalWorkspace) "" else
@@ -118,7 +118,7 @@ class LinuxCommandToolBackend(
             if (isSuccess) artifacts.files.filter { it.origin == FileArtifactOrigin.NEW_AFTER_COMMAND || it.origin == FileArtifactOrigin.CHANGED_AFTER_COMMAND }.forEach {
                 workflowSignals?.emit(WorkflowSignal.ApkGenerated(projectName, cwd, "${environment!!.id.workspace.trimEnd('/')}/${it.path}", sha256 = it.sha256, sizeBytes = it.bytes))
                 fileRegistrar?.recordArtifact(workspace, it.path, sessionId, "base:build",
-                    top.wkbin.taixu.core.model.WorkspaceFileCategory.BUILD_ARTIFACT, "构建输出产物", it.sha256, it.bytes)
+                    top.wkbin.taixu.core.model.WorkspaceFileCategory.BUILD_ARTIFACT, "Build output artifacts", it.sha256, it.bytes)
             }
         } else if (isLikelyBuildCommand(command)) {
             metadata?.set(ToolFileArtifacts.METADATA_KEY, ToolFileArtifacts.encode(emptyList(), complete = false))
@@ -126,15 +126,15 @@ class LinuxCommandToolBackend(
 
         val body = buildString {
             append("exit ${result.exitCode} · ${result.durationMs} ms")
-            if (result.resourceWaitMs > 0) append(" · 资源排队 ${result.resourceWaitMs} ms")
+            if (result.resourceWaitMs > 0) append(" · resource queue ${result.resourceWaitMs} ms")
             if (stdout.isNotEmpty()) append("\n$stdout")
             if (stderr.isNotEmpty()) append("\n$stderr")
             if (!isSuccess && result.exitCode != 0) {
-                append("\n\n【执行失败反思与纠错要求】")
-                append("\n命令返回非零退出码 (${result.exitCode})。请仔细阅读上述错误信息：")
-                append("\n1. 严禁原样重复执行失败命令；")
-                append("\n2. 分析是参数拼写错误、路径不存在、沙箱缺少系统依赖还是语法错误；")
-                append("\n3. 修正命令、使用包管理器安装依赖或改用其他工具后再继续。")
+                append("\n\n[Failure reflection & correction requirements]")
+                append("\nThe command returned a non-zero exit code (${result.exitCode}). Read the error output above carefully:")
+                append("\n1. Never re-run the failed command unchanged;")
+                append("\n2. Determine whether it is a misspelled argument, a missing path, a missing system dependency in the sandbox, or a syntax error;")
+                append("\n3. Fix the command, install dependencies with the package manager, or switch to another tool before continuing.")
                 BashismDetector.explain(command)?.let { append("\n\n").append(it) }
             }
         }
@@ -147,10 +147,10 @@ class LinuxCommandToolBackend(
             "start" -> {
                 val externalId = requireProcessId(args)
                 val command = JsonArgs.requireString(args, "command")
-                require(command.length <= MAX_COMMAND_LENGTH) { "命令过长（${command.length} 字符，上限 $MAX_COMMAND_LENGTH）" }
+                require(command.length <= MAX_COMMAND_LENGTH) { "Command too long (${command.length} characters, limit $MAX_COMMAND_LENGTH)" }
                 val cwd = directory(args["cwd"]?.jsonPrimitive?.content)
                 val existing = commands.listBackground().firstOrNull { it.id == externalId && it.session.isAlive }
-                require(existing == null) { "后台进程 $externalId 已在运行；请先查询状态或停止它" }
+                require(existing == null) { "Background process $externalId is already running; query its status or stop it first" }
                 val botEnv = botSecrets?.environmentForSession(sessionId).orEmpty()
                 val managed = try {
                     commands.startBackground(
@@ -171,52 +171,52 @@ class LinuxCommandToolBackend(
                     return false to ExecutionEnvironmentClassifier.resultText(environmentFailure)
                 }
                 true to buildString {
-                    append("后台进程已启动：").append(externalId)
+                    append("Background process started: ").append(externalId)
                     managed.pid?.let { append("\npid: ").append(it) }
-                    append("\n工作目录：").append(cwd)
-                    append("\n请用 process(status/logs/stop) 管理；命令应以前台模式运行，不要再套 nohup 或 &。")
+                    append("\nWorking directory: ").append(cwd)
+                    append("\nManage it with process(status/logs/stop); the command should run in foreground mode — don't wrap it in nohup or &.")
                 }
             }
             "status" -> {
                 val externalId = requireProcessId(args)
                 val managed = commands.listBackground().firstOrNull { it.id == externalId }
-                    ?: return false to "未找到后台进程：$externalId"
+                    ?: return false to "Background process not found: $externalId"
                 true to buildString {
-                    append("后台进程：").append(externalId)
-                    append("\n状态：").append(if (managed.session.isAlive) "运行中" else "已退出")
+                    append("Background process: ").append(externalId)
+                    append("\nStatus: ").append(if (managed.session.isAlive) "Running" else "Exited")
                     managed.pid?.let { append("\npid: ").append(it) }
-                    append("\n已运行：").append((System.currentTimeMillis() - managed.startedAt).coerceAtLeast(0L)).append(" ms")
+                    append("\nRunning for: ").append((System.currentTimeMillis() - managed.startedAt).coerceAtLeast(0L)).append(" ms")
                 }
             }
             "logs" -> {
                 val externalId = requireProcessId(args)
                 val tailLines = JsonArgs.optionalLong(args, "tail_lines", DEFAULT_PROCESS_LOG_LINES, 1L, MAX_PROCESS_LOG_LINES).toInt()
                 val logs = commands.getBackgroundLogs(externalId).takeLast(tailLines)
-                true to if (logs.isEmpty()) "后台进程 $externalId 暂无日志" else logs.joinToString("\n")
+                true to if (logs.isEmpty()) "Background process $externalId has no logs yet" else logs.joinToString("\n")
             }
             "list" -> {
                 val managed = commands.listBackground()
                 true to if (managed.isEmpty()) {
-                    "当前没有 Agent 管理的后台进程"
+                    "There are no Agent-managed background processes"
                 } else {
                     managed.joinToString("\n") {
                         val externalId = it.id
-                        "$externalId · ${if (it.session.isAlive) "运行中" else "已退出"} · ${(System.currentTimeMillis() - it.startedAt).coerceAtLeast(0L)} ms"
+                        "$externalId · ${if (it.session.isAlive) "running" else "exited"} · ${(System.currentTimeMillis() - it.startedAt).coerceAtLeast(0L)} ms"
                     }
                 }
             }
             "stop" -> {
                 val externalId = requireProcessId(args)
                 val stopped = commands.stopBackground(externalId)
-                stopped to if (stopped) "后台进程已停止：$externalId" else "未找到后台进程：$externalId"
+                stopped to if (stopped) "Background process stopped: $externalId" else "Background process not found: $externalId"
             }
-            else -> false to "不支持的 process action：$action；可用 start/status/logs/list/stop"
+            else -> false to "Unsupported process action: $action; available: start/status/logs/list/stop"
         }
     }
 
     private fun requireProcessId(args: JsonObject): String {
         val id = JsonArgs.requireString(args, "id").trim().lowercase()
-        require(PROCESS_ID.matches(id)) { "进程 id 仅允许小写字母、数字、点、下划线和连字符，长度 1-64" }
+        require(PROCESS_ID.matches(id)) { "Process id may only contain lowercase letters, digits, dots, underscores and hyphens, length 1-64" }
         return id
     }
 

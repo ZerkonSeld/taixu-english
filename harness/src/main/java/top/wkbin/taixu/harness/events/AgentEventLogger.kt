@@ -32,9 +32,9 @@ class AgentEventLogger(
         log(
             sessionId = sessionId,
             tag = "ModelRequest",
-            message = "第 $attempt 次尝试 · 当前总尝试预算=$maxAttempts · model=${model.name} · provider=${model.provider}" +
+            message = "Attempt $attempt · total attempt budget=$maxAttempts · model=${model.name} · provider=${model.provider}" +
                 " · protocol=${model.protocol} · messages=$messageCount" +
-                " · maxTokens=${model.maxTokens ?: "默认"}",
+                " · maxTokens=${model.maxTokens ?: "default"}",
         )
     }
 

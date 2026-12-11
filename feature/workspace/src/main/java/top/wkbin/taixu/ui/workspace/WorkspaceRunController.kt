@@ -20,7 +20,7 @@ internal class WorkspaceRunController(
     suspend fun current(project: String): WorkspaceRun? = mutex.withLock { runs[project] }
 
     suspend fun start(project: String, config: WorkspaceRunConfig): WorkspaceRun = mutex.withLock {
-        check(runs[project]?.process?.session?.isAlive != true) { "请先停止此项目正在运行的命令" }
+        check(runs[project]?.process?.session?.isAlive != true) { "Please stop the command currently running for this project first" }
         val distro = runtime.activeDistroId.value
         val directory = workspaceManager.linuxWorkingDirectory(project)
         val id = "workspace-run:$project"
@@ -37,7 +37,7 @@ internal class WorkspaceRunController(
 
     suspend fun stop(project: String, run: WorkspaceRun) = mutex.withLock {
         if (runs[project] === run) {
-            check(runtime.stopBackgroundInstance(run.process) || !run.process.session.isAlive) { "未能停止运行命令" }
+            check(runtime.stopBackgroundInstance(run.process) || !run.process.session.isAlive) { "Failed to stop the running command" }
         }
     }
 

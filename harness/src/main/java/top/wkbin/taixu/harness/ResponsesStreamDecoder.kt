@@ -103,7 +103,7 @@ internal class ResponsesStreamDecoder(
             }
             "response.failed" -> {
                 val error = (event["response"] as? JsonObject)?.get("error") as? JsonObject
-                val message = error?.get("message")?.jsonPrimitive?.contentOrNull ?: "响应处理失败"
+                val message = error?.get("message")?.jsonPrimitive?.contentOrNull ?: "Response processing failed"
                 throw providerStreamError(error?.toString() ?: message)
             }
             "response.incomplete" -> {
@@ -111,7 +111,7 @@ internal class ResponsesStreamDecoder(
                 val reason = (incompleteResponse?.get("incomplete_details") as? JsonObject)
                     ?.get("reason")?.jsonPrimitive?.contentOrNull
                 requireOutputCompletion(reason, inputTokens, receivedText.length + demuxer.fullReasoning.length)
-                throw IllegalStateException("Responses 响应未完成：${reason ?: "未知原因"}")
+                throw IllegalStateException("Responses response incomplete: ${reason ?: "unknown reason"}")
             }
             "error" -> {
                 throw providerStreamError(event.toString())

@@ -31,11 +31,11 @@ import top.yukonga.miuix.kmp.basic.Text
 internal fun WorkflowCatalogEntry(onCreate: () -> Unit, onImport: (WorkflowDefinition) -> Unit) {
     var importing by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("把构建、诊断、逆向与 Git 操作编排成可观察、可暂停的 DAG。",
+        Text("Orchestrate Build, diagnostics, reverse engineering and Git operations into an observable, pausable DAG.",
             style = RuntimeTheme.typography.bodyMedium, color = RuntimeTheme.colorScheme.onSurfaceVariant)
         RuntimeActionRow(modifier = Modifier.fillMaxWidth()) {
-            RuntimeButton(onClick = onCreate, modifier = Modifier) { Text("新建", maxLines = 1) }
-            RuntimeOutlinedButton(onClick = { importing = true }, modifier = Modifier) { Text("导入 JSON", maxLines = 1) }
+            RuntimeButton(onClick = onCreate, modifier = Modifier) { Text("create", maxLines = 1) }
+            RuntimeOutlinedButton(onClick = { importing = true }, modifier = Modifier) { Text("Import JSON", maxLines = 1) }
         }
     }
     if (importing) WorkflowImportDialog(onDismiss = { importing = false }, onImport = { definition ->
@@ -61,10 +61,10 @@ private fun WorkflowImportDialog(onDismiss: () -> Unit, onImport: (WorkflowDefin
                 val text = withContext(Dispatchers.IO) {
                     val coroutine = currentCoroutineContext()
                     coroutine.ensureActive()
-                    val stream = resolver.openInputStream(uri) ?: error("无法打开所选 JSON 文件")
+                    val stream = resolver.openInputStream(uri) ?: error("Cannot open the selected JSON file")
                     WorkflowDocumentTransfer.read(stream) { coroutine.ensureActive() }
                 }
-                require(text.isNotBlank()) { "JSON 文件为空" }
+                require(text.isNotBlank()) { "JSON file is empty" }
                 if (raw != text) {
                     preview = null
                     error = null
@@ -72,7 +72,7 @@ private fun WorkflowImportDialog(onDismiss: () -> Unit, onImport: (WorkflowDefin
                     checking = true
                 }
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (error: Exception) { fileError = error.message ?: "读取 JSON 文件失败" }
+            catch (error: Exception) { fileError = error.message ?: "Failed to read JSON file" }
             finally { reading = false }
         }
     }
@@ -89,27 +89,27 @@ private fun WorkflowImportDialog(onDismiss: () -> Unit, onImport: (WorkflowDefin
         error = result.exceptionOrNull()?.message
         checking = false
     }
-    RuntimeAlertDialog(onDismissRequest = onDismiss, title = { Text("导入工作流 JSON") }, text = {
+    RuntimeAlertDialog(onDismissRequest = onDismiss, title = { Text("Import Workflow JSON") }, text = {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("选择 UTF-8 JSON 文件或粘贴完整定义，校验后作为新工作流进入编辑器，再保存和运行。导入采用手动触发，节点 ID 与变量引用保持原样。")
+            Text("Select a UTF-8 JSON file or paste a full definition; after validation it opens in the editor as a new Workflow, then save and run it. Imports use manual trigger; node IDs and variable references are kept as-is.")
             RuntimeOutlinedButton(enabled = !reading, modifier = Modifier.fillMaxWidth(), onClick = {
                 if (reading) return@RuntimeOutlinedButton
                 reading = true
                 fileError = null
                 try { picker.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }
-                catch (_: Exception) { reading = false; fileError = "无法打开系统文件选择窗口" }
-            }) { Text(if (reading) "正在读取…" else "选择 JSON 文件", maxLines = 1) }
+                catch (_: Exception) { reading = false; fileError = "Cannot open the system file picker" }
+            }) { Text(if (reading) "Reading…" else "Select JSON file", maxLines = 1) }
             RuntimeFilledTextField(value = raw, onValueChange = { if (!reading) { raw = it; preview = null; error = null; fileError = null; checking = it.isNotBlank() } },
                 enabled = !reading,
- labelText = "工作流 JSON", minLines = 4, maxLines = 8, isError = error != null || fileError != null,
+ labelText = "Workflow JSON", minLines = 4, maxLines = 8, isError = error != null || fileError != null,
                 modifier = Modifier.fillMaxWidth())
-            if (checking) Text("正在校验…", style = RuntimeTheme.typography.bodySmall)
+            if (checking) Text("Validating…", style = RuntimeTheme.typography.bodySmall)
             error?.let { Text(it, color = RuntimeTheme.colorScheme.error, style = RuntimeTheme.typography.bodySmall) }
             fileError?.let { Text(it, color = RuntimeTheme.colorScheme.error, style = RuntimeTheme.typography.bodySmall) }
-            preview?.let { Text("${it.name}\n${it.nodes.size} 个节点 · ${it.edges.size} 条连接 · 最大执行并发 ${it.maxParallelNodes}",
+            preview?.let { Text("${it.name}\n${it.nodes.size} nodes · ${it.edges.size} connections · max parallel ${it.maxParallelNodes}",
                 style = RuntimeTheme.typography.bodyMedium) }
         }
-    }, dismissButton = { RuntimeTextButton(onClick = onDismiss) { Text("取消", maxLines = 1) } },
+    }, dismissButton = { RuntimeTextButton(onClick = onDismiss) { Text("Cancel", maxLines = 1) } },
         confirmButton = { RuntimeTextButton(enabled = preview != null && !checking && !reading && fileError == null,
-            onClick = { if (!checking && !reading && fileError == null) preview?.let(onImport) }) { Text("导入并编辑", maxLines = 1) } })
+            onClick = { if (!checking && !reading && fileError == null) preview?.let(onImport) }) { Text("Import and edit", maxLines = 1) } })
 }

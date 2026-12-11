@@ -21,7 +21,7 @@ internal class StreamBudget(private val maxChars: Int = ProviderClient.MAX_STREA
         total += chars
         if (total > maxChars) {
             throw StreamBudgetExceededException(
-                "模型流式响应已超过 $maxChars 字符上限（累计约 $total），已中断本轮请求以避免内存耗尽。",
+                "Model streaming response exceeded the $maxChars character limit (about $total accumulated); this request was aborted to avoid running out of memory.",
             )
         }
     }

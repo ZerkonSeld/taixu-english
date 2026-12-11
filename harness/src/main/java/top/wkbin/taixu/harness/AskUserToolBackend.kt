@@ -38,15 +38,15 @@ class AskUserToolBackend(
             success = false,
             output = output,
         )
-        if (request.sessionId.isBlank()) return failure("ask_user 需要会话上下文（sessionId 为空）")
+        if (request.sessionId.isBlank()) return failure("ask_user requires session context (sessionId is empty)")
         val questions = runCatching { AskUserQuestions.parse(request.toolCall.args) }.getOrElse { error ->
-            return failure("ask_user 参数校验未通过：${error.message}。请修正参数后重新调用。")
+            return failure("ask_user argument validation failed: ${error.message}. Fix the arguments and call again.")
         }
         if (!request.allowApprovalRequest) return ToolResult(
             id = UUID.randomUUID().toString(), createdAt = request.now, toolCallId = request.toolCall.id,
             success = true, output = AskUserQuestions.timeoutOutput(request.toolCall.args.toString(), waited = false),
         )
-        val repository = approvalRepository ?: return failure("审批仓储未初始化，无法向用户提问")
+        val repository = approvalRepository ?: return failure("Approval repository not initialized; cannot ask the user")
         val approvalRequest = approvalPolicyEngine.createRequest(
             sessionId = request.sessionId,
             toolCall = ToolCall(
@@ -61,21 +61,21 @@ class AskUserToolBackend(
                 required = true,
                 riskLevel = "none",
                 reason = questions.first().question.safeTake(200),
-                summary = "智能体向你提问（${questions.size} 个问题）",
+                summary = "The Agent has questions for you (${questions.size} questions)",
             ),
             operationId = request.operationId,
         )
         // 用户可能离开界面；到期采用推荐答案并继续同一任务。
         runCatching { repository.create(approvalRequest.copy(expiresAt = request.now + QUESTION_TTL_MS)) }
             .getOrElse { throwable ->
-                return failure("问题请求落库失败：${throwable.message ?: throwable::class.simpleName}")
+                return failure("Failed to persist question request: ${throwable.message ?: throwable::class.simpleName}")
             }
         return ToolResult(
             id = UUID.randomUUID().toString(),
             createdAt = request.now,
             toolCallId = request.toolCall.id,
             success = true,
-            output = "已向用户提出 ${questions.size} 个问题，最多等待 60 秒；未回复将采用推荐答案继续。",
+            output = "Asked the user ${questions.size} questions, waiting up to 60 seconds; if there is no reply, the recommended answers will be used.",
             awaitingApproval = true,
             approvalRequestId = approvalRequest.id,
         )

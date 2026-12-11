@@ -22,7 +22,7 @@ internal class BotDirectSessionSupport(
     private val modelManager: BotModelManager,
 ) {
     suspend fun create(botId: String, title: String? = null): String = modelManager.withBotLock(botId) {
-        val current = requireNotNull(botRepository.getBot(botId)) { "Bot 不存在" }
+        val current = requireNotNull(botRepository.getBot(botId)) { "Bot does not exist" }
         val now = System.currentTimeMillis()
         // 兼容老数据：首次分叉多会话前确保当前活跃会话也登记在映射表里。
         botRepository.recordDirectSession(current.id, current.sessionId, current.updatedAt)
@@ -31,12 +31,12 @@ internal class BotDirectSessionSupport(
         sessionRepository.upsert(buildSessionEntity(current, newSessionId, resolvedTitle, now))
         botRepository.recordDirectSession(current.id, newSessionId, now)
         botRepository.saveBot(current.copy(sessionId = newSessionId, updatedAt = now))
-        logger.i("[BotOrchestrator] 新建 Bot 私聊会话: ${current.name} ($newSessionId)")
+        logger.i("[BotOrchestrator] New Bot direct chat Session: ${current.name} ($newSessionId)")
         newSessionId
     }
 
     suspend fun switch(botId: String, sessionId: String) = modelManager.withBotLock(botId) {
-        val current = requireNotNull(botRepository.getBot(botId)) { "Bot 不存在" }
+        val current = requireNotNull(botRepository.getBot(botId)) { "Bot does not exist" }
         val now = System.currentTimeMillis()
         if (sessionRepository.findById(sessionId) == null) {
             sessionRepository.upsert(buildSessionEntity(current, sessionId, defaultTitle(current), now))
@@ -45,15 +45,15 @@ internal class BotDirectSessionSupport(
         if (current.sessionId != sessionId) {
             botRepository.saveBot(current.copy(sessionId = sessionId, updatedAt = now))
         }
-        logger.i("[BotOrchestrator] 切换 Bot 私聊会话: ${current.name} -> $sessionId")
+        logger.i("[BotOrchestrator] Switched Bot direct chat Session: ${current.name} -> $sessionId")
     }
 
     suspend fun delete(botId: String, sessionId: String): String = modelManager.withBotLock(botId) {
-        val current = requireNotNull(botRepository.getBot(botId)) { "Bot 不存在" }
+        val current = requireNotNull(botRepository.getBot(botId)) { "Bot does not exist" }
         val now = System.currentTimeMillis()
         botRepository.removeDirectSession(sessionId)
         runCatching { sessionControl.deleteSession(sessionId) }
-            .onFailure { logger.w("[BotOrchestrator] 删除私聊会话失败: ${it.message}", it) }
+            .onFailure { logger.w("[BotOrchestrator] Failed to delete direct chat Session: ${it.message}", it) }
         residentMemory.invalidateSession(sessionId)
         if (current.sessionId != sessionId) return@withBotLock current.sessionId
 
@@ -64,12 +64,12 @@ internal class BotDirectSessionSupport(
                 botRepository.recordDirectSession(current.id, freshId, now)
             }
         botRepository.saveBot(current.copy(sessionId = fallbackId, updatedAt = now))
-        logger.i("[BotOrchestrator] 删除活跃私聊会话并切换至: ${current.name} -> $fallbackId")
+        logger.i("[BotOrchestrator] Deleted active direct chat Session and switched to: ${current.name} -> $fallbackId")
         fallbackId
     }
 
     companion object {
-        fun defaultTitle(bot: Bot): String = "🤖 ${bot.name}（${bot.role}）"
+        fun defaultTitle(bot: Bot): String = "🤖 ${bot.name} (${bot.role})"
 
         fun buildSessionEntity(
             bot: Bot,

@@ -46,7 +46,7 @@ class DualAgentCoordinator(
         workspace: String,
     ): Pair<Boolean, String> {
         val prompt = args["prompt"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
-        require(prompt.isNotBlank()) { "缺少参数：prompt" }
+        require(prompt.isNotBlank()) { "Missing parameter: prompt" }
         val session = sessionRepository.findById(sessionId)
         val inheritedProfileId = session?.modelId
         val inheritedVariant = session?.modelVariant
@@ -67,13 +67,13 @@ class DualAgentCoordinator(
             is DualAgentOutcome.Success -> true to buildString {
                 appendLine(outcome.finalReport)
                 appendLine()
-                append("双智能体执行完成：${outcome.plan.count { it.status == StepStatus.COMPLETED }}/${outcome.plan.size} 步，")
-                append("${outcome.totalToolCalls} 次工具调用，${outcome.totalRounds} 轮规划。")
+                append("Dual-Agent execution complete: ${outcome.plan.count { it.status == StepStatus.COMPLETED }}/${outcome.plan.size} steps, ")
+                append("${outcome.totalToolCalls} Tool calls, ${outcome.totalRounds} planning rounds.")
             }
             is DualAgentOutcome.Failed -> false to buildString {
                 appendLine(outcome.message)
                 if (outcome.plan.isNotEmpty()) {
-                    append("当前进度：${outcome.plan.count { it.status == StepStatus.COMPLETED }}/${outcome.plan.size} 步完成。")
+                    append("Current progress: ${outcome.plan.count { it.status == StepStatus.COMPLETED }}/${outcome.plan.size} steps complete.")
                 }
             }
         }
@@ -110,14 +110,14 @@ class DualAgentCoordinator(
 
         while (roundCount < maxSteps) {
             roundCount++
-            onStatusUpdate("规划者 (Planner) 正在深度推演…（轮次 $roundCount/$maxSteps）")
+            onStatusUpdate("Planner is reasoning in depth… (round $roundCount/$maxSteps)")
 
             val plannerResult = runCatching {
                 providerClient.chat(effectivePlannerModel, plannerMessages, sessionKey = sessionId)
             }.getOrElse { throwable ->
                 if (throwable is kotlinx.coroutines.CancellationException) throw throwable
                 return@withContext DualAgentOutcome.Failed(
-                    message = "Planner 模型调用失败：${throwable.message}",
+                    message = "Planner Model call failed: ${throwable.message}",
                     plan = steps,
                     failedStep = steps.lastOrNull { it.status == StepStatus.RUNNING },
                 )
@@ -136,8 +136,8 @@ class DualAgentCoordinator(
                         plannerMessages.add(
                             ApiMessage(
                                 role = "user",
-                                content = "尚未制订或执行任何计划工序，不能仅凭自然语言直接判定完成。" +
-                                    "请按 JSON 协议输出 INIT_PLAN 拆解步骤，或输出标准 JSON 决策 {\"action\":\"FINISH\",\"finalReport\":\"...\"}。",
+                                content = "No plan steps have been made or executed yet; completion cannot be declared from natural language alone." +
+                                    "Output INIT_PLAN step breakdown per the JSON protocol, or output a standard JSON decision {\"action\":\"FINISH\",\"finalReport\":\"...\"}.",
                             ),
                         )
                         continue
@@ -147,14 +147,14 @@ class DualAgentCoordinator(
                         plannerMessages.add(
                             ApiMessage(
                                 role = "user",
-                                content = "计划仍有未完成工序：${incomplete.joinToString { "${it.id}(${it.status})" }}。" +
-                                    "不得提前 FINISH；请继续执行就绪工序或使用 REPLAN 修复依赖。",
+                                content = "The plan still has incomplete steps: ${incomplete.joinToString { "${it.id}(${it.status})" }}." +
+                                    "Do not FINISH early; continue executing ready steps or use REPLAN to fix dependencies.",
                             ),
                         )
                         continue
                     }
                     onPlanUpdated(steps)
-                    onStatusUpdate("所有步骤已完成，任务已交付！")
+                    onStatusUpdate("All steps completed, Task delivered!")
                     return@withContext DualAgentOutcome.Success(
                         finalReport = decision.finalReport.ifBlank { plannerText },
                         plan = steps,
@@ -165,7 +165,7 @@ class DualAgentCoordinator(
                 }
 
                 is PlannerDecision.Replan -> {
-                    onStatusUpdate("Planner 调整了执行方案：${decision.reason}")
+                    onStatusUpdate("Planner adjusted the execution plan: ${decision.reason}")
                     mergePlanPreservingCompleted(steps, decision.newSteps)
                     onPlanUpdated(steps)
                     steps.forEach { emitProgress(sessionId, it, it.status) }
@@ -184,7 +184,7 @@ class DualAgentCoordinator(
                 }
 
                 is PlannerDecision.InitializePlan -> {
-                    onStatusUpdate("Planner 已制订全局步骤拆解（共 ${decision.plan.size} 项工序）")
+                    onStatusUpdate("Planner created the global step breakdown (${decision.plan.size} steps total)")
                     mergePlanPreservingCompleted(steps, decision.plan)
                     onPlanUpdated(steps)
                     steps.forEach { emitProgress(sessionId, it, it.status) }
@@ -235,7 +235,7 @@ class DualAgentCoordinator(
         }
 
         DualAgentOutcome.Failed(
-            message = "已达到最大规划步数上限（$maxSteps 步），未能全部完成",
+            message = "Reached the maximum planning step limit ($maxSteps steps); not everything was completed",
             plan = steps,
             failedStep = steps.lastOrNull { it.status != StepStatus.COMPLETED },
         )
@@ -297,16 +297,16 @@ class DualAgentCoordinator(
         executorModel: ModelConfig,
         onStatusUpdate: (String) -> Unit,
     ): Pair<PlanStep, StepExecutionResult> {
-        onStatusUpdate("执行者 (Executor) 正在执行：${step.title}")
+        onStatusUpdate("Executor is running: ${step.title}")
         emitProgress(sessionId, step, StepStatus.RUNNING)
 
         val stepLaneName = "dual:$executionId:executor:${step.id}"
         val executorPrompt = buildString {
-            appendLine("请严格执行以下单步工序并汇报成果：")
-            appendLine("【步骤标题】: ${step.title}")
-            appendLine("【详细指令】: ${step.instruction}")
+            appendLine("Strictly execute the following single step and report the result:")
+            appendLine("[Step title]: ${step.title}")
+            appendLine("[Detailed instructions]: ${step.instruction}")
             if (step.expectedOutcome.isNotBlank()) {
-                appendLine("【预期成果】: ${step.expectedOutcome}")
+                appendLine("[Expected outcome]: ${step.expectedOutcome}")
             }
         }
 
@@ -334,10 +334,10 @@ class DualAgentCoordinator(
         val duration = System.currentTimeMillis() - startedAt
         val isSuccess = stepResult?.success == true
         val summary = when {
-            stepResult == null -> "执行超时（已超出 ${STEP_TIMEOUT_MS / 1000} 秒）或遭遇系统异常中断"
+            stepResult == null -> "Execution timed out (exceeded ${STEP_TIMEOUT_MS / 1000} seconds) or was interrupted by a system error"
             stepResult.summary.isNotBlank() -> stepResult.summary
-            isSuccess -> "执行完成"
-            else -> "执行中断或遇到异常"
+            isSuccess -> "Execution complete"
+            else -> "Execution interrupted or hit an error"
         }
 
         val newStatus = if (isSuccess) StepStatus.COMPLETED else StepStatus.FAILED
@@ -365,24 +365,24 @@ class DualAgentCoordinator(
     ) {
         val feedbackText = buildString {
             if (batchResults.isEmpty()) {
-                appendLine("【提示】当前计划中暂无满足前置依赖的可执行工序。")
-                appendLine("请审视当前步骤状态并使用 REPLAN 或 FINISH 调整：")
+                appendLine("[Note] No steps in the current plan currently have their dependencies satisfied.")
+                appendLine("Review the current step statuses and adjust with REPLAN or FINISH:")
             } else {
-                appendLine("【本轮并发工序执行汇报（共 ${batchResults.size} 项）】")
+                appendLine("[Parallel step execution report for this round (${batchResults.size} total)]")
                 for ((step, res) in batchResults) {
-                    appendLine("- 工序 ${step.id}（${step.title}）：${if (res.success) "✅ 成功" else "❌ 失败"}")
-                    appendLine("  成果摘要: ${res.summary}")
+                    appendLine("- Step ${step.id} (${step.title}): ${if (res.success) "✅ Success" else "❌ Failed"}")
+                    appendLine("  Result summary: ${res.summary}")
                 }
             }
 
             val allCompleted = allSteps.isNotEmpty() && allSteps.all { it.status == StepStatus.COMPLETED }
             if (allCompleted) {
-                appendLine("所有计划工序已全部完成！请评估成果并交付最终报告（FINISH）。")
+                appendLine("All planned steps are complete! Evaluate the results and deliver the final report (FINISH).")
             } else {
                 val remaining = allSteps.count { it.status == StepStatus.PENDING }
                 val failed = allSteps.count { it.status == StepStatus.FAILED }
-                appendLine("当前进度：剩余待执行 $remaining 项，失败 $failed 项。")
-                appendLine("请决定下一步：继续下发 EXECUTE_STEP、调整方案 REPLAN 或提前交付 FINISH。")
+                appendLine("Current progress: $remaining remaining, $failed failed.")
+                appendLine("Decide the next step: issue EXECUTE_STEP, adjust with REPLAN, or deliver early with FINISH.")
             }
         }
         plannerMessages.add(ApiMessage(role = "user", content = feedbackText))

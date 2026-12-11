@@ -25,7 +25,7 @@ internal object WorkflowDocumentTransfer {
                 buffer[0] = byte.toByte()
                 count = 1
             }
-            require(bytes.size() + count <= MAX_BYTES) { "JSON 文件超过允许大小" }
+            require(bytes.size() + count <= MAX_BYTES) { "JSON file exceeds the allowed size" }
             bytes.write(buffer, 0, count)
         }
         checkCancelled()
@@ -33,15 +33,15 @@ internal object WorkflowDocumentTransfer {
             Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes.toByteArray())).toString()
         } catch (error: java.nio.charset.CharacterCodingException) {
-            throw IllegalArgumentException("JSON 文件必须使用有效 UTF-8 编码", error)
+            throw IllegalArgumentException("JSON file must be valid UTF-8", error)
         }
         val raw = text.removePrefix("\uFEFF")
-        require(raw.length <= WorkflowDefinitionImport.MAX_CHARACTERS) { "工作流 JSON 最多允许 524288 个字符" }
+        require(raw.length <= WorkflowDefinitionImport.MAX_CHARACTERS) { "Workflow JSON allows at most 524288 characters" }
         raw
     }
 
     fun write(output: OutputStream, raw: String, checkCancelled: () -> Unit = {}) = output.use { target ->
-        require(raw.length <= WorkflowDefinitionImport.MAX_CHARACTERS) { "导出 JSON 超过允许大小" }
+        require(raw.length <= WorkflowDefinitionImport.MAX_CHARACTERS) { "Exported JSON exceeds the allowed size" }
         val encoded = Charsets.UTF_8.newEncoder().onMalformedInput(CodingErrorAction.REPORT)
             .onUnmappableCharacter(CodingErrorAction.REPORT).encode(CharBuffer.wrap(raw))
         val buffer = ByteArray(8192)

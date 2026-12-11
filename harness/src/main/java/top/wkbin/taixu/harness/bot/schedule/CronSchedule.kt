@@ -60,12 +60,12 @@ data class CronSchedule(
 
         fun parse(expression: String): CronSchedule {
             val parts = expression.trim().split(Regex("\\s+"))
-            require(parts.size == 5) { "Cron 必须为 5 段：分 时 日 月 周" }
-            val minute = parseField(parts[0], 0, 59, "分钟")
-            val hour = parseField(parts[1], 0, 23, "小时")
-            val dom = parseField(parts[2], 1, 31, "日")
-            val month = parseField(parts[3], 1, 12, "月")
-            val dow = parseField(parts[4], 0, 7, "周").let { field ->
+            require(parts.size == 5) { "Cron must have 5 fields: minute hour day month weekday" }
+            val minute = parseField(parts[0], 0, 59, "Minute")
+            val hour = parseField(parts[1], 0, 23, "Hour")
+            val dom = parseField(parts[2], 1, 31, "Sun")
+            val month = parseField(parts[3], 1, 12, "Month")
+            val dow = parseField(parts[4], 0, 7, "Weekday").let { field ->
                 field.copy(values = field.values.map { if (it == 7) 0 else it }.toSet())
             }
             return CronSchedule(
@@ -81,34 +81,34 @@ data class CronSchedule(
 
         private fun parseField(raw: String, min: Int, max: Int, label: String): Field {
             val text = raw.trim()
-            require(text.isNotEmpty()) { "$label 字段为空" }
+            require(text.isNotEmpty()) { "$label field is empty" }
             if (text == "*" || text == "?") return Field((min..max).toSet())
             val values = sortedSetOf<Int>()
             text.split(',').forEach { token ->
-                require(token.isNotBlank()) { "$label 字段含空项" }
+                require(token.isNotBlank()) { "$label field contains an empty item" }
                 val rangePart = token.substringBefore('/')
-                val step = if ('/' in token) requireNotNull(token.substringAfter('/').toIntOrNull()) { "$label 步长无效: $token" } else 1
-                require(step > 0) { "$label 步长必须大于 0" }
+                val step = if ('/' in token) requireNotNull(token.substringAfter('/').toIntOrNull()) { "$label invalid step: $token" } else 1
+                require(step > 0) { "$label step must be greater than 0" }
                 val range = when {
                     rangePart == "*" || rangePart == "?" -> min..max
                     '-' in rangePart -> {
                         val start = rangePart.substringBefore('-').toIntOrNull()
-                            ?: throw IllegalArgumentException("$label 范围无效: $token")
+                            ?: throw IllegalArgumentException("$label invalid range: $token")
                         val end = rangePart.substringAfter('-').toIntOrNull()
-                            ?: throw IllegalArgumentException("$label 范围无效: $token")
-                        require(start <= end) { "$label 范围起点大于终点: $token" }
+                            ?: throw IllegalArgumentException("$label invalid range: $token")
+                        require(start <= end) { "$label range start is greater than end: $token" }
                         start..end
                     }
                     else -> {
                         val value = rangePart.toIntOrNull()
-                            ?: throw IllegalArgumentException("$label 取值无效: $token")
+                            ?: throw IllegalArgumentException("$label invalid value: $token")
                         value..(if ('/' in token) max else value)
                     }
                 }
-                require(range.first >= min && range.last <= max) { "$label 超出 $min-$max: $token" }
+                require(range.first >= min && range.last <= max) { "$label out of $min-$max: $token" }
                 range.step(step).forEach { values += it }
             }
-            require(values.isNotEmpty()) { "$label 字段没有有效取值" }
+            require(values.isNotEmpty()) { "$label field has no valid values" }
             return Field(values)
         }
 

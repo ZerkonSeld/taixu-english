@@ -87,9 +87,9 @@ internal object ShellApprovalEvaluator {
         DESTRUCTIVE_PATTERNS.any { it.containsMatchIn(command) }
 
     fun reasonForCommand(command: String): String = if (isDestructiveCommand(command)) {
-        "命令匹配到删除、格式化、设备写入或关机等不可逆高危模式。"
+        "The command matches an irreversible high-risk pattern such as deletion, formatting, device writes or shutdown."
     } else {
-        "命令可能安装软件、访问外部网络、修改系统状态或影响工作区之外的资源。"
+        "The command may install software, access the external network, modify system state or affect resources outside the Workspace."
     }
 
     private fun isSafeReadPipeline(normalized: String, primary: (String) -> Boolean): Boolean {

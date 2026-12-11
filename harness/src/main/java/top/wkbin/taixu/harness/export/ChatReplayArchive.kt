@@ -123,12 +123,12 @@ object ChatReplayArchive {
     }
 
     fun decryptEnvelope(envelopeBytes: ByteArray, keyBase64Url: String): ByteArray {
-        require(envelopeBytes.size > MAGIC.size + IV_BYTES + 16) { "密文信封长度无效" }
+        require(envelopeBytes.size > MAGIC.size + IV_BYTES + 16) { "Invalid ciphertext envelope length" }
         for (i in MAGIC.indices) {
-            require(envelopeBytes[i] == MAGIC[i]) { "不支持的密文信封格式（非 TXR1）" }
+            require(envelopeBytes[i] == MAGIC[i]) { "Unsupported ciphertext envelope format (not TXR1)" }
         }
         val keyBytes = Base64.getUrlDecoder().decode(keyBase64Url.trim())
-        require(keyBytes.size == KEY_BYTES) { "解密密钥长度无效" }
+        require(keyBytes.size == KEY_BYTES) { "Invalid decryption key length" }
         val iv = envelopeBytes.copyOfRange(MAGIC.size, MAGIC.size + IV_BYTES)
         val ciphertext = envelopeBytes.copyOfRange(MAGIC.size + IV_BYTES, envelopeBytes.size)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -143,7 +143,7 @@ object ChatReplayArchive {
                 val n = gz.read(buf)
                 if (n < 0) break
                 total += n
-                require(total <= MAX_DECOMPRESSED_BYTES) { "回放数据解压超出 64MB 安全上限" }
+                require(total <= MAX_DECOMPRESSED_BYTES) { "Replay data decompression exceeded the 64MB safety limit" }
                 out.write(buf, 0, n)
             }
             out.toByteArray()
@@ -153,12 +153,12 @@ object ChatReplayArchive {
     fun buildOfflineReplayHtml(pkg: EncryptedReplayPackage, exportedAt: Long): String {
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(exportedAt))
         return """<!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>太墟加密会话回放 · $stamp</title>
+<title>TaiXu Encrypted Session Replay · $stamp</title>
 <style>
 :root{color-scheme:light dark;--bg:#f6f7fb;--card:#fff;--fg:#1a1d26;--muted:#64748b;--accent:#2563eb;--border:#e2e8f0}
 @media(prefers-color-scheme:dark){:root{--bg:#0f172a;--card:#1e293b;--fg:#f1f5f9;--muted:#94a3b8;--accent:#60a5fa;--border:#334155}}
@@ -173,11 +173,11 @@ pre{white-space:pre-wrap;word-break:break-word;margin:0;font-family:inherit}
 <body>
 <div class="wrap">
   <div class="box">
-    <h2 style="margin:0 0 6px">太墟零泄露加密回放（TXR1）</h2>
-    <div style="font-size:13px;color:var(--muted)">导出时间：$stamp · 共 ${pkg.itemCount} 条脱敏事件 · 纯浏览器本地 AES-256-GCM 解密</div>
+    <h2 style="margin:0 0 6px">TaiXu Zero-Leak Encrypted Replay (TXR1)</h2>
+    <div style="font-size:13px;color:var(--muted)">Exported: $stamp · ${pkg.itemCount} redacted events · decrypted locally in the browser with AES-256-GCM</div>
     <div id="unlock" style="margin-top:12px">
-      <input id="keyInput" placeholder="粘贴解密口令（#k=... 或 43 位密钥）">
-      <button onclick="unlockReplay()">解密回放</button>
+      <input id="keyInput" placeholder="Paste the decryption passphrase (#k=... or 43-character key)">
+      <button onclick="unlockReplay()">Decrypt replay</button>
       <div id="err" style="color:#ef4444;font-size:13px;margin-top:8px"></div>
     </div>
   </div>
@@ -191,7 +191,7 @@ async function unlockReplay(raw){
   try{
     const k=b64uToBytes(raw||document.getElementById('keyInput').value);
     const env=Uint8Array.from(atob(PAYLOAD_B64),c=>c.charCodeAt(0));
-    if(env[0]!==84||env[1]!==88||env[2]!==82||env[3]!==49)throw new Error('信封头无效');
+    if(env[0]!==84||env[1]!==88||env[2]!==82||env[3]!==49)throw new Error('Invalid envelope header');
     const key=await crypto.subtle.importKey('raw',k,{name:'AES-GCM'},false,['decrypt']);
     const gz=await crypto.subtle.decrypt({name:'AES-GCM',iv:env.slice(4,16)},key,env.slice(16));
     const ds=new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip')));
@@ -206,7 +206,7 @@ async function unlockReplay(raw){
       const p=document.createElement('pre');p.textContent=e.text;
       d.appendChild(r);d.appendChild(p);root.appendChild(d);
     }
-  }catch(ex){err.textContent='解密失败：请核对密钥或检查浏览器 WebCrypto 支持';}
+  }catch(ex){err.textContent='Decryption failed: check the key or WebCrypto support in your browser';}
 }
 if(location.hash.includes('k=')){document.getElementById('keyInput').value=location.hash;unlockReplay(location.hash);}
 </script>

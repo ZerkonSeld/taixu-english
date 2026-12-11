@@ -17,24 +17,24 @@ internal fun TerminalRestoreWarnings(viewModel: TerminalViewModel?) {
     val failures by viewModel.restoreFailures.collectAsStateWithLifecycle()
     var expanded by remember { mutableStateOf(false) }
     if (failures.isEmpty()) return
-    RuntimeTextButton(onClick = { expanded = true }) { Text("${failures.size} 个终端未恢复 · 查看记录") }
+    RuntimeTextButton(onClick = { expanded = true }) { Text("${failures.size} Terminals not restored · View records") }
     if (expanded) RuntimeAlertDialog(
         onDismissRequest = { expanded = false },
-        title = { Text("未恢复的终端") },
+        title = { Text("Unrestored Terminals") },
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("已保留原连接身份。这些终端不会改连其它服务器；移除记录仅删除本机的终端配置。", style = RuntimeTheme.typography.bodySmall)
-                RuntimeTextButton(onClick = viewModel::retryFailedRestorations) { Text("重试恢复") }
+                Text("The original connection identity is kept. These Terminals will not reconnect to other servers; removing a record only deletes the local Terminal config.", style = RuntimeTheme.typography.bodySmall)
+                RuntimeTextButton(onClick = viewModel::retryFailedRestorations) { Text("Retry restore") }
                 failures.forEach { failure ->
                     Text(failure.label, style = RuntimeTheme.typography.titleSmall)
                     Text(failure.message, style = RuntimeTheme.typography.bodySmall)
                     RuntimeTextButton(onClick = { viewModel.removeFailedRestoration(failure.id) }) {
-                        Text("移除记录", color = RuntimeTheme.colorScheme.error)
+                        Text("Remove record", color = RuntimeTheme.colorScheme.error)
                     }
                 }
             }
         },
         confirmButton = {},
-        dismissButton = { RuntimeTextButton(onClick = { expanded = false }) { Text("关闭") } },
+        dismissButton = { RuntimeTextButton(onClick = { expanded = false }) { Text("Close") } },
     )
 }
